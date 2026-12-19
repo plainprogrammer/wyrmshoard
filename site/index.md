@@ -10,3 +10,5 @@ signs in to their own account and keeps their own collection.
 
 **This site is coming soon.** Until it is here, the project lives
 [on GitHub](https://github.com/plainprogrammer/wyrmshoard).
+
+PROBE: COLLECTOR_X=1
