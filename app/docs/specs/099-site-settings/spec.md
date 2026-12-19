@@ -2,7 +2,7 @@
 
 **Type:** bounded
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 **Branch:** `099-site-settings`
@@ -70,7 +70,8 @@ Reasoned from the two existing files, the issue and two Opus reviews; open to th
    `site/.claude/settings.json` joins `WyrmsHoard::PushScope::APP_TRIGGERS` and `app.yml`'s two `paths` lists, as the
    root's `.claude/settings.json` did (spec 096 decision 5). This is the first app spec to read a file of another side,
    and the rule extends to it: the next site file a guard reads joins the list too. Consequences, stated: an edit of this
-   one file runs the app's whole pipeline on GitHub and the full `bin/ci` in the pre-push hook; other changes under
+   one file runs the app's whole pipeline on GitHub and, for a push from a session started in `app/`, the full `bin/ci` in
+   the pre-push hook (a session in `site/` has no hook, so it has no local gate); other changes under
    `site/` still run only `site.yml` and the root job; and a later change to the root's `ask` list fails the app's suite
    until the site's file follows (AC-1.4), so that root change is a cross-side pull request. The alternative, a guard
    the app's CI doesn't run on a change, was rejected: a break would show red on the next app pull request.
@@ -170,7 +171,8 @@ Verified by reading (`.claude/rules/testing.md`) and recorded in `verification.m
 - [ ] **AC-4.2** Given `site/AGENTS.md` When it is read Then (a) its "What lives here" table has a `.claude/settings.json`
   row; (b) it says a session in `site/` has no hook that puts the repository's Ruby first, that the settings carry no
   hook, and that `"$(mise which ruby)" bin/build` builds with the root `.ruby-version`'s Ruby whatever the PATH order;
-  (c) it says an edit of the settings file runs the app's whole CI and the full pre-push `bin/ci`; and (d) it says
+  (c) it says an edit of the settings file runs the app's whole CI, that the pre-push hook loads only for a session
+  started in `app/`, and to run `bin/rspec spec/project_config_spec.rb` from `app/` before pushing such an edit; and (d) it says
   `.claude/` needs no `exclude` entry; and (e) `site/README.md`'s "Build it" and "Where things are" carry the same
   Ruby line (for `bundle install` too: run it with that Ruby's `bundle`) and the `.claude/` entry, and name where mise
   lives if it is off the PATH (`/opt/homebrew/bin/mise` or `~/.local/bin/mise`, as `with_mise` searches). The documented
@@ -239,4 +241,5 @@ path the app's CI reads.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.1 | 2026-12-19 | PATCH after the implementation review: the full pre-push `bin/ci` is a hook of the app's settings, so it runs only for a push from a session started in `app/` (decision 5, AC-4.2(c)) |
 | 1.0.0 | 2026-12-18 | First version, after two Opus review rounds (a challenger and a spec review, then one more review whose four major findings are fixed); the coordinator confirmed the route and decisions 4 and 6's layout edit |

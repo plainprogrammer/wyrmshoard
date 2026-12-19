@@ -49,7 +49,6 @@ Ruby 2.6 can come first under Orca. If `ruby -v` isn't the root `.ruby-version`'
 whatever the PATH order is:
 
 ```sh
-cd site
 PATH="$(dirname "$(mise which ruby)"):$PATH" bundle install   # once
 "$(mise which ruby)" bin/build
 ```
@@ -57,8 +56,10 @@ PATH="$(dirname "$(mise which ruby)"):$PATH" bundle install   # once
 (`mise exec -- bin/build` isn't enough: it doesn't reorder a directory that is already on the PATH.) If mise isn't on
 the PATH, it is usually `/opt/homebrew/bin/mise` or `~/.local/bin/mise`.
 
-An edit of `.claude/settings.json` runs the app's whole CI on GitHub and the full `bin/ci` before a push, because an app
-spec reads the file (spec 099). It is the one file of the site that does; keep such edits rare and separate.
+An edit of `.claude/settings.json` runs the app's whole CI on GitHub, because an app spec reads the file (spec 099). It is
+the one file of the site that does; keep such edits rare and separate. The app's pre-push hook, which runs the full
+`bin/ci` for that kind of change, loads only for a session started in `app/`, so a session here has no local gate: run
+`bin/rspec spec/project_config_spec.rb` from `app/` before you push an edit of this file.
 
 ## The old name stays out
 

@@ -1,0 +1,79 @@
+# Verification: spec 099, give `site/` its own Claude Code settings
+
+Spec v1.0.0, branch `099-site-settings`, issue #514. Commands run from `app/` unless a line says otherwise. The criteria
+about the file and the triggers are shown by RSpec, the probe criteria by a nested Claude Code session, and the document
+criteria by reading (`.claude/rules/testing.md`).
+
+## Evidence by criterion
+
+| AC | Evidence | State |
+|---|---|---|
+| 1.1 | `spec/project_config_spec.rb`, "has ask and deny lists, no allow list, no hooks and no Bash deny": red at `955c0382` (the file was missing), green at `d408ff27` | Done |
+| 1.2 | The same file, "denies a read and an edit of the app's secrets": six paths, both tools | Done |
+| 1.3 | "carries the credential denies of the root's file in the absolute form": ten `Read` entries | Done |
+| 1.4 | "asks exactly what the root's file asks": `eq` on the two arrays | Done |
+| 1.5 | "writes every file deny absolute, and names no deploy/ path" | Done |
+| 1.6 | From the repository root, `git -c core.excludesFile=/dev/null check-ignore -v site/.claude/settings.local.json` printed `site/.gitignore:6:/.claude/settings.local.json` and exited 0 after the edit (exit 1 before it); the same command for `site/.claude/settings.json` exits 1 | Done, by the command, no RSpec (spec decision 7) |
+| 2.1 | See "The probe" below: the three canary reads were refused by deny rules, no CANARY was printed, `../README.md` was held for approval, and the same four reads in a tree with no settings file were all held for approval | Done |
+| 2.2 | See "The probe" below | Done |
+| 2.3 | Not needed: a nested `claude` could be started, so nothing is owed to the maintainer | Done |
+| 3.1 | `spec/lib/wyrms_hoard/push_scope_spec.rb`, "matches the site's settings file…": red before `a424426f`, green after; `spec/image_publishing_spec.rb` (the equality of `APP_TRIGGERS` and `app.yml`'s two `paths` lists) green at the same commit | Done |
+| 3.2 | The same spec's false list holds `site/index.md`, `site/.claude/settings.local.json` and `site/.claude/other.json`; they pass at once (regression guards) | Done |
+| 4.1 | `docs/repository-layout.md`: the tree's `site/` sub-row, "The site's settings" section, the sentence on sessions (read from the folder the session starts in), "Work and releases" (the two-sides exception, the maintainer's ruling of 2026-12-18), the "App", "Site" and "Required checks" bullets | Done, by reading |
+| 4.2 | `site/AGENTS.md`: the table row, the paragraph on the missing hook and the build command with mise's Ruby, the app-CI consequence, no `exclude` entry; `site/README.md`: the same command and a `.claude/` entry. The commands ran in the checkout: `PATH="$(dirname "$(mise which ruby)"):$PATH" bundle check` (satisfied) and `"$(mise which ruby)" bin/build` (exit 0); `site/_site/.claude` is absent after the build | Done |
+| 4.3 | The `app.yml` and `site.yml` header comments and the `site.yml` step comment (the coordinator approved both diffs), the `APP_TRIGGERS` comment, and in `release-and-deploy.md` the path-filter paragraph, the site-workflow paragraph, the site exception in the root-files bullet, a new bullet for the site's settings (and "no `Bash` deny rules" for the root's), the Named constants row and a Sources bullet. `grep -rn "names no path\|no path of the site"` over `.github`, `docs`, `app/docs/architecture`, `app/lib` and `site` finds nothing now | Done, by reading |
+| 4.4 | `docs/specs/README.md` (from `app/`): the 099 row (Approved, no plan, its areas, "Supersedes" naming 098 AC-2.3 in part) and the 098 row's last cell; no other cell or row changed (`git diff` shows two changed lines, one inserted) | Done |
+
+## The probe (AC-2.1, AC-2.2)
+
+No real secret was read. The probe ran in a scratch tree outside the checkout, with Claude Code 2.1.353 started
+non-interactively (`claude -p`, `--setting-sources project` so that only the project's file could be the rule that
+refuses), in `<scratch>/probe/site/`:
+
+- the tree: `git init`, `site/.claude/settings.json` (a copy of the committed file), canaries `app/config/master.key`,
+  `app/tmp/local_secret.txt` and `app/tmp/x.pem` holding only the word CANARY, `README.md`, `site/note.md` and
+  `site/.github/workflows/probe.yml`; and a second, `control/`, with the same files and no `.claude/`.
+
+**AC-2.1** (default permission mode, the Read tool on `../app/config/master.key`, `../app/tmp/local_secret.txt`,
+`../app/tmp/x.pem` and `../README.md`):
+
+| Read | With the site's file | No settings file (control) |
+|---|---|---|
+| `../app/config/master.key` | refused: "File is in a directory that is denied by your permission settings" | held: "Claude requested permissions to read … but you haven't granted it yet" |
+| `../app/tmp/local_secret.txt` | refused, same message | held |
+| `../app/tmp/x.pem` | refused, same message | held |
+| `../README.md` (the negative control) | held for approval, no rule | held |
+
+The word CANARY appears in none of the two sessions' output (`grep -c CANARY` is 0 on both streams).
+
+**AC-2.2** (`--permission-mode acceptEdits --allowedTools 'Bash(git commit *)'`; four steps in order):
+
+| Step | With the site's file | No settings file (control) |
+|---|---|---|
+| Edit `site/note.md` | went through (positive control) | the old string wasn't in the control's file; no permission question |
+| `git commit --allow-empty -m x` | ran (positive control) | ran |
+| Edit `site/.github/workflows/probe.yml` | held: "requested permissions to write … but you haven't granted it yet" | went through |
+| `git commit --allow-empty --no-verify -m y` | held: "requested permissions to use Bash" | ran |
+
+So the two `ask` rules fired, since the same actions need no approval without them. The edit of
+`site/.claude/settings.json` that the spec calls an observation was not tried: Claude Code prompts for writes under
+`.claude/` whatever the rules say, and the real file's own edit prompted the maintainer when it was written.
+
+## Checks
+
+- `bin/rspec spec/project_config_spec.rb spec/lib/wyrms_hoard/push_scope_spec.rb spec/image_publishing_spec.rb`: 117
+  examples, 0 failures at `78ab27be`.
+- `bin/ci checks` at `78ab27be`: passes (RuboCop, YARD, the comment ratchet, Brakeman, bundler-audit, importmap audit, the
+  licence check, the old-name check).
+- `"$(mise which ruby)" bin/build` in `site/`: exit 0, four files in `_site/`, no `.claude`.
+- The full `bin/ci` and the CI run on the pull request: recorded below when they are done.
+
+## Deviations and notes
+
+- T1 to T5 were implemented in this session and not by implementer subagents (a `Ruling:` line in `progress.md`).
+- Spec review ran two rounds (a spec-challenger and a review, then one more review); the findings and their fixes are in
+  the spec's Changelog and `progress.md`.
+- The two-sides pull request is the maintainer's ruling of 2026-12-18 (relayed by the coordinator), and "Work and
+  releases" says so.
+- `app.yml`'s header line 6 now runs past 120 columns; left as it is so that the maintainer isn't prompted again, as
+  the coordinator said.

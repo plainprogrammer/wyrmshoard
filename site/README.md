@@ -22,7 +22,8 @@ To look at the pages while you work, run `bundle exec jekyll serve` and open the
 
 If `ruby -v` isn't the root `.ruby-version`'s Ruby (macOS's 2.6 can come first), run the build with the Ruby mise names:
 `PATH="$(dirname "$(mise which ruby)"):$PATH" bundle install` once, then `"$(mise which ruby)" bin/build`. A session
-started in `site/` has no hook that does this for it (`AGENTS.md`).
+started in `site/` has no hook that does this for it (`AGENTS.md`). If mise isn't on the PATH, it is usually
+`/opt/homebrew/bin/mise` or `~/.local/bin/mise`.
 
 ## Where things are
 
