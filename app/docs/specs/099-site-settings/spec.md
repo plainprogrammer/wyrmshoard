@@ -11,6 +11,7 @@
 statement of its AC-2.2 and Contracts that a change only under `site/` starts none of the app's CI, for that one path;
 spec 100 AC-2.2 in part (its "no path of the filter is under `site/`", for the same file)
 ([specs index](../README.md), both directions, AC-4.4)
+**Frozen:** the current rules are in [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (parts: Stories 1 and 3, the settings file's rules, its guard and its place in the app's path filter); see the [specs index](../README.md)
 
 ## Problem
 
