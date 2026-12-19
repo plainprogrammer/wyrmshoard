@@ -3,7 +3,7 @@ name: App
 # This workflow is the app's: the Rails app is in app/ and the repository root holds other things (ADR 0034). The path
 # filter lists what the app's CI reads (WyrmsHoard::PushScope::APP_TRIGGERS, which spec/image_publishing_spec.rb holds
 # equal to these lists), so a pull request that changes only the site, the mobile app or a root document starts nothing
-# here. A release tag runs the whole workflow whatever the filter says: GitHub doesn't evaluate path filters for pushes
+# here, except one file of the site, site/.claude/settings.json, which an app spec reads (spec 099). A release tag runs the whole workflow whatever the filter says: GitHub doesn't evaluate path filters for pushes
 # of tags ("Path filters are not evaluated for pushes of tags", github/docs,
 # data/reusables/actions/workflows/triggering-a-workflow-paths1.md; spec 095 AC-2.4).
 on:
@@ -20,6 +20,7 @@ on:
       - ".worktreeinclude"
       - ".githooks/**"
       - ".claude/settings.json"
+      - "site/.claude/settings.json"
       - ".github/dependabot.yml"
       - ".github/workflows/app.yml"
       - ".github/workflows/serial.yml"
@@ -46,6 +47,7 @@ on:
       - ".worktreeinclude"
       - ".githooks/**"
       - ".claude/settings.json"
+      - "site/.claude/settings.json"
       - ".github/dependabot.yml"
       - ".github/workflows/app.yml"
       - ".github/workflows/serial.yml"
