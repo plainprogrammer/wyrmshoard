@@ -20,11 +20,17 @@ a page whose layout doesn't exist. GitHub runs the same command for every change
 
 To look at the pages while you work, run `bundle exec jekyll serve` and open the address it prints.
 
+If `ruby -v` isn't the root `.ruby-version`'s Ruby (macOS's 2.6 can come first), run the build with the Ruby mise names:
+`PATH="$(dirname "$(mise which ruby)"):$PATH" bundle install` once, then `"$(mise which ruby)" bin/build`. A session
+started in `site/` has no hook that does this for it (`AGENTS.md`).
+
 ## Where things are
 
 - `index.md`, `self-hosting.md`, `licence.md`: the pages, written in Markdown, which Jekyll turns into HTML.
 - `_layouts/default.html`: the one layout every page uses.
 - `assets/site.css`: the one stylesheet.
+- `.claude/settings.json`: the settings of a Claude Code session started in this folder: deny rules on the secrets and the
+  root's `ask` rules, no hooks. Jekyll skips the folder.
 - `_config.yml`: Jekyll's settings. A new file that is not a page or an asset must be added to its `exclude` list, or
   Jekyll publishes it.
 

@@ -13,6 +13,7 @@ built with Jekyll. The root `AGENTS.md` loads with this file; its rules apply he
 | `assets/site.css` | The one stylesheet. Plain CSS. |
 | `_config.yml` | Jekyll's settings, with the list of files that are never published. |
 | `bin/build` | The build check. |
+| `.claude/settings.json` | The settings of a session started in `site/`: deny rules on the secrets and the root's `ask` rules, no hooks. Jekyll skips `.claude/`, so it needs no `exclude` entry. |
 | `Gemfile`, `Gemfile.lock` | Jekyll, and `bigdecimal`, which Jekyll's Liquid needs to load (the `Gemfile` says why). |
 
 ## Rules
@@ -40,6 +41,24 @@ at the pages while you work, run `bundle exec jekyll serve`. `_site/` and `.jeky
 them.
 
 The Ruby version is the repository root's `.ruby-version`; the site has none of its own.
+
+A session started in `site/` loads `.claude/settings.json` and no hook: the app's session-start hook, which puts that Ruby
+first on the PATH, lives in `app/` and isn't loaded here, and the settings carry no hook of their own (the site has no
+Ruby code to lint and no `bin/ci`; CI runs `bin/build` for every change). So `ruby` may not be the right one: macOS's
+Ruby 2.6 can come first under Orca. If `ruby -v` isn't the root `.ruby-version`'s, build with the Ruby mise names,
+whatever the PATH order is:
+
+```sh
+cd site
+PATH="$(dirname "$(mise which ruby)"):$PATH" bundle install   # once
+"$(mise which ruby)" bin/build
+```
+
+(`mise exec -- bin/build` isn't enough: it doesn't reorder a directory that is already on the PATH.) If mise isn't on
+the PATH, it is usually `/opt/homebrew/bin/mise` or `~/.local/bin/mise`.
+
+An edit of `.claude/settings.json` runs the app's whole CI on GitHub and the full `bin/ci` before a push, because an app
+spec reads the file (spec 099). It is the one file of the site that does; keep such edits rare and separate.
 
 ## The old name stays out
 
