@@ -154,6 +154,53 @@ RSpec.describe "Worktree project configuration" do
     end
   end
 
+  # The site's session settings (spec 099, #514). A session started in `site/` loads this file and no other, and a
+  # relative pattern anchors at `site/`, so every file pattern that must reach the app's secrets (`../app/config/
+  # master.key`) is written absolute, `//**/…`. Whether Claude Code refuses a read from `site/` by these patterns is
+  # shown by the probe in spec 099's verification, which no spec can run.
+  describe "the site's Claude Code settings (spec 099)" do
+    let(:site_settings) { JSON.parse(RepositoryRoot.path("site/.claude/settings.json").read) }
+    let(:site_ask) { site_settings.dig("permissions", "ask") }
+    let(:site_deny) { site_settings.dig("permissions", "deny") }
+    let(:root_ask) { JSON.parse(RepositoryRoot.path(".claude/settings.json").read).dig("permissions", "ask") }
+
+    it "has ask and deny lists, no allow list, no hooks and no Bash deny (AC-1.1)", :aggregate_failures do
+      expect(site_ask).to be_an(Array)
+      expect(site_deny).to be_an(Array)
+      expect(site_settings["permissions"]).not_to have_key("allow")
+      expect(site_settings).not_to have_key("hooks")
+      expect(site_deny.grep(/\ABash\(/)).to be_empty
+    end
+
+    it "denies a read and an edit of the app's secrets, wherever the session's folder is (AC-1.2)", :aggregate_failures do
+      %w[//**/config/master.key //**/config/credentials/*.key //**/.kamal/secrets* //**/.env* //**/app/storage/**
+         //**/tmp/local_secret.txt].each do |path|
+        expect(site_deny).to include("Read(#{path})", "Edit(#{path})")
+      end
+    end
+
+    it "carries the credential denies of the root's file in the absolute form (AC-1.3)", :aggregate_failures do
+      %w[//**/*.sqlite3 //**/*.sqlite3-wal //**/*.sqlite3-shm //**/*.pem //**/*.key //**/*.p12 ~/.ssh/** ~/.aws/**
+         ~/.gem/credentials ~/.config/gh/hosts.yml].each do |path|
+        expect(site_deny).to include("Read(#{path})")
+      end
+    end
+
+    # The root's ask list is the one definition; a change to it fails here until the site's file follows (decision 5).
+    it "asks exactly what the root's file asks (AC-1.4)" do
+      expect(site_ask).to eq(root_ask)
+    end
+
+    it "writes every file deny absolute, and names no deploy/ path (AC-1.5)", :aggregate_failures do
+      file_rules = site_deny.grep(/\A(?:Read|Edit)\(/)
+      expect(file_rules).not_to be_empty
+      file_rules.each do |rule|
+        expect(rule).to match(%r{\A(?:Read|Edit)\((?://\*\*/|~/)}), "#{rule} is relative to the session's folder"
+        expect(rule).not_to include("deploy")
+      end
+    end
+  end
+
   describe "YARD (spec 054)" do
     it "ignores the generated site and its cache (AC-3.1)", :aggregate_failures do
       expect(git_ignored?("doc/index.html")).to be(true)
