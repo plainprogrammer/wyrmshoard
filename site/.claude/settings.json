@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "ask": [
+      "Edit(//**/.github/workflows/**)",
+      "Edit(//**/.claude/settings*.json)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git commit -n*)",
+      "Bash(git commit * -n*)",
+      "Bash(git push *--no-verify*)",
+      "Bash(git *hooksPath*)"
+    ],
+    "deny": [
+      "Read(//**/config/master.key)",
+      "Edit(//**/config/master.key)",
+      "Read(//**/config/credentials/*.key)",
+      "Edit(//**/config/credentials/*.key)",
+      "Read(//**/.kamal/secrets*)",
+      "Edit(//**/.kamal/secrets*)",
+      "Read(//**/.env*)",
+      "Edit(//**/.env*)",
+      "Read(//**/app/storage/**)",
+      "Edit(//**/app/storage/**)",
+      "Read(//**/tmp/local_secret.txt)",
+      "Edit(//**/tmp/local_secret.txt)",
+      "Read(//**/*.sqlite3)",
+      "Read(//**/*.sqlite3-wal)",
+      "Read(//**/*.sqlite3-shm)",
+      "Read(//**/*.pem)",
+      "Read(//**/*.key)",
+      "Read(//**/*.p12)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gem/credentials)",
+      "Read(~/.config/gh/hosts.yml)"
+    ]
+  }
+}
