@@ -23,3 +23,7 @@ Fix: M4 — a bare app path in the layout document, one line, changed in the sam
 Fix: M5 — a cd site line in site/AGENTS.md, one line, changed in the same edit as I2 — read
 Phase: execute — complete — 2026-12-19
 Ruling: Phase: execute is marked complete before the full bin/ci has run — every task and the targeted specs and bin/ci checks pass, and the full bin/ci needs a slot and runs in the pre-push hook — the push is blocked if it fails, and verification.md records its result
+Ruling: spec PATCH v1.0.2: the Supersedes line and the index also name spec 100 AC-2.2 in part — the coordinator ruled that 100's "no path of the filter is under site/" no longer holds for site/.claude/settings.json — row 100's superseded-by cell is the only other edit
+Fix: M1 — 48 app.yml line references in release-and-deploy.md moved by the two inserted lines — spot-checked three against the workflow (36-37, 65, 166)
+Fix: M2 — the APP_TRIGGERS comment names root files and the one file of another side — rubocop clean
+Fix: M7 — row 100 of the specs index records AC-2.2 in part: 099, and 099's row and spec name it — read

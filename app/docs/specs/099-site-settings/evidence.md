@@ -4,7 +4,8 @@
 **SHA:** 1a3e15a3 (to be set to the full SHA of the reviewed code when the sign-off is given)
 
 One read-only `code-reviewer` reviewed `3e04251b..78ab27be`: no Critical finding, three Important findings, nine Minor.
-The Important findings were fixed in `1a3e15a3` (documents and the spec's PATCH v1.0.1; no code changed). The
+The Important findings were fixed in `1a3e15a3` (documents and the spec's PATCH v1.0.1; no code changed). At the
+coordinator's direction M1, M2 and M7 were fixed too, before the push (below). The
 criterion-by-criterion record, with what was run and read, is in `verification.md`.
 
 ## Acceptance Criteria
@@ -50,20 +51,23 @@ Commands run from `app/` at `1a3e15a3` unless a line says otherwise.
 - `Ruling:` bounded mini-spec with the task list inside it and no `plan.md` — the coordinator confirmed the route.
 - `Ruling:` T1 to T5 were implemented in this session and not by implementer subagents — each is a few lines and needed this session's context — a subagent per task if the coordinator wants one.
 - `Ruling:` spec review ended after two rounds (a challenger and a review, then one more review) with no third round, as the run's rules say.
+- `Ruling:` spec PATCH v1.0.2 — the Supersedes line and the index also name spec 100 AC-2.2 in part, on the coordinator's ruling — row 100's superseded-by cell is the only other edit.
 - `Ruling:` spec PATCH v1.0.1 — decision 5 and AC-4.2(c) say the full pre-push `bin/ci` runs only for a push from a session started in `app/` — the review found the hook belongs to the app's settings — no code changed.
 - `Ruling:` the probe used a scratch tree with canary files and never a real secret — a deny rule that failed to match would otherwise have shown the real key — none.
 
 ## Deferred Minors
 
-- `Finding:` M1, the `app.yml` line references in `release-and-deploy.md` are off by one or two after the two inserted `paths` lines — deferred.
-- `Finding:` M2, the `APP_TRIGGERS` comment says "every file outside `app/`" while the old-name check reads all of `site/` — deferred.
-- `Finding:` M3, the title of `push_scope_spec.rb:113` promises more than the example checks — deferred.
-- `Finding:` M6, the site's settings are described in full in the layout document and again in `release-and-deploy.md` — deferred.
-- `Finding:` M7, spec 100 AC-2.2 ("no path of the filter is under `site/`") may be superseded in part by this change; recording it in both directions is the maintainer's call — deferred.
-- `Finding:` M8 and M9, a 212-column comment line in `app.yml` (left so the maintainer isn't prompted again) and a comment wrapped inside backticks — deferred.
+- `Finding:` M3, the title of `push_scope_spec.rb:113` promises more than the example checks — deferred (the coordinator: leave).
+- `Finding:` M6, the site's settings are described in full in the layout document and again in `release-and-deploy.md` — deferred (leave).
+- `Finding:` M8 and M9, a 212-column comment line in `app.yml` (left so the maintainer isn't prompted again) and a comment wrapped inside backticks — deferred (leave).
 
-M4 and M5 (a bare app path in the layout document, `cd site` in a command block) were changed in the same edits as the
-Important findings, one line each.
+Fixed after the review, at the coordinator's direction (the Ruling of spec PATCH v1.0.2 is in `progress.md`):
+
+- M1, the 48 `app.yml:N` references in `release-and-deploy.md` moved by the two inserted `paths` lines; three checked
+  against the workflow (`app.yml:36-37` the tag patterns, `:65` the image name, `:166` the shard command).
+- M2, the `APP_TRIGGERS` comment now says root files and the one file of another side that a guard spec reads.
+- M7, spec 100's row records AC-2.2 as superseded in part by 099, and 099's spec (v1.0.2) and row name it.
+- M4 and M5, one line each, in the same edits as the Important findings.
 
 ## User Approval
 

@@ -2,13 +2,14 @@
 
 **Type:** bounded
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-12-18
 **Last Updated:** 2026-12-18
 **Branch:** `099-site-settings`
 **Issue:** [#514](https://github.com/plainprogrammer/wyrmshoard/issues/514)
 **Supersedes:** spec 098 AC-2.3 in part (no path of `app.yml`'s filter is under `site/`: one path now is) and the general
-statement of its AC-2.2 and Contracts that a change only under `site/` starts none of the app's CI, for that one path
+statement of its AC-2.2 and Contracts that a change only under `site/` starts none of the app's CI, for that one path;
+spec 100 AC-2.2 in part (its "no path of the filter is under `site/`", for the same file)
 ([specs index](../README.md), both directions, AC-4.4)
 
 ## Problem
@@ -185,8 +186,8 @@ Verified by reading (`.claude/rules/testing.md`) and recorded in `verification.m
   row; each new statement cites this spec.
 - [ ] **AC-4.4** Given `docs/specs/README.md` When it is read Then it has a row for spec 099 (Approved; the layout
   document and release and deploy as its areas; the **Supersedes** column naming spec 098 AC-2.3 in part), and spec
-  098's row gains "AC-2.3 in part: 099" in its supersession column, with nothing else in that row or any other row
-  edited (`.claude/rules/documentation.md`: both directions).
+  098's row gains "AC-2.3 in part: 099" and spec 100's row "AC-2.2 in part: 099" in their supersession columns, with
+  nothing else in either row or any other row edited (`.claude/rules/documentation.md`: both directions).
 
 ## Contracts
 
@@ -241,5 +242,6 @@ path the app's CI reads.
 
 | Version | Date | Change |
 |---|---|---|
+| 1.0.2 | 2026-12-19 | PATCH on the coordinator's ruling: the Supersedes line and the index also name spec 100 AC-2.2 in part, which says no path of the filter is under `site/` |
 | 1.0.1 | 2026-12-19 | PATCH after the implementation review: the full pre-push `bin/ci` is a hook of the app's settings, so it runs only for a push from a session started in `app/` (decision 5, AC-4.2(c)) |
 | 1.0.0 | 2026-12-18 | First version, after two Opus review rounds (a challenger and a spec review, then one more review whose four major findings are fixed); the coordinator confirmed the route and decisions 4 and 6's layout edit |

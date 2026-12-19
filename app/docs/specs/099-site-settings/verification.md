@@ -91,10 +91,10 @@ per-criterion record is `evidence.md`.
   `site/.claude/settings.json` and its `app.yml` line ranges; I2, the documents said a push runs the full `bin/ci`, but that
   hook is the app's, so a session in `site/` has no local gate (the spec got a PATCH, v1.0.1, and the documents now say to
   run `bin/rspec spec/project_config_spec.rb` from `app/`); I3, `site/README.md` didn't say where mise lives.
-- **Minor, deferred** (see `evidence.md`): M1 `app.yml` line references in `release-and-deploy.md` are off by one or two
-  after the two inserted lines (about 40 references), M2 the `APP_TRIGGERS` comment's "every file outside `app/`", M3 a
-  spec title, M6 the site's settings described in two places, M7 spec 100 AC-2.2 possibly superseded in part, M8 and M9
-  cosmetic. M4 (a bare app path) and M5 (`cd site` in a block) were one-line changes made in the same edits as I2.
+- **Minor:** M1 (the `app.yml` line references in `release-and-deploy.md`), M2 (the `APP_TRIGGERS` comment) and M7 (spec
+  100 AC-2.2 superseded in part, so spec 099 is PATCH v1.0.2 and row 100 records it) were fixed at the coordinator's
+  direction before the push; M4 (a bare app path) and M5 (`cd site` in a block) were one-line changes in the same edits as
+  I2; M3, M6, M8 and M9 stay deferred (see `evidence.md`).
 - **Declined to judge by the reviewer:** the probe (a read-only reviewer can't start a nested session; it relied on the
   tables above, and noted that the `master.key` canary matches two deny rules while `local_secret.txt` matches only the
   `//**/tmp/local_secret.txt` one, so that read shows the absolute form works for a single rule); how Claude Code loads
