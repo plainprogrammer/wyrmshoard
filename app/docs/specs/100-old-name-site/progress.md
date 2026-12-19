@@ -10,3 +10,4 @@ Task AC-3.1..AC-3.6: complete — commits b00375ba..053f4efa — tests: read, bi
 Task AC-2.1..AC-2.2: complete — commits a3ef1687..a3ef1687 — tests: workflow YAML parsed, 170 examples 0 failures in image_publishing, advisory_response and push_scope specs
 Phase: execute — complete — 2026-12-18
 Ruling: spec PATCH v1.0.2: AC-2.3's GitHub probe is replaced by the local failing run and the Site step's green run — the pre-push hook blocks the probe commit by design and a bypass is the maintainer's — the coordinator stopped without answering, the worker chose this; the maintainer may still run the probe with --no-verify (the local branch is kept)
+Ruling: AC-2.3 GitHub probe run after the merge, per the maintainer (no hook bypass): #523 from main at 3e04251b, Site run 50491082229 failed on the old-name step only (site/index.md:14), Root passed, no App run; recorded in verification.md, nothing owed
