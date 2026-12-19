@@ -1,7 +1,7 @@
 # Evidence: spec 099, give `site/` its own Claude Code settings
 
-**Status:** FAIL
-**SHA:** 1a3e15a3 (to be set to the full SHA of the reviewed code when the sign-off is given)
+**Status:** PASS
+**SHA:** 17753d3de43e7f6b90bff2e171e37bfda6555846
 
 One read-only `code-reviewer` reviewed `3e04251b..78ab27be`: no Critical finding, three Important findings, nine Minor.
 The Important findings were fixed in `1a3e15a3` (documents and the spec's PATCH v1.0.1; no code changed). At the
@@ -71,6 +71,6 @@ Fixed after the review, at the coordinator's direction (the Ruling of spec PATCH
 
 ## User Approval
 
-- Approved by: (pending)
-- Date: (pending)
-- Lists approved: (pending)
+- Approved by: the coordinator, under the maintainer's delegation (message of 2026-12-19: "Approved by the coordinator under the maintainer delegation": the rulings list; fix M1, M2 and M7; leave M3, M6, M8 and M9)
+- Date: 2026-12-19
+- Lists approved: Rulings; Deferred Minors (M3, M6, M8, M9)
