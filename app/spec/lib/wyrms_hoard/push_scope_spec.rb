@@ -100,9 +100,18 @@ RSpec.describe WyrmsHoard::PushScope do
       ].each do |path|
         expect(described_class.triggers_app?([ path ], layout: "app/")).to be(true), path
       end
-      %w[docs/repository-layout.md site/index.html site/.gitignore].each do |path|
+      %w[
+        docs/repository-layout.md site/index.html site/index.md site/.gitignore site/.claude/settings.local.json
+        site/.claude/other.json
+      ].each do |path|
         expect(described_class.triggers_app?([ path ], layout: "app/")).to be(false), path
       end
+    end
+
+    # An app spec reads the site's settings file (spec 099 AC-1.1 to AC-1.5), so a change to it runs the app's CI, and
+    # the rest of the site's `.claude/` does not (AC-3.1, AC-3.2).
+    it "matches the site's settings file, which an app spec reads, and no other file of the site (spec 099 AC-3.1)" do
+      expect(described_class.triggers_app?([ "site/.claude/settings.json" ], layout: "app/")).to be(true)
     end
 
     # The root files the app's specs and the old-name check read start the app's CI; README.md and NOTICE are read by

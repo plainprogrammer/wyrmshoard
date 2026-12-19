@@ -1,5 +1,8 @@
 _site/
 .jekyll-cache/
 .jekyll-metadata
+# What Claude Code writes when a session started in site/ is told "don't ask again"; the root's pattern is anchored at
+# the root (spec 099).
+/.claude/settings.local.json
 vendor/
 .bundle/
