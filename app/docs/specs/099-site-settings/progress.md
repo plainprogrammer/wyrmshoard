@@ -28,3 +28,4 @@ Fix: M1 — 48 app.yml line references in release-and-deploy.md moved by the two
 Fix: M2 — the APP_TRIGGERS comment names root files and the one file of another side — rubocop clean
 Fix: M7 — row 100 of the specs index records AC-2.2 in part: 099, and 099's row and spec name it — read
 Phase: review — complete — 2026-12-19 — evidence PASS
+Ruling: evidence.md stays PASS after the distillation commits — they changed the area doc's log row, the index row and this folder only, no code and nothing under site/ or .github/ — a re-review if the coordinator wants one

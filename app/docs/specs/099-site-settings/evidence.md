@@ -1,7 +1,7 @@
 # Evidence: spec 099, give `site/` its own Claude Code settings
 
 **Status:** PASS
-**SHA:** 17753d3de43e7f6b90bff2e171e37bfda6555846
+**SHA:** 2f89344c30747a4cf07b267daede602d3c4cd1c8
 
 One read-only `code-reviewer` reviewed `3e04251b..78ab27be`: no Critical finding, three Important findings, nine Minor.
 The Important findings were fixed in `1a3e15a3` (documents and the spec's PATCH v1.0.1; no code changed). At the
@@ -68,6 +68,15 @@ Fixed after the review, at the coordinator's direction (the Ruling of spec PATCH
 - M2, the `APP_TRIGGERS` comment now says root files and the one file of another side that a guard spec reads.
 - M7, spec 100's row records AC-2.2 as superseded in part by 099, and 099's spec (v1.0.2) and row name it.
 - M4 and M5, one line each, in the same edits as the Important findings.
+
+## Changes after the reviewed head
+
+The code review read `3e04251b..78ab27be`; the fix pass ended at `1a3e15a3`, and `17753d3d` fixed M1, M2 and M7 at the
+coordinator's direction (the sign-off above covers them). After that the branch changed documents only: this folder, two
+lessons under `docs/lessons/`, and the distillation, which added the area doc's Distillation log row and its link to the
+pull request (`2f89344c`), froze the index row (`bfc1c321`) and added the spec's frozen line (`975b0ff4`). No file under
+`site/` or `.github/` and no code changed. The SHA above is `2f89344c`, the last commit that changed a file outside this
+folder and `docs/lessons/`. The approved lists did not change, so the approval below stands.
 
 ## User Approval
 
