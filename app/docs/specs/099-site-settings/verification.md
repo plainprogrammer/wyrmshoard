@@ -100,3 +100,15 @@ per-criterion record is `evidence.md`.
   `//**/tmp/local_secret.txt` one, so that read shows the absolute form works for a single rule); how Claude Code loads
   settings from a session's folder; the maintainer's two-sides ruling (relayed by the coordinator); and the accepted gaps
   (`cat` through Bash, `deploy/` readable).
+
+## Distillation
+
+Spec 099 was distilled before its pull request (distill-feature, state 2): the release and deploy area doc already
+carried the path filter's new entry, the site-workflow and root-files statements, a bullet for the site's settings, the
+Named constants rows and a Sources bullet (written in `78ab27be`, `1a3e15a3` and `17753d3d`); the distillation added its
+Distillation log row and froze the index row in part (Stories 1 and 3). Story 4's documents are the layout document and
+the site's own instructions, which have no area doc. The supersessions of spec 098 AC-2.3 and spec 100 AC-2.2 are in the
+index in both directions. `app/CLAUDE.md` restates nothing the change altered. Two lessons were written in
+`docs/lessons/` (the nested-session probe, and a file an app spec reads joining the trigger list). No ADR proposed: the
+decisions are the maintainer's rulings of spec 096 and 099, recorded in the specs and the layout document.
+
