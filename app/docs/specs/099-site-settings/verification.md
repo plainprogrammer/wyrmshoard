@@ -66,7 +66,15 @@ So the two `ask` rules fired, since the same actions need no approval without th
 - `bin/ci checks` at `78ab27be`: passes (RuboCop, YARD, the comment ratchet, Brakeman, bundler-audit, importmap audit, the
   licence check, the old-name check).
 - `"$(mise which ruby)" bin/build` in `site/`: exit 0, four files in `_site/`, no `.claude`.
-- The full `bin/ci` and the CI run on the pull request: recorded below when they are done.
+- The full `bin/ci`: run by the pre-push hook for the pushes of `601d53df` and `df51e379` (a slot from the coordinator
+  each time); both pushes went through, which the hook allows only when it passes. The suite is 5702 examples
+  (`bin/rspec --dry-run`).
+- GitHub CI on pull request #524 at `df51e379`, run 50503260465 (App), 50503260452 (Site) and 50503260485 (Root): `checks`,
+  `RSpec (1/4)` to `(4/4)`, `ci`, `Image (linux/amd64)`, `Image (linux/arm64)`, `Build the site` and `deploy-guard` all
+  passed (`Publish manifest list` skipped, as it is for a pull request). The App workflow started for this branch because
+  `site/.claude/settings.json` is now in its filter, which is the point of decision 5.
+  This run is the evidence for the code; every later head of the branch changes this folder only (the commit that
+  records this paragraph, and nothing else), so its checks add nothing to it.
 
 ## Deviations and notes
 
