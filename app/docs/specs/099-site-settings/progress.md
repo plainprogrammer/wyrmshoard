@@ -21,3 +21,5 @@ Finding: M7 spec 100 AC-2.2 may be superseded in part, the maintainer's call —
 Finding: M8 and M9 cosmetic comment wraps — deferred
 Fix: M4 — a bare app path in the layout document, one line, changed in the same edit as I2 — read
 Fix: M5 — a cd site line in site/AGENTS.md, one line, changed in the same edit as I2 — read
+Phase: execute — complete — 2026-12-19
+Ruling: Phase: execute is marked complete before the full bin/ci has run — every task and the targeted specs and bin/ci checks pass, and the full bin/ci needs a slot and runs in the pre-push hook — the push is blocked if it fails, and verification.md records its result
