@@ -1,10 +1,10 @@
 # Feature 105: Design System: the Wish List
 
-**Status:** Draft, after spec review round 2, awaiting Gate A
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-23 (no third review round)
 **Version:** 0.3.0
 **Created:** 2026-12-23
 **Last Updated:** 2026-12-23
-**Depends on:** [spec 094](../094-wish-list/spec.md) (decisions 1, 3, 7 and 9 to 10; the coordinator's brief records that the maintainer ruled its scope on 2026-12-17, while spec 094's own header still says only decisions 1 to 6 are ruled: see Open Questions), [spec 060](../060-deck-components/spec.md) (the pattern this spec follows: components, previews and a browser proof, before any view), [spec 021](../021-unowned-tile-marker/spec.md) (`UnownedTile`), [spec 057](../057-deck-design-rules/spec.md) (navigation: a new section starts in More)
+**Depends on:** [spec 094](../094-wish-list/spec.md) (decisions 1, 3, 7 and 9 to 10; spec 094 records only its decisions 1 to 6 as ruled; decisions 7 to 10, which #488 itself cites for the navigation, are followed here as drafted, unreviewed and not ruled: see Open Questions), [spec 060](../060-deck-components/spec.md) (the pattern this spec follows: components, previews and a browser proof, before any view), [spec 021](../021-unowned-tile-marker/spec.md) (`UnownedTile`), [spec 057](../057-deck-design-rules/spec.md) (navigation: a new section starts in More)
 **Branch:** `105-wish-list-design-system`
 **Issue:** [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488), build issue 1 of spec 094, for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 
@@ -201,7 +201,7 @@ Browser criteria are RSpec in headless Firefox (`spec/system/design_system_wish_
 
 For Gate A, not the maintainer's:
 
-1. Spec 094's header says decisions 7 to 10 await a review round and its status is Draft, while the brief says the maintainer ruled its scope on 2026-12-17. This spec follows decisions 7 to 10 as written. If they are not ruled, decisions 4, 7, 8, 9, 10, 12 and 15 here stay open with them.
+1. Spec 094 records only decisions 1 to 6 as ruled (its header and Open Questions); decisions 7 to 10 await a review round. #488 itself cites decision 10, so this spec follows decisions 7 to 10 as drafted, unreviewed and not ruled, and does not edit spec 094. If a review changes 7 to 10, decisions 4, 7, 8, 9, 10, 12 and 15 here change with them. The coordinator confirmed this at Gate A (2026-12-23) and told the maintainer.
 2. Decision 10 settles the six-link header here (rule, band, changed guard example) rather than leaving it to #489, because the issue asks for the wide header's Wishlist and a rule invented by #489 would be the first pattern.
 3. Decision 2 reads #488's "tiles for a card not owned use `UnownedTile`" as "the image is untouched and the state is in words", with rows only. The alternatives are a dashed frame and a "Not owned" tag on the thumbnail at "You own 0", or also drawing a tile state.
 
