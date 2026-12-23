@@ -44,6 +44,11 @@ RSpec.describe "Market price", type: :system do
 
   def block_fits? = page.evaluate_script("(() => { const block = document.getElementById('market-price'); return block.scrollWidth <= block.clientWidth })()")
 
+  # Whether the table is no wider than the collection around it, the measure of `collection_table_fit_spec.rb`; call it inside the frame.
+  def table_fits_container?
+    page.evaluate_script("document.querySelector('table.c-table').getBoundingClientRect().width <= document.querySelector('.c-collection').clientWidth + 0.5")
+  end
+
   def row_texts = page.all("#market-price .c-price__row", visible: :visible).map { it.text.squish }
 
   def sees_block
@@ -103,6 +108,7 @@ RSpec.describe "Market price", type: :system do
     it "hides the Market column and the note in a container of 640 to 799px, and shows them from 800px", :aggregate_failures do
       expect(open_in_narrow_frame(table_path, width: 800, ready: "tbody tr:first-child")).to eq([ 800, true ])
       within_narrow_frame do
+        expect(table_fits_container?).to be(true)
         expect(page).to have_no_css("th", text: "Market", visible: :visible)
         expect(page).to have_no_css("td.c-table__market", visible: :visible)
         expect(page).to have_no_css("p.c-price__note", visible: :visible)
@@ -120,6 +126,29 @@ RSpec.describe "Market price", type: :system do
         expect(open_in_narrow_frame(table_path, width: 360, ready: "tbody tr:first-child")).to eq([ 360, true ])
         within_narrow_frame { use_theme(theme) }
         expect(narrow_frame_fits?).to be(true)
+      end
+    end
+  end
+
+  # The widest row there is: a place that makes the Location column show, a twin's price with its tag, and a price in US dollars
+  # for a GBP account, which writes the code after it ("$3.10 USD"). A frame is 95px wider than its container. At a 900px frame
+  # (805px of container) this row needs 905.5px, and 827.5px with the tag dropped under the price: measured in batch G, left open.
+  describe "the table with a tagged price, a place and a code after the price" do
+    before do
+      user.account.update!(currency: "GBP")
+      binder = create(:location, account: user.account, name: "Blue binder")
+      create(:lot, account: user.account, entry: Catalog::Entry.find_by!(language: "ja"), finish: "foil", condition: "lightly_played", location: binder)
+      system_sign_in_as(user)
+    end
+
+    [ 1024, 1280 ].each do |width|
+      it "is no wider than its container in a #{width}px frame, with the price and its tag shown", :aggregate_failures do
+        expect(open_in_narrow_frame(table_path, width:, ready: "tbody tr:first-child")).to eq([ width, true ])
+        within_narrow_frame do
+          expect(table_fits_container?).to be(true)
+          expect(page).to have_css("th", text: "Location", visible: :visible)
+          expect(page.all("td.c-table__market", visible: :visible).map { it.text.squish }).to include("$1.42 USD", "$3.10 USD English printing")
+        end
       end
     end
   end

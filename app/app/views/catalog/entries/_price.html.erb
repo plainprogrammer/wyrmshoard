@@ -1,10 +1,10 @@
 <%# locals: (entry:, prices:, finishes:) %>
-<%# The market price block (spec 101 decision 8): the readings were loaded by the controller, so this runs no query. Every viewer sees the same block. Not shown at all when no source prices this kind of card. %>
+<%# The market price block (spec 101 decision 8): the readings were loaded by the controller, so this runs no query. Every viewer sees the same block. Not shown at all when no source prices this kind of card. "Not loaded" is said only when no source line can be: a page with prices from one loaded source and another that has no finished refresh shows the prices and their lines. %>
 <% if prices.offered? %>
   <section class="c-price" id="market-price">
     <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
     <% readings = finishes.map { |key, label| [ label, prices.reading(entry, key) ] } %>
-    <% if !prices.loaded? %>
+    <% if !prices.loaded? && prices.notes.empty? %>
       <p class="c-price__source">Market prices haven't been loaded yet.</p>
     <% elsif readings.none? { |_label, reading| reading } %>
       <p class="c-price__source">No market price for this printing.</p>

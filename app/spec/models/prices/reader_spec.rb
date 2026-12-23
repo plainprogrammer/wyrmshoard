@@ -287,6 +287,21 @@ RSpec.describe Prices::Reader, type: :model do
     end
   end
 
+  describe "a page of two types, one of which has no finished refresh" do
+    it "is not loaded, and still reads the loaded type's price with its source line", :aggregate_failures do
+      seed_market_price(entry, 142)
+      finish_price_run(on: nov12)
+      use_widget_sources
+      widget = widget_entry("w-1")
+      reader = read([ [ entry, "nonfoil" ], [ widget, "plain" ] ])
+
+      expect(reader.offered?).to be(true)
+      expect(reader.loaded?).to be(false)
+      expect(reader.reading(entry, "nonfoil").cents).to eq(142)
+      expect(reader.notes.map(&:as_of)).to eq([ nov12 ])
+    end
+  end
+
   describe "two sources of one type" do
     let(:widget) { widget_entry("w-1") }
     let(:widget_sources) do

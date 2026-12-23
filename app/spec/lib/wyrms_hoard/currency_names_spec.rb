@@ -12,6 +12,13 @@ RSpec.describe WyrmsHoard::Currency do
       expect(described_class::NAMES).to be_frozen
     end
 
+    it "names every currency a registered price source declares a series in", :aggregate_failures do
+      declared = Prices.sources.keys.flat_map { |key| Prices.source_class(key).series.map(&:currency) }.uniq
+
+      expect(declared).not_to be_empty
+      expect(declared - described_class::NAMES.keys).to be_empty
+    end
+
     it "names the codes a market price is shown in", :aggregate_failures do
       expect(described_class::NAMES.values_at("USD", "EUR", "GBP")).to eq([ "US dollars", "euros", "pounds sterling" ])
     end

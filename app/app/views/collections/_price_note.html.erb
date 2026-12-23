@@ -1,6 +1,6 @@
 <%# locals: (prices:) %>
-<%# The note under the table (spec 101 decision 8): where the prices come from, once for the page, or why there are none. %>
-<% if !prices.loaded? %>
+<%# The note under the table (spec 101 decision 8): where the prices come from, once for the page, or why there are none; "not loaded" is said only when there is no source line to show, as on the card page. %>
+<% if !prices.loaded? && prices.notes.empty? %>
   <p class="c-price__note">Market prices haven't been loaded yet.</p>
 <% elsif prices.notes.empty? %>
   <p class="c-price__note">No market price for the rows on this page.</p>
