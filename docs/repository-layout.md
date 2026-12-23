@@ -108,7 +108,7 @@ The site has no hook because it has no Ruby code to lint and no `bin/ci`, and CI
 
 Only what more than one side uses:
 
-- The Ruby version, `.ruby-version`. The `Dockerfile` can't read it (its build context is `app/`), so it keeps its own `RUBY_VERSION` in step by hand, as it does today.
+- The Ruby version, `.ruby-version`. The `Dockerfile` can't read it (its build context is `app/`), so the literal tag of its `FROM` line is kept in step by hand, and a spec holds it equal to the root file.
 - Workflows and Dependabot configuration: GitHub reads them only from the root `.github/`.
 - The Git hooks in `.githooks/`: Git's hook path is one setting per repository.
 - `docs/` for the north star, the roadmap and this document.
@@ -119,7 +119,7 @@ Anything else belongs in the side that uses it. A file at the root that only one
 
 ## Work and releases
 
-- **One side per pull request** (the maintainer's ruling, 2026-12-17). A pull request touches `app/`, `site/` or `mobile/`, not several, and a change to root files is a pull request of its own. The move itself, #480 to #483, is an exception, a pull request may carry the document updates its own change requires, and a pull request whose change needs both a root file and a side is another (the maintainer's ruling, 2026-12-17): a Ruby upgrade changes the root `.ruby-version`, the app's `Dockerfile` `RUBY_VERSION` and the app's `Gemfile.lock` together, and splitting it would leave `main` out of step between two merges. A change that needs files of two sides and the root files they depend on is a third (the maintainer's ruling, 2026-12-18): giving `site/` its own settings (spec 099) adds the file under `site/`, the guard spec and the trigger list in `app/`, and the workflow lists at the root, and splitting it would leave the file unguarded, or the guard red, between two merges.
+- **One side per pull request** (the maintainer's ruling, 2026-12-17). A pull request touches `app/`, `site/` or `mobile/`, not several, and a change to root files is a pull request of its own. The move itself, #480 to #483, is an exception, a pull request may carry the document updates its own change requires, and a pull request whose change needs both a root file and a side is another (the maintainer's ruling, 2026-12-17): a Ruby upgrade changes the root `.ruby-version`, the literal Ruby tag of the app's `Dockerfile` `FROM` line and the app's `Gemfile.lock` together, and splitting it would leave `main` out of step between two merges. A change that needs files of two sides and the root files they depend on is a third (the maintainer's ruling, 2026-12-18): giving `site/` its own settings (spec 099) adds the file under `site/`, the guard spec and the trigger list in `app/`, and the workflow lists at the root, and splitting it would leave the file unguarded, or the guard red, between two merges.
 - **Releases.** Only `app/` releases. A release is a tag `vX.Y.Z`, as before; the procedure is the app's `releasing.md` ("Documents"). If a second side ever releases, a new ADR decides how its tags differ from the app's.
 - **The `edge` image** still comes from `main`, and after the move it must report the right version and source: that is the tracking issue's own done-when.
 
@@ -178,7 +178,7 @@ Version updates come from `.github/dependabot.yml`, one entry per manifest, so e
 | the workflows | GitHub Actions at `/`, labelled `repo` | #480 adds the label |
 | the app's container base image | Docker at `/app`, labelled `app` (it edits `app/Dockerfile`) | #481 |
 
-The labels `app`, `repo` and `site` exist on the repository (the maintainer's ruling, 2026-12-17). `mobile/` gets an entry when it has a manifest. Ruby has no entry: `.ruby-version` is the pin, and the `Dockerfile` follows it by hand. The Docker entry probably sees nothing today: the `Dockerfile`'s base image is a tag built from an `ARG` (`ruby:$RUBY_VERSION-slim`), which Dependabot's parser, on the reading in spec 096 decision 9, doesn't substitute, so it sees no literal tag until a `FROM` carries one ([#508](https://github.com/plainprogrammer/wyrmshoard/issues/508)). A bump of the image would be red against the guard that holds `RUBY_VERSION` equal to `.ruby-version`, so a Ruby upgrade stays a coordinated change.
+The labels `app`, `repo` and `site` exist on the repository (the maintainer's ruling, 2026-12-17). `mobile/` gets an entry when it has a manifest. Ruby has no entry: `.ruby-version` is the pin, and the `Dockerfile` follows it by hand. The Docker entry sees the base image because the `Dockerfile`'s `FROM` line carries a literal tag and no `ARG`: Dependabot's parser, on the reading in spec 096 decision 9, doesn't substitute an `ARG` ([#508](https://github.com/plainprogrammer/wyrmshoard/issues/508)). A bump of the image is red against the guard that holds that tag equal to `.ruby-version` until `.ruby-version` and `Gemfile.lock` follow, so a Ruby upgrade stays a coordinated change.
 
 ## Licences
 
@@ -203,7 +203,7 @@ Once the main checkout has its files in place, a new worktree needs none of this
 
 The questions the move left open, answered by [#480](https://github.com/plainprogrammer/wyrmshoard/issues/480) (spec 095):
 
-- **The root `.ruby-version`.** Each workflow job reads it in a step from the checkout's root and gives it to `ruby/setup-ruby`, which also gets `working-directory: app` for the bundle; the `Dockerfile` keeps its own `RUBY_VERSION` and a spec holds it equal to the root file; `session-start.sh` looks in the session's folder and then each parent up to the first one with a `.git`.
+- **The root `.ruby-version`.** Each workflow job reads it in a step from the checkout's root and gives it to `ruby/setup-ruby`, which also gets `working-directory: app` for the bundle; the `Dockerfile` keeps the version in the literal tag of its `FROM` line and a spec holds it equal to the root file; `session-start.sh` looks in the session's folder and then each parent up to the first one with a `.git`.
 - **The licence text.** See "Licences".
 - **A release tag and the path filter.** `app.yml` keeps its two tag patterns beside the filter; GitHub's documentation says path filters aren't evaluated for tag pushes (see "CI"), and a throwaway probe showed a pushed tag running a workflow whose `paths` filter matched nothing it changed (spec 095 verification).
 - **Links to the root documents.** The ten links from ADRs 0016 to 0019, `prices.md` and `tenancy-and-accounts.md` point at `../../../docs/…`, and `script/yard/links.rb` turns a link that leaves YARD's root into the file's GitHub address when it exists under the repository root.
