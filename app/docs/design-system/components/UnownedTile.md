@@ -23,5 +23,5 @@ A tile for a card you don't own, in search results and a card's printings: the c
 - An owned tile is unchanged: `c-tile__qty` on the image, no marker row.
 - An unowned tile is one line taller than an owned one. Inside `c-tilecell` the add control sits at the foot of the cell, so the buttons of a row that mixes the two stay level; that rule is `TileAdd`'s and is documented there.
 - Rows mark the same state with `ink-muted` text (`c-table tr.is-unowned`, `c-list li.is-unowned`); they show no image and are not part of this pattern.
-- A wishlist or set checklist built later uses this pattern, not the fade.
+- A grid of wishes or a set checklist would use this pattern, not the fade. The Wishlist page of spec 105 is a list (`WishRow`), not a grid: its image is a thumbnail shown whole and its state is said in words ("You own 0"). The tile is unchanged.
 - This overrides the export: `components.css` still carries `.c-tile--owned-none .c-tile__media > img, .c-tile--owned-none .c-tile__missing { opacity:.45; }`, and this rule is what applies. Where this document differs from `ItemTile.md`, this one holds, and `ItemTile.md` points here. `spec/design_system_files_spec.rb` has two examples for this block (one pins the `opacity:.45` that `components.css` still carries) and `spec/system/unowned_tile_spec.rb` the browser examples (spec 057 decision 12).

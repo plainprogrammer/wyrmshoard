@@ -120,4 +120,56 @@ RSpec.describe "Design system files" do
       expect(offenders).to be_empty, "Sized with no box-sizing:border-box: #{offenders.join(' | ')}"
     end
   end
+
+  # Spec 105 (the wish list's design): two blocks of additions.css, each under a heading of its own. The header block holds
+  # the rule that makes six links fit; the wish block holds the wish row, the card page's line and the wish pages' class.
+  describe "the wish list's blocks (spec 105)" do
+    let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
+    let(:uncommented) { ->(text) { text.gsub(%r{/\*.*?\*/}m, "") } }
+
+    # The block under `name`'s heading, to the next heading. A missing or repeated heading fails here, so a check of
+    # what a block must not hold can't pass on a block that isn't there.
+    def block(name)
+      expect(additions.scan("/* ---------- #{name} (spec 105)").size).to eq(1)
+      additions[%r{/\* -+ #{Regexp.escape(name)} \(spec 105\).*?(?=\n\n/\* -|\z)}m]
+    end
+
+    [ "Wish row", "Header room for six links" ].each do |name|
+      describe name do
+        it "is found once under its heading" do
+          expect(block(name)).to be_present
+        end
+
+        it "keeps tokens only, with no colour literal, quote or !important", :aggregate_failures do
+          rules = uncommented.call(block(name))
+          expect(rules).not_to match(/#\h{3,8}\b|rgba?\(|hsla?\(|["']|!important/i)
+          expect(rules.scan(/font(?:-family)?:[^;}]*/).reject { it.include?("var(--font-") || it == "font:inherit" }).to be_empty
+        end
+
+        it "sets box-sizing:border-box on each rule that sets a size" do
+          rules = uncommented.call(block(name)).scan(/([^{}]+)\{([^{}]*)\}/)
+          sizing = rules.select { |_, body| body.match?(/(?<![\w-])(?:(?:min|max)-)?(?:width|height)\s*:\s*(?!0\s*(?:;|\z))[^;]*\d/) }
+          offenders = sizing.reject { |_, body| body.match?(/box-sizing\s*:\s*border-box/) }.map { it.first.strip }
+          expect(offenders).to be_empty, "Sized with no box-sizing:border-box: #{offenders.join(' | ')}"
+        end
+
+        it "cites none of the specs whose guards count their number in the file" do
+          expect(block(name)).not_to match(/spec 0(?:19|21|23|87)/)
+        end
+      end
+    end
+
+    it "puts the header block directly after the five-link block, and both blocks before the reduced-motion block", :aggregate_failures do
+      five = additions[%r{/\* -+ Header room for five links.*?(?=\n\n/\* -|\z)}m]
+      expect(additions[(additions.index(five) + five.length)..]).to start_with("\n\n/* ---------- Header room for six links (spec 105")
+      expect(additions.index("Wish row (spec 105)")).to be > additions.index("Untabbed shell (spec 023)")
+      expect(additions.index("Wish row (spec 105)")).to be > additions.index("Licences (spec 087)")
+      expect(additions.index("Wish row (spec 105)")).to be < additions.index("Reduced motion, app-wide (spec 080")
+      expect(additions.index("Header room for six links (spec 105)")).to be < additions.index("Reduced motion, app-wide (spec 080")
+    end
+
+    it "gives the wish block no rule that fades, filters or blends anything (AC-2.4)" do
+      expect(uncommented.call(block("Wish row"))).not_to match(/opacity|filter|mix-blend-mode/)
+    end
+  end
 end

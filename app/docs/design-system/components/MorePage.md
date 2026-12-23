@@ -1,6 +1,6 @@
 # MorePage
 
-The page behind the tab bar's "More" tab: who is signed in, account links, and sign out.
+The page behind the tab bar's "More" tab: who is signed in, the sections that don't fit the tab bar (Locations, Wishlist), account links, and sign out. Shown for an admin, with the signed-in collector's own name and email as samples.
 
 **Markup** — a heading and a `c-list c-more`, one row per entry; the consumer adds the admin links (users, catalog, jobs) only for admins.
 
@@ -10,6 +10,7 @@ The page behind the tab bar's "More" tab: who is signed in, account links, and s
   <ul class="c-list c-more">
     <li><span>Signed in as <strong>Sam</strong></span><span class="c-list__meta">sam@example.com</span></li>
     <li><a href="/locations">Locations</a></li>
+    <li><a href="/wishlist">Wishlist</a></li>
     <li><a href="/currency/edit">Currency</a></li>
     <li><a href="/collection/export" data-turbo="false" data-turbo-prefetch="false">Export collection</a></li>
     <li><a href="/collection/import_preview/new">Import collection</a></li>
@@ -25,9 +26,12 @@ The page behind the tab bar's "More" tab: who is signed in, account links, and s
 - It holds what the header's account menu holds on wide screens, so phones reach everything from the tab bar, plus "Add by number", which wide screens reach from the collection page's head (spec 026).
 - No section is marked current in the header or tab bar on this page.
 - Locations comes right after "Signed in as" and opens the locations page (spec 029); it is a section, and it stays in More because the tab bar's fifth tab is More and its five tabs are full: Collection, Decks, Search, Scan, More (spec 057 decision 6).
-- Currency follows Locations and opens the Currency page, where the collector chooses the currency their prices are shown in; the account menu holds it too, after Import collection (spec 038).
+- Wishlist follows Locations and opens the Wishlist (`WishlistPage`). It is a section that starts in More, as Locations did, because the five tabs are full (spec 057 decision 6; spec 094 decision 10; spec 105 decision 9); on wide screens it is the sixth link of the header (`AppHeader`). The live More page gains the link with #489, which builds the page: until then the live page has no Wishlist row and the preview draws the page as it will be. On the Wishlist page no tab is current, as for Locations.
+- Currency follows Wishlist and opens the Currency page, where the collector chooses the currency their prices are shown in; the account menu holds it too, after Import collection (spec 038).
 - Export collection is a plain download link, outside Turbo and never prefetched; it is for every collector, so it comes before the admin links.
 - Import collection follows it and opens the import preview's upload page (spec 025).
 - Add by number follows Import collection and opens number entry (spec 026); the account menu doesn't hold it.
 - Sign out is a form (`button_to`, DELETE), never a link, and ends only this session.
 - Rows may wrap on narrow screens (`flex-wrap`), so a long email address never forces sideways scrolling.
+
+The preview is `previews/MorePage.html`: the page as an admin sees it, at phone width (open it in a 390px frame), with the six-link header and a five-tab tab bar, none current. At a 313px container (a 360px phone) every row reads without sideways scroll and a long email address wraps.
