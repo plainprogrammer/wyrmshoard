@@ -7,7 +7,7 @@
 
 ## Global Constraints
 
-- Run every command from `app/`. One test run at a time in this worktree (the databases are shared). A targeted `bin/rspec <file>[:line]` of request, model or helper specs needs no slot; any `spec/system/` run, `bin/ci fast`, `bin/ci`, `bin/ci rspec` and any `git push` need the coordinator's slot. Tasks run one after another, never two test runs at once, whatever their wave.
+- Run every command from `app/`. One test run at a time in this worktree (the databases are shared). A targeted `bin/rspec <file>[:line]` of request, model or helper specs needs no slot; any `spec/system/` run of more than a few files, `bin/ci`, `bin/ci rspec` and any `git push` need the coordinator's slot (`bin/ci checks`, `bin/ci fast` and targeted runs do not). Tasks run one after another, never two test runs at once, whatever their wave.
 - The suite command per task: `bin/rspec <the task's spec files>` expecting `0 failures`; after each Ruby edit `bin/rubocop -a <files>`. The gate at the end is `bin/ci checks` (the rubyzip advisory on `main` is #531's, not this branch's) and `bin/ci fast`.
 - Every example that renders a date fixes the clock with `travel_to` (UTC), so "Nov 12" does not turn into "Nov 12, 2026" in 2027.
 - Test first: every task starts with its failing examples. Tag spec types explicitly (`type: :request`, `type: :model`, `type: :system`); `:aggregate_failures` on multi-expectation examples. Specs set currency and build facts through factories, never ENV; an open catalog is `:public_catalog`.
@@ -353,7 +353,7 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 
 **Depends on:** T7, T8
 **Wave:** 7
-A browser-suite slot is needed before running this task's file (any `spec/system` run needs the coordinator's `go`; the one file is run once after it; the screenshots follow the "PR screenshots workflow" memory: headless Firefox, `data-theme` set for light too, a short pause after a theme switch).
+A browser-suite slot is needed before running this task's file (the system file and the two existing table system specs are run once, after the coordinator's `go`; the screenshots follow the "PR screenshots workflow" memory: headless Firefox, `data-theme` set for light too, a short pause after a theme switch).
 
 ## Wave 8: Documents
 
