@@ -68,4 +68,79 @@ module DesignSystemProbe
       return { wordmark: shown(".c-appbar__wordmark"), mark: shown(".c-appbar__mark") }
     JS
   end
+
+  # Clones the header's first link once per name, after it: sections the app does not have, to show the measure fails when
+  # the header holds too many. Changes the page in place.
+  #
+  # @param names [Array<String>] the text of each added link, in order
+  # @return [void]
+  def add_nav_links(*names)
+    page.execute_script(<<~JS, names)
+      const first = document.querySelector(".c-appbar__nav a")
+      let anchor = first
+      for (const name of arguments[0]) {
+        const copy = first.cloneNode(true)
+        copy.textContent = name
+        copy.removeAttribute("aria-current")
+        anchor.after(copy)
+        anchor = copy
+      }
+    JS
+  end
+
+  # How the header's links and account menu sit: link count, how many distinct tops (1 is one line), whether every link
+  # ends inside the nav, whether the nav ends before the account menu starts (true by the row's own layout), whether the
+  # account menu ends inside the bar, and whether the page scrolls sideways. Extra links push the account menu out of the
+  # bar, which is what the control looks for.
+  #
+  # @return [Hash{String => Object}] "links" (Integer), "lines" (Integer), "inside", "beforeAccount", "accountInside" and
+  #   "scrolls" (Booleans); read in the page the driver is in
+  def header_fit
+    evaluate(<<~JS)
+      const nav = document.querySelector(".c-appbar__nav"), box = nav.getBoundingClientRect()
+      const links = [ ...nav.querySelectorAll("a") ]
+      const actions = document.querySelector(".c-appbar__actions").getBoundingClientRect()
+      const bar = document.querySelector(".c-appbar"), barStyle = getComputedStyle(bar)
+      const barEnd = bar.getBoundingClientRect().right - parseFloat(barStyle.paddingRight)
+      return { links: links.length, lines: new Set(links.map((el) => Math.round(el.getBoundingClientRect().top))).size,
+               inside: links.every((el) => el.getBoundingClientRect().right <= box.right + 0.5),
+               beforeAccount: box.right <= actions.left, accountInside: actions.right <= barEnd + 0.5,
+               scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth }
+    JS
+  end
+
+  # Whether the header holds: one line of links, every link inside the nav, the nav before the account menu, the account
+  # menu inside the bar, and no sideways page scroll.
+  #
+  # @param found [Hash{String => Object}] what {#header_fit} returned
+  # @return [Boolean] true when all of it holds
+  def header_fits?(found) = found["lines"] == 1 && found["inside"] && found["beforeAccount"] && found["accountInside"] && !found["scrolls"]
+
+  # Clears the host page so its own rules cannot answer the examples: the Locations page's `c-locations` class gives every
+  # `.c-btn` and `.c-input` a 44px floor, which would pass a size example without the new rule, and its own `.c-form` and
+  # `.c-pagehead` would match an unscoped selector. In a narrow frame the same call runs inside the frame.
+  #
+  # @param classes [String] the classes `main` keeps, so the page's own rules answer the way a real page's do
+  # @return [void]
+  def blank_host(classes: "c-main c-page")
+    page.execute_script(<<~JS, classes)
+      const main = document.querySelector("main")
+      main.className = arguments[0]
+      main.replaceChildren()
+    JS
+  end
+
+  # `html` inside a wrapper of a set width: a container query answers the wrapper, not the window. A table's wrapper is
+  # `container: "collection"`.
+  #
+  # @param width [Integer] the wrapper's width in pixels
+  # @param html [String] the markup to wrap
+  # @param container [String] the container class's name after `c-` ("page" or "collection")
+  # @return [String] the wrapped markup
+  def wrap(width, html, container: "page") = %(<div class="c-#{container}" style="width:#{width}px">#{html}</div>)
+
+  # The first family of the `--font-mono` token, as the browser spells it in a computed `font-family`.
+  #
+  # @return [String] the family's name, without quotes
+  def mono_family = evaluate('return getComputedStyle(document.documentElement).getPropertyValue("--font-mono")').split(",").first.strip.delete("\"'")
 end
