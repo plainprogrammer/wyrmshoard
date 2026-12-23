@@ -290,3 +290,7 @@ Findings and what became of each:
 | Minor 9, 10 | a tall image is untested; two examples overlap | left: the thumbnail rule is the one the spec 019 doc gives (`object-fit: contain` in a slot at 63:88) and the 639px example is cheap; neither changes a criterion |
 
 Declined to judge by the reviewer, and so open: F, W and the 19px spare need a browser (they are the author's measurements from headless Firefox); the "MH2 · 138" sample as a Lightning Bolt printing in `GotIt.html` (a sample, labelled as Magic); visual taste.
+
+## Distillation (`distill-feature`)
+
+The feature's current rules are the design system's own documents: the four new component documents, the README's Navigation, Components, App additions and Iconography lines, the previews and `additions.css`, so there is no `docs/architecture/` area doc to write, as for spec 060. The index row is Frozen by the design system README, its Plan reads "retirement owed", and the supersessions are in the rows of 021, 057, 062 and 092 and in the Supersedes cell of this row. No ADR is proposed: the header rule is recorded in spec 105 decision 10. The plan is retired in a housekeeping commit after the merge.
