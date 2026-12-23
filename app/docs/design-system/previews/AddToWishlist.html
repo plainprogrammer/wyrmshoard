@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<link rel="stylesheet" href="preview-fonts.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/additions.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AddToWishlist</title>
+<style>html, body { margin:0; } body { background:var(--surface); }
+.pv__cap { margin:var(--space-8) 0 var(--space-2); font:600 12px/16px var(--font-sans); color:var(--ink-muted); }
+.pv__status .c-status { padding-left:0; padding-right:0; }
+</style></head>
+<body>
+<div class="c-shell">
+<header class="c-appbar c-appbar--detail">
+  <a class="c-btn c-btn--ghost c-btn--icon c-appbar__back" href="#" aria-label="Back to Lightning Bolt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <a class="c-appbar__brand" href="#" aria-label="Wyrm's Hoard home">
+    <span class="c-appbar__wordmark"><img class="c-logo--light" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark.svg" alt=""><img class="c-logo--dark" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark-reversed.svg" alt=""><span class="c-appbar__name">Wyrm's Hoard</span></span>
+    <span class="c-appbar__mark"><img class="c-logo--light" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark.svg" alt=""><img class="c-logo--dark" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark-reversed.svg" alt=""></span>
+  </a>
+  <nav class="c-appbar__nav" aria-label="Main"><a href="#">Collection</a><a href="#">Decks</a><a href="#">Search</a><a href="#">Scan</a><a href="#">Locations</a><a href="#">Wishlist</a></nav>
+  <div class="c-appbar__actions">
+    <details class="c-menu"><summary class="c-avatar" aria-label="Account: James">J</summary>
+      <div class="c-menu__list"><a class="c-menu__item" href="#">Profile</a><a class="c-menu__item" href="#">Settings</a><a class="c-menu__item" href="#">Import and export</a><div class="c-menu__sep"></div><a class="c-menu__item" href="#">Sign out</a></div>
+    </details>
+  </div>
+</header>
+<main class="c-main c-page c-wishes">
+  <!-- Part 1: the add form (spec 105 decision 8): Printing, Finish, Quantity, Price you'd pay, Note; "Any printing" and "Any finish" chosen. The app bar's back link goes to the card. -->
+  <p class="pv__cap">Part: the add form</p>
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Add Lightning Bolt to your wishlist</h1></div></div>
+  <form class="c-form" action="/catalog/entries/…/wishes" method="post">
+    <fieldset class="c-choices c-pick">
+      <legend class="c-field__label">Printing</legend>
+      <label class="c-check"><input type="radio" name="wish[printing]" value="any" checked>Any printing</label>
+      <label class="c-check"><input type="radio" name="wish[printing]" value="this">This printing, <span class="is-data">M10 · 146</span></label>
+    </fieldset>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_finish_add">Finish</label>
+      <select id="wish_finish_add" name="wish[finish]"><option value="">Any finish</option><option value="nonfoil">Nonfoil</option><option value="foil">Foil</option></select>
+      
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_quantity_add">Quantity</label>
+      <label class="c-input"><input type="number" id="wish_quantity_add" name="wish[quantity]" min="1" max="9999" step="1" value="1" inputmode="numeric" required></label>
+      
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_price_add">Price you'd pay (USD)</label>
+      <label class="c-input"><span aria-hidden="true">$</span><input type="text" id="wish_price_add" name="wish[price]" inputmode="decimal" placeholder="1.25" value="" aria-describedby="wish_price_add-hint"></label>
+      <p class="c-field__hint" id="wish_price_add-hint">The most you would pay for one copy. Optional.</p>
+      
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_note_add">Note</label>
+      <label class="c-input"><input type="text" id="wish_note_add" name="wish[note]" maxlength="200" value="" aria-describedby="wish_note_add-hint"></label>
+      <p class="c-field__hint" id="wish_note_add-hint">Optional. Up to 200 characters.</p>
+      
+    </div>
+    <div class="c-form__actions">
+      <input type="submit" value="Add to wishlist" class="c-btn c-btn--primary">
+      <a class="c-btn c-btn--secondary" href="/catalog/entries/…">Cancel</a>
+    </div>
+  </form>
+  <!-- Part 2: the four refusals (decision 8), each under its field and tied to it by aria-describedby. The page answers 422 and keeps what was typed. -->
+  <p class="pv__cap">Part: the four refusals (the form answers 422 and keeps what was typed)</p>
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Add Lightning Bolt to your wishlist</h1></div></div>
+  <form class="c-form" action="/catalog/entries/…/wishes" method="post">
+    <fieldset class="c-choices c-pick">
+      <legend class="c-field__label">Printing</legend>
+      <label class="c-check"><input type="radio" name="wish[printing]" value="any">Any printing</label>
+      <label class="c-check"><input type="radio" name="wish[printing]" value="this" checked>This printing, <span class="is-data">M10 · 146</span></label>
+    </fieldset>
+    <div class="c-field c-field--invalid">
+      <label class="c-field__label" for="wish_finish_err">Finish</label>
+      <select id="wish_finish_err" name="wish[finish]" aria-describedby="wish_finish_err-error"><option value="">Any finish</option><option value="nonfoil">Nonfoil</option><option value="foil" selected>Foil</option></select>
+      <p class="c-field__error" id="wish_finish_err-error">That printing doesn't come in Foil.</p>
+    </div>
+    <div class="c-field c-field--invalid">
+      <label class="c-field__label" for="wish_quantity_err">Quantity</label>
+      <label class="c-input"><input type="number" id="wish_quantity_err" name="wish[quantity]" min="1" max="9999" step="1" value="0" inputmode="numeric" required aria-describedby="wish_quantity_err-error"></label>
+      <p class="c-field__error" id="wish_quantity_err-error">Enter a number from 1 to 9,999.</p>
+    </div>
+    <div class="c-field c-field--invalid">
+      <label class="c-field__label" for="wish_price_err">Price you'd pay (USD)</label>
+      <label class="c-input"><span aria-hidden="true">$</span><input type="text" id="wish_price_err" name="wish[price]" inputmode="decimal" placeholder="1.25" value="4.999" aria-describedby="wish_price_err-hint wish_price_err-error"></label>
+      <p class="c-field__hint" id="wish_price_err-hint">The most you would pay for one copy. Optional.</p>
+      <p class="c-field__error" id="wish_price_err-error">Price must be a non-negative amount with at most two decimal places.</p>
+    </div>
+    <div class="c-field c-field--invalid">
+      <label class="c-field__label" for="wish_note_err">Note</label>
+      <label class="c-input"><input type="text" id="wish_note_err" name="wish[note]" maxlength="200" value="for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for the cube for th" aria-describedby="wish_note_err-hint wish_note_err-error"></label>
+      <p class="c-field__hint" id="wish_note_err-hint">Optional. Up to 200 characters.</p>
+      <p class="c-field__error" id="wish_note_err-error">Note must be at most 200 characters.</p>
+    </div>
+    <div class="c-form__actions">
+      <input type="submit" value="Add to wishlist" class="c-btn c-btn--primary">
+      <a class="c-btn c-btn--secondary" href="/catalog/entries/…">Cancel</a>
+    </div>
+  </form>
+  <!-- Part 3: Edit (decision 16): the add form with the wish's values, "Save" for "Add to wishlist". Its back arrow and Cancel go to the Wishlist. -->
+  <p class="pv__cap">Part: Edit (the back arrow and Cancel go to the Wishlist)</p>
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Edit your wish for Sol Ring</h1></div></div>
+  <form class="c-form" action="/wishlist/…" method="post">
+    <fieldset class="c-choices c-pick">
+      <legend class="c-field__label">Printing</legend>
+      <label class="c-check"><input type="radio" name="wish[printing]" value="any">Any printing</label>
+      <label class="c-check"><input type="radio" name="wish[printing]" value="this" checked>This printing, <span class="is-data">C21 · 263</span></label>
+    </fieldset>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_finish_edit">Finish</label>
+      <select id="wish_finish_edit" name="wish[finish]"><option value="">Any finish</option><option value="nonfoil">Nonfoil</option><option value="foil" selected>Foil</option></select>
+      
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_quantity_edit">Quantity</label>
+      <label class="c-input"><input type="number" id="wish_quantity_edit" name="wish[quantity]" min="1" max="9999" step="1" value="1" inputmode="numeric" required></label>
+      
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_price_edit">Price you'd pay (USD)</label>
+      <label class="c-input"><span aria-hidden="true">$</span><input type="text" id="wish_price_edit" name="wish[price]" inputmode="decimal" placeholder="1.25" value="4.00" aria-describedby="wish_price_edit-hint"></label>
+      <p class="c-field__hint" id="wish_price_edit-hint">The most you would pay for one copy. Optional.</p>
+      
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="wish_note_edit">Note</label>
+      <label class="c-input"><input type="text" id="wish_note_edit" name="wish[note]" maxlength="200" value="for the cube" aria-describedby="wish_note_edit-hint"></label>
+      <p class="c-field__hint" id="wish_note_edit-hint">Optional. Up to 200 characters.</p>
+      
+    </div>
+    <div class="c-form__actions">
+      <input type="submit" value="Save" class="c-btn c-btn--primary">
+      <a class="c-btn c-btn--secondary" href="/wishlist">Cancel</a>
+    </div>
+  </form>
+  <!-- Part 4: Remove is a ConfirmPage (decision 16). -->
+  <p class="pv__cap">Part: Remove (a ConfirmPage)</p>
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">Remove Sol Ring from your wishlist?</h1>
+    <p><span class="is-data">C21 · 263</span> · Foil, want 1. This removes the wish. It doesn't change your collection.</p>
+    <div class="c-form__actions">
+      <form class="button_to" method="post" action="/wishlist/…"><input type="hidden" name="_method" value="delete"><button class="c-btn c-btn--danger" type="submit">Remove</button></form>
+      <a class="c-btn c-btn--secondary" href="/wishlist">Cancel</a>
+    </div>
+  </section>
+  <!-- Part 5: what the pages say afterwards (StatusMessage). The first two show on the card page, the last two on the Wishlist. -->
+  <p class="pv__cap">Part: the card page after adding a new wish</p>
+  <div class="pv__status"><div class="c-status" role="status"><p class="c-status__message">Added Lightning Bolt to your wishlist.</p></div></div>
+  <p class="pv__cap">Part: the card page after adding to a wish already on the list</p>
+  <div class="pv__status"><div class="c-status" role="status"><p class="c-status__message">You now want 3.</p></div></div>
+  <p class="pv__cap">Part: the Wishlist after Save</p>
+  <div class="pv__status"><div class="c-status" role="status"><p class="c-status__message">Saved your wish for Sol Ring.</p></div></div>
+  <p class="pv__cap">Part: the Wishlist after Remove</p>
+  <div class="pv__status"><div class="c-status" role="status"><p class="c-status__message">Removed Sol Ring from your wishlist.</p></div></div>
+</main>
+<nav class="c-tabbar" aria-label="Main"><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/></svg></span>Collection</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/></svg></span>Decks</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Search</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="9" y="7.5" width="6" height="9" rx="1"/></svg></span>Scan</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span>More</a></nav>
+</div>
+<script>/* preview only: ?theme=dark */ if(new URLSearchParams(location.search).get("theme")==="dark")document.documentElement.dataset.theme="dark";</script>
+</body></html>
