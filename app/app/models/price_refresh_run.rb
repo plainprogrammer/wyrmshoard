@@ -43,6 +43,18 @@ class PriceRefreshRun < PricesRecord
   # @return [ActiveRecord::Relation<PriceRefreshRun>]
   def self.applied(source, version, languages) = finished.where(price_source: source, source_version: version, languages:)
 
+  # The latest finished run of each given source, for a page that dates its prices (spec 101 decision 6): the greatest `id`
+  # among the source's finished runs, which is also its greatest `run_on` (an older file is skipped, never finished) and,
+  # of two finished runs of one day, the later one, whose `languages` are the ones a price must have been read in. Failed,
+  # skipped and running runs never count. One statement for every source, with its subquery inside the prices database.
+  #
+  # @param source_ids [Array<Integer>] ids of `price_sources`
+  # @return [Hash{Integer => PriceRefreshRun}] by source id; a source with no finished run has no key
+  def self.latest_finished(source_ids)
+    latest = finished.where(price_source_id: source_ids).group(:price_source_id).select(arel_table[:id].maximum)
+    where(id: latest).index_by(&:price_source_id)
+  end
+
   # The latest day a finished or failed run of the source read a file for (a failed run may have written rows); skipped
   # and running runs don't count (spec 089 decision 3).
   #

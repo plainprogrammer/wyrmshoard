@@ -11,6 +11,15 @@ class FakePriceSource
   def self.hosted_paid_allowed? = false
   def self.series = [ Prices::Sources::Series.new(finish: "plain", currency: "USD", kind: "market") ]
 
+  # Reads `series` at call time, so a subclass from `.with(series: ...)` labels the series it declares.
+  def self.series_label(series)
+    raise ArgumentError, "#{self} declares no series #{series.inspect}" unless self.series.include?(series)
+
+    "Fake market price"
+  end
+
+  def self.reference_language = nil
+
   # A subclass whose class members answer what is given, for a source that has one member wrong or different.
   #
   # @param members [Hash] class member name => the value it answers

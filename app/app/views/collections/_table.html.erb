@@ -1,5 +1,6 @@
-<%# locals: (table:, return_to: nil, state: nil) %>
+<%# locals: (table:, prices:, return_to: nil, state: nil) %>
 <%# Outside bulk mode, rows have an actions menu; in bulk mode (state given) a checkbox instead (spec 006 AC-2.5, AC-4.2). %>
+<%# The Market column and the note under the table show only when a price source is registered for these lots (spec 101 decision 7); the prices were read by the controller, so nothing here queries. %>
 <% bulk = !state.nil? %>
 <table class="c-table">
   <thead>
@@ -19,6 +20,7 @@
       <%= sort_header table, "quantity", "Qty", bulk:, class: "is-num" %>
       <% if table.place_column? %><th class="is-opt">Location</th><% end %>
       <%= sort_header table, "price", "Paid", bulk:, class: "is-num is-opt" %>
+      <% if prices.offered? %><th class="is-num is-opt c-table__market">Market</th><% end %>
       <% unless bulk %><th><span class="c-sr">Actions</span></th><% end %>
     </tr>
   </thead>
@@ -33,7 +35,7 @@
                   data: { quantity: lot.quantity, bulk_selection_target: "row", action: "bulk-selection#toggle" } %>
           </td>
         <% end %>
-        <%= render "collections/lot_cells", lot:, places: table.place_column? %>
+        <%= render "collections/lot_cells", lot:, prices:, places: table.place_column? %>
         <% unless bulk %>
           <td class="c-table__actions">
             <details class="c-menu" data-controller="menu">
@@ -50,3 +52,6 @@
     <% end %>
   </tbody>
 </table>
+<% if prices.offered? %>
+  <%= render "collections/price_note", prices: %>
+<% end %>

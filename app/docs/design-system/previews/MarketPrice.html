@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<link rel="stylesheet" href="preview-fonts.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/additions.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MarketPrice</title>
+<style>html, body { margin:0; } body { background:var(--surface); }
+.pv { padding:var(--space-4); color:var(--ink); font-family:var(--font-sans); }
+.pv__cap { margin:var(--space-6) 0 var(--space-2); font:600 12px/16px var(--font-sans); color:var(--ink-muted); }
+.pv__cap:first-child { margin-top:0; }
+.pv__wide { width:640px; max-width:100%; }
+.pv__table { width:1000px; max-width:100%; } /* the Market column shows from 900px of container; below it the column and the note are hidden */
+.pv__phone { width:360px; max-width:100%; border:1px solid var(--line); border-radius:var(--radius-md); padding:var(--space-4); box-sizing:border-box; }
+.pv__phone .c-collection, .pv__wide .c-collection, .pv__table .c-collection { padding:0; }
+</style></head>
+<body>
+<div class="pv">
+<!-- Part 1: the card page's block, with a source link, a priced and an unpriced finish, and the attribution once. -->
+<p class="pv__cap">Card page block (640px and wider)</p>
+<div class="pv__wide"><section class="c-price" id="market-price">
+  <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
+  <ul class="c-price__rows">
+    <li class="c-price__row"><span class="c-price__finish">Nonfoil</span><span class="c-price__amount">$1.42</span></li>
+    <li class="c-price__row"><span class="c-price__finish">Foil</span><span class="c-price__amount">$3.10</span></li>
+    <li class="c-price__row"><span class="c-price__finish">Etched</span><span class="c-price__amount is-muted">No price</span></li>
+  </ul>
+  <p class="c-price__source">TCGplayer market price via <a href="#" rel="noopener">Scryfall</a> · as of Nov 12</p>
+  <p class="c-price__source">Prices are provided by the source and change daily.</p>
+</section></div>
+
+<!-- Part 2: the same block on a phone, in another currency than the one asked for, and a twin's price. -->
+<p class="pv__cap">Card page block on a phone, a price in another currency, and a twin's price</p>
+<div class="pv__phone"><section class="c-price">
+  <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
+  <ul class="c-price__rows">
+    <li class="c-price__row"><span class="c-price__finish">Nonfoil</span><span class="c-price__amount">$1.42 USD</span></li>
+    <li class="c-price__row"><span class="c-price__finish">Foil</span><span class="c-price__amount">$3.10 USD</span></li>
+  </ul>
+  <p class="c-price__source">TCGplayer market price via <a href="#" rel="noopener">Scryfall</a> · as of Nov 12, 2025</p>
+  <p class="c-price__source">Shown in US dollars; not converted to GBP.</p>
+  <p class="c-price__source">Price of the English printing, MH3 · 214</p>
+  <p class="c-price__source">Prices are provided by the source and change daily.</p>
+</section></div>
+
+<!-- Part 3: the empty states. -->
+<p class="pv__cap">Absence</p>
+<div class="pv__phone"><section class="c-price">
+  <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
+  <p class="c-price__source">No market price for this printing.</p>
+</section>
+<section class="c-price" style="margin-top:var(--space-4)">
+  <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
+  <p class="c-price__source">Market prices haven't been loaded yet.</p>
+</section></div>
+
+<!-- Part 4: the table's Market column from 900px of its container (it and the note are hidden from 640 to 899px), with the twin's tag, a muted dash and the note under the table. -->
+<p class="pv__cap">In a table (900px of container and wider; shown 1000px wide)</p>
+<div class="pv__table"><div class="c-collection"><table class="c-table"><thead><tr><th>Card</th><th class="is-opt">Finish</th><th class="is-num">Qty</th><th class="is-num is-opt">Paid</th><th class="is-num is-opt c-table__market">Market</th></tr></thead><tbody>
+  <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Lightning Bolt</a><span class="c-table__sub">2X2 · 117 · Nonfoil · NM · EN · $1.42 · Binder</span></div></div></td><td class="is-opt">Nonfoil</td><td class="is-num">3</td><td class="is-num is-opt">$0.80</td><td class="is-num is-opt c-table__market"><span class="c-price__amount">$1.42</span></td></tr>
+  <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Lightning Bolt</a><span class="c-table__sub">2X2 · 117 · Foil · LP · JA · $3.10 English printing · Box</span></div></div></td><td class="is-opt">Foil</td><td class="is-num">1</td><td class="is-num is-opt">–</td><td class="is-num is-opt c-table__market"><span class="c-price__amount">$3.10</span> <span class="c-price__tag">English printing</span></td></tr>
+  <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Counterspell</a><span class="c-table__sub">MH2 · 267</span></div></div></td><td class="is-opt">Etched</td><td class="is-num">2</td><td class="is-num is-opt">$2.00</td><td class="is-num is-opt is-muted c-table__market">—</td></tr>
+</tbody></table>
+<p class="c-price__note">TCGplayer market price via <a href="#" rel="noopener">Scryfall</a> · as of Nov 12</p></div></div>
+
+<!-- Part 5: on a phone the Market column is hidden and the price is in the line under the name, before the place. -->
+<p class="pv__cap">On a phone line (below 640px)</p>
+<div class="pv__phone"><div class="c-collection"><table class="c-table"><thead><tr><th>Card</th><th class="is-num">Qty</th></tr></thead><tbody>
+  <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Lightning Bolt</a><span class="c-table__sub">2X2 · 117 · Nonfoil · NM · EN · $1.42 · Binder</span></div></div></td><td class="is-num">3</td></tr>
+  <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Lightning Bolt</a><span class="c-table__sub">2X2 · 117 · Foil · LP · JA · $3.10 English printing · Box</span></div></div></td><td class="is-num">1</td></tr>
+  <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Counterspell</a><span class="c-table__sub">MH2 · 267 · Etched · NM · EN · Box</span></div></div></td><td class="is-num">2</td></tr>
+</tbody></table>
+<p class="c-price__note">Market prices haven't been loaded yet.</p></div></div>
+
+<!-- Part 6: the tag alone. -->
+<p class="pv__cap">The tag</p>
+<p style="margin:0"><span class="c-price__tag">English printing</span></p>
+</div>
+<script>/* preview only: ?theme=dark */ if(new URLSearchParams(location.search).get("theme")==="dark")document.documentElement.dataset.theme="dark";</script>
+</body></html>

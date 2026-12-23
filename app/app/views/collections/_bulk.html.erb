@@ -1,4 +1,4 @@
-<%# locals: (table:, state:) %>
+<%# locals: (table:, state:, prices:) %>
 <%# Bulk mode (spec 006 Stories 4–5, FR-4): one PATCH form. The filter input, the Location select (spec 037) and the Filter button sit in the filter bar and join the form by its id; Filter is the first submit button, so Enter filters. It is visible beside the select, and only for screen readers without one. The view switch stays outside the form. The filter bar and the bulk bar share one sticky block below the app header, so the bulk bar's buttons also join by id. %>
 <div class="c-collection" data-controller="search-shortcut bulk-selection"
      data-bulk-selection-matching-value="<%= table.matching_quantity %>" data-bulk-selection-base-value="<%= state.copies_off_page %>">
@@ -45,7 +45,7 @@
     <% if table.lots.empty? %>
       <%= render "collections/no_match", listing: table %>
     <% else %>
-      <%= render "collections/table", table:, state: %>
+      <%= render "collections/table", table:, state:, prices: %>
       <%= render "collections/bulk_pager", table: %>
     <% end %>
   <% end %>

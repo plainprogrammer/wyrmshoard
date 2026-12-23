@@ -257,4 +257,135 @@ RSpec.describe "Page query counts", type: :request do
 
     expect(queries_for(deck_path(inside))).to eq(queries_for(deck_path(outside)) + 1) # the mana values, read once for the curve, average and note
   end
+
+  # Spec 101 FR-1, AC-6.1: the market prices one page shows come from a bounded number of statements, so a page's count stays the same
+  # however many lots it lists, and with or without a non-English printing priced through its English twin (the twin lookup is one
+  # statement for the whole page). Every example fixes the clock; the prices are in one set and the lots on printings of their own,
+  # so the baseline already has a printing with a price, one with a twin and one with neither, and no preload is a cache hit that
+  # the larger page wouldn't repeat (spec 070's lesson).
+  describe "with market prices (spec 101 FR-1, AC-6.1)" do
+    let(:set) { create(:catalog_set) }
+
+    around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+    before { finish_price_run(on: Date.new(2026, 11, 12)) }
+
+    def priced_printing(**attributes)
+      printing(set:, **attributes).tap do |entry|
+        seed_market_price(entry, 142, finish: "nonfoil")
+        seed_market_price(entry, 310, finish: "foil")
+      end
+    end
+
+    # A Japanese lot whose English twin (same set and number) holds the prices.
+    def own_with_twin(number)
+      priced_printing(number:, language: "en")
+      own(printing(set:, number:, language: "ja"), finish: "foil")
+    end
+
+    # One lot of a printing with a price, one of a printing with none.
+    def own_plain(number)
+      own(priced_printing(number:), finish: "foil")
+      own(printing(set:, number:))
+    end
+
+    def table_queries = queries_for(collection_path(view: "table"))
+
+    it "keeps the table's queries independent of the number of lots, with a Japanese lot priced through its twin", :aggregate_failures do
+      user.update!(collection_view: "table")
+      own_with_twin("1")
+      own_plain("2")
+      table_queries # warm
+      few = table_queries
+      14.times { |n| own_with_twin((n + 10).to_s) }
+      15.times { |n| own_plain((n + 50).to_s) }
+
+      expect(table_queries).to eq(few)
+    end
+
+    it "keeps the table's queries independent of the number of lots when no lot has a twin" do
+      user.update!(collection_view: "table")
+      own_plain("1")
+      own_plain("2")
+      table_queries # warm
+      few = table_queries
+      30.times { |n| own_plain((n + 10).to_s) }
+
+      expect(table_queries).to eq(few)
+    end
+
+    it "keeps the bulk table's queries independent of the number of lots, with a twin" do
+      user.update!(collection_view: "table")
+      own_with_twin("1")
+      own_plain("2")
+      post collection_selection_path
+      queries_for(collection_path(bulk: 1)) # warm
+      few = queries_for(collection_path(bulk: 1))
+      14.times { |n| own_with_twin((n + 10).to_s) }
+      15.times { |n| own_plain((n + 50).to_s) }
+
+      expect(queries_for(collection_path(bulk: 1))).to eq(few)
+    end
+
+    # The shown printing is Japanese with its English twin in the same set, so the page reads the twin and names it.
+    def card_page_entry
+      priced_printing(identity:, number: "5", language: "en")
+      printing(identity:, set:, number: "5", language: "ja")
+    end
+
+    it "keeps the card page's queries independent of the number of lots, with a twin on the page" do
+      entry = card_page_entry
+      own(printing(identity:, set:))
+      queries_for(catalog_entry_path(entry)) # warm
+      few = queries_for(catalog_entry_path(entry))
+      7.times { |n| own(entry, price_paid_cents: 100 * (n + 1)) }
+      7.times { own(printing(identity:, set:), finish: "foil", condition: "near_mint") }
+
+      expect(queries_for(catalog_entry_path(entry))).to eq(few)
+    end
+
+    it "keeps the card page's queries independent of the number of lots, with no twin" do
+      entry = priced_printing(identity:)
+      own(printing(identity:, set:))
+      queries_for(catalog_entry_path(entry)) # warm
+      few = queries_for(catalog_entry_path(entry))
+      7.times { |n| own(entry, price_paid_cents: 100 * (n + 1)) }
+      7.times { own(printing(identity:, set:), finish: "foil", condition: "near_mint") }
+
+      expect(queries_for(catalog_entry_path(entry))).to eq(few)
+    end
+
+    # The refusal pages re-render the same views, so their reads stay as bounded as the pages' (spec 101 AC-1.8).
+    it "keeps the refused quick add's queries independent of the number of lots, with a twin", :aggregate_failures do
+      entry = card_page_entry
+      create(:lot, account: user.account, entry:, quantity: 9_999)
+      own(printing(identity:, set:))
+      refused = lambda do
+        count_queries { post catalog_entry_quick_add_path(entry) }.tap { expect(response).to have_http_status(:unprocessable_content) }
+      end
+      refused.call # warm
+      few = refused.call
+      7.times { own(printing(identity:, set:), finish: "foil", price_paid_cents: 5) }
+      7.times { |n| own(printing(identity:, set:), condition: "near_mint", price_paid_cents: n) }
+
+      expect(refused.call).to eq(few)
+    end
+
+    it "keeps the refused bulk action's queries independent of the number of lots, with a twin", :aggregate_failures do
+      user.update!(collection_view: "table")
+      own_with_twin("1")
+      own_plain("2")
+      post collection_selection_path
+      refused = lambda do
+        count_queries { patch collection_selection_path, params: { go: "remove", shown_ids: user.account.lots.ids, ticked_ids: [] } }
+          .tap { expect(response).to have_http_status(:unprocessable_content) }
+      end
+      refused.call # warm
+      few = refused.call
+      14.times { |n| own_with_twin((n + 10).to_s) }
+      15.times { |n| own_plain((n + 50).to_s) }
+
+      expect(refused.call).to eq(few)
+    end
+  end
 end

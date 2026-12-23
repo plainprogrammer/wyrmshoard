@@ -12,6 +12,14 @@
 #     .hosted_paid_allowed?     true or false: whether a hosted instance with paid plans may show this source's prices. Stated
 #                               and stored; nothing refuses a source by it yet
 #     .series                   the `Series` this source quotes: an Array, not empty, with no two equal
+#     .series_label(series)     what a page calls a price in one of the declared series: a non-blank String such as
+#                               "Widget market price" (the page writes "<label> via <title>"). Answers a String for every
+#                               series in `.series` and raises ArgumentError for one that isn't there. Core code names no
+#                               marketplace, so the wording ships with the source (spec 101 decision 3)
+#     .reference_language       a `Language` (a code and a name) or nil. A `Language` says this source prices a printing of
+#                               another language through the printing of that language with the same set and collector
+#                               number, so a page shows that printing's price and says so; nil says the source prices each
+#                               language by itself (spec 101 decision 5)
 #     #reported_on(path)        the Date the data in the file at path is from. Raises IntegrityError when the file doesn't say
 #     #each_quote(path, languages:) { |Quote or Malformed| }
 #                               streamed, for the file at path, each Quote carrying #reported_on's date; without a block it
@@ -79,6 +87,18 @@ module Prices::Sources
     end
   end
 
+  # A language, as a source's `.reference_language` names it: its code, as the catalog stores a printing's language, and its
+  # name, as a page says it ("the English printing").
+  #
+  # @raise [ArgumentError] when built with a blank code or name
+  Language = Data.define(:code, :name) do
+    def initialize(code:, name:)
+      Prices::Sources.text!(:code, code)
+      Prices::Sources.text!(:name, name)
+      super
+    end
+  end
+
   # One price of one printing, as a source reported it.
   #
   # `external_key` is the source's id for the printing; `cents` is a whole number of cents, 0 or more; `reported_on` is
@@ -111,7 +131,7 @@ module Prices::Sources
   end
 
   # The members a source class answers and the instance methods it defines: the table in this module's comment.
-  CLASS_MEMBERS = %i[key collectible_type title attribution attribution_url hosted_paid_allowed? series].freeze
+  CLASS_MEMBERS = %i[key collectible_type title attribution attribution_url hosted_paid_allowed? series series_label reference_language].freeze
   INSTANCE_MEMBERS = %i[reported_on each_quote].freeze
   # A source key is stored and compared, so it is lower case letters, digits and underscores only.
   KEY = /\A[a-z0-9_]+\z/
@@ -136,6 +156,10 @@ module Prices::Sources
       refuse!(source_class, :hosted_paid_allowed?, "must be true or false, got #{source_class.hosted_paid_allowed?.inspect}")
     end
     verify_series!(source_class)
+    verify_labels!(source_class)
+    unless source_class.reference_language.nil? || source_class.reference_language.is_a?(Language)
+      refuse!(source_class, :reference_language, "must be nil or a Prices::Sources::Language, got #{source_class.reference_language.inspect}")
+    end
     source_class
   end
 
@@ -146,6 +170,16 @@ module Prices::Sources
       refuse!(source_class, :series, "must be a non-empty Array of Prices::Sources::Series")
     end
     refuse!(source_class, :series, "has two equal entries") unless series.uniq.size == series.size
+  end
+
+  # @api private
+  def self.verify_labels!(source_class)
+    source_class.series.each do |series|
+      label = source_class.series_label(series)
+      refuse!(source_class, :series_label, "must be a non-blank String for #{series.inspect}, got #{label.inspect}") unless label.is_a?(String) && !label.strip.empty?
+    rescue ArgumentError => error
+      refuse!(source_class, :series_label, "must answer for every declared series, but raised for #{series.inspect}: #{error.message}")
+    end
   end
 
   # @api private

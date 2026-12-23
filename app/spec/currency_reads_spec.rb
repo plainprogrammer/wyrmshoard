@@ -11,4 +11,11 @@ RSpec.describe "Reads of the instance currency" do
     expect(offenders).to be_empty
     expect(Rails.root.join("config/initializers/currency.rb").read).not_to match(/\bx\.currency\b/)
   end
+
+  it "has Account reading it once, in Account.default_currency_code, which the currency attribute's default uses (spec 101 decision 4)", :aggregate_failures do
+    source = Rails.root.join("app/models/account.rb").read
+
+    expect(source.scan(/\bx\.(?:default_)?currency\b/).size).to eq(1)
+    expect(source).to include("default: -> { default_currency_code }")
+  end
 end

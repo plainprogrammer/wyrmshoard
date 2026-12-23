@@ -991,6 +991,37 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   .c-scan__read-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 }
 
+/* ---------- Market price (spec 101): a printing's price per finish on the card page, a row's price and the note under the table ---------- */
+/* The card page's block sits in `c-item__body`, which spaces its sections. A finish row is the label on the left and the amount in
+   mono on the right, so the digits line up down the list; the source line, the sentences and the attribution are muted small text
+   beneath it. The tag marks a price that is another printing's with its words and a dashed outline, as `c-proxy` does, and takes no
+   colour. The table's note is the same small text under the table. */
+.c-price { min-width:0; }
+.c-price__rows { margin:0; padding:0; list-style:none; border-top:1px solid var(--line); }
+.c-price__row { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); padding:var(--space-2) 0;
+  border-bottom:1px solid var(--line); font:400 14px/20px var(--font-sans); }
+.c-price__finish { min-width:0; overflow-wrap:anywhere; color:var(--ink); }
+.c-price__amount { margin-left:auto; font:400 14px/20px var(--font-mono); color:var(--ink); white-space:nowrap; }
+.c-price__amount.is-muted { color:var(--ink-muted); }
+.c-price__source { margin:var(--space-2) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+/* The tag is 20px high on one line and grows by a line when its words stack ("English" over "printing"): its words are the widest
+   part of the Market column, so the cell may drop the tag under the price and the tag may wrap when the column is narrow. */
+.c-price__tag { display:inline-flex; align-items:center; box-sizing:border-box; min-height:20px; padding:1px 6px; border:1px dashed var(--ink-muted);
+  border-radius:var(--radius-sm); font:600 12px/16px var(--font-sans); color:var(--ink); }
+/* The cell wraps so the tag can drop under the price; the price itself stays whole, in the table's own size. */
+.c-table td.c-table__market { white-space:normal; }
+.c-table td.c-table__market .c-price__amount { margin:0; font:400 13px/18px var(--font-mono); }
+.c-price__note { margin:var(--space-3) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-price__note + .c-price__note { margin-top:var(--space-1); }
+/* Hidden for a container of 640 to 899px: the issue 208 and spec 048 sizing of the name column (above) leaves a table of this band no
+   room for the Market column, and the widest realistic row (a 20-character name, a place, a paid price, a three-digit price with its
+   currency code and the twin's tag) needs 860px of table, so the column and the note under the table drop out; below 640px the price
+   is in the phone line, and from 900px the column fits (decision 8, AC-2.8). */
+@container collection (min-width: 640px) and (max-width: 899px) { .c-table .c-table__market, .c-price__note { display:none; } }
+.c-price__source a, .c-price__note a { color:var(--brand); text-decoration:none; } /* the source's name is a brand link, not the browser's blue */
+.c-price__source a:hover, .c-price__note a:hover { text-decoration:underline; }
+.c-price__source a:focus-visible, .c-price__note a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+
 /* ---------- Wish row (spec 105): the wish row, the card page's line and the wish pages' class ---------- */
 /* A wish is a row, not a tile: a ul.c-wishlist of li.c-wish inside a .c-collection, whose width the row answers. Each li holds,
    in this order, the thumbnail (an a.c-wish__image around the img, or an empty span.c-wish__image when the card has no

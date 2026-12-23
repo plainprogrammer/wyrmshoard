@@ -12,6 +12,16 @@ module WyrmsHoard
       "KRW" => "₩", "SGD" => "S$", "HKD" => "HK$", "BRL" => "R$", "MXN" => "MX$", "ZAR" => "R "
     }.freeze
 
+    # The English plural name of each supported currency, for a page that shows a price in one currency while the account
+    # uses another ("Shown in US dollars; not converted to GBP.", spec 101 decision 4). Kept equal to SYMBOLS by a spec.
+    NAMES = {
+      "USD" => "US dollars", "CAD" => "Canadian dollars", "AUD" => "Australian dollars", "NZD" => "New Zealand dollars",
+      "EUR" => "euros", "GBP" => "pounds sterling", "CHF" => "Swiss francs", "SEK" => "Swedish kronor",
+      "NOK" => "Norwegian kroner", "DKK" => "Danish kroner", "PLN" => "Polish zlotys", "CZK" => "Czech koruny",
+      "JPY" => "Japanese yen", "CNY" => "Chinese yuan", "KRW" => "South Korean won", "SGD" => "Singapore dollars",
+      "HKD" => "Hong Kong dollars", "BRL" => "Brazilian reais", "MXN" => "Mexican pesos", "ZAR" => "South African rand"
+    }.freeze
+
     # +setting+ names where the code came from, for the error: the environment variable at boot, or an account's column.
     def self.fetch!(code, setting: "WYRMS_HOARD_CURRENCY")
       normalized = code.to_s.strip.upcase

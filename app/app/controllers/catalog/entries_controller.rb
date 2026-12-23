@@ -1,5 +1,6 @@
 class Catalog::EntriesController < ApplicationController
   include OpenCatalog
+  include CardPrices
 
   def index
     @search = Catalog::Search.new(query: search_params[:q], set_code: search_params[:set], page: search_params[:page])
@@ -15,6 +16,7 @@ class Catalog::EntriesController < ApplicationController
     @entry = Catalog::Entry.includes(:set, :identity).find_by!(external_key: params[:external_key])
     Catalog::Entry.preload_extensions([ @entry ])
     @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry)
+    prepare_card_prices
   end
 
   private
