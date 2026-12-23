@@ -247,7 +247,7 @@ RSpec.describe "Design system: the wish list", type: :system do
     it "mutes the card page's line, spaces it, sets its link in the link colour and rings the link", :aggregate_failures do
       add_to_main(%(<a id="before" href="#">Before</a><p class="c-wish__onlist" id="onlist">On <a href="#">your wishlist</a>: want 2</p><p id="plain">On <a href="#">your wishlist</a>: want 2</p>))
       expect(computed("#onlist", "color")).to eq([ token("--ink-muted") ])
-      expect(computed("#onlist", "margin-top", "margin-bottom")).to eq(%w[8px 16px])
+      expect(computed("#onlist", "margin-top", "margin-bottom")).to eq(%w[-16px 0px])
       expect(computed("#onlist a", "color")).to eq([ token("--brand") ])
       expect(computed("#plain", "color")).not_to eq(computed("#onlist", "color"))
       find("#before").send_keys(:tab)

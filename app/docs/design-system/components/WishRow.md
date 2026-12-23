@@ -110,6 +110,6 @@ The states in the table above are the finished page's.
 <p class="c-wish__onlist">On <a href="#">your wishlist</a>: want 2</p>
 ```
 
-The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted` with `space-2` above and `space-4` below, its link in the app's link colour with the `focus` ring.
+The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted` and sits close under the head: the card body's flex gap (`space-6`) supplies the room, and the line pulls up by `space-4` (a top margin of minus `space-4`, so 8px under the head and the gap below), its link in the app's link colour with the `focus` ring.
 
 Used by `WishlistPage`. The preview is `previews/WishRow.html`: the eight sample rows in a 640px and a 313px container, then a retired printing with no image and an image of another proportion.

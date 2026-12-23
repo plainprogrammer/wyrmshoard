@@ -1026,7 +1026,7 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   .c-wish__menu { grid-column:4; }
 }
 /* The card page's line, "On your wishlist: want 2", between the head and the stats. */
-.c-wish__onlist { margin:var(--space-2) 0 var(--space-4); font:400 14px/20px var(--font-sans); color:var(--ink-muted); }
+.c-wish__onlist { margin:calc(var(--space-4) * -1) 0 0; font:400 14px/20px var(--font-sans); color:var(--ink-muted); }
 .c-wish__onlist a { color:var(--brand); text-decoration:none; }
 .c-wish__onlist a:hover { text-decoration:underline; }
 .c-wish__onlist a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
