@@ -2,7 +2,7 @@
 
 **Type:** bounded
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-23, after one read-only Fable review round with no blockers)
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-23
 **Branch:** `102-hosted-mode-setting`
 **Issue:** [#392](https://github.com/plainprogrammer/wyrmshoard/issues/392)
@@ -26,7 +26,7 @@ The hosted service ([households and hosted service design](../../superpowers/spe
 - [ ] **AC-1.1** Given an environment hash When `Hosted.enabled_in?` reads it Then it is false for `WYRMS_HOARD_HOSTED` unset, empty, `false`, `0` or `maybe`, and true for `1`, `true`, `yes`, `on` and ` TRUE `
 - [ ] **AC-1.2** Given no example sets hosted mode When `Hosted.on?` is asked in the test environment Then it is false and `Rails.configuration.x.hosted` is exactly `false`, even with `WYRMS_HOARD_HOSTED=true` in the test process's environment (the example stubs `ENV`); and `Hosted.on?` is true only when the key is `true` (an example in `spec/models/hosted_spec.rb`, the one spec that sets the key directly, sets it to `true`, `"true"`, `1` and `nil`)
 - [ ] **AC-1.3** Given the initializer When the app boots outside the test environment Then `Rails.configuration.x.hosted` is `Hosted.enabled_in?(ENV)` (verified by reading; the test environment's `false` is AC-1.2, which fails until the initializer exists, since an unset key answers empty options and not `false`)
-- [ ] **AC-1.4** Given the code When a guard spec under `RSpec.describe Hosted` reads the `.rb`, `.erb`, `.rake` and `.yml` files of `app/`, `lib/`, `config/` (not `config/deploy*.yml`) and `spec/` Then the setting's name (`Hosted::ENV_NAME`'s value) and the key (`\bx\.hosted\b`, `x[:hosted]`) appear only in `app/models/hosted.rb`, `config/initializers/hosted.rb`, `spec/support/hosted.rb` and `spec/models/hosted_spec.rb` (this guard spec's own file excepted from its scan)
+- [ ] **AC-1.4** Given the code When a guard spec under `RSpec.describe Hosted` reads the `.rb`, `.erb`, `.rake` and `.yml` files of `app/`, `lib/`, `config/` (not `config/deploy*.yml`) and `spec/` Then the setting's name (`Hosted::ENV_NAME`'s value) and the key (`\bx\.hosted\b`, `x[:hosted]`) appear only in `app/models/hosted.rb`, `config/initializers/hosted.rb`, `spec/support/hosted.rb` `spec/models/hosted_spec.rb` and `spec/image_publishing_spec.rb`, which names the setting only to check that `compose.yaml` and `config/deploy.yml` carry it (the guard spec's own file is excepted from its scan)
 - [ ] **AC-2.1** Given an example tagged `:hosted` When it runs Then `Hosted.on?` is true in it, and the previous value is restored after it, also when the example fails (proved by an example that checks the value after a nested group's example has run, as `spec/support/public_catalog.rb`'s hook allows)
 - [ ] **AC-2.2** Given an example tagged `hosted: false` inside a group tagged `:hosted` When it runs Then `Hosted.on?` is false in it
 - [ ] **AC-2.3** Given a group written with `in_both_hosted_modes { |hosted| … }` When the suite runs Then its examples run twice: in "when hosted" with the block's argument `true` and `Hosted.on?` true, and in "when not hosted" with `false` and `Hosted.on?` false
@@ -64,10 +64,11 @@ The hosted service ([households and hosted service design](../../superpowers/spe
 
 ## Verification plan
 
-Specs in `spec/models/hosted_spec.rb`, `spec/support/hosted_spec.rb` (the support's own examples), `spec/requests/hosted_mode_spec.rb` and `spec/image_publishing_spec.rb`; `bin/ci checks` and `bin/ci` for the gate; the README, the area docs and `CLAUDE.md` by reading, and the grep of AC-3.1, recorded in `verification.md`.
+Specs in `spec/models/hosted_spec.rb`, `spec/hosted_mode_support_spec.rb` (the support's own examples; not under `spec/support/`, which `rails_helper` requires whole), `spec/requests/hosted_mode_spec.rb` and `spec/image_publishing_spec.rb`; `bin/ci checks` and `bin/ci` for the gate; the README, the area docs and `CLAUDE.md` by reading, and the grep of AC-3.1, recorded in `verification.md`.
 
 ## Changelog
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-12-23 | Written from issue #392 and the households and hosted service design, with the findings of the read-only Fable review (round 1) applied: symbol metadata for "on", the macro yields the mode and the hosted-only-path rule, run-time reads only, no default in `config/application.rb`, the `deploy.yml` task apart, the guard's scope, the tasks and the verification plan |
+| 1.0.1 | 2026-12-23 | During execution: AC-1.4's allowed files gain `spec/image_publishing_spec.rb` (it names the setting to check AC-4.1 and AC-4.2 and reads nothing); the support's examples live in `spec/hosted_mode_support_spec.rb` (a `_spec.rb` under `spec/support/` would load twice), and `.rubocop.yml` excludes the guard from `RSpec/DescribeClass` as it does the other guards |
