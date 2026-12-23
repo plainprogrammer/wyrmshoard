@@ -60,6 +60,9 @@ env:
     # Open catalog search and card pages to visitors who aren't signed in (a hosted instance; see the README).
     # WYRMS_HOARD_PUBLIC_CATALOG: true
 
+    # Hosted service: turns on plans, limits and billing as they ship (a hosted instance only; see the README).
+    # WYRMS_HOARD_HOSTED: true
+
     # The currency a new account starts with for the price you paid (ISO 4217 code; see the README for the supported list).
     # Each collector changes theirs from More; changing this later changes no existing account.
     # WYRMS_HOARD_CURRENCY: USD
