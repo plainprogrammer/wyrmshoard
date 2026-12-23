@@ -23,7 +23,7 @@ Self-hostable; both paths run the published image `ghcr.io/plainprogrammer/wyrms
 - **Docker Compose** (`compose.yaml`, service `web`): `image:` defaults to the published `ghcr.io/plainprogrammer/wyrmshoard:latest` (`WYRMS_HOARD_IMAGE` overrides; no `build:`); requires `SECRET_KEY_BASE`; optional `WYRMS_HOARD_PORT` (host port, default 3000 → container 8080); named volume `wyrms_hoard_storage` at `/rails/storage` holds all five production SQLite DBs; healthcheck on `/up`; no TLS (reverse proxy in front). Works with `docker compose` and `podman compose`.
 - **Kamal 2.12.0** (`config/deploy.yml`, registry `ghcr.io`, placeholder server; deploy a release with `bin/kamal deploy --skip-push --version X.Y.Z`): secrets via `.kamal/secrets` (`RAILS_MASTER_KEY` from `config/master.key`, `KAMAL_REGISTRY_PASSWORD` from env); same `wyrms_hoard_storage:/rails/storage` volume.
 - Local containers: Docker (the dev machine has no Podman); files stay Podman-compatible, as the README promises self-hosters.
-- CI: GitHub Actions runs `bin/ci`, then builds, smoke-tests and (on `main` and `vX.Y.Z` tags) publishes the image; Dependabot for bundler and github-actions. Releases: `docs/releasing.md`.
+- CI: GitHub Actions runs `bin/ci`, then builds, smoke-tests and (on `main` and `vX.Y.Z` tags) publishes the image; Dependabot for bundler, github-actions and docker (the `Dockerfile`'s base image). Releases: `docs/releasing.md`.
 
 ## Package Manager
 Bundler (`Gemfile` / `Gemfile.lock` checked in); importmap for JS pins.

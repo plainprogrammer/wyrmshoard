@@ -6,6 +6,7 @@
 **Last Updated:** 2026-12-23
 **Depends on:** [spec 094](../094-wish-list/spec.md) (decisions 1, 3, 7 and 9 to 10; spec 094 records only its decisions 1 to 6 as ruled; decisions 7 to 10, which #488 itself cites for the navigation, are followed here as drafted, unreviewed and not ruled: see Open Questions), [spec 060](../060-deck-components/spec.md) (the pattern this spec follows: components, previews and a browser proof, before any view), [spec 021](../021-unowned-tile-marker/spec.md) (`UnownedTile`), [spec 057](../057-deck-design-rules/spec.md) (navigation: a new section starts in More)
 **Branch:** `105-wish-list-design-system`
+**Plan:** retired in `d51b5e1e9d30b94d599be28ec46799c1d603bb4a`; read it with `git show d51b5e1e9d30b94d599be28ec46799c1d603bb4a^:docs/specs/105-wish-list-design-system/plan.md`
 **Issue:** [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488), build issue 1 of spec 094, for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Frozen:** the current rules are in the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
