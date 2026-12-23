@@ -1,6 +1,6 @@
 # Verification: spec 105, design system: the wish list
 
-**Spec:** [spec.md](spec.md) 0.3.2 | **Plan:** [plan.md](plan.md) | **Issue:** [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488)
+**Spec:** [spec.md](spec.md) 0.3.2 | **Plan:** retired in `d51b5e1e9d30b94d599be28ec46799c1d603bb4a`; read it with `git show d51b5e1e9d30b94d599be28ec46799c1d603bb4a^:docs/specs/105-wish-list-design-system/plan.md` | **Issue:** [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488)
 **Started:** 2026-12-23, on branch `105-wish-list-design-system`, after the plan's tasks T0 to T3 (`77643dbd`, `e728f3cc`, `f0b42e25`, `7c5e4100`) and T4 (this commit). The document criteria of T5 to T8 are appended by those tasks; the rows below are the ones T4 can fill.
 
 ## Browser criteria (RSpec, headless Firefox)
