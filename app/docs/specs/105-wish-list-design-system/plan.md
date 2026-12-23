@@ -15,7 +15,7 @@ Area doc touched: the design system (`docs/design-system/README.md` and its comp
 - The CSS blocks' headings are `/* ---------- Wish row (spec 105): … ---------- */` and `/* ---------- Header room for six links (spec 105): … ---------- */`; each is one block (no blank line followed by a `/* -` sub-heading inside it); their comments never write "spec 019", "spec 021", "spec 023" or "spec 087"; both sit before the "Reduced motion, app-wide (spec 080)" block, which stays last; the header block directly after the five-link block.
 - Previews link `preview-fonts.css`, `tokens.css`, `components.css`, `additions.css` in that order and honour `?theme=dark`; a screen has `Name.html` and `NamePhone.html` with the same markup.
 - Documents are verified by reading, recorded in `verification.md` (created in T4, appended by T5 to T8); RSpec never reads prose (`.claude/rules/testing.md`).
-- Tests: targeted `bin/rspec <files>`, one test run at a time in this worktree. No full `bin/ci`, `bin/ci rspec`, `spec/system` run of more than a few files, and no `git push` (the pre-push hook runs the full `bin/ci`) without a slot from the coordinator. `bin/ci checks` and `bin/ci fast` need none.
+- Tests: targeted `bin/rspec <files>`, one test run at a time in this worktree. The seven-file targeted list under "Expected end state" is exempt from the slot rule (the coordinator allowed targeted runs); no full `bin/ci`, `bin/ci rspec`, other `spec/system` run of more than a few files, and no `git push` (the pre-push hook runs the full `bin/ci`) without a slot from the coordinator. `bin/ci checks` and `bin/ci fast` need none.
 - Commits: `<type>(105): <message>`, one per task, each ending `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; write the message to a file and `git commit -F`; one git operation per shell call.
 - Expected end state: `bin/rspec spec/design_system_files_spec.rb spec/design_system_tokens_spec.rb spec/system/design_system_wish_list_spec.rb spec/system/design_system_deck_rules_spec.rb spec/system/design_system_deck_components_spec.rb spec/system/design_system_scanner_components_spec.rb spec/system/app_bar_headers_spec.rb` green, and `bin/ci checks` fully green (main has the rubyzip fix; the branch has merged it).
 
@@ -69,7 +69,7 @@ describe "the wish list's blocks (spec 105)" do
 end
 ```
 
-Run `bin/rspec spec/design_system_files_spec.rb`: the new examples FAIL (no blocks yet), the rest pass. RuboCop must pass (`bin/rubocop spec/design_system_files_spec.rb`). Commit: `test(105): add the wish list's CSS guards`.
+Run `bin/rspec spec/design_system_files_spec.rb`: the new examples FAIL (no blocks yet), the rest pass. RuboCop must pass (`bin/rubocop spec/design_system_files_spec.rb`). As committed (`77643dbd`): the per-block examples are in one nested describe per block, and one placement example covers both blocks, so it stays red until T3. Commit: `test(105): add the wish list's CSS guards`.
 
 ## Wave 1: The probe and the header
 
@@ -101,8 +101,8 @@ Commit: `refactor(105): share the design system probe's header and host helpers`
 **Order of work (the existing five-link rule hides the wordmark from 640 to 761px for any nav of two or more links, so *F* cannot be read from the unchanged page):**
 1. Write the red example "six links fit at 640px" (fails: the sixth link does not fit).
 2. Write the padding step only (`:nth-child(6)` scope) and see it go green at 640.
-3. Measure *F* in a throwaway example that is not committed: inject `.c-appbar__brand .c-appbar__wordmark{display:inline-flex}` and `.c-appbar__mark{display:none}` into the frame, step the width up from 640 in a 1200px-high frame, and record the first width at which `header_fits?` is true; *W* = *F* + 25px; record the spare at 640px. If six links do not fit at 640px even with the step, STOP and ask the coordinator.
-4. Write the swap rule (mark to *W*−1, text from *W*) with the figures in the comment.
+3. Measure *F* in a throwaway example that is not committed: step the frame's width up from 762px (where the five-link rule has ended and no six-link swap rule exists yet; use a 1200px-high frame), assert `logo == { "wordmark" => true, "mark" => false }` at each width, and record the first width at which `header_fits?` is true as *F*; *W* = *F* + 25px (expected near 770, so above 762). Only if six links already fit at 762px, inject the wordmark with `!important` in the frame (throwaway, never in a stylesheet) and step from 640. Record the spare at 640px (the room beside the mark). If six links do not fit at 640px even with the step, STOP and ask the coordinator; if the spare at 640px is under about 4px, tell the coordinator before committing (text widths differ by about a pixel between this Mac and the Linux runner).
+4. Write the swap rule (a media query `(min-width:640px) and (max-width:W-1)`, the same specificity as the five-link rule and later in source) with the figures in the comment.
 5. Add the committed examples below.
 
 **Test cases:**
@@ -115,7 +115,7 @@ Commit: `refactor(105): share the design system probe's header and host helpers`
 **Depends on:** T1
 **Wave:** 1
 
-Commit the guard-passing block and examples: `feat(105): room for six header links`.
+Commit the block and examples: `feat(105): room for six header links`. After it the header block's guard examples are green; the placement example and the Wish row's stay red until T3.
 
 ## Wave 2: The wish row's CSS
 
@@ -124,24 +124,26 @@ Commit the guard-passing block and examples: `feat(105): room for six header lin
 **Implements:** FR-1, FR-3 | **Satisfies:** AC-1.3, AC-2.2, AC-2.3, AC-2.4, AC-3.3 (the 313px part), AC-5.2
 **Files:** Modify `app/assets/stylesheets/wyrms_hoard/additions.css` (the block "Wish row (spec 105)", before "Reduced motion"), `spec/system/design_system_wish_list_spec.rb`
 **Interfaces:**
-- Consumes: `DesignSystemProbe#blank_host`, `#wrap`, `#computed`, `#token`, `#mono_family`, `#evaluate`; `NarrowFrame#open_in_narrow_frame`, `#within_narrow_frame`; `CoarsePointer#apply_coarse_rules(needs:)` (`spec/support/coarse_pointer.rb`).
+- Consumes: `DesignSystemProbe#blank_host`, `#wrap`, `#computed`, `#token`, `#mono_family`, `#evaluate`; `NarrowFrame#open_in_narrow_frame`, `#within_narrow_frame`; `CoarsePointer#apply_coarse_rules(needs:)` (`spec/support/coarse_pointer.rb`); `NarrowFrame#open_in_viewport_frame(path, viewport:, ready:)` for a measured container width.
+- Setup: `visit locations_path` then `blank_host(classes: "c-main c-page c-wishes")`; rows go in `wrap(width, html, container: "collection")`; controls use `blank_host` without `c-wishes`. The row is placed with grid lines or flex (the committed guard forbids quotes, so no `grid-template-areas` and no `content:"·"`). The coarse rule is written alone as `.c-wishes .c-pick .c-check` (`needs:` matches the selector text exactly, as `additions.css` writes the Decks one).
 - Produces: the classes of the spec's FR-1 (`c-wishlist`, `c-wish`, `__image`, `__body`, `__name`, `__printing`, `__counts`, `__note`, `__prices`, `__market`, `__pay`, `__menu`, `__onlist`), the page class `c-wishes` (title and `c-confirm` heading wrap, `p.c-field__label` and `.c-field__value` margin and wrap, the Printing radios' 44px floor on a coarse pointer) and `body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }`. The row's markup (spec decisions 3 and 4) is the markup the previews copy.
 
-**Test cases:** (each red first, each with a control that removes the class and fails)
+**Test cases:** (red first, with a control that fails without the rule, for the cases FR-3 names: the row at 313px, the `c-wishes` page rules and the status line; the others pass on existing `Menu`, `Form` and `Badge` rules and are recorded as such)
 - `a row from 640px is one line, below it the prices drop under the body` — Given a wrapper of 640px and of 639px, when a row is added, then at 640 the thumbnail, body, prices and menu are left to right with overlapping vertical extents, and at 639 the prices block is below the body and the menu is at the top end.
 - `a long name and note stay inside a 313px row` — Given a 313px wrapper, a 141-character name and a 200-character note with no space, then each part's `scrollWidth <= clientWidth` and the row's right edge holds every part.
-- `the widest figures fit at 313px` — Given the Force of Will row of spec decision 4, at 313px, then nothing is clipped and the tag is whole on one line.
-- `rows read whole at 343, 639 and 640` — Given the sample row with the tag, then no part is clipped at each width.
+- `the widest figures fit at 313px` — Given the Force of Will row of spec decision 4 (no tag), at 313px, then no part is clipped (`scrollWidth <= clientWidth`, right edge inside the row).
+- `rows read whole at 313, 343, 639 and 640` — Given the Sol Ring row (tag and note), then no part is clipped at each width, and the tag's box is one line high and inside the row.
 - `the thumbnail is contained and unfiltered` — Given an image of other proportions, then `object-fit` is `contain`, `opacity` 1, `filter` and `mix-blend-mode` none.
 - `the no-image slot is a sunken 63:88 box` — Given a row with the empty slot, then its width is 56px, its height/width ratio is 88/63 within a pixel, and its background is `--surface-sunken`.
 - `figures are mono outside a table` — Given the counts and prices, then `font-family` starts with `mono_family`.
-- `text takes token colours and the focus ring shows` — Given the row, a link and the menu trigger focused, then the name, the muted lines and the tag compute to `--ink`, `--ink-muted` and `--success`, and the focus outline is 2px of `--focus`, in light and dark.
+- `text takes token colours and the focus ring shows` — Given the row, a link and the menu trigger focused with the keyboard (`send_keys(:tab)`, as the deck components spec does), then the name, the muted lines and the tag compute to `--ink`, `--ink-muted` and `--success`, and the focus outline is 2px of `--focus`, in light and dark.
 - `the card page's line is muted and its link is a link` — Given `p.c-wish__onlist` with a link, then the paragraph is `--ink-muted`, its margins are `--space-2` above and `--space-4` below, and the link shows the focus ring.
 - `a long title and a confirm heading wrap inside a c-wishes page` — Given a 141-character name in `.c-pagehead__title` and a `.c-confirm` heading under `main.c-wishes` at 313px, then neither scrolls sideways.
 - `the read-only field and its label have no margin and wrap` — Given `p.c-field__label` and `.c-field__value` with a 60-character word under `.c-wishes`, then margin is 0 and nothing scrolls.
-- `a 60-character location in the real status line stays inside at 313px` — Given the layout's own `div#status.c-status` (outside `main`) holding the `--action` message markup, and `main` carrying `c-wishes`, in a 360px frame, then it does not scroll sideways; the control without `c-wishes` does.
+- `a 60-character location in the real status line stays inside at 313px` — Given the layout's own `div#status.c-status` (outside `main`) holding the `--action` message markup, and `main` carrying `c-wishes`, in `open_in_viewport_frame(..., viewport: 345)` (assert it returns 345 and that `box("#status .c-status__message")["width"]` is 313 ± 1), then it does not scroll sideways; the control without `c-wishes` does.
 - `the Location select holds a 60-character option at 313px` — Given a `c-field` select with a 60-character option under `c-wishes`, then it does not scroll the page.
 - `the Printing radios take the coarse floor` — Given `apply_coarse_rules(needs: [".c-wishes .c-pick .c-check"])`, then each radio's label is at least 44px high; the control without the class raises or measures less.
+- `the Location select holds a 60-character option` is a recorded pass on `.c-field select { min-width:0; max-width:100% }` (`additions.css`), with no new rule.
 
 **Depends on:** T2
 **Wave:** 2
@@ -158,7 +160,7 @@ Each task writes documents and previews from the spec's decisions, with no test 
 **Files:** Create `docs/design-system/components/WishRow.md`, `WishlistPage.md`, `docs/design-system/previews/WishRow.html`, `previews/WishlistPage.html`, `previews/WishlistPagePhone.html`, `docs/specs/105-wish-list-design-system/verification.md`
 **Interfaces:**
 - Consumes: T3's classes; the `AppHeader`, `FilterBar`, `FilterSelect`, `Pager`, `EmptyState`, `StatusMessage`, `TableActions` and `Badge` markup.
-- Produces: the eight sample rows of spec decision 4 (exact words), the menu ("Actions for …" names), the head ("Wishlist", "128 cards"), the filter and the visible "Sort", the full-list part with the `Pager`, the empty part (no bar), the no-match part, the interim forms (documents only); each document links its previews; `verification.md` starts with the header, the readings for these criteria and the preview overflow readings.
+- Produces: the eight sample rows of spec decision 4 (exact words), the menu ("Actions for …" names), the head ("Wishlist", "128 cards"), the filter and the visible "Sort", the full-list part with the `Pager`, the empty part (no bar), the no-match part, the interim forms (documents only); each document links its previews; `verification.md` starts with the header, the red/green evidence and measurements of T0 to T3 (*F*, *W*, the spare at 640px, the example counts), the readings for these criteria and the preview overflow readings.
 
 **Test cases:** (read against the text, recorded in `verification.md`)
 - `each sample row reads as the table says` — Given the preview, then every row's printing line, counts, market, you'd pay, tag and note match decision 4 and no empty line sits where one is absent.
@@ -185,7 +187,7 @@ Commit: `docs(105): the wish row and the Wishlist page`.
 - `Edit and Remove are drawn` — Given the preview, then the Edit form (heading, "Save", Cancel) and the Remove confirmation (sentence, danger button, Cancel) are present.
 - `Got it covers the wish shapes` — Given GotIt.html, then it shows the chooser (no name field, Set select and Pager kept), a form with read-only printing and finish, a form with a Finish select, "Enter a number from 1 to N." and both one-sentence result lines with Undo.
 
-**Depends on:** T3
+**Depends on:** T3, T4
 **Wave:** 3
 
 Commit: `docs(105): the add form, Edit, Remove and Got it`.
@@ -200,12 +202,12 @@ Commit: `docs(105): the add form, Edit, Remove and Got it`.
 
 **Test cases:** (read, recorded; `cmp`)
 - `the header reads in order` — Given AppHeader.html at 1280px, then Collection, Decks, Search, Scan, Locations, Wishlist, and a second header marks Wishlist current (2px `brand` underline, `ink` text).
-- `More lists Wishlist after Locations` — Given MorePage.html in a 360px frame (313px of container), then Locations, Wishlist, Currency in that order and no sideways scroll.
+- `More lists Wishlist after Locations` — Given MorePage.html in `open_in_viewport_frame(…, viewport: 345)` (313px of container), then Locations, Wishlist, Currency in that order and no sideways scroll.
 - `the card page's line` — Given both ItemPage files, then the line reads "On your wishlist: want 2", its link text is "your wishlist", and it sits between the head and `c-stats`.
 - `the two ItemPage previews are identical` — `cmp previews/ItemPage.html previews/ItemPagePhone.html` reports no difference (spec 060 AC-7.4).
 - `TabBar keeps five tabs` — Given TabBar.html and TabBar.md, then five tabs, and the text says Wishlist starts in More.
 
-**Depends on:** T3
+**Depends on:** T2, T3, T4
 **Wave:** 3
 
 Commit: `docs(105): Wishlist in the navigation and on the card page`.
@@ -253,7 +255,7 @@ Commit: `docs(105): verification and screenshots`.
 ### Task T9: The whole, the review and the pull request
 
 **Implements:** All FRs | **Satisfies:** All ACs
-**Files:** Modify `docs/specs/105-wish-list-design-system/verification.md` (the `## Implementation review`), `docs/specs/README.md` (the row's status words, if distill-feature changes them), and what `session-wrap` and `distill-feature` write (`.claude/memory/`, `docs/lessons/`); no other file
+**Files:** Modify `docs/specs/105-wish-list-design-system/verification.md` (the `## Implementation review`), `docs/specs/README.md` (the row's status words, if distill-feature changes them), what `session-wrap` and `distill-feature` write (`.claude/memory/`, `docs/lessons/`), and any file a review finding names
 **Interfaces:**
 - Consumes: every earlier task's commit.
 - Produces: the review verdict, the merged `origin/main`, the session-wrap and distillation commits, the draft pull request.
@@ -261,7 +263,7 @@ Commit: `docs(105): verification and screenshots`.
 **Wave:** 6
 
 **Test cases:**
-- `the diff over the app's code folders is empty` — Given `git fetch origin` and then `git diff $(git merge-base HEAD origin/main) -- app/views app/helpers app/controllers app/models app/javascript config db lib` (the paths as the repository lays them out), then it is empty.
+- `the diff over the app's code folders is empty` — Given `git fetch origin` and then `git diff $(git merge-base HEAD origin/main) -- app/views app/helpers app/controllers app/models app/javascript config db lib` run from `app/` exactly as written (not `app/app/views`, which matches nothing), then it is empty; and the control `git diff --stat <base> -- app/assets spec docs` is not.
 - `the targeted suite and the checks are green` — Given the expected end state of Global Constraints, then the targeted `bin/rspec` passes and `bin/ci checks` is fully green.
 
 **Steps:**
@@ -270,6 +272,6 @@ Commit: `docs(105): verification and screenshots`.
 3. `git fetch origin`, merge `origin/main`, resolve any conflict in `additions.css` or the specs index, rerun the targeted suite and `bin/ci checks`.
 4. Run `sdd-superpowers:session-wrap`, then `distill-feature`; commit each.
 5. Ask the coordinator for a slot (the push runs the full `bin/ci` through the pre-push hook), push, open the draft PR (`gh pr create --draft --body-file`, "Closes #488", screenshots through `blob/<sha>?raw=true`, ending with the Claude Code line), wait for CI, then `gh pr ready` and `gh pr edit --add-assignee @me`; send "slot released" with the SHA and result.
-6. The maintainer's visual review of the screenshots is the maintainer's, through the PR; `worker_done` reports it as owed.
+6. The maintainer's visual review of the screenshots is the maintainer's, through the PR. `worker_done` reports: the PR URL, the commit range and head SHA, test counts and the CI run, the review verdict and rounds, *F*, *W* and the spare, deviations from the plan, and what is owed (the visual review; spec 094 decisions 7 to 10 unruled).
 
 Final commit if anything remains: `docs(105): complete the wish list design system`.
