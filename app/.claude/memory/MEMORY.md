@@ -98,3 +98,4 @@
 - [sdd progress line formats](sdd-progress-line-formats.md) — Ruling needs three em-dash parts, Finding is `<summary> — <deferred|noted>` with no second dash, Task needs `commits <sha>..<sha>`; `sdd new` mis-numbers, so make the spec folder by hand
 - [Hold worker asks before maintainer dialogs](hold-worker-asks-before-maintainer-dialogs.md) — reply to a worker's pending ask before an AskUserQuestion; a long dialog lets Orca tell the worker to decide alone (spec 100 self-ruled twice)
 - [One evidence push per PR](one-evidence-push-per-pr.md) — recording green CI moves the head and costs a full bin/ci slot; allow one push linking the previous head's run, never chase the newest head
+- [Ask-rule files only through Edit](ask-rule-files-only-through-edit.md) — Dockerfile, deploy*.yml, workflows, settings: Edit tool and the approved diff only, never a script or Bash (#508)
