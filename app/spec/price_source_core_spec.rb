@@ -4,14 +4,27 @@ require "rails_helper"
 # Substring matching, not a word, so scryfall_id and MTGPrinting are caught too (issue #209).
 RSpec.describe "the price source contract is core", type: :model do
   let(:matcher) { /mtg|magic|scryfall|tcgplayer|cardmarket/i }
+  # Spec 101 decision 8: the helper and the price views are core too, so a source's words reach a page only through the reading.
+  # The two collection views name no collectible today and stay in the list so a later edit that does is caught.
+  let(:price_display_files) do
+    %w[app/helpers/market_price_helper.rb app/views/catalog/entries/_price.html.erb app/views/collections/_price_note.html.erb
+       app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb]
+  end
   let(:core_files) do
     %w[app/models/prices.rb app/models/prices/**/*.rb app/models/price_source.rb app/models/price_series.rb app/models/current_price.rb app/models/price_change.rb app/models/price_refresh_run.rb app/jobs/prices/**/*.rb]
+      .concat(price_display_files)
       .flat_map { |pattern| Rails.root.glob(pattern) }
   end
 
   it "names no collectible, source or marketplace in the files it adds", :aggregate_failures do
     expect(core_files).not_to be_empty
     expect(core_files.select { |file| file.read.match?(matcher) }.map { |file| file.relative_path_from(Rails.root).to_s }).to be_empty
+  end
+
+  it "covers the helper and the price partials, so a source's name can't slip into a page's markup (spec 101 decision 8)" do
+    covered = core_files.map { |file| file.relative_path_from(Rails.root).to_s }
+
+    expect(covered).to include(*price_display_files)
   end
 
   it "has a matcher that flags a name, so the guard can fail" do
