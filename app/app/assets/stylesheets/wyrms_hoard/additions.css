@@ -991,6 +991,59 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   .c-scan__read-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 }
 
+/* ---------- Wish row (spec 105): the wish row, the card page's line and the wish pages' class ---------- */
+/* A wish is a row, not a tile: a ul.c-wishlist of li.c-wish inside a .c-collection, whose width the row answers. Each li holds,
+   in this order, the thumbnail (an a.c-wish__image around the img, or an empty span.c-wish__image when the card has no
+   image), div.c-wish__body (the name as a link, the printing and finish line, the counts, an optional note, each its own
+   line), div.c-wish__prices (Market, You would pay, and the success badge) and the row's Menu as details.c-wish__menu. From
+   640px of the collection the four sit on one line; below it the thumbnail and body share the first line, the menu stays at
+   its end and the prices drop under the body. The grid is placed by lines, never by named areas. Every text part breaks inside
+   a word and may shrink (min-width:0), so a 141-character name or a 200-character note with no space stays in a 313px row.
+   The image is shown whole in its own proportions on the slot's sunken ground and is never faded, filtered or blended. The
+   export gives is-data its mono face only inside a table, so the row sets it. */
+.c-wishlist { margin:0; padding:0; list-style:none; }
+.c-wish { display:grid; grid-template-columns:56px minmax(0, 1fr) auto; column-gap:var(--space-3); row-gap:var(--space-2); align-items:start;
+  padding:var(--space-3) 0; border-bottom:1px solid var(--line); font:400 14px/20px var(--font-sans); color:var(--ink); }
+.c-wish__image { grid-column:1; grid-row:1; display:block; box-sizing:border-box; width:56px; aspect-ratio:63 / 88; background:var(--surface-sunken);
+  border:1px solid var(--line); border-radius:2px; }
+.c-wish__image img { display:block; box-sizing:border-box; width:100%; height:auto; object-fit:contain; }
+.c-wish__body { grid-column:2; grid-row:1; min-width:0; overflow-wrap:anywhere; }
+.c-wish__name { display:block; box-sizing:border-box; width:fit-content; max-width:100%; min-width:0; overflow-wrap:anywhere;
+  font:600 14px/20px var(--font-sans); color:var(--brand); text-decoration:none; }
+.c-wish__name:hover { text-decoration:underline; }
+.c-wish__name:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+.c-wish__printing, .c-wish__counts, .c-wish__note { display:block; min-width:0; overflow-wrap:anywhere; font:400 13px/18px var(--font-sans);
+  color:var(--ink-muted); }
+.c-wish__prices { grid-column:2 / -1; grid-row:2; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); min-width:0;
+  overflow-wrap:anywhere; font:400 13px/18px var(--font-sans); }
+.c-wish__market, .c-wish__pay { min-width:0; }
+.c-wish__menu { grid-column:3; grid-row:1; justify-self:end; }
+.c-wish .is-data { font-family:var(--font-mono); }
+.c-wish .is-muted { color:var(--ink-muted); }
+@container collection (min-width: 640px) {
+  .c-wish { grid-template-columns:56px minmax(0, 1fr) auto auto; align-items:center; }
+  .c-wish__prices { grid-column:3; grid-row:1; flex-direction:column; align-items:flex-end; gap:var(--space-1); text-align:right; }
+  .c-wish__menu { grid-column:4; }
+}
+/* The card page's line, "On your wishlist: want 2", between the head and the stats. */
+.c-wish__onlist { margin:var(--space-2) 0 var(--space-4); font:400 14px/20px var(--font-sans); color:var(--ink-muted); }
+.c-wish__onlist a { color:var(--brand); text-decoration:none; }
+.c-wish__onlist a:hover { text-decoration:underline; }
+.c-wish__onlist a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+/* The wish pages' class, on main beside c-main and c-page: what the Decks pages carry, for the same reasons. The page's title and
+   the Remove heading name a card of up to 141 characters, and a page head's block would keep the unbroken word at its full
+   width (min-width:0 lets it shrink), so they break inside a word. The read-only values of Got it are paragraphs under a
+   paragraph label, and nothing resets a paragraph's margins, so both lose them and the value breaks inside a word. */
+.c-wishes .c-pagehead > div { min-width:0; }
+.c-wishes .c-pagehead__title, .c-wishes .c-confirm h1 { min-width:0; overflow-wrap:anywhere; }
+.c-wishes .c-field > p.c-field__label, .c-wishes .c-field__value { margin:0; }
+.c-wishes .c-field__value { overflow-wrap:anywhere; }
+/* The status line is a sibling before main, so a rule scoped to .c-wishes cannot reach it: the message that names a
+   60-character location breaks inside a word on these pages, whichever one set it. */
+body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
+/* A radio's row is 20px high and the label is the whole tap target, so the Printing choices take the floor on a touch screen. */
+@media (pointer: coarse) { .c-wishes .c-pick .c-check { min-height:var(--touch-floor); } }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations
