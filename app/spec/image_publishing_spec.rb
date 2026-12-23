@@ -156,7 +156,7 @@ RSpec.describe "Image publishing files" do
       expect(service.dig("healthcheck", "test")).to eq([ "CMD", "curl", "-fsS", "http://localhost:8080/up" ])
       expect(service["environment"].keys).to contain_exactly(
         "SECRET_KEY_BASE", "SOLID_QUEUE_IN_PUMA", "HTTP_PORT", "WYRMS_HOARD_MTG_LANGUAGES", "WYRMS_HOARD_MTG_ART_MATCHING",
-        "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS", "WYRMS_HOARD_TRUSTED_PROXIES")
+        "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_HOSTED", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS", "WYRMS_HOARD_TRUSTED_PROXIES")
     end
 
     it "passes the art matching setting to the container, empty unless it is set (spec 011 AC-1.3)" do
@@ -165,6 +165,11 @@ RSpec.describe "Image publishing files" do
 
     it "passes the open catalog setting to the container, empty unless it is set (spec 023 AC-1.3)" do
       expect(compose.read).to include('WYRMS_HOARD_PUBLIC_CATALOG: "${WYRMS_HOARD_PUBLIC_CATALOG:-}"')
+    end
+
+    it "passes the hosted mode setting to the container, empty unless it is set, and names it in the header (spec 102 AC-4.1)", :aggregate_failures do
+      expect(compose.read).to include('WYRMS_HOARD_HOSTED: "${WYRMS_HOARD_HOSTED:-}"')
+      expect(compose.read).to match(/^# Optional: WYRMS_HOARD_HOSTED /)
     end
   end
 
@@ -185,6 +190,10 @@ RSpec.describe "Image publishing files" do
 
     it "offers the open catalog as a commented-out setting (spec 023 AC-1.3)" do
       expect(Rails.root.join("config/deploy.yml").read).to include("# WYRMS_HOARD_PUBLIC_CATALOG: true")
+    end
+
+    it "offers hosted mode as a commented-out setting, after the open catalog's (spec 102 AC-4.2)" do
+      expect(Rails.root.join("config/deploy.yml").read).to match(/# WYRMS_HOARD_PUBLIC_CATALOG: true\n(?:\s*\n)*\s*#[^\n]*\n\s*# WYRMS_HOARD_HOSTED: true/)
     end
 
     it "has a backup alias and offers the backup directory as a commented-out volume (spec 030 decision 4)", :aggregate_failures do
