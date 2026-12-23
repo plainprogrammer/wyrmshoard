@@ -25,3 +25,7 @@ Wave 6: complete — T9 (batch D, checked by this session)
 Ruling: Hide the Market column and the table note for a container of 640 to 799px — the column's width pushed the table past its container in that band and 11 existing table-fit examples (#208, spec 048) failed; the #208 and 048 constants cannot give it room without changing a frozen rule — the price is missing from the table in that band (it shows in the phone line below 640px and in the column from 800px); spec 0.3.2
 Task T10: complete — commits 6cc960c0..5589b5a5 — tests: market_price_spec 7 examples; four table-fit/card-page system files 46 examples; 19 and 33 neighbours, 0 failures; 8 screenshots looked at
 Wave 7: complete — T10 (batch E, checked by this session; the 11 table-fit failures it found are fixed by the 640 to 799px ruling)
+Ruling: T11's area docs are written by an implementer before the implementation review, and distill-feature then marks the index and frozen line after the review's verdict — the skill's state 2 needs the review first, the plan's wave order puts the docs before it — the docs get one more read after the review
+Task T11: complete — commits f40f18ca..a7af32d4 — tests: bin/ci checks passed (YARD, ratchet, brakeman, bundler-audit, licences, old-name)
+Wave 8: complete — T11 (batch F; the AC-2.8 numbering clash I made was fixed, the spec's AC-2.5 stays the bulk one)
+Wave 9: complete — bin/ci checks, bin/ci fast (the whole suite outside spec/system, 0 failures) and the system files of T10 (slot) green on this branch; every AC mapped to evidence in verification.md

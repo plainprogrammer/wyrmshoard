@@ -46,3 +46,62 @@ What the first look at these shots found: the source's name ("Scryfall") in the 
 - `bin/rspec spec/system/market_price_spec.rb` gained an example for the band (an 800 px frame hides the Market header, cells and note and fits; a 900 px frame shows them); it failed with the rule's declaration neutralised and passes with it.
 
 Final runs, after the fix: `bin/rspec spec/system/market_price_spec.rb` 7 examples, 0 failures; `bin/rspec spec/system/collection_table_spec.rb spec/system/collection_row_place_spec.rb spec/system/collection_table_fit_spec.rb spec/system/card_page_spec.rb` 46 examples, 0 failures; `bin/rspec spec/system/collection_views_spec.rb spec/system/narrow_pages_spec.rb spec/system/narrow_bulk_pages_spec.rb spec/system/bulk_mode_spec.rb spec/system/collection_spec.rb` 19 examples, 0 failures; `bin/rspec spec/design_system_files_spec.rb spec/requests/collection_prices_spec.rb` 33 examples, 0 failures (the request spec's class list for the header and cells gained `c-table__market`).
+
+## Acceptance criteria and their evidence
+
+Every criterion of spec 101 (version 0.3.2) and the spec file whose examples prove it, found by the criterion's tag in the example or, where marked, by the behaviour it names. AC-7.1 is also the eight screenshots above; AC-7.2 is the design-system guard (`design_system_files_spec.rb`) plus a reading of `MarketPrice.md`, its preview and the README entry (AC-7.2's README clause is a document criterion, verified by reading, not by RSpec: `.claude/rules/testing.md`).
+
+| Criterion | Evidence |
+|-----------|----------|
+| AC-1.1 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.2 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.3 | `models/prices_spec.rb`, `price_display_guard_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.4 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.5 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.6 | `models/prices_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.7 | `requests/catalog/card_page_prices_spec.rb` |
+| AC-1.8 | `requests/catalog/card_page_prices_spec.rb`, `requests/query_counts_spec.rb` |
+| AC-2.1 | `requests/collection_prices_spec.rb` |
+| AC-2.2 | `requests/collection_prices_spec.rb` |
+| AC-2.3 | `requests/collection_prices_spec.rb` |
+| AC-2.4 | `requests/collection_prices_spec.rb`, `system/market_price_spec.rb` |
+| AC-2.5 | `requests/collection_prices_spec.rb` |
+| AC-2.6 | `requests/collection_prices_spec.rb` |
+| AC-2.7 | `requests/collection_prices_spec.rb` |
+| AC-2.8 | `system/market_price_spec.rb` (by behaviour; the example names no AC) |
+| AC-3.1 | `requests/catalog/card_page_prices_spec.rb`, `requests/collection_prices_spec.rb` |
+| AC-3.2 | `design_system_files_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-3.3 | `requests/catalog/card_page_prices_spec.rb`, `requests/query_counts_spec.rb` |
+| AC-3.4 | `requests/collection_prices_spec.rb` |
+| AC-3.5 | `requests/catalog/card_page_prices_spec.rb` |
+| AC-3.6 | `price_display_guard_spec.rb` |
+| AC-3.7 | `lib/wyrms_hoard/currency_names_spec.rb` (by behaviour; the example names no AC) |
+| AC-4.1 | `models/price_refresh_run_spec.rb`, `models/prices/reader_twin_spec.rb`, `price_source_core_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
+| AC-4.2 | `models/price_refresh_run_spec.rb`, `requests/collection_prices_spec.rb` |
+| AC-4.3 | `design_system_files_spec.rb` |
+| AC-4.4 | `models/prices/reader_twin_spec.rb` (by behaviour; the example names no AC) |
+| AC-4.5 | `requests/catalog/card_page_prices_spec.rb` |
+| AC-4.6 | `models/prices/reader_twin_spec.rb` (by behaviour; the example names no AC) |
+| AC-4.7 | `models/prices/reader_twin_spec.rb`, `models/prices/sources_spec.rb` (by behaviour; the example names no AC) |
+| AC-4.8 | `models/prices/reader_twin_spec.rb` |
+| AC-5.1 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
+| AC-5.2 | `requests/collection_prices_spec.rb` |
+| AC-5.3 | `requests/catalog/card_page_prices_spec.rb`, `requests/collection_prices_spec.rb`, `requests/query_counts_spec.rb` |
+| AC-5.4 | `requests/query_counts_spec.rb` |
+| AC-5.5 | `requests/catalog/card_page_prices_spec.rb` |
+| AC-5.6 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
+| AC-5.7 | `design_system_files_spec.rb` |
+| AC-5.8 | `requests/catalog/card_page_prices_spec.rb`, `requests/collection_prices_spec.rb` |
+| AC-5.10 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
+| AC-5.11 | `requests/collection_prices_spec.rb` |
+| AC-5.9 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
+| AC-6.1 | `price_display_guard_spec.rb`, `requests/query_counts_spec.rb` |
+| AC-6.2 | `design_system_files_spec.rb`, `price_display_guard_spec.rb` |
+| AC-6.3 | `requests/collection_prices_spec.rb`, `requests/query_counts_spec.rb` |
+| AC-6.4 | `price_display_guard_spec.rb` |
+| AC-6.5 | `models/mtg/scryfall/price_quotes_labels_spec.rb`, `models/prices/sources_spec.rb` |
+| AC-6.6 | `price_display_guard_spec.rb` (by behaviour; the example names no AC) |
+| AC-6.7 | `design_system_files_spec.rb`, `migrations/catalog_entries_twin_index_spec.rb`, `models/prices/reader_twin_spec.rb`, `price_display_guard_spec.rb` |
+| AC-6.8 | `requests/collection_prices_spec.rb` |
+| AC-7.1 | `system/market_price_spec.rb` |
+| AC-7.2 | `design_system_files_spec.rb` |
