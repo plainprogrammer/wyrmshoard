@@ -15,3 +15,8 @@ Finding: docs/architecture/prices.md names the two new contract members only in 
 Task T4: complete — commits 1b25f4de..6a1e1f11 — tests: reader_spec 31 examples, 0 failures
 Task T5: complete — commits 6a1e1f11..c12f2e0a — tests: reader_twin_spec 15 examples, 0 failures
 Wave 3: complete — T4 and T5 (batch B, checked by this session: spec/models/prices, price_refresh_run and the core guard, 0 failures)
+Task T6: complete — commits c63e3c93..f5dc8567 — tests: 12 helper examples and the design-system guards, 0 failures
+Task T7: complete — commits f5dc8567..fc8a33d0 — tests: card_page_prices_spec 25 examples, 0 failures
+Task T8: complete — commits fc8a33d0..ed87ad2c — tests: collection_prices_spec 19 examples, 0 failures; wider run 621 examples, the one header-list failure fixed
+Wave 5: complete — T6 to T8 (batch C, checked by this session: 119 targeted examples, 0 failures)
+Finding: AC-5.11's note when no row has a finish reads "No market price for the rows on this page." (copy the spec doesn't give; the reader has no source line then) — noted
