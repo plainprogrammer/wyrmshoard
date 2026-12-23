@@ -85,6 +85,32 @@ RSpec.describe PriceRefreshRun, type: :model do
     end
   end
 
+  describe ".latest_finished" do
+    let(:other_source) { PriceSource.sync!(OtherFakePriceSource) }
+
+    it "gives each source its finished run of the greatest id, in one statement", :aggregate_failures do
+      run!(status: "finished", run_on: Date.new(2026, 11, 11))
+      later = run!(status: "finished", run_on: Date.new(2026, 11, 12))
+      run!(status: "failed", run_on: Date.new(2026, 11, 13))
+      run!(status: "skipped", run_on: Date.new(2026, 11, 14))
+      theirs = described_class.create!(price_source: other_source, status: "finished", run_on: Date.new(2026, 11, 9), started_at: now)
+      found = nil
+
+      statements = count_queries { found = described_class.latest_finished([ source.id, other_source.id ]) }
+
+      expect(statements).to eq(1)
+      expect(found).to eq(source.id => later, other_source.id => theirs)
+    end
+
+    it "leaves out a source with no finished run, and asks the given sources only", :aggregate_failures do
+      run!(status: "failed", run_on: Date.new(2026, 11, 13))
+      described_class.create!(price_source: other_source, status: "finished", run_on: Date.new(2026, 11, 9), started_at: now)
+
+      expect(described_class.latest_finished([ source.id ])).to eq({})
+      expect(described_class.latest_finished([])).to eq({})
+    end
+  end
+
   describe "#progress! and #heartbeat" do
     it "stores the counts, and a heartbeat touches the run at most once per HEARTBEAT_EVERY", :aggregate_failures do
       run = run!(updated_at: now - 1.hour)
