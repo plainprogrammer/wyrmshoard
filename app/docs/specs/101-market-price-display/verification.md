@@ -105,3 +105,21 @@ Every criterion of spec 101 (version 0.3.2) and the spec file whose examples pro
 | AC-6.8 | `requests/collection_prices_spec.rb` |
 | AC-7.1 | `system/market_price_spec.rb` |
 | AC-7.2 | `design_system_files_spec.rb` |
+
+## Implementation review
+
+NEEDS CHANGES (round 1 of 2, Opus 5.x read-only, high effort, at 920b59de; the fix and round 2 follow below)
+
+The reviewer found the reader, tenancy, escaping, the statement counts, the strict locals and the Review Focus pins 1, 2, 4 and 5 sound (251 targeted examples, 0 failures), and nine findings:
+
+1. **Blocking.** A phone row showed a twin's price with no "English printing" label (`lot_row_summary` left the tag out, the cell that carries it is hidden on a phone): Story 4's misreading.
+2. **Major (estimated).** "From 800px the column fits" was proven only for cells with no price; a tagged price is about 105px wider, so a 800 to about 840px container with a Location column probably scrolls sideways.
+3. **Minor.** The evidence table below matched bare AC numbers and cited other specs' examples for some criteria.
+4. **Minor.** The 800px example asserted no width; AC-2.8's fit rested on an uncited file.
+5. **Minor, recorded not changed.** The twin statement loads the sets-by-numbers cross product as full `Catalog::Entry` rows (the shape spec decision 5 prescribes so the statement doesn't grow with an `OR` per lot); a row-value `IN (VALUES …)` lookup would load only the twins. No measurement exists of the cost on a large collection.
+6. **Minor, not reachable today.** With two sources for a type, one unloaded source would hide the other's prices behind "haven't been loaded yet".
+7. **Minor.** The MarketPrice preview and doc were stale after the 640 to 799px rule.
+8. **Minor.** The specs index rows 038 and 085 don't say "Superseded by 101" (the distillation step writes it).
+9. **Nit.** One area-doc line cited AC-2.5 for the band; it is AC-2.8.
+
+Not reached by the reviewer: `bin/upgrade-smoke` (CI's image job owns it), system specs, a browser.

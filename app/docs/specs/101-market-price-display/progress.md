@@ -29,3 +29,5 @@ Ruling: T11's area docs are written by an implementer before the implementation 
 Task T11: complete — commits f40f18ca..a7af32d4 — tests: bin/ci checks passed (YARD, ratchet, brakeman, bundler-audit, licences, old-name)
 Wave 8: complete — T11 (batch F; the AC-2.8 numbering clash I made was fixed, the spec's AC-2.5 stays the bulk one)
 Wave 9: complete — bin/ci checks, bin/ci fast (the whole suite outside spec/system, 0 failures) and the system files of T10 (slot) green on this branch; every AC mapped to evidence in verification.md
+Phase: execute — complete — 2026-12-23
+Finding: Opus implementation review round 1 returned NEEDS CHANGES (phone twin label blocking; tagged-price width at 800 to 840px; evidence table; stale preview), fixed in one batch before round 2 — noted
