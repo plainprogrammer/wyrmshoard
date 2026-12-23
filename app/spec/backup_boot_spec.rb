@@ -14,8 +14,9 @@ RSpec.describe "the tasks need no secret (spec 030 decision 4, research.md 1)", 
   # MissingContentError, which EncryptedConfiguration rescues), as in the image, which has no key file.
   def boot(*command, environment: {})
     if Rails.root.join("config/master.key").exist?
-      # CI has no key file, so a skip there would hide a boot example that never ran (spec 103 AC-1.2).
-      raise "config/master.key exists, and CI must run the boot examples without a key" if ENV["CI"]
+      # GitHub's runner has no key file, so a skip there would hide a boot example that never ran (spec 103 AC-1.2).
+      # Not `CI`: bin/ci sets that for every local run, and a maintainer's worktree holds the key.
+      raise "config/master.key exists, and GitHub's runner must run the boot examples without a key" if ENV["GITHUB_ACTIONS"]
 
       skip "config/master.key exists on this machine; the boot examples need an environment without a key (CI has none)"
     end

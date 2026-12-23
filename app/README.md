@@ -255,16 +255,17 @@ Kamal (`bin/kamal`) deploys the same image to servers you control over SSH.
    registry is already `ghcr.io` with the published image.
 2. Secrets come from `.kamal/secrets`, which reads `SECRET_KEY_BASE` and the registry password
    (`KAMAL_REGISTRY_PASSWORD`) from the environment of the shell you run `bin/kamal` in, so export both before every
-   `bin/kamal` command. Generate the secret once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
+   `bin/kamal` command that deploys or boots the app (`setup`, `deploy`, `redeploy`, `rollback`, `app boot`). Generate the secret once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
    keep it. No key file is needed: Wyrm's Hoard reads no encrypted credentials, so there is no key file to
    supply and no key variable to set. The settings in the Compose table above are the same variables here:
    `SECRET_KEY_BASE` is the secret, and the `WYRMS_HOARD_*` settings go under `env: clear:` in `config/deploy.yml`. Kamal
    needs registry credentials even to pull a public image: use a GitHub token with `read:packages`. If `SECRET_KEY_BASE`
-   is missing or empty the app stops at boot, and Rails' message says "Missing `secret_key_base`" (it suggests
-   `bin/rails credentials:edit`, which doesn't apply here: export the variable instead) or "`secret_key_base` for
-   production environment must be a type of String, got: """. Kamal keeps the old container serving until the new one
-   passes its health check.
-3. Check the configuration with `bin/kamal config`.
+   is missing or empty the app stops at boot. With Kamal an unexported variable usually arrives empty, and Rails says
+   "`secret_key_base` for production environment must be a type of String, got: \"\""; with a plain `docker run` and no
+   variable at all it says "Missing `secret_key_base`" and suggests `bin/rails credentials:edit`, which doesn't apply
+   here: set the variable instead. Kamal keeps the old container serving until the new one passes its health check.
+3. Check the configuration with `bin/kamal config`. It reads `config/deploy.yml` only and resolves no secret, so it doesn't
+   tell you whether `SECRET_KEY_BASE` and the registry password are exported.
 4. Run `bin/kamal setup --skip-push --version X.Y.Z` for the first deployment, and
    `bin/kamal deploy --skip-push --version X.Y.Z` after that, naming the release to deploy. Kamal
    pulls that tag; nothing is built or pushed.
@@ -278,8 +279,10 @@ so change nothing for the value), read from the running instance with
 key, with `bin/rails credentials:show`. Then change `env: secret:` in your deploy file and `.kamal/secrets` (your own
 copies, if you keep them outside this repository) from `RAILS_MASTER_KEY` to `SECRET_KEY_BASE`, export the variable and
 deploy; you are still signed in afterwards if the value was copied right (a stray quote or a trailing newline makes it a
-different secret). A different secret invalidates the signed-in sessions, the forms open in a browser and an import
-preview's link of the last hour, and nothing else, so rotating is also fine and costs one sign-in. The full note is in
+different secret). A different secret invalidates the signed-in sessions, the forms open in a browser and what a session holds
+(a bulk selection in progress, and the Undo of a recent bulk removal), and nothing else, so rotating is also fine and
+costs one sign-in. Read the old value *before* the deploy that changes it: the command prints the secret to your
+terminal, and once the new container runs it prints the new one. The full note is in
 [the release notes](docs/releasing.md#upgrade-notes).
 
 `config/deploy.yml`'s `proxy:` sets `buffering: max_request_body: 40_000_000`, so kamal-proxy refuses request bodies over 40 MB, as the app does, instead of buffering up to 1 GB to disk.
@@ -459,7 +462,7 @@ Everything a collector owns, and the card catalog, is in one SQLite file on your
 
 ### What to keep outside the backup
 
-The backup holds no secret, so keep these yourself, apart from the backup file: `SECRET_KEY_BASE`, your `WYRMS_HOARD_*` settings (each account's currency is in the database and restores with it; `WYRMS_HOARD_CURRENCY` only sets where new accounts start), and your `compose.yaml` or `config/deploy.yml`. Nothing in the database is encrypted with the secret, so **a lost or changed `SECRET_KEY_BASE` costs only what it signed**: everyone signs in again with their password, forms open in a browser stop submitting until the page is reloaded, and an import preview's link of the last hour stops working. No data is lost.
+The backup holds no secret, so keep these yourself, apart from the backup file: `SECRET_KEY_BASE`, your `WYRMS_HOARD_*` settings (each account's currency is in the database and restores with it; `WYRMS_HOARD_CURRENCY` only sets where new accounts start), and your `compose.yaml` or `config/deploy.yml`. Nothing in the database is encrypted with the secret, so **a lost or changed `SECRET_KEY_BASE` costs only what it signed**: everyone signs in again with their password, forms open in a browser stop submitting until the page is reloaded, and a bulk selection in progress and the Undo of a recent bulk removal go with the old session. No data is lost.
 
 The file is **sensitive**: it holds every user's password hash and every collection. Wyrm's Hoard writes it readable by its owner only; store it privately.
 

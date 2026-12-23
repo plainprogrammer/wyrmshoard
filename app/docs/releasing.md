@@ -73,8 +73,9 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
   instance that boots on `RAILS_MASTER_KEY` needs these steps once, in this order:
   1. **Keep the secret you have.** An instance that passes no `SECRET_KEY_BASE` takes its `secret_key_base` from the
      credentials file in the image, so a new, different `SECRET_KEY_BASE` signs everyone out. Set `SECRET_KEY_BASE` to the
-     value in use: read it from the running instance with `bin/kamal app exec --reuse "bin/rails runner 'puts
-     Rails.application.secret_key_base'"`, or on your own machine, with your key, with `bin/rails credentials:show`. An
+     value in use. Read it *before* the deploy that changes anything, from the running instance, with `bin/kamal app exec --reuse "bin/rails runner 'puts
+     Rails.application.secret_key_base'"` (it prints the secret to your terminal, once per app host, and prints the new
+     one once the new container runs), or on your own machine, with your key, with `bin/rails credentials:show`. An
      instance that already passes `SECRET_KEY_BASE` beside `RAILS_MASTER_KEY` already uses that value (the environment is
      read first); keep it and change nothing in this step.
   2. **Change both files that name the key.** In your deploy file (this repository's `config/deploy.yml`, or your private
@@ -85,8 +86,9 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
   3. **Check after the deploy.** You should still be signed in. If you are not, the value was copied wrong (a stray quote
      or a trailing newline makes a different secret) or you chose a new one.
   - **What a different secret costs:** the signed-in sessions, the forms open in a browser (the form's token is in the
-    session) and an import preview's link of the last hour, and nothing else, because nothing in the database is encrypted
-    with the secret. Rotating on purpose is therefore a choice that costs one sign-in.
+    session) and what a session holds (a bulk selection in progress, and the Undo of a recent bulk removal), and nothing
+    else, because nothing in the database is encrypted with the secret. Rotating on purpose is therefore a choice that
+    costs one sign-in.
   - **An old `RAILS_MASTER_KEY` still passed is harmless if it is the right key** (the environment's `SECRET_KEY_BASE` is
     read first), but a stale or malformed one stops the boot, so remove it.
   - **`config/credentials.yml.enc` stays in the image for now.** It is what keeps an instance that hasn't moved yet booting,

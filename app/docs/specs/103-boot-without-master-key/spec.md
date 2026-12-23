@@ -1,8 +1,8 @@
 # Feature 103: The Production Image Boots Without `config/master.key`
 
 **Type:** bounded
-**Status:** Draft (v1.1.0, revised after the first `fable` review; Gate A was given to v1.0.0 on 2026-12-23 on the conditions that the review finds nothing blocking or major and that the upgrade requirement is added)
-**Version:** 1.1.0
+**Status:** Draft (v1.2.0, revised after the second `fable` review; Gate A was given to v1.0.0 on 2026-12-23 on the conditions that the review finds nothing blocking or major and that the upgrade requirement is added)
+**Version:** 1.2.0
 **Created:** 2026-12-23
 **Branch:** `103-boot-without-master-key`
 **Issue:** [#442](https://github.com/plainprogrammer/wyrmshoard/issues/442)
@@ -25,7 +25,7 @@ again unnoticed.
 
 ## Decisions
 
-Taken by the worker; 1 to 4 were confirmed by the coordinator at Gate A (2026-12-23). The rest answer the first review.
+Taken by the worker; 1 to 4 were confirmed by the coordinator at Gate A (2026-12-23). The rest answer the first and second reviews.
 
 1. **`SECRET_KEY_BASE` is the one secret, and no other variable is added.** Nothing else is read from credentials, so
    there is nothing else to replace: the issue's "every other secret the app needs at boot" is the empty set today. A
@@ -43,10 +43,10 @@ Taken by the worker; 1 to 4 were confirmed by the coordinator at Gate A (2026-12
    reading and editing. The branch states the exact change (AC-3.2); the pull request stays a draft, not ready to merge,
    until the maintainer has committed that change to the branch, because after the merge `config/deploy.yml` asks Kamal for
    `SECRET_KEY_BASE` and a secrets file that does not define it makes `bin/kamal` stop with "Secret 'SECRET_KEY_BASE' not
-   found" (worse than today). The suite does not read the file; the maintainer's check stands in for a guard.
+   found" (worse than today). The suite does not read the file; the maintainer's check stands in for a guard, and it is not `bin/kamal config`, which never resolves secrets (it passed with the old file in spec 012, `docs/lessons/2026-10-08-validation-that-skips-secrets-proves-nothing.md`): it is the anchored, masked grep of AC-3.2.
 5. **The commented S3 and GCS examples leave `config/storage.yml`.** They are the stock template's, the app has no cloud
    storage service (the only upload is the import preview's stored file on local disk, ADR 0022), and a commented example
-   that is live ERB is the trap the first review found. The `test` and `local` services stay.
+   that is live ERB is the trap the first review found. All three commented examples go (S3, GCS and the `mirror` that names them); the `test` and `local` services stay.
 6. **The upgrade note carries the old secret over and names rotation as the alternative.** Carrying over keeps every
    operator signed in; rotating costs one sign-in. What a changed secret invalidates in this app is enumerated (AC-4.2), and
    it is not data: nothing in the database is encrypted with the secret (spec 030 AC-4.4).
@@ -54,8 +54,9 @@ Taken by the worker; 1 to 4 were confirmed by the coordinator at Gate A (2026-12
    adds no check of its own (`start:check` is unchanged).
 
 **Supersedes** (recorded in `docs/specs/README.md`, both directions; the shipped specs are not edited): the part of spec 012's
-security note that has a Kamal deployment supply `RAILS_MASTER_KEY` at runtime, the README wording that spec 030 AC-4.4
-asked for ("under Kamal, `RAILS_MASTER_KEY`"), and spec 001 FR-6 and AC-4.3 as the area doc cites them for "the master key
+security note that has a Kamal deployment supply `RAILS_MASTER_KEY` at runtime, the "under Kamal, `RAILS_MASTER_KEY`" wording of spec 030's
+decision on what to keep outside the backup, and its AC-4.4's requirement that the documents say a lost secret costs the
+sessions and nothing else (this spec says what else it costs, AC-4.2 (c)), and spec 001 FR-6 and AC-4.3 as the area doc cites them for "the master key
 from `config/master.key`".
 
 ## Acceptance Criteria
@@ -64,16 +65,18 @@ from `config/master.key`".
 
 - [ ] **AC-1.1** Given the tracked files of `app/`, `config/`, `db/` and `lib/` (Ruby and rake files, and the YAML and ERB
   files of `config/` outside `config/locales/`) When a spec scans their lines Then none matches
-  `/credentials|require_master_key|master[_.]key|EncryptedConfiguration|\bencrypts\b|\bcreds\b/i`, except in a comment.
+  `/credentials|require_master_key|master[_.]key|EncryptedConfiguration|EncryptedFile|\bencrypts\b|\bencrypted\(|\bcreds\b/i`, except in a comment.
   A comment is a line whose first non-blank character is `#`, and a YAML or ERB line that holds an ERB tag (`<%`) is never
-  a comment. `lib/wyrms_hoard/worktree_setup.rb`, the development setup (decision 3), is the one named exception. A negative
+  a comment. The scanned files also include `config.ru`, `Rakefile`, `bin/docker-entrypoint` and `.yaml` files, and the
+  pattern also matches `EncryptedFile` and `encrypted(` (`Rails.application.encrypted` defaults to the master key). `lib/wyrms_hoard/worktree_setup.rb`, the development setup (decision 3), is the one named exception. A negative
   control in the same file shows the scan flags a commented ERB line such as `# key: <%= Rails.application.credentials.x %>`
   and a plain `Rails.application.credentials.dig(:a)`, and passes a `#`-comment with no ERB tag.
 - [ ] **AC-1.2** Given `RAILS_ENV=production`, `SECRET_KEY_BASE` set to a real-looking value, no `RAILS_MASTER_KEY` and no
   `config/master.key` When `bin/rails runner` boots the application Then it exits 0, and neither its standard output nor its
   standard error matches `/master[ _.]?key|credentials/i`. The example skips on a machine that has a `config/master.key`,
-  as the existing boot examples do, but fails instead of skipping when `CI` is set (CI has no key, and AC-2.1 proves the
-  same in the image).
+  as the existing boot examples do, but fails instead of skipping when `GITHUB_ACTIONS` is set (GitHub's runner has no key;
+  `CI` is no test, because `bin/ci` sets it for every local run and a maintainer's worktree holds the key; AC-2.1 proves
+  the same in the image).
 
 ### Story 2: the image smoke proves the boot without a key
 
@@ -87,13 +90,17 @@ from `config/master.key`".
 
 ### Story 3: no deployment file asks for a key
 
-- [ ] **AC-3.1** Given `config/deploy.yml`, `compose.yaml`, the `Dockerfile` and the workflows under `.github/workflows/` When a
-  spec reads them Then none contains `RAILS_MASTER_KEY` (comments included), and `config/deploy.yml`'s `env.secret` is
-  exactly `["SECRET_KEY_BASE"]`.
-- [ ] **AC-3.2** Given an operator with no `config/master.key` and `SECRET_KEY_BASE` exported in their shell When they run
-  `bin/kamal config` Then Kamal resolves the secret without reading a key file. That needs `.kamal/secrets` to define
-  `SECRET_KEY_BASE=$SECRET_KEY_BASE` in place of its `RAILS_MASTER_KEY` line. The maintainer commits this edit to the
-  branch before the merge (decision 4); `verification.md` and the pull request state the exact line as owed until then.
+- [ ] **AC-3.1** Given `config/deploy.yml`, `compose.yaml`, the `Dockerfile` and every workflow under the repository root's
+  `.github/workflows/` When a spec reads them Then none contains `RAILS_MASTER_KEY` (comments included), and
+  `config/deploy.yml`'s `env.secret` is exactly `["SECRET_KEY_BASE"]`. The site's workflow is not an app trigger, so a change
+  to it alone does not run this spec; the area doc's rule (AC-4.3) says so and says it must not name the key.
+- [ ] **AC-3.2** Given the tracked `.kamal/secrets`, which agents may not read When the maintainer commits the edit and
+  runs, in the checkout, an anchored grep that prints no secret (for example `grep -c '^SECRET_KEY_BASE=' .kamal/secrets`
+  and `grep -c '^RAILS_MASTER_KEY=\|master\.key' .kamal/secrets`) Then the first prints 1 and the second prints 0: the file
+  defines `SECRET_KEY_BASE=$SECRET_KEY_BASE` and holds no `RAILS_MASTER_KEY` line and no read of `config/master.key`,
+  which Kamal would still run, because it parses the whole file. The maintainer pastes the two counts into
+  `verification.md` and commits the edit to the branch before the merge (decision 4); until then the verification record and
+  the pull request give the exact line as owed. `bin/kamal config` is no check: it resolves no secret.
 - [ ] **AC-3.3** Given the `Dockerfile` When it is read Then its header's example run passes `-e SECRET_KEY_BASE=<a secret>`
   and no `RAILS_MASTER_KEY`, and the comment on the asset precompile step says `SECRET_KEY_BASE_DUMMY` stands in for the
   secret. These are comments; no instruction of the file changes. Verified by reading, recorded in `verification.md`.
@@ -104,19 +111,22 @@ from `config/master.key`".
 
 - [ ] **AC-4.1** Given the README's Kamal section and its "What to keep outside the backup" paragraph When they are read
   Then neither names `RAILS_MASTER_KEY` except in the upgrade instruction of AC-4.4; the Kamal section says `.kamal/secrets`
-  takes `SECRET_KEY_BASE` and the registry password from the environment, that both must be exported in the shell at every
-  `bin/kamal deploy`, and shows how to generate the secret; it says which rows of the Compose table apply under Kamal
+  takes `SECRET_KEY_BASE` and the registry password from the environment, that both must be exported in the shell for every `bin/kamal` command that deploys or boots the app (`setup`, `deploy`,
+  `redeploy`, `rollback`, `app boot`), that `bin/kamal config` checks no secret, and shows how to generate the secret; it says which rows of the Compose table apply under Kamal
   (`SECRET_KEY_BASE` is the secret, the rest are settings for `env: clear:`) and points to that table as the one list of
-  variables; and it says what Rails prints for an empty or missing `SECRET_KEY_BASE` (decision 7). Verified by reading.
+  variables; and it says what Rails prints for an empty `SECRET_KEY_BASE` (Kamal's usual case) and for a missing one (a plain `docker run`,
+  whose message suggests `credentials:edit`, which doesn't apply) (decision 7). Verified by reading.
 - [ ] **AC-4.2** Given `docs/releasing.md` When it is read Then its upgrade notes have a section, under the first heading
   for the release that ships this change, that says in order: (a) a Kamal instance that boots today on `RAILS_MASTER_KEY`
   and passes no `SECRET_KEY_BASE` takes its `secret_key_base` from its credentials, so the operator sets `SECRET_KEY_BASE`
   to the value in use, read from the running instance (`bin/kamal app exec --reuse "bin/rails runner 'puts
-  Rails.application.secret_key_base'"`) or, on their own machine with their key, with `bin/rails credentials:show`; an
+  Rails.application.secret_key_base'"`, read before the deploy that changes anything, and printing the secret to the
+  terminal) or, on their own machine with their key, with `bin/rails credentials:show`; an
   instance that already passes `SECRET_KEY_BASE` keeps that value and changes nothing in this step; (b) the operator
   changes their own deploy file's `env: secret:` and `.kamal/secrets` (the pulled ones, or their private copies) from
   `RAILS_MASTER_KEY` to `SECRET_KEY_BASE`; (c) a different secret signs everyone out, closes open forms (the form's token is
-  in the session) and breaks an import preview's link of the last hour, and nothing else, because nothing in the database is
+  in the session) and drops what a session holds (a bulk selection in progress and the Undo of a recent bulk removal), and
+  nothing else, because nothing in the database is
   encrypted with it, and rotating is therefore a choice that costs one sign-in; (d) the check after the deploy is that the
   operator is still signed in, and a value copied with quotes or a trailing newline is a different secret; (e) a Compose
   operator does nothing, and an operator who still passes a correct `RAILS_MASTER_KEY` is not harmed (the environment's
@@ -125,7 +135,8 @@ from `config/master.key`".
   the bullet "No real host, registry credential or secret is committed" says `.kamal/secrets` reads `SECRET_KEY_BASE` and
   the registry password from the environment (not the master key from `config/master.key`), and a bullet states the rule
   this spec adds: the production image needs no key file, `bin/image-smoke` proves it, and the guards of AC-1.1 and AC-3.1
-  keep the app and the deployment files from asking for one; the doc's Sources list this spec and #442. Verified by reading.
+  keep the app and the deployment files from asking for one, and states that the site's workflow, which is not an app
+  trigger, must not name the key either; the doc's Sources list this spec and #442. Verified by reading.
 - [ ] **AC-4.4** Given the README's Kamal section When it is read Then it carries the instruction of AC-4.2 (a) to (d) for a
   Kamal operator who already has a running instance, beside the new setup steps, and its "What to keep outside the backup"
   paragraph says what a lost or changed secret invalidates (AC-4.2 (c)) and not only "signed-in sessions". Verified by reading.
@@ -139,7 +150,9 @@ from `config/master.key`".
 - **No behaviour change for a running instance:** no migration, no new variable, no change to what a request or a job does.
 - **Files this branch edits:** `spec/` (the guard, the boot example, the deployment-file examples, the smoke's file-shape
   example), `bin/image-smoke`, `config/deploy.yml`, `config/storage.yml`, the `Dockerfile` (comments only, away from its
-  `FROM` line), `README.md`, `docs/releasing.md`, `docs/architecture/release-and-deploy.md`, `docs/specs/README.md`.
+  `FROM` line), `README.md`, `docs/releasing.md`, `docs/architecture/release-and-deploy.md`, `docs/specs/README.md`, and the three agent
+  instructions that told an agent to use credentials (`.claude/rules/security.md`,
+  `.claude/rules/external-data-and-portability.md`, `.claude/memory/steering/tech-stack.md`).
   `.kamal/secrets` is the maintainer's (decision 4).
 
 ## Out of Scope
