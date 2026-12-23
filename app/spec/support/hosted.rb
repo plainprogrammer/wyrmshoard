@@ -13,7 +13,9 @@
 #
 # @see file:tenancy-and-accounts.md
 RSpec.configure do |config|
-  config.around(:each, :hosted) do |example|
+  # A bare `:hosted` filter doesn't match `hosted: false` (RSpec compares the value with true), so the filter takes any value
+  # that is set.
+  config.around(:each, hosted: ->(value) { !value.nil? }) do |example|
     previous = Rails.configuration.x.hosted
     Rails.configuration.x.hosted = example.metadata[:hosted] != false
     example.run

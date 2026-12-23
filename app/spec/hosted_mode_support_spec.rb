@@ -46,6 +46,20 @@ RSpec.describe HostedModeSupport do
     it "turns it off for the example", hosted: false do
       expect(Hosted.on?).to be(false)
     end
+
+    it "turns it off for an example that starts with the mode on, and restores it after", :aggregate_failures, :hosted do
+      seen = nil
+      sandboxed do
+        RSpec.describe("an example tagged off") do
+          it("sees the mode off", hosted: false) do
+            seen = Hosted.on?
+            expect(seen).to be(false)
+          end
+        end.run(RSpec::Core::NullReporter)
+      end
+      expect(seen).to be(false)
+      expect(Hosted.on?).to be(true)
+    end
   end
 
   describe ".in_both_hosted_modes (AC-2.3)" do
