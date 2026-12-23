@@ -46,7 +46,7 @@ The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`,
 
 - A row with no price (a lot with no finish, a finish the source does not quote, no refresh yet) shows a muted "—".
 - A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. The tag is not repeated in the phone line.
-- The note under the table is the source line once, then the currency sentence when there is one, or "Market prices haven't been loaded yet." The table shows neither the column nor the note when the collection's types offer no price source.
+- The note under the table is the source line once, then the currency sentence when there is one, each its own `c-price__note` paragraph; or "Market prices haven't been loaded yet."; or, when a source is loaded but no row of the page has a price (every lot without a finish, say), "No market price for the rows on this page." The table shows neither the column nor the note when the collection's types offer no price source.
 - The grid's tiles show no price.
 
 ## The phone line
@@ -59,7 +59,7 @@ Below 640px of the container the Market column is hidden, and the price goes int
 | --- | --- | --- |
 | Priced | amount per finish, source line, attribution | amount, note |
 | Finish with no price | "No price" muted | "—" muted |
-| No finish priced | "No market price for this printing." | every cell "—" |
+| No finish priced | "No market price for this printing." | every cell "—", note "No market price for the rows on this page." |
 | No finished refresh | "Market prices haven't been loaded yet." | cells "—", the note says the same |
 | Type with no source | no block | no column, no note |
 | Price in another currency | "$1.42 USD" and the sentence | "$1.42 USD" and the sentence once in the note |

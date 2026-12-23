@@ -40,7 +40,14 @@ module LotsHelper
       (lot.vocabulary.conditions.fetch(lot.condition).last if lot.condition), lot.entry.language.upcase ].compact.join(" · ")
   end
 
-  # The line under a table row's name: the phone line plus, when the account has locations (or a lot in a zone), the lot's place
-  # last, as "Deck › Zone" for a zone; an unplaced lot adds nothing (spec 033 AC-2.2, spec 062 AC-5.4).
-  def lot_row_summary(lot, places:) = [ lot_summary(lot), (lot.place_label if places) ].compact.join(" · ")
+  # The line under a table row's name: the phone line, then the row's market price when it has one, then, when the account has
+  # locations (or a lot in a zone), the lot's place last, as "Deck › Zone"; an unplaced lot adds nothing (spec 033 AC-2.2, spec
+  # 062 AC-5.4). The price goes before the place so the place stays last (spec 101 decision 8); a row with no reading adds
+  # nothing, so its line is what it was before prices, and a twin's tag is not repeated here, the cell has it.
+  #
+  # @param lot [Lot]
+  # @param places [Boolean] whether the table shows the place
+  # @param reading [Prices::Reading, nil] the row's price, from the page's `Prices::Reader`
+  # @return [String]
+  def lot_row_summary(lot, places:, reading: nil) = [ lot_summary(lot), (market_price(reading) if reading), (lot.place_label if places) ].compact.join(" · ")
 end

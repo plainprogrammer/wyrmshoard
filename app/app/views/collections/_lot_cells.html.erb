@@ -1,5 +1,7 @@
-<%# locals: (lot:, places: false) %>
+<%# locals: (lot:, prices:, places: false) %>
+<%# The price is one copy's, for the row's finish; a twin's price carries its tag in the cell and not in the phone line (spec 101 decision 8). %>
 <% entry = lot.entry %>
+<% reading = prices.reading(entry, lot.finish) %>
 <td>
   <div class="c-table__item">
     <% if (image = catalog_url(entry.image_url)) %>
@@ -7,7 +9,7 @@
     <% else %>
       <span class="c-table__thumb" aria-hidden="true"></span>
     <% end %>
-    <div class="c-table__name"><%= link_to entry.display_name, catalog_entry_path(entry, from: "collection") %><span class="c-table__sub"><%= lot_row_summary(lot, places:) %></span></div>
+    <div class="c-table__name"><%= link_to entry.display_name, catalog_entry_path(entry, from: "collection") %><span class="c-table__sub"><%= lot_row_summary(lot, places:, reading:) %></span></div>
   </div>
 </td>
 <td class="is-data is-opt"><%= set_number(entry) %></td>
@@ -23,3 +25,10 @@
   <% end %>
 <% end %>
 <td class="is-num is-opt"><%= lot_price(lot) %></td>
+<% if prices.offered? %>
+  <% if reading %>
+    <td class="is-num is-opt"><%= market_price(reading) %><% if (tag = market_price_twin_tag(reading)) %> <span class="c-price__tag"><%= tag %></span><% end %></td>
+  <% else %>
+    <td class="is-num is-opt is-muted">—</td>
+  <% end %>
+<% end %>
