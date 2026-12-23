@@ -3,7 +3,7 @@
 
 # This Dockerfile is designed for production, not development. Use with Kamal, or build it by hand as README.md's
 # "Building from source" says, passing the build facts at the end of this file (spec 084), and then run it:
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name wyrms-hoard wyrms-hoard:local
+# docker run -d -p 80:80 -e SECRET_KEY_BASE=<a secret, openssl rand -hex 64> --name wyrms-hoard wyrms-hoard:local
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
@@ -56,7 +56,7 @@ RUN command -v magick || command -v convert
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+# Precompiling assets for production without a real SECRET_KEY_BASE: SECRET_KEY_BASE_DUMMY stands in for it
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
 
