@@ -22,3 +22,6 @@ Wave 5: complete — T6 to T8 (batch C, checked by this session: 119 targeted ex
 Finding: AC-5.11's note when no row has a finish reads "No market price for the rows on this page." (copy the spec doesn't give; the reader has no source line then) — noted
 Task T9: complete — commits 67519c50..ca6f7e8a — tests: price_display_guard 9 examples, query_counts and core guard, 37 examples with the neighbours, 0 failures; no defect found
 Wave 6: complete — T9 (batch D, checked by this session)
+Ruling: Hide the Market column and the table note for a container of 640 to 799px — the column's width pushed the table past its container in that band and 11 existing table-fit examples (#208, spec 048) failed; the #208 and 048 constants cannot give it room without changing a frozen rule — the price is missing from the table in that band (it shows in the phone line below 640px and in the column from 800px); spec 0.3.2
+Task T10: complete — commits 6cc960c0..5589b5a5 — tests: market_price_spec 7 examples; four table-fit/card-page system files 46 examples; 19 and 33 neighbours, 0 failures; 8 screenshots looked at
+Wave 7: complete — T10 (batch E, checked by this session; the 11 table-fit failures it found are fixed by the 640 to 799px ruling)

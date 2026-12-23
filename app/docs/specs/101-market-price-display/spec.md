@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved by the coordinator under the maintainer's delegation (2026-12-23), after two Mode A review rounds (Fable 5.2); the maintainer ruled decision 4 (option A) on 2026-12-23
-**Version:** 0.3.1
+**Version:** 0.3.2
 **Created:** 2026-12-23
 **Last Updated:** 2026-12-23
 **Branch:** `101-market-price-display`
@@ -17,6 +17,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.2 | 2026-12-23 | Execution (T10, system specs): the Market column and the table's note are hidden for a container of 640 to 799px, because the column's width pushed the table past its container there and the #208 and spec 048 sizings of that band could not give it (11 existing table-fit examples failed); the price shows in the phone line below 640px and in the column from 800px. Decision 8 and AC-2.5 (PATCH, a Ruling in progress.md) |
 | 0.3.1 | 2026-12-23 | Plan review: Interface Contracts brought into line with decisions 1, 3 and 8 (the reader's `#offered?`, `#loaded?` and notes without the currency sentence, the shared card-page builder, the reading's fields); the composed source line is the helper's, from the stored row's name; the phone line puts the price before the place; AC-5.11 says a registered source offers prices (PATCH) |
 | 0.3.0 | 2026-12-23 | Review round 2 (Fable 5.2, APPROVE WITH CHANGES, not re-reviewed: two rounds is the limit): the quick-add refusal's card page builds the reader too; the latest finished run has a tie-break; every entry is passed, a lot with no finish included, and the reader says whether prices are offered and loaded; the currency sentence is the helper's, from the reading's fallback flag; a source's currencies must be among the 20; the twin statement's shape, the source row versus the class, the kept index and the core guard's file list are written; fixes of wording |
 | 0.2.0 | 2026-12-23 | Review round 1 (Fable 5.2, REVISE): the reader is loaded by the controller from the page's (entry, finish) pairs, and the bulk refusal re-renders build it too (decision 1); only registered sources are read, the unregistered fallback is dropped (decisions 1 and 3); the twin rule is a source declaration, `reference_language`, not a core constant (decision 5); a composite index serves the twin lookup (Data Model); a price needs its language in the as-of run's languages and a series declared today (decision 6); a type with no source shows nothing, a source with no finished run shows a note (decision 7); a retired twin still counts; the currency owner, the visitor and what options B and C change are written out (decision 4); acceptance criteria fixed and added; decision 4 ruled option A by the maintainer (2026-12-23), the sentence reads "Shown in US dollars; not converted to GBP." |
@@ -126,7 +127,7 @@ A price is current as of that run only if the run read it: an entry whose langua
 ### 8. Where it appears
 
 - **Card page** (`catalog/entries#show`): a price block in the item's body after the details and before the collector's stats, shown whether or not the viewer is a collector, so the open catalog's visitor sees it; it lists the printing's finishes in the vocabulary's order, each with its price; then the source line (label, "as of", the twin's note, the currency sentence) and the attribution. A visitor of a catalog that isn't open is sent to sign in, as today.
-- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable.
+- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable. It, and the note under the table, are hidden for a table container of 640 to 799px: the other columns need about 531px at 640px (#208) and the place line gives only from 700px (spec 048), so no width in that band is left for a column of about 90px; the price is in the line under the name below 640px and in the column from 800px.
 - Nowhere else (non-goals).
 
 ### 9. A design-system component
@@ -163,6 +164,7 @@ All date criteria fix the clock (`travel_to`, UTC) so "the current year" is anch
 - [ ] **AC-2.1** Given lots of one printing in nonfoil and in foil with different prices, in different conditions and languages, When the table renders, Then each row shows the price of its own finish, whatever its condition and language.
 - [ ] **AC-2.2** Given a lot with no finish, or of a finish the source has no price for, When the table renders, Then its cell reads "—".
 - [ ] **AC-2.3** Given a table with priced rows, When it renders, Then a note under it gives the source line once ("TCGplayer market price via Scryfall · as of Nov 12") and the column header is "Market".
+- [ ] **AC-2.5** Given a table container of 640 to 799px (an 800px frame), When the table renders, Then the Market column and the note under the table are not shown and the table is no wider than its container; given 800px of container or more, Then the column is shown.
 - [ ] **AC-2.4** Given a phone width (390 px) and a priced row, When the table renders, Then the price is in the line under the row's name and the Market column is not shown, as the Paid column isn't.
 - [ ] **AC-2.5** Given bulk mode (`?view=table&bulk=1`) and a refused bulk action whose 422 page re-renders the table (`Collections::SelectionsController`, `Collections::BulkRemovals::UndosController`), When each renders, Then the rows show the same prices.
 - [ ] **AC-2.6** Given a row of quantity 3, When it renders, Then its price is one copy's price, not three times it.
