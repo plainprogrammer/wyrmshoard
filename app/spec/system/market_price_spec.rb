@@ -92,9 +92,9 @@ RSpec.describe "Market price", type: :system do
       expect(open_in_narrow_frame(table_path, width: 390, ready: "tbody tr:first-child")).to eq([ 390, true ])
       within_narrow_frame do
         expect(page).to have_no_css("th", text: "Market", visible: :visible)
-        expect(page).to have_no_css("td .c-price__tag", visible: :visible)
+        expect(page).to have_no_css("td .c-price__tag", visible: :visible) # the cell's tag is hidden with the column
         lines = page.all(".c-table__sub", visible: :visible).map { it.text.squish }
-        expect(lines).to contain_exactly(a_string_ending_with("Nonfoil · NM · EN · $1.42"), a_string_ending_with("Foil · NM · JA · $3.10"))
+        expect(lines).to contain_exactly(a_string_ending_with("Nonfoil · NM · EN · $1.42"), a_string_ending_with("Foil · NM · JA · $3.10 English printing"))
         expect(page).to have_css("p.c-price__note", text: "as of Nov 12", visible: :visible)
       end
     end

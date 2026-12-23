@@ -208,7 +208,7 @@ RSpec.describe "Collection table: market price", type: :request do
 
       expect(market_texts).to eq([ "$3.00 English printing" ])
       expect(market_cells.sole.at_css(".c-price__tag").text).to eq("English printing")
-      expect(page_html.css(".c-table__sub").map { it.text.squish }).to eq([ "MH3 · 214 · Foil · JA · $3.00" ])
+      expect(page_html.css(".c-table__sub").map { it.text.squish }).to eq([ "MH3 · 214 · Foil · JA · $3.00 English printing" ])
     end
   end
 

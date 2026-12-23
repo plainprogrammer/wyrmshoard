@@ -45,13 +45,13 @@ The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`,
 ```
 
 - A row with no price (a lot with no finish, a finish the source does not quote, no refresh yet) shows a muted "—".
-- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. The tag is not repeated in the phone line.
+- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. The tag is repeated in the phone line, right after the price, because the cell that carries it is hidden there.
 - The note under the table is the source line once, then the currency sentence when there is one, each its own `c-price__note` paragraph; or "Market prices haven't been loaded yet."; or, when a source is loaded but no row of the page has a price (every lot without a finish, say), "No market price for the rows on this page." The table shows neither the column nor the note when the collection's types offer no price source.
 - The grid's tiles show no price.
 
 ## The phone line
 
-Below 640px of the container the Market column is hidden, and the price goes into the line under the name (`c-table__sub`), after the finish, condition and language and before the place, so the place stays last: "MH3 · 214 · Foil · NM · EN · $3.10 · Binder". A row with no price adds nothing to the line, which is then exactly what it was.
+Below 640px of the container the Market column is hidden, and the price goes into the line under the name (`c-table__sub`), after the finish, condition and language and before the place, so the place stays last: "MH3 · 214 · Foil · NM · EN · $1.42 · Binder", and a price that is a twin's carries its tag after it: "MH3 · 214 · Foil · NM · JA · $3.10 English printing · Binder". A row with no price adds nothing to the line, which is then exactly what it was.
 
 ## States
 

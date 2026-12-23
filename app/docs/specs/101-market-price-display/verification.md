@@ -30,7 +30,7 @@ Collection table, dark, 1280 px: look at the same column, tag and note on the da
 
 ![Collection table, light, 390 px](screenshots/table-light-390.png)
 
-Collection table, light, 390 px: look at the price in the line under the name ("... · EN · $1.42", "... · JA · $3.10"), no Market header, no tag in the phone line, and the note under the table. Factory data, placeholder printings.
+Collection table, light, 390 px: look at the price in the line under the name ("... · EN · $1.42", "... · JA · $3.10 English printing", the tag wrapping to a second line), no Market header, and the note under the table. Factory data, placeholder printings.
 
 ![Collection table, dark, 390 px](screenshots/table-dark-390.png)
 

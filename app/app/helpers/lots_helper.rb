@@ -43,11 +43,12 @@ module LotsHelper
   # The line under a table row's name: the phone line, then the row's market price when it has one, then, when the account has
   # locations (or a lot in a zone), the lot's place last, as "Deck › Zone"; an unplaced lot adds nothing (spec 033 AC-2.2, spec
   # 062 AC-5.4). The price goes before the place so the place stays last (spec 101 decision 8); a row with no reading adds
-  # nothing, so its line is what it was before prices, and a twin's tag is not repeated here, the cell has it.
+  # nothing, so its line is what it was before prices. A twin's price carries its tag in the line too: the Market cell, which
+  # would say whose price it is, is hidden on a phone, so the line is the only place a phone says it (spec 101 decision 5).
   #
   # @param lot [Lot]
   # @param places [Boolean] whether the table shows the place
   # @param reading [Prices::Reading, nil] the row's price, from the page's `Prices::Reader`
   # @return [String]
-  def lot_row_summary(lot, places:, reading: nil) = [ lot_summary(lot), (market_price(reading) if reading), (lot.place_label if places) ].compact.join(" · ")
+  def lot_row_summary(lot, places:, reading: nil) = [ lot_summary(lot), ([ market_price(reading), market_price_twin_tag(reading) ].compact.join(" ") if reading), (lot.place_label if places) ].compact.join(" · ")
 end
