@@ -223,15 +223,6 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
       end
     end
 
-    it "reports a header with a sixth link as not fitting at 640px (AC-4.2: the guard still fails on one)", :aggregate_failures do
-      open_in_narrow_frame(collection_path, width: 640, ready: ".c-appbar__nav", height: 1200)
-      within_narrow_frame do
-        add_nav_links("Wishlist")
-        expect(header_fit["links"]).to eq(6)
-        expect(header_fits?(header_fit)).to be(false)
-      end
-    end
-
     it "keeps five tabs inside the bar, each label inside its tab, at 360px (AC-1.4)", :aggregate_failures do
       open_in_narrow_frame(collection_path, width: 360, ready: ".c-tabbar")
       within_narrow_frame do

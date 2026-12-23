@@ -228,6 +228,22 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
   .c-appbar:has(.c-appbar__nav > :nth-child(2)) .c-appbar__brand .c-appbar__mark { display:block; }
 }
 
+/* ---------- Header room for six links (spec 105): the links' padding steps down, and the logo mark stands in for the text wordmark from 640px to 794px ---------- */
+/* The wish list's Wishlist link will be the header's sixth (#489); this block is inert until then, because the live header has five
+   links and `:nth-child(6)` matches nothing. A sixth link adds about 80px, which does not fit at 640px even beside the mark, so for a
+   header whose nav holds six links the links' padding goes from `space-3` to `space-2` (8px a link, 48px over six), from 640px where
+   the nav first shows. Measured in a narrow frame (the frame's width, scrollbar included, which the media query answers) with the
+   live header and a sixth link cloned in: six links first fit beside the text wordmark at 770px (F), so the text returns from 795px
+   (W = F + 25px, the room the five-link block above keeps). The mark stands in from 640px to 794px. At 640px the nav ends 43px before
+   the account menu, 19px more than the bar's 24px gap, so the spare beside the mark is 19px. The two declarations of the swap are the
+   five-link rule's, with the same specificity, and the later rule wins where the ranges overlap. This supersedes spec 092 decision 14
+   for a header with six links only; a seventh link does not fit at 640px, which the guard in design_system_deck_rules_spec.rb proves. */
+.c-appbar:has(.c-appbar__nav > :nth-child(6)) .c-appbar__nav a { padding-left:var(--space-2); padding-right:var(--space-2); }
+@media (min-width: 640px) and (max-width: 794px) {
+  .c-appbar:has(.c-appbar__nav > :nth-child(6)) .c-appbar__brand .c-appbar__wordmark { display:none; }
+  .c-appbar:has(.c-appbar__nav > :nth-child(6)) .c-appbar__brand .c-appbar__mark { display:block; }
+}
+
 /* ---------- Sortable table header (spec 006): a link, or a bulk-form button, with the order's arrow ---------- */
 .c-table__sort { display:inline-flex; align-items:center; gap:var(--space-1); padding:0; border:0; background:none;
   color:inherit; font:inherit; text-decoration:none; cursor:pointer; }
