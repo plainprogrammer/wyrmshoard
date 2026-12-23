@@ -6,6 +6,7 @@
 **Created:** 2026-12-23
 **Branch:** `103-boot-without-master-key`
 **Issue:** [#442](https://github.com/plainprogrammer/wyrmshoard/issues/442)
+**Frozen:** the current rules are in [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
