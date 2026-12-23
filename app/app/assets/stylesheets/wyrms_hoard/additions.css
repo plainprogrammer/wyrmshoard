@@ -975,6 +975,23 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   .c-scan__read-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 }
 
+/* ---------- Market price (spec 101): a printing's price per finish on the card page, a row's price and the note under the table ---------- */
+/* The card page's block sits in `c-item__body`, which spaces its sections. A finish row is the label on the left and the amount in
+   mono on the right, so the digits line up down the list; the source line, the sentences and the attribution are muted small text
+   beneath it. The tag marks a price that is another printing's with its words and a dashed outline, as `c-proxy` does, and takes no
+   colour. The table's note is the same small text under the table. */
+.c-price { min-width:0; }
+.c-price__rows { margin:0; padding:0; list-style:none; border-top:1px solid var(--line); }
+.c-price__row { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); padding:var(--space-2) 0;
+  border-bottom:1px solid var(--line); font:400 14px/20px var(--font-sans); }
+.c-price__finish { min-width:0; overflow-wrap:anywhere; color:var(--ink); }
+.c-price__amount { margin-left:auto; font:400 14px/20px var(--font-mono); color:var(--ink); white-space:nowrap; }
+.c-price__amount.is-muted { color:var(--ink-muted); }
+.c-price__source { margin:var(--space-2) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-price__tag { display:inline-flex; align-items:center; height:20px; padding:0 6px; border:1px dashed var(--ink-muted); border-radius:var(--radius-sm);
+  font:600 12px/16px var(--font-sans); color:var(--ink); white-space:nowrap; }
+.c-price__note { margin:var(--space-3) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

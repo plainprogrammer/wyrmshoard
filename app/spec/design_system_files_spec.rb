@@ -61,6 +61,24 @@ RSpec.describe "Design system files" do
     end
   end
 
+  describe "the market price block (spec 101)" do
+    let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
+    let(:block) { additions[%r{/\* -+ Market price \(spec 101\).*?(?=\n\n/\* -|\z)}m] }
+
+    it "keeps the rules in one block of their own, above the reduced-motion block, with tokens only (AC-7.2)", :aggregate_failures do
+      expect(additions.scan("spec 101").size).to eq(1)
+      expect(additions.index("Market price (spec 101)")).to be < additions.index("Reduced motion, app-wide (spec 080")
+      expect(block).to include(".c-price {", ".c-price__row {", ".c-price__finish {", ".c-price__amount {", ".c-price__source {", ".c-price__tag {", ".c-price__note {")
+      expect(block).not_to match(/#\h{3,8}\b|rgba?\(|hsla?\(|font-family|!important/i)
+      expect(block.gsub(%r{/\*.*?\*/}m, "").scan(/font:[^;}]*/).reject { it.include?("var(--font-") }).to be_empty
+    end
+
+    it "has a document and a preview (AC-7.2)", :aggregate_failures do
+      expect(root.join("docs/design-system/components/MarketPrice.md")).to exist
+      expect(root.join("docs/design-system/previews/MarketPrice.html")).to exist
+    end
+  end
+
   describe "the licences page's block (spec 087)" do
     let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
     let(:block) { additions[%r{/\* -+ Licences \(spec 087\).*?(?=\n\n/\* -|\z)}m] }

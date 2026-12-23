@@ -1,0 +1,67 @@
+# MarketPrice
+
+What a printing trades for, with where the price comes from and the day it is current as of. It appears in two places: a block on the card page, one row per finish, and a Market cell in each row of the collection table with one note under the table. Nothing else shows a market price (spec 101 decision 8).
+
+**What the page provides**: the prices, read by `Prices::Reader` and prepared by the controller (a view runs no query); the words come from the source (its label for the series, its name, its address and its attribution text), so the pattern names no marketplace.
+
+## The card page's block
+
+A `<section class="c-price">` in the item's body, after the card's details and before the collector's stats, shown to every viewer (a visitor of an open catalog sees it too). The heading is the page's section head.
+
+```html
+<section class="c-price" id="market-price">
+  <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
+  <ul class="c-price__rows">
+    <li class="c-price__row"><span class="c-price__finish">Nonfoil</span><span class="c-price__amount">$1.42</span></li>
+    <li class="c-price__row"><span class="c-price__finish">Foil</span><span class="c-price__amount">$3.10</span></li>
+    <li class="c-price__row"><span class="c-price__finish">Etched</span><span class="c-price__amount is-muted">No price</span></li>
+  </ul>
+  <p class="c-price__source">TCGplayer market price via <a href="https://scryfall.com/docs/api" rel="noopener">Scryfall</a> · as of Nov 12</p>
+  <p class="c-price__source">Shown in US dollars; not converted to GBP.</p>
+  <p class="c-price__source">Price of the English printing, MH3 · 214</p>
+  <p class="c-price__source">Prices are provided by the source…</p>
+</section>
+```
+
+- **Rows.** One per finish the printing lists, in the finish order the collectible's vocabulary gives (nonfoil, foil, etched). The finish is on the left, the amount on the right in mono, so digits line up. A finish with no price reads "No price" in `ink-muted`.
+- **Absence.** A printing with no priced finish, or with no listed finish, shows "No market price for this printing." in place of the rows. An instance with a source and no finished refresh shows "Market prices haven't been loaded yet." A printing of a type with no price source shows no block at all.
+- **The source line.** "<series label> via <source name> · as of <date>". The source's name is a link with `rel="noopener"` only when the source gives an `https` address, and plain text otherwise. The date is "Nov 12" in the current year and "Nov 12, 2025" in another, in UTC.
+- **The currency sentence.** Shown only when the price is not in the currency asked for. A collector reads "Shown in US dollars; not converted to GBP." (their own currency's code at the end); a visitor, who has no account currency, reads "Shown in US dollars." The amount is then written with its code: "$1.42 USD". A price is never converted, and never written with the symbol of a currency it is not in.
+- **A twin's price.** A printing whose price is another printing's reads "Price of the English printing, MH3 · 214" under the source line (the language's name comes from the source).
+- **The attribution.** The source's attribution text, once, as the last paragraph.
+- Every line is `ink-muted`, 13px, and wraps; an amount never wraps.
+
+## The collection table's cell and note
+
+The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. The cell is one copy's price, never multiplied by the row's quantity.
+
+```html
+<th class="is-num is-opt">Market</th>
+…
+<td class="is-num is-opt">$3.10 <span class="c-price__tag">English printing</span></td>
+<td class="is-num is-opt is-muted">—</td>
+…
+<p class="c-price__note">TCGplayer market price via <a href="https://scryfall.com/docs/api" rel="noopener">Scryfall</a> · as of Nov 12</p>
+```
+
+- A row with no price (a lot with no finish, a finish the source does not quote, no refresh yet) shows a muted "—".
+- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. The tag is not repeated in the phone line.
+- The note under the table is the source line once, then the currency sentence when there is one, or "Market prices haven't been loaded yet." The table shows neither the column nor the note when the collection's types offer no price source.
+- The grid's tiles show no price.
+
+## The phone line
+
+Below 640px of the container the Market column is hidden, and the price goes into the line under the name (`c-table__sub`), after the finish, condition and language and before the place, so the place stays last: "MH3 · 214 · Foil · NM · EN · $3.10 · Binder". A row with no price adds nothing to the line, which is then exactly what it was.
+
+## States
+
+| State | Card page | Table |
+| --- | --- | --- |
+| Priced | amount per finish, source line, attribution | amount, note |
+| Finish with no price | "No price" muted | "—" muted |
+| No finish priced | "No market price for this printing." | every cell "—" |
+| No finished refresh | "Market prices haven't been loaded yet." | cells "—", the note says the same |
+| Type with no source | no block | no column, no note |
+| Price in another currency | "$1.42 USD" and the sentence | "$1.42 USD" and the sentence once in the note |
+
+Both themes use tokens only; text holds 4.5:1 on `surface` and `surface-raised`.

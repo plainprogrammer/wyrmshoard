@@ -166,6 +166,8 @@ App additions (spec 082, #344, in `wyrms_hoard/additions.css`): the scanner page
 
 App additions (spec 087, #376, in `wyrms_hoard/additions.css`): `Licences` (`c-licences`, `c-licences__title`, `__count`, `__list`, `__row`, `__details`, `__heading`, `__name`, `__meta`, `__home`, `__copyright`, `__file`, `__text`, `__missing`), the third-party licences page at `/licences`: a row per work, its licence text in a disclosure.
 
+App additions (spec 101, in `wyrms_hoard/additions.css`): `MarketPrice` (`c-price`, `c-price__rows`, `c-price__row`, `c-price__finish`, `c-price__amount`, `c-price__source`, `c-price__tag`, `c-price__note`): the card page's price block, the collection table's Market cell and the note under the table. The "English printing" tag follows `ProxyTag`'s dashed outline; a price is never converted and never written with a symbol of another currency.
+
 ## Logo
 
 - The mark is three fanned cards, the front one vault teal with a foil diamond: a collection, one piece of which is special. It is deliberately game-neutral so it grows past trading cards.
