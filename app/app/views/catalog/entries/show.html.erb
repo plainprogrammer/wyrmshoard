@@ -47,6 +47,7 @@
       </div>
       <%= render_catalog_extension @entry, :head %>
       <%= render_catalog_extension @entry, :details %>
+      <%= render "catalog/entries/price", entry: @entry, prices: @prices, finishes: @price_finishes %>
       <% if collector? %>
         <%= render "catalog/entries/stats", overview: @overview %>
         <%= render "catalog/entries/copies", overview: @overview %>

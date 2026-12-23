@@ -13,7 +13,7 @@
   <% if @listing.empty_collection? %>
     <p class="c-empty">No cards in your collection yet. Search for a card or <%= link_to "add cards by number", collection_number_entry_path %> to start adding. <%= link_to "Search cards", catalog_entries_path %></p>
   <% elsif @bulk %>
-    <%= render "collections/bulk", table: @listing, state: @selection_state %>
+    <%= render "collections/bulk", table: @listing, state: @selection_state, prices: @prices %>
   <% else %>
     <div class="c-collection" data-controller="search-shortcut">
       <%= render "collections/filter_bar", listing: @listing, sort: @sort, view: @view %>
@@ -24,7 +24,7 @@
       <% if @listing.matching_quantity.zero? %>
         <%= render "collections/no_match", listing: @listing %>
       <% elsif @view == "table" %>
-        <%= render "collections/table", table: @listing, return_to: @listing_path %>
+        <%= render "collections/table", table: @listing, prices: @prices, return_to: @listing_path %>
         <%= render "catalog/pagination", pagination: @listing.pagination, link_params: { view: "table", q: @listing.query.presence, location: @listing.location.presence, **@sort.to_params } %>
       <% else %>
         <div class="c-grid"><%= render partial: "collections/tile", collection: @listing.tiles, as: :tile %></div>

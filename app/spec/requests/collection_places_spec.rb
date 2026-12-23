@@ -109,7 +109,7 @@ RSpec.describe "Places on the collection's tiles and rows", type: :request do # 
     it "has a Location column after Qty and before Paid", :aggregate_failures do
       own(location: blue)
       get collection_path(view: "table")
-      expect(page_html.css("thead th").map { it.text.squish }).to eq([ "Name", "Set", "Language", "Finish", "Condition", "Qty", "Location", "Paid", "Actions" ])
+      expect(page_html.css("thead th").map { it.text.squish }).to eq([ "Name", "Set", "Language", "Finish", "Condition", "Qty", "Location", "Paid", "Market", "Actions" ])
       expect(cells).to eq([ "Blue binder" ])
     end
 

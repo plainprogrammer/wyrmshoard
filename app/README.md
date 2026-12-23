@@ -160,7 +160,7 @@ checkout: they share a database. The rules are in `docs/architecture/release-and
 
 GitHub Actions (`.github/workflows/app.yml`, at the repository root, which runs for changes to the app and for release tags) runs the same `bin/ci` groups first, the tests split over four jobs; it then
 builds the container image for amd64 and arm64 and, on `main` and release tags, publishes it (see
-[Self-hosting](#self-hosting) and `docs/releasing.md`). Dependabot keeps gems and GitHub Actions up to date.
+[Self-hosting](#self-hosting) and `docs/releasing.md`). Dependabot keeps gems and GitHub Actions up to date, and has an entry for the Ruby base image of the `Dockerfile`.
 
 ## Self-hosting
 

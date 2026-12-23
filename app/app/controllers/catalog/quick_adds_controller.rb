@@ -1,5 +1,7 @@
 # Adds one copy of a printing with nothing else specified (spec 004 Story 7).
 class Catalog::QuickAddsController < ApplicationController
+  include CardPrices
+
   FULL_LOT = "You already have the most copies one lot can hold (9,999).".freeze
 
   def create
@@ -23,6 +25,7 @@ class Catalog::QuickAddsController < ApplicationController
       flash.now[:alert] = FULL_LOT
       Catalog::Entry.preload_extensions([ @entry ])
       @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry)
+      prepare_card_prices
       render "catalog/entries/show", status: :unprocessable_content
     end
 end

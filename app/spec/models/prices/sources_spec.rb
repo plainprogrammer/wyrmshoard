@@ -81,6 +81,89 @@ RSpec.describe Prices::Sources, type: :model do
     end
   end
 
+  describe "::Language (spec 101 decision 5)" do
+    it "carries a code and a name" do
+      language = described_class::Language.new(code: "en", name: "English")
+
+      expect([ language.code, language.name ]).to eq([ "en", "English" ])
+    end
+
+    it "refuses a blank code or name", :aggregate_failures do
+      expect { described_class::Language.new(code: "", name: "English") }.to raise_error(ArgumentError, /code/)
+      expect { described_class::Language.new(code: "en", name: " ") }.to raise_error(ArgumentError, /name/)
+      expect { described_class::Language.new(code: nil, name: "English") }.to raise_error(ArgumentError, /code/)
+    end
+  end
+
+  describe ".verify! of series_label and reference_language (spec 101 decisions 3 and 5, AC-6.5)" do
+    it "names a missing series_label" do
+      lacking = Class.new(FakePriceSource) { class << self; undef_method :series_label; end }
+
+      expect { described_class.verify!(lacking) }.to raise_error(described_class::ConfigurationError, /series_label/)
+    end
+
+    it "names a missing reference_language" do
+      lacking = Class.new(FakePriceSource) { class << self; undef_method :reference_language; end }
+
+      expect { described_class.verify!(lacking) }.to raise_error(described_class::ConfigurationError, /reference_language/)
+    end
+
+    it "refuses a blank label for a declared series", :aggregate_failures do
+      [ "", "  ", nil, :label ].each do |value|
+        blank = Class.new(FakePriceSource) { define_singleton_method(:series_label) { |_series| value } }
+
+        expect { described_class.verify!(blank) }.to raise_error(described_class::ConfigurationError, /series_label/), "expected #{value.inspect} to be refused"
+      end
+    end
+
+    it "checks the label of every declared series, not only the first" do
+      other = described_class::Series.new(finish: "shiny", currency: "USD", kind: "market")
+      one_blank = FakePriceSource.with(series: [ series, other ])
+      one_blank.define_singleton_method(:series_label) { |declared| declared == other ? "" : "A label" }
+
+      expect { described_class.verify!(one_blank) }.to raise_error(described_class::ConfigurationError, /series_label/)
+    end
+
+    it "refuses a series_label that raises for a declared series" do
+      broken = Class.new(FakePriceSource) { def self.series_label(_series) = raise(ArgumentError, "nope") }
+
+      expect { described_class.verify!(broken) }.to raise_error(described_class::ConfigurationError, /series_label/)
+    end
+
+    it "refuses a reference_language that is not a Language or nil", :aggregate_failures do
+      expect { described_class.verify!(FakePriceSource.with(reference_language: "en")) }
+        .to raise_error(described_class::ConfigurationError, /reference_language/)
+      expect(described_class.verify!(FakePriceSource.with(reference_language: described_class::Language.new(code: "en", name: "English"))))
+        .to be_a(Class)
+      expect(described_class.verify!(FakePriceSource.with(reference_language: nil))).to be_a(Class)
+    end
+  end
+
+  describe "the fake source's series_label and reference_language" do
+    it "labels a declared series and refuses one it doesn't declare", :aggregate_failures do
+      expect(FakePriceSource.series_label(series)).to eq("Fake market price")
+      expect { FakePriceSource.series_label(described_class::Series.new(finish: "foil", currency: "EUR", kind: "market")) }
+        .to raise_error(ArgumentError)
+    end
+
+    it "reads the series at call time, so a source built with its own series keeps working" do
+      other = described_class::Series.new(finish: "shiny", currency: "EUR", kind: "market")
+
+      expect(FakePriceSource.with(series: [ other ]).series_label(other)).to eq("Fake market price")
+    end
+
+    it "has no reference language" do
+      expect(FakePriceSource.reference_language).to be_nil
+    end
+
+    it "still syncs, alone and with its own series (AC-6.5)", :aggregate_failures do
+      other = described_class::Series.new(finish: "shiny", currency: "EUR", kind: "market")
+
+      expect { PriceSource.sync!(FakePriceSource) }.not_to raise_error
+      expect { PriceSource.sync!(FakePriceSource.with(series: [ other ])) }.not_to raise_error
+    end
+  end
+
   describe "the contract shown by a fake source (AC-1.4)" do
     let(:quote) { described_class::Quote.new(external_key: "abc-1", finish: "plain", currency: "USD", kind: "market", cents: 142, reported_on:) }
     let(:records) { [ quote, described_class::Malformed.new(external_key: "abc-2", error: "unreadable", series:), described_class::Malformed.new(external_key: nil, error: "not JSON") ] }

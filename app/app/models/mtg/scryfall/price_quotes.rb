@@ -50,6 +50,24 @@ class MTG::Scryfall::PriceQuotes
   # @return [Array<Prices::Sources::Series>]
   def self.series = SERIES_BY_KEY.values
 
+  # What a page calls a price in one of the declared series (spec 101 decision 3): the USD ones are TCGplayer's market
+  # price and the EUR ones Cardmarket's, as the attribution says.
+  #
+  # @param series [Prices::Sources::Series] one of `.series`
+  # @return [String]
+  # @raise [ArgumentError] when the series is not one this source quotes
+  def self.series_label(series)
+    raise ArgumentError, "Scryfall's prices declare no series #{series.inspect}" unless SERIES_BY_KEY.value?(series)
+
+    series.currency == "USD" ? "TCGplayer market price" : "Cardmarket price"
+  end
+
+  # Scryfall gives a non-English printing that has an English twin no price of its language (research 083, ruling 41), so
+  # a page shows the English printing's price for it (spec 101 decision 5).
+  #
+  # @return [Prices::Sources::Language]
+  def self.reference_language = Prices::Sources::Language.new(code: "en", name: "English")
+
   # The day the file's data is from: the date in the UTC timestamp of its name (spec 085 decision 4).
   #
   # @param path [Pathname, String] a bulk file, such as `default-cards-20261113100623.jsonl.gz`; only its name is read

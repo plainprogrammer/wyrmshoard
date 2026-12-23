@@ -17,9 +17,16 @@ class Account < ApplicationRecord
   has_many :bulk_removals, dependent: nil
 
   # The currency every price of the account is shown in; a new account starts at the instance default (spec 038 decision 1–2).
-  attribute :currency, :string, default: -> { Rails.configuration.x.default_currency.code }
+  attribute :currency, :string, default: -> { default_currency_code }
   validates :currency, inclusion: { in: WyrmsHoard::Currency::SYMBOLS.keys, message: "Choose one of the listed currencies." }
   enum :kind, { personal: "personal", shared: "shared" }, default: :personal, validate: true
+
+  # The code a new account starts with: the instance default. The one read of it outside the initializer, so a visitor, who
+  # has no account, is shown what a new account would see without a second reader of the setting (spec 101 decision 4;
+  # `spec/currency_reads_spec.rb`).
+  #
+  # @return [String] one of `WyrmsHoard::Currency::SYMBOLS`' codes
+  def self.default_currency_code = Rails.configuration.x.default_currency.code
 
   def copies_count = lots.sum(:quantity)
 
