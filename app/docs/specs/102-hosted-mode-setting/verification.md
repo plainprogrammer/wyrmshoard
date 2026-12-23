@@ -15,11 +15,11 @@ Verified at the branch head after the implementation review's fixes (spec 1.0.2)
 | AC-4.1, AC-4.2 | `spec/image_publishing_spec.rb` | pass |
 | AC-4.3 | By reading `README.md`: the table row and the "Hosted mode" section | pass |
 | AC-4.4 | By reading `docs/architecture/tenancy-and-accounts.md` (invariant, constants row, source), `release-and-deploy.md` (Deployment bullet, source) and `CLAUDE.md` (tenancy bullet) | pass |
-| AC-5.1 | `ruby script/old_name/check.rb` passes; `bin/ci checks`: every step passes but "Security: Gem audit", which fails on `main` too (rubyzip 3.7.1, GHSA-fmhr-2h97-2qjq; fixed by PR #531) | pass, with that one known failure |
+| AC-5.1 | `ruby script/old_name/check.rb` passes; `bin/ci checks` passes in full (before merging `origin/main` only "Security: Gem audit" failed, on `main`'s rubyzip 3.7.1, GHSA-fmhr-2h97-2qjq, fixed by PR #531) | pass |
 
 ## Runs
 
-- `bin/ci fast` (every spec outside `spec/system/`), before the review's fixes: 1150 examples, 0 failures, seed 54399; after them: 0 failures in every worker, `bin/ci fast` passed. `bin/ci checks` passes but "Security: Gem audit" (the rubyzip advisory, fixed on `main` by PR #531, which the merge brings in).
+- `bin/ci fast` (every spec outside `spec/system/`), before the review's fixes: 1150 examples, 0 failures, seed 54399; after them: 0 failures in every worker, `bin/ci fast` passed. `bin/ci checks` passes in full after merging `origin/main` (the rubyzip advisory is fixed there by PR #531).
 - The full `bin/ci` (system specs included) runs at the push, in the coordinator's slot.
 
 ## Implementation review
