@@ -1,6 +1,6 @@
 # TabBar
 
-The bottom tab bar on phones, in the pattern of native apps: four sections (Collection, Decks, Search and Scan, in that order; Locations stays in More) and More. The five tabs are full: a new section starts in More. Collectors will later be able to choose and reorder their sections (spec 057 decision 6).
+The bottom tab bar on phones, in the pattern of native apps: four sections (Collection, Decks, Search and Scan, in that order; Locations stays in More) and More. The five tabs are full: a new section starts in More. Wishlist is the newest such section: it starts in More, after Locations, and the tab bar stays at five tabs (spec 105 decision 9; spec 094 decision 10; `MorePage`). Collectors will later be able to choose and reorder their sections (spec 057 decision 6).
 
 **Markup** — five links, each an icon in `c-tabbar__icon` plus a one-word label; the current one has `aria-current="page"`. Place it as a direct child of `c-shell`.
 
@@ -15,7 +15,7 @@ The bottom tab bar on phones, in the pattern of native apps: four sections (Coll
 ```
 
 - Shown only below 640px (viewport), fixed to the bottom and padded for the home indicator with `env(safe-area-inset-bottom)`; on wide screens the `AppHeader` nav does the same job. Add `viewport-fit=cover` to the viewport meta tag so the padding works on iOS.
-- Never more than five tabs. A new section goes into More until it earns a tab, and then something else moves out.
+- Never more than five tabs. A new section goes into More until it earns a tab, and then something else moves out. Locations and Wishlist are both in More today; no tab is current while either page is open.
 - Labels always show; icons alone are not enough.
 - Decks' icon is the design system's own, a card and the one behind it, the same as the card page's "Add to deck" button, so one icon means deck everywhere (spec 057 decision 5). The app draws it from the partial `app/views/icons/_decks.html.erb`, at `stroke-width="1.5"` like the other tab icons (the sample above is that partial), and the tab is `link_to decks_path` after Collection, current on every Decks page (spec 062 AC-4.1).
 - The current tab is `brand` with a `brand-tint` pill behind its icon.

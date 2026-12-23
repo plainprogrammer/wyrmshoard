@@ -91,3 +91,36 @@ Opened as for T4 (headless Firefox through selenium; a static server rooted at `
 | `GotItPhone.html` | 1265 / 1265, fits | 1265 / 1265, fits | 375 / 375, fits | 375 / 375, fits |
 
 (Each cell is `scrollWidth / clientWidth`.) The previews load no remote asset and carry no image. As for T4's, the app's own `@font-face` URLs 404 on the static server and `preview-fonts.css` supplies the fonts; no browser console was read.
+
+## T6: the navigation and the card page (appended by the commit "Wishlist in the navigation and on the card page")
+
+### Document criteria (read against the text)
+
+| AC | Where, and what it says | Verdict |
+|----|-------------------------|---------|
+| 3.4 | `previews/ItemPage.html` and `ItemPagePhone.html` (DOM read at 1280px): `p.c-wish__onlist` reads "On your wishlist: want 2", its link text is "your wishlist", and it is a child of `c-item__body` in the order `c-item__head`, `c-wish__onlist`, `c-rules`, `c-stats c-stats--three`, so it sits between the head and the stats strip (the rules text, which was already between them, follows it). It computes to `ink-muted` (rgb 95, 90, 82 = `#5f5a52`), margins 8px above and 16px below (`space-2`, `space-4`), its link to `brand` (`#13595a`). `cmp previews/ItemPage.html previews/ItemPagePhone.html` prints nothing (the files are byte-identical, spec 060 AC-7.4). `ItemPage.md` documents the line (markup sample, place, words, class, the sum rule: the sum of the card's wishes whichever printing they name) and `ItemPagePhone.md` says it keeps its place | met |
+| 4.1 | `previews/AppHeader.html` at 1280px (DOM read): header 0 reads Collection, Decks, Search, Scan, Locations, Wishlist (Collection current); header 1 reads the same with Wishlist current, its link `ink` text (`rgb(31, 29, 26)` = `#1f1d1a`) over a 2px `brand` bottom border (`rgb(19, 89, 90)` = `#13595a`). A caption says the other previews keep five links until #489 builds the live link. Both headers keep the old markup otherwise | met |
+| 4.4 | `previews/MorePage.html`: the list reads Signed in as Sam, Locations, Wishlist, Currency, Export collection, Import collection, Add by number, Users and sign-up, Catalog, Jobs, Sign out, so Locations is followed by Wishlist and then Currency; no section is current in the header or the tab bar (zero `aria-current` in either); the tab bar has five tabs. At a 361px frame (a 360px phone's viewport with the classic scrollbar, so a 314px list: the 313px of container plus the list's border) no element passes the list's right edge, no row scrolls and the document does not scroll sideways (346 / 346); at a 345px frame (a 298px list) the same holds (330 / 330). `MorePage.md` lists Wishlist after Locations, says it starts in More and why, and its markup sample has the row | met |
+| 4.5 | `previews/TabBar.html` holds five tabs (`grep -c` of its tab links is 5; no Wishlist); `TabBar.md` says in its first paragraph and in its "Never more than five tabs" bullet that Wishlist starts in More, after Locations | met |
+| T6 case: the header reads in order | See AC-4.1 | met |
+| T6 case: More lists Wishlist after Locations | See AC-4.4 | met |
+| T6 case: the card page's line | See AC-3.4 | met |
+| T6 case: the two ItemPage previews are identical | `cmp` prints nothing (see AC-3.4) | met |
+| T6 case: TabBar keeps five tabs | See AC-4.5 | met |
+
+Also done, beyond the plan's list: `AppHeader.md` listed Wishlist as "planned" in its sections bullet; it now says Wishlist follows Locations once #489 builds it, and has a bullet on the preview's two headers and the caption (the six-link paragraph that T2 wrote is unchanged). `TextWordmark.md` was read and is right as it stands.
+
+Decisions the plan did not settle: the card page's line sits directly after `c-item__head` and before the rules text (the plan's "between the head and the stats" leaves the rules text's side open; under the head is where a collector sees it first); `MorePage.html` draws the six-link header (it draws the app as it will be once #489 adds the link) with the `+` of the shell, and the admin's More rows. The body's `gap: var(--space-6)` of `c-item__body` adds to the line's own margins, so the line has about 32px above and 40px below it; that is the T3 rule as written and is left as it is.
+
+### Previews
+
+Read as for T5 (headless Firefox, static server rooted at `app/`, 1280px window and a same-origin frame, light and `?theme=dark`, `scrollWidth` against `clientWidth`, then every element checked for a box past the viewport or for its own horizontal scroll). The two ItemPage files hide the body's overflow (`overflow:hidden` in their own style, as before), so their scrollWidth reading cannot fail; the per-element reading is the one that counts for them, and it found nothing. Every cell fits, and no element sticks out in any cell.
+
+| File | 1280px light | 1280px dark | 390px light | 390px dark |
+|---|---|---|---|---|
+| `AppHeader.html` | 1280 / 1280, fits | 1280 / 1280, fits | 390 / 390, fits | 390 / 390, fits |
+| `MorePage.html` | 1280 / 1280, fits | 1280 / 1280, fits | 375 / 375, fits | 375 / 375, fits |
+| `ItemPage.html` | 1280 / 1280, fits | 1280 / 1280, fits | 390 / 390, fits | 390 / 390, fits |
+| `ItemPagePhone.html` | 1280 / 1280, fits | 1280 / 1280, fits | 390 / 390, fits | 390 / 390, fits |
+
+(Each cell is `scrollWidth / clientWidth`; the preview with a long page shows a 15px classic scrollbar in the 390px frame, the others do not need one.) The six-link header of `AppHeader.html` in frames of 640px, 700px and 1280px: the nav ends 42px (640px), 102px (700px) and 533px (1280px) before the account menu, no header scrolls sideways (608 / 608, 668 / 668, 1248 / 1248), the logo mark stands in at 640px and 700px and the text wordmark shows at 1280px, as T2 measured.
