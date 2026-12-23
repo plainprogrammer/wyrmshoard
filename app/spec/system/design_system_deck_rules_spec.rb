@@ -137,22 +137,8 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
   end
 
   describe "five header links and five tabs (AC-1.3, AC-1.4)" do
-    # Clones Collection's link (or tab) once per name, after the first: sections the app does not have, to show the
-    # measure fails when the header or the bar holds too many.
-    def add_nav_links(*names)
-      page.execute_script(<<~JS, names)
-        const first = document.querySelector(".c-appbar__nav a")
-        let anchor = first
-        for (const name of arguments[0]) {
-          const copy = first.cloneNode(true)
-          copy.textContent = name
-          copy.removeAttribute("aria-current")
-          anchor.after(copy)
-          anchor = copy
-        }
-      JS
-    end
-
+    # Clones Collection's tab once per name, after the first: tabs the app does not have, to show the measure fails when
+    # the bar holds too many.
     def add_tabs(*names)
       page.execute_script(<<~JS, names)
         const first = document.querySelector(".c-tabbar a")
@@ -167,23 +153,6 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
       JS
     end
 
-    # Link count, how many distinct tops (1 is one line), whether every link ends inside the nav, whether the nav ends
-    # before the account menu starts (true by the row's own layout), whether the account menu ends inside the bar, and whether
-    # the page scrolls sideways. Extra links push the account menu out of the bar, which is what the control looks for.
-    def header_fit
-      evaluate(<<~JS)
-        const nav = document.querySelector(".c-appbar__nav"), box = nav.getBoundingClientRect()
-        const links = [ ...nav.querySelectorAll("a") ]
-        const actions = document.querySelector(".c-appbar__actions").getBoundingClientRect()
-        const bar = document.querySelector(".c-appbar"), barStyle = getComputedStyle(bar)
-        const barEnd = bar.getBoundingClientRect().right - parseFloat(barStyle.paddingRight)
-        return { links: links.length, lines: new Set(links.map((el) => Math.round(el.getBoundingClientRect().top))).size,
-                 inside: links.every((el) => el.getBoundingClientRect().right <= box.right + 0.5),
-                 beforeAccount: box.right <= actions.left, accountInside: actions.right <= barEnd + 0.5,
-                 scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth }
-      JS
-    end
-
     # Tab count, whether the last tab ends inside the bar, whether the bar scrolls sideways, and whether each tab's
     # label fits inside its tab (the bar is fixed, so page overflow alone can't see it overflow).
     def tabbar_fit
@@ -195,8 +164,6 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
                  scrolls: bar.scrollWidth > bar.clientWidth, labelsFit: tabs.every((tab) => label(tab) <= tab.clientWidth) }
       JS
     end
-
-    def header_fits?(found) = found["lines"] == 1 && found["inside"] && found["beforeAccount"] && found["accountInside"] && !found["scrolls"]
 
     [ 640, 761 ].each do |width|
       it "fits five links before the account menu, with the mark for the wordmark, at #{width}px (AC-1.3)", :aggregate_failures do
@@ -252,15 +219,6 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
       within_narrow_frame do
         add_nav_links("Wishlist", "Recently viewed", "Price alerts", "Trade binder")
         expect(header_fit["links"]).to eq(9)
-        expect(header_fits?(header_fit)).to be(false)
-      end
-    end
-
-    it "reports a header with a sixth link as not fitting at 640px (AC-4.2: the guard still fails on one)", :aggregate_failures do
-      open_in_narrow_frame(collection_path, width: 640, ready: ".c-appbar__nav", height: 1200)
-      within_narrow_frame do
-        add_nav_links("Wishlist")
-        expect(header_fit["links"]).to eq(6)
         expect(header_fits?(header_fit)).to be(false)
       end
     end

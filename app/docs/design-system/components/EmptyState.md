@@ -16,3 +16,4 @@ What a page or section shows when it has nothing to list: one sentence on why, a
 - An empty collection shows the empty state instead of the filter bar, since there is nothing to filter.
 - It is centred text on `surface-sunken` with `radius-md`, spaced `space-6` from what's around it.
 - Its link is a brand link: `brand` colour with no underline, underlined on hover, with the `focus` ring on keyboard focus (004 FR-11).
+- The Wishlist uses it for an empty list and for a filter that matches nothing (`WishlistPage`, spec 105 decision 7): an empty list shows the sentence and a "Search cards" link and no filter bar, and a filter with no match keeps the bar.

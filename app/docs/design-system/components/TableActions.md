@@ -27,3 +27,4 @@ The last cell of a table row, just wide enough for the row's "…" menu.
 - The "…" trigger is a small icon button: 28px square with a mouse and at least 44px square on a touch screen (README, Touch rule, spec 075).
 - Used by the card page's copies table, the admin users list and `DeckPage`'s zone tables.
 - Rows near the bottom of a phone open their menu clear of the tab bar (`Menu`, spec 074): the page scrolls for the list, so a row's last item, often the destructive one, is never behind the bar. Nothing here sets a height for it.
+- Also used by the wish row (`WishRow`, spec 105 decision 6): the trigger is named for the card, the printing and the finish ("Actions for Sol Ring, C21 · 263 · Foil", "Actions for Lightning Bolt, any printing, any finish").

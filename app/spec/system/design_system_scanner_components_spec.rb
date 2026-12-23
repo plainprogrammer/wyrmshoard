@@ -12,17 +12,7 @@ RSpec.describe "Design system: phone-first scanner components", type: :system do
   before do
     system_sign_in_as(user)
     visit locations_path
-    blank_host
-  end
-
-  # Clears the host page so its own rules cannot answer an example: the Locations page's `c-locations` gives every `.c-btn`
-  # a 44px floor.
-  def blank_host
-    page.execute_script(<<~JS)
-      const main = document.querySelector("main")
-      main.className = "c-main"
-      main.replaceChildren()
-    JS
+    blank_host(classes: "c-main")
   end
 
   # `html` as the only content of the body of a width × height frame, the block run inside the frame. The body carries the

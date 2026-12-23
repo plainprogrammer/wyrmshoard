@@ -14,21 +14,6 @@ RSpec.describe "Design system: deck components", type: :system do
     blank_host
   end
 
-  # Clears the host page so its own rules cannot answer the examples: the Locations page's `c-locations` class gives every
-  # `.c-btn` and `.c-input` a 44px floor, which would pass a size example without the new rule, and its own `.c-form` and
-  # `.c-pagehead` would match an unscoped selector. In a narrow frame the same call runs inside the frame.
-  def blank_host
-    page.execute_script(<<~JS)
-      const main = document.querySelector("main")
-      main.className = "c-main c-page"
-      main.replaceChildren()
-    JS
-  end
-
-  # `html` inside a wrapper of a set width: a container query answers the wrapper, not the window. A table's wrapper is
-  # `container: "collection"`.
-  def wrap(width, html, container: "page") = %(<div class="c-#{container}" style="width:#{width}px">#{html}</div>)
-
   # The `c-curve` markup of a mana curve: seven `[owned, proxy]` pairs, mana value 0 to 6+. `--max` is the tallest column's
   # owned plus proxy; a part of zero has no element, so its borders draw no sliver.
   def curve_html(columns)
@@ -51,9 +36,6 @@ RSpec.describe "Design system: deck components", type: :system do
     parts << %(<div class="c-curve__owned" style="--owned:#{owned};--max:#{max}"></div>) if owned.positive?
     %(<div class="c-curve__col"><span class="c-curve__count">#{owned + proxy}</span><div class="c-curve__bar">#{parts}</div></div>)
   end
-
-  # The first family of the `--font-mono` token, as the browser spells it in a computed `font-family`.
-  def mono_family = evaluate('return getComputedStyle(document.documentElement).getPropertyValue("--font-mono")').split(",").first.strip.delete("\"'")
 
   def mana_names = { "W" => "White", "U" => "Blue", "B" => "Black", "R" => "Red", "G" => "Green" }
 

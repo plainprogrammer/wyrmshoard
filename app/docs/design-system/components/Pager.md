@@ -18,3 +18,4 @@ Previous/next links around the current page position, for results and collection
 - An out-of-range or invalid page number shows the nearest real page rather than an error.
 - Centred under the grid with `space-6` above and below; it needs no narrow layout.
 - Previous and Next are small buttons, 44px high on a touch screen (README, Touch rule, spec 075).
+- The Wishlist pages through a long list the same way ("Page 1 of 3" for 128 cards, `WishlistPage`, spec 105 decision 7).
