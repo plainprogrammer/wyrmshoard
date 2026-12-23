@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved by the coordinator under the maintainer's delegation (2026-12-23), after two Mode A review rounds (Fable 5.2); the maintainer ruled decision 4 (option A) on 2026-12-23
-**Version:** 0.3.0
+**Version:** 0.3.1
 **Created:** 2026-12-23
 **Last Updated:** 2026-12-23
 **Branch:** `101-market-price-display`
@@ -17,6 +17,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.1 | 2026-12-23 | Plan review: Interface Contracts brought into line with decisions 1, 3 and 8 (the reader's `#offered?`, `#loaded?` and notes without the currency sentence, the shared card-page builder, the reading's fields); the composed source line is the helper's, from the stored row's name; the phone line puts the price before the place; AC-5.11 says a registered source offers prices (PATCH) |
 | 0.3.0 | 2026-12-23 | Review round 2 (Fable 5.2, APPROVE WITH CHANGES, not re-reviewed: two rounds is the limit): the quick-add refusal's card page builds the reader too; the latest finished run has a tie-break; every entry is passed, a lot with no finish included, and the reader says whether prices are offered and loaded; the currency sentence is the helper's, from the reading's fallback flag; a source's currencies must be among the 20; the twin statement's shape, the source row versus the class, the kept index and the core guard's file list are written; fixes of wording |
 | 0.2.0 | 2026-12-23 | Review round 1 (Fable 5.2, REVISE): the reader is loaded by the controller from the page's (entry, finish) pairs, and the bulk refusal re-renders build it too (decision 1); only registered sources are read, the unregistered fallback is dropped (decisions 1 and 3); the twin rule is a source declaration, `reference_language`, not a core constant (decision 5); a composite index serves the twin lookup (Data Model); a price needs its language in the as-of run's languages and a series declared today (decision 6); a type with no source shows nothing, a source with no finished run shows a note (decision 7); a retired twin still counts; the currency owner, the visitor and what options B and C change are written out (decision 4); acceptance criteria fixed and added; decision 4 ruled option A by the maintainer (2026-12-23), the sentence reads "Shown in US dollars; not converted to GBP." |
 | 0.1.0 | 2026-12-23 | First draft. Decision 4 (what an account whose currency is neither USD nor EUR sees) is pending the maintainer's ruling; the recommendation is written in |
@@ -72,7 +73,7 @@ No statement joins, attaches or subqueries across the two files; entry ids trave
 
 The pages that re-render the collection with a refusal (`Collections::SelectionsController`, `Collections::BulkRemovals::UndosController`, through `CollectionListing#prepare_collection_at`) show the same table, so the reader is built where the table is: in `prepare_collection`, for the table view only (the grid has no price, non-goals). The card page is re-rendered too, by `Catalog::QuickAddsController#render_full_lot` (a quick add refused for a full lot), so one shared builder serves it and `EntriesController#show`.
 
-A `Prices::Reading` carries `cents`, `currency`, `label` (decision 3), the source's `name` and `url`, `as_of` (a Date) and `twin` (the entry the price is of, or nil). `Reading#fallback?` is true when its currency isn't the one asked for (decision 4). `#notes` is the distinct source lines of the page's readings in the order the pairs were asked, each with its text, source name, link, date and the shown and asked currency codes, for the table's note and the card page's source line; it is built at load, not at render, and the helper writes the currency sentence from it (a visitor's and an account's differ, and only the view knows which it is: `collector?`).
+A `Prices::Reading` carries `cents`, `currency`, `asked_currency`, `label` (the series label alone, decision 3), `source_name`, `source_url` and `attribution` (from the stored source row), `as_of` (a Date), `twin` (the entry the price is of, or nil) and `twin_name` (the reference language's name when a twin is used). `Reading#fallback?` is true when its currency isn't the one asked for (decision 4). `#notes` is the distinct source lines of the page's readings in the order the pairs were asked, each with its series label, source name, link, attribution, date and the shown and asked currency codes (no sentence: the helper writes it), for the table's note and the card page's source line; it is built at load, not at render, and the helper writes the currency sentence from it (a visitor's and an account's differ, and only the view knows which it is: `collector?`).
 
 **Alternatives not chosen:** a `has_many` from `Catalog::Entry` to `CurrentPrice` (a cross-database association that invites the join the invariant forbids and an N+1 on lists); caching prices in the primary (a copy of data with a second source of truth, and daily writes to the primary, the design's anti-goal); loading on first use from the view (statements in a render, and a note that depends on render order).
 
@@ -82,7 +83,7 @@ The series is chosen by the finish asked for and the currency shown (decision 4)
 
 ### 3. The label comes from the source: a new member of the contract
 
-A page says what a price is ("TCGplayer market price via Scryfall"). The price tables hold the source's name and attribution but not what each series means, and core code can't name a marketplace. So `Prices::Sources` gains a required member, `.series_label(series)`, a non-blank String for each declared series ("TCGplayer market price" for Scryfall's USD series, "Cardmarket price" for its EUR ones), and the reader composes "`<series_label>` via `<source title>`". `Prices::Sources.verify!` checks that every declared series has one. `series_label` of a series the source doesn't declare raises `ArgumentError`. The wording is code that ships with the build, as the attribution is (`prices.md`: no migration seeds text). The source's name, attribution and address are read from the stored `price_sources` row (a correction takes effect at the next sync, `prices.md`), `series_label` and `reference_language` from the registered class, and the address is checked as `https` again at render.
+A page says what a price is ("TCGplayer market price via Scryfall"). The price tables hold the source's name and attribution but not what each series means, and core code can't name a marketplace. So `Prices::Sources` gains a required member, `.series_label(series)`, a non-blank String for each declared series ("TCGplayer market price" for Scryfall's USD series, "Cardmarket price" for its EUR ones), and the helper composes "`<series_label>` via `<source name>`" with the name of the stored row. `Prices::Sources.verify!` checks that every declared series has one. `series_label` of a series the source doesn't declare raises `ArgumentError`. The wording is code that ships with the build, as the attribution is (`prices.md`: no migration seeds text). The source's name, attribution and address are read from the stored `price_sources` row (a correction takes effect at the next sync, `prices.md`), `series_label` and `reference_language` from the registered class, and the address is checked as `https` again at render.
 
 The source's `attribution` text appears once on the card page, under the prices (the contract says it is "the text a page shows beside this source's prices"), and the source's name in the source line, on the page and in the table's note, links to `attribution_url` with `rel="noopener"` when the source has one and is plain text when it hasn't.
 
@@ -125,7 +126,7 @@ A price is current as of that run only if the run read it: an entry whose langua
 ### 8. Where it appears
 
 - **Card page** (`catalog/entries#show`): a price block in the item's body after the details and before the collector's stats, shown whether or not the viewer is a collector, so the open catalog's visitor sees it; it lists the printing's finishes in the vocabulary's order, each with its price; then the source line (label, "as of", the twin's note, the currency sentence) and the attribution. A visitor of a catalog that isn't open is sent to sign in, as today.
-- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, with the other secondary facts. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable.
+- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable.
 - Nowhere else (non-goals).
 
 ### 9. A design-system component
@@ -211,7 +212,7 @@ All date criteria fix the clock (`travel_to`, UTC) so "the current year" is anch
 - [ ] **AC-5.7** Given a price row whose printing isn't in the catalog, When any page renders, Then nothing about it appears and nothing raises.
 - [ ] **AC-5.8** Given a collectible type with no registered price source, When its card page and a table of its lots render, Then the page shows no price block, no note and no Market column, and nothing raises.
 - [ ] **AC-5.10** Given two finished runs of the same day, the later with another language set, When a page renders, Then the later run's `languages` decide which entries have a reading.
-- [ ] **AC-5.11** Given a table of lots that all have no finish, When it renders, Then the Market column and note show (a source with a finished run offers prices) and every cell reads "—".
+- [ ] **AC-5.11** Given a table of lots that all have no finish, When it renders, Then the Market column and note show (a registered source offers prices) and every cell reads "—".
 - [ ] **AC-5.9** Given a price row of a series the source no longer declares, or of an entry whose language isn't among the latest finished run's `languages`, When it renders, Then it gives no reading.
 
 ### Story 6: One reader, bounded
@@ -261,8 +262,8 @@ One migration on the primary database: a composite index on `catalog_entries (ca
 
 - **`Prices::Sources.series_label(series)`** (new, required, class method of a source): a non-blank String for each declared series. **`Prices::Sources.reference_language`** (new, required): a `Prices::Sources::Language` (code, name) or nil. Both are written in `Prices::Sources`' comment, the contract's one home, and `verify!` checks them.
 - **`WyrmsHoard::Currency::NAMES`** and **`Account.default_currency_code`** (decision 4).
-- **`Prices::Reader.read(wants, currency:)`** to a reader; **`#reading(entry, finish)`** to a `Prices::Reading` or nil; **`#notes`** the page's source lines, each with its text, link, date and currency sentence. Safe for an empty `wants` (no statement). Documented with `@param`, `@return` and its statement count.
-- **Routes, controllers, params:** none new. `Catalog::EntriesController#show` and `CollectionListing#prepare_collection` (the table view only) build the reader.
+- **`Prices::Reader.read(wants, currency:)`** to a reader; **`#reading(entry, finish)`** to a `Prices::Reading` or nil; **`#offered?`** (some pair's collectible type has a registered source) and **`#loaded?`** (every offering source has a finished run); **`#notes`** the page's distinct source lines (series label, source name, link, attribution, date, shown and asked currency; the sentence is the helper's). Safe for an empty `wants` (no statement). Documented with `@param`, `@return` and its statement count.
+- **Routes, controllers, params:** none new. `Catalog::EntriesController#show` and `Catalog::QuickAddsController#render_full_lot` (through one shared builder) and `CollectionListing#prepare_collection` (the table view only) build the reader.
 - **Views:** `catalog/entries/_price.html.erb` (the block), `collections/_lot_cells.html.erb` (the cell), the table's header and note, a `MarketPrice` helper for the formatting.
 
 ## Non-Functional Requirements
