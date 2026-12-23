@@ -31,3 +31,7 @@ Wave 8: complete — T11 (batch F; the AC-2.8 numbering clash I made was fixed, 
 Wave 9: complete — bin/ci checks, bin/ci fast (the whole suite outside spec/system, 0 failures) and the system files of T10 (slot) green on this branch; every AC mapped to evidence in verification.md
 Phase: execute — complete — 2026-12-23
 Finding: Opus implementation review round 1 returned NEEDS CHANGES (phone twin label blocking; tagged-price width at 800 to 840px; evidence table; stale preview), fixed in one batch before round 2 — noted
+Ruling: A twin's price in the phone line is followed by its tag — review round 1 found that the cell carrying the tag is hidden on a phone, so the plan's no-tag-there clause let the English price read as the printing's own — one more word in a phone line that can wrap; spec 0.3.3, AC-4.9
+Finding: review finding 5 (the twin statement loads the sets-by-numbers cross product as full entries) is kept as spec decision 5 prescribes; a row-value lookup would load fewer rows but no cost is measured — deferred
+Task T8: complete — commits 685c0029..a1403162 — tests: review fix, the phone line labels a twin's price; collection_prices_spec and the table system files green
+Task T10: complete — commits a1403162..31e18dc0 — tests: market_price_spec 10 examples, table and views group 49, design-system and prices request 33, 0 failures; a tagged price fits the table at 900px (8.4px under)

@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved by the coordinator under the maintainer's delegation (2026-12-23), after two Mode A review rounds (Fable 5.2); the maintainer ruled decision 4 (option A) on 2026-12-23
-**Version:** 0.3.2
+**Version:** 0.3.3
 **Created:** 2026-12-23
 **Last Updated:** 2026-12-23
 **Branch:** `101-market-price-display`
@@ -17,6 +17,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.3 | 2026-12-23 | Implementation review round 1: a twin's price in the phone line is followed by its tag ("$3.10 English printing"), since the cell that carries the tag is hidden on a phone; decision 8 and AC-4.9 (PATCH, a Ruling in progress.md) |
 | 0.3.2 | 2026-12-23 | Execution (T10, system specs): the Market column and the table's note are hidden for a container of 640 to 799px, because the column's width pushed the table past its container there and the #208 and spec 048 sizings of that band could not give it (11 existing table-fit examples failed); the price shows in the phone line below 640px and in the column from 800px. Decision 8 and AC-2.8 (PATCH, a Ruling in progress.md) |
 | 0.3.1 | 2026-12-23 | Plan review: Interface Contracts brought into line with decisions 1, 3 and 8 (the reader's `#offered?`, `#loaded?` and notes without the currency sentence, the shared card-page builder, the reading's fields); the composed source line is the helper's, from the stored row's name; the phone line puts the price before the place; AC-5.11 says a registered source offers prices (PATCH) |
 | 0.3.0 | 2026-12-23 | Review round 2 (Fable 5.2, APPROVE WITH CHANGES, not re-reviewed: two rounds is the limit): the quick-add refusal's card page builds the reader too; the latest finished run has a tie-break; every entry is passed, a lot with no finish included, and the reader says whether prices are offered and loaded; the currency sentence is the helper's, from the reading's fallback flag; a source's currencies must be among the 20; the twin statement's shape, the source row versus the class, the kept index and the core guard's file list are written; fixes of wording |
@@ -127,7 +128,7 @@ A price is current as of that run only if the run read it: an entry whose langua
 ### 8. Where it appears
 
 - **Card page** (`catalog/entries#show`): a price block in the item's body after the details and before the collector's stats, shown whether or not the viewer is a collector, so the open catalog's visitor sees it; it lists the printing's finishes in the vocabulary's order, each with its price; then the source line (label, "as of", the twin's note, the currency sentence) and the attribution. A visitor of a catalog that isn't open is sent to sign in, as today.
-- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable. It, and the note under the table, are hidden for a table container of 640 to 799px: the other columns need about 531px at 640px (#208) and the place line gives only from 700px (spec 048), so no width in that band is left for a column of about 90px; the price is in the line under the name below 640px and in the column from 800px.
+- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. A twin's price in that line is followed by the same tag ("$3.10 English printing"), because the cell that carries the tag is hidden on a phone. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable. It, and the note under the table, are hidden for a table container of 640 to 799px: the other columns need about 531px at 640px (#208) and the place line gives only from 700px (spec 048), so no width in that band is left for a column of about 90px; the price is in the line under the name below 640px and in the column from 800px.
 - Nowhere else (non-goals).
 
 ### 9. A design-system component
@@ -198,6 +199,7 @@ All date criteria fix the clock (`travel_to`, UTC) so "the current year" is anch
 - [ ] **AC-4.6** Given a retired English twin, When the Japanese printing renders, Then the twin's price is shown, tagged; given an active and a retired twin, Then the active one is used.
 - [ ] **AC-4.7** Given a source whose `reference_language` is nil, When a non-English printing renders, Then its own price is shown and no twin is looked up (no twin statement).
 - [ ] **AC-4.8** Given a page of English entries only, When the reader runs, Then it issues no twin statement.
+- [ ] **AC-4.9** Given a phone width (390 px) and a Japanese foil lot priced through its English twin, When the table renders, Then the line under the row's name reads the price followed by "English printing", before the place.
 
 ### Story 5: Absence and freshness
 
