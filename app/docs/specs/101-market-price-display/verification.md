@@ -113,7 +113,9 @@ Every criterion of spec 101 (version 0.3.4) with the `file:line` of the example 
 
 ## Implementation review
 
-NEEDS CHANGES (round 1 of 2, Opus 5.x read-only, high effort, at 920b59de; the fix and round 2 follow below)
+SPEC-ALIGNED WITH MINOR FINDINGS (final verdict, 2026-12-23: round 1 and round 2 each returned NEEDS CHANGES, every finding was fixed or ruled, and the coordinator checked the result against the measured numbers below and accepted it; a round 3 was skipped on the coordinator's word, the limit being two rounds)
+
+Round 1 of 2: NEEDS CHANGES (Opus read-only, high effort, at 920b59de). Round 2 and the resolution follow below the nine findings.
 
 The reviewer found the reader, tenancy, escaping, the statement counts, the strict locals and the Review Focus pins 1, 2, 4 and 5 sound (251 targeted examples, 0 failures), and nine findings:
 
@@ -138,3 +140,23 @@ NEEDS CHANGES. Round 1's findings 1 (the phone line labels a twin's price, AC-4.
 - **Nits.** Citations of AC-2.1, AC-3.6 (`currency_reads_spec.rb:9` and `:16`), AC-6.5 (`price_source_spec.rb:43`) and AC-7.1 fall short of their criterion; line 54 says version 0.3.2; only the 900px width example guards the new CSS (the 1024 and 1280 examples passed before it).
 
 The reviewer's other checks (the reader, both partials in all four states, bulk mode, other tables, the design-system guard) held; 296 targeted examples passed.
+
+### Resolution (2026-12-23)
+
+- Round 2's major finding was fixed by option A, the coordinator's ruling under the maintainer's delegation (spec 0.3.4, AC-2.8): the Market column and the table's note are hidden for a container of 640 to 899px; commits 65af8fc9 and bbdbc9c6. Measured in headless Firefox, table width / container / min-content in px, for the worst realistic row (a 20-character name, a place, 12.00 paid, a Japanese foil priced through its English twin as $120.00 USD, tagged, in a GBP account):
+
+| Frame (container) | Band to 799px | Band to 899px (final) |
+|---|---|---|
+| 800 (705) | 749.7 / 705 / 749.7, hidden | 749.7 / 705 / 749.7, hidden |
+| 900 (805) | 859.5 / 805 / 859.5, shown, overflows | 805 / 805 / 749.7, hidden, fits |
+| 994 (899) | 899 / 899 / 859.5, shown | 899 / 899 / 749.7, hidden, fits |
+| 995 (900) | 900 / 900 / 859.5, shown | 900 / 900 / 859.5, shown, 40px to spare |
+| 1024 (929) | 929 / 929 / 859.5 | 929 / 929 / 859.5, shown, fits |
+| 1280 (1185) | 1185 / 1185 / 859.5 | 1185 / 1185 / 859.5, shown, fits |
+
+- At the 800 frame the same row is 44.7px over its container even with the column hidden: the name and place columns under the issue 208 and spec 048 sizing. It predates this feature; the coordinator ruled it not fixed here, and it is GitHub issue #536.
+- Finding 1 (the phone line labels a twin's price, AC-4.9, spec 0.3.3), 3, 4, 6, 7 and 9 are fixed (a1403162, 04a2e832, 393a4756, 31e18dc0, 65af8fc9, bbdbc9c6); the criterion table above was rebuilt from spec 101's own examples and corrected after round 2.
+- Finding 5 (the twin statement loads the sets-by-numbers cross product as full entries) stays as spec decision 5 prescribes it; no cost is measured. A row-value `IN (VALUES …)` lookup is the alternative if a large table render is ever slow.
+- Finding 8 (the index rows of specs 038 and 085 naming spec 101 as superseding) is written by the distillation step.
+- Not done by the reviewers: `bin/upgrade-smoke` (the image job of CI proves the upgrade; its result is recorded when the pull request's CI has run), AC-7.2's README clause is a document criterion verified by reading, not by RSpec (`.claude/rules/testing.md`).
+- Final evidence on the branch: `bin/ci fast` exit 0 (four workers, 1338, 1260, 1351 and 1237 examples, 0 failures); `bin/rspec spec/system/market_price_spec.rb` 13 examples, the table and card page system files 49 examples, 0 failures; `bin/ci checks` passed.
