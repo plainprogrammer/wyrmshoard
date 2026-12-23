@@ -1,0 +1,38 @@
+<%# locals: (entry:, prices:, finishes:) %>
+<%# The market price block (spec 101 decision 8): the readings were loaded by the controller, so this runs no query. Every viewer sees the same block. Not shown at all when no source prices this kind of card. %>
+<% if prices.offered? %>
+  <section class="c-price" id="market-price">
+    <div class="c-section__head"><h2 class="c-section__title">Market price</h2></div>
+    <% readings = finishes.map { |key, label| [ label, prices.reading(entry, key) ] } %>
+    <% if !prices.loaded? %>
+      <p class="c-price__source">Market prices haven't been loaded yet.</p>
+    <% elsif readings.none? { |_label, reading| reading } %>
+      <p class="c-price__source">No market price for this printing.</p>
+    <% else %>
+      <ul class="c-price__rows">
+        <% readings.each do |label, reading| %>
+          <li class="c-price__row">
+            <span class="c-price__finish"><%= label %></span>
+            <% if reading %>
+              <span class="c-price__amount"><%= market_price(reading) %></span>
+            <% else %>
+              <span class="c-price__amount is-muted">No price</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% prices.notes.each do |note| %>
+        <p class="c-price__source"><%= market_price_source_line(note) %></p>
+      <% end %>
+      <% prices.notes.filter_map { |note| market_price_currency_sentence(note) }.uniq.each do |sentence| %>
+        <p class="c-price__source"><%= sentence %></p>
+      <% end %>
+      <% if (twinned = readings.filter_map { |_label, reading| reading }.find(&:twin)) %>
+        <p class="c-price__source">Price of the <%= twinned.twin_name %> printing, <%= set_number(twinned.twin) %></p>
+      <% end %>
+      <% prices.notes.map(&:attribution).compact_blank.uniq.each do |attribution| %>
+        <p class="c-price__source"><%= attribution %></p>
+      <% end %>
+    <% end %>
+  </section>
+<% end %>
