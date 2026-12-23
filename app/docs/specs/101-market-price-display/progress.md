@@ -40,3 +40,4 @@ Ruling: Hide the Market column and the table note for a container of 640 to 899p
 Task T10: complete — commits 31e18dc0..65af8fc9 — tests: market_price_spec 13 examples, table and views group 49, request/helper/guard group 79, 0 failures; the Market column hidden up to an 899px container, the worst row fits from 900px
 Task T11: complete — commits 65af8fc9..bbdbc9c6 — tests: bin/ci checks passed; criterion evidence corrected after review round 2
 Finding: the 800px frame overflow of a long-name, placed, paid row (45px, with the Market column hidden) predates spec 101 and is GitHub issue #536, not fixed here — deferred
+Handoff: execute — done: T0 to T11, review rounds 1 and 2 fixed, verdict set as checked by the coordinator, issue 536 opened — next: distill-feature, push with a slot, draft PR Closes #369, CI, worker_done — open: review finding 5 (twin cross product, unmeasured), upgrade-smoke result from CI's image job
