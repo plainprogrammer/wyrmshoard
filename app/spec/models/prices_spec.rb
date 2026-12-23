@@ -35,5 +35,14 @@ RSpec.describe Prices, type: :model do
       expect(described_class.source_class("scryfall")).to eq(MTG::Scryfall::PriceQuotes)
       expect(described_class.sources_for("mtg")).to eq([ MTG::Scryfall::PriceQuotes ])
     end
+
+    it "each declare only currencies this instance can write (spec 101 decision 4)", :aggregate_failures do
+      described_class.sources.each_value do |class_name|
+        currencies = class_name.constantize.series.map(&:currency).uniq
+
+        expect(currencies).not_to be_empty
+        expect(WyrmsHoard::Currency::SYMBOLS.keys).to include(*currencies)
+      end
+    end
   end
 end
