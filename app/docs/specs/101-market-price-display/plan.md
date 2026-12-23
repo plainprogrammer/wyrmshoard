@@ -1,7 +1,7 @@
 # Implementation Plan: A Card's Market Price on Its Page and in the Collection
 
 **Goal:** Deliver spec 101 (51 acceptance criteria): `Prices::Reader`, the two new price source contract members, the card page's price block and the collection table's Market column, with a `MarketPrice` design-system component, for every viewer of an open catalog and every account.
-**Spec:** docs/specs/101-market-price-display/spec.md (v0.3.0, Approved 2026-12-23)
+**Spec:** docs/specs/101-market-price-display/spec.md (v0.3.1, Approved 2026-12-23)
 **Decisions:** none new (no ADR: the decisions are the spec's; the area docs carry the rules, as for specs 085 and 089)
 **Created:** 2026-12-23
 
@@ -44,12 +44,12 @@ Wave 0 is the only place fenced code is allowed.
 **Files:** Create `app/models/prices/reading.rb`, `app/models/prices/reader.rb`, `spec/support/market_price_helpers.rb`, `spec/models/prices/reader_contract_spec.rb`
 **Interfaces:**
 - Consumes: nothing.
-- Produces: `Prices::Reading`, `Prices::Reader::Note`, `Prices::Reader.read(wants, currency:)`, `#reading`, `#offered?`, `#loaded?`, `#notes` (signatures below), and the spec helpers in `spec/support/market_price_helpers.rb` (module `MarketPriceHelpers`, which builds on `PriceRefreshHelpers`' `series_row` and writes through `PriceSource.sync!`, never through the fake source): `seed_market_price(entry, cents, finish: "nonfoil", currency: "USD", source: MTG::Scryfall::PriceQuotes, on: Date.new(2026, 11, 12)) -> CurrentPrice` (syncs the source row and the series, inserts the current price and its history row); `finish_price_run(on:, source: MTG::Scryfall::PriceQuotes, languages: "en", status: "finished") -> PriceRefreshRun`; `unregister_price_source(key = "scryfall")` (removes it from `Prices.sources` for the example and restores it after).
+- Produces: `Prices::Reading`, `Prices::Reader::Note`, `Prices::Reader.read(wants, currency:)`, `#reading`, `#offered?`, `#loaded?`, `#notes` (signatures below), and the spec helpers in `spec/support/market_price_helpers.rb` (module `MarketPriceHelpers`, which builds on `PriceRefreshHelpers`' `series_row` and writes through `PriceSource.sync!`, never through the fake source): `seed_market_price(entry, cents, finish: "nonfoil", currency: "USD", kind: "market", source: MTG::Scryfall::PriceQuotes, on: Date.new(2026, 11, 12)) -> CurrentPrice` (syncs the source row and the series, inserts the current price and its history row); `finish_price_run(on:, source: MTG::Scryfall::PriceQuotes, languages: "en", status: "finished") -> PriceRefreshRun`; `unregister_price_source(key = "scryfall")` (removes it from `Prices.sources` for the example and restores it after).
 
 **Test cases:**
 - `a reader answers nil for a pair it was not asked` — Given a reader built for one entry, when `reading` is called with another entry, then nil.
 - `an empty page costs no statement` — Given `read([], currency: "USD")`, when it loads, then no statement runs and `offered?` is false.
-- `a Reading and a Note carry the stored row's attribution` — Given the stubs, then `Note` has an `attribution` member (T4 fills it from the `PriceSource` row).
+- `a Reading and a Note both carry the stored row's attribution` — Given the stubs, then `Reading` and `Note` each have an `attribution` member (T4 fills both from the `PriceSource` row).
 - `the helper seeds a price the reader can find` — Given `seed_market_price(entry, 142, finish: "nonfoil", currency: "USD")` and `finish_price_run(on: Date.new(2026, 11, 12))`, when the reader reads `[entry, "nonfoil"]`, then it returns a reading of 142 cents as of Nov 12 (fails until T4).
 
 **Depends on:** nothing
@@ -58,7 +58,7 @@ Wave 0 is the only place fenced code is allowed.
 ```ruby
 # app/models/prices/reading.rb
 # One price as a page shows it: what it costs, in which currency, what it is and who says so (spec 101 decision 1).
-class Prices::Reading < Data.define(:cents, :currency, :asked_currency, :label, :source_name, :source_url, :as_of, :twin, :twin_name)
+class Prices::Reading < Data.define(:cents, :currency, :asked_currency, :label, :source_name, :source_url, :attribution, :as_of, :twin, :twin_name)
   # @return [Boolean] whether the price is in another currency than the one asked for (spec 101 decision 4)
   def fallback? = currency != asked_currency
 end
@@ -169,7 +169,7 @@ The contract's comment in `Prices::Sources` is updated in this task (the one hom
 - `a currency the source lacks falls back to its first declared currency` — Given GBP asked and a USD price, then USD, `asked_currency` "GBP", `fallback?` true.
 - `EUR asked with no EUR price does not use USD` — then nil.
 - `a registered source with no price_sources row is offered but not loaded, and raises nothing` — Given the MTG source registered and no `sync!` yet (a fresh instance, as every existing request spec is), then `offered?` true, `loaded?` false, nil readings.
-- `a reading and a note carry the stored row's name, address and attribution` — Given a synced source whose row is then corrected, then the Note shows the row's text.
+- `a reading and a note both carry the stored row's name, address and attribution` — Given a synced source whose row is then corrected, then the Note shows the row's text.
 - `an entry of a type with no source is not offered` — then `offered?` false and nil readings.
 - `a lot with no finish asks nothing but its entry counts for offered?` — Given only `[entry, nil]` pairs of a type with a source and a finished run, then `offered?` true, `loaded?` true, `reading` nil.
 - `notes are distinct and in the order asked` — Given two rows sharing source, series and date, then one Note.
@@ -191,7 +191,7 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 
 **Interfaces:**
 - Consumes: T4's reader, T1's `reference_language`, T3's index.
-- Produces: in `Reader.read`, for pairs whose source declares a `reference_language`, one statement `catalog_set_id IN (…) AND number IN (…) AND language IN (the reference languages of the pairs)` on `Catalog::Entry` (retired included), narrowed in Ruby to the exact `(catalog_set_id, number, kind)`; the chosen twin is the active one first, then the lowest id; an entry already of the reference language is its own; `Reading#twin` is the twin `Catalog::Entry` with its `set` association set to the entry's own set (no statement); a finish the twin has no price for gives no reading; a language not read by the as-of run is checked on the twin's language; no twin statement when no pair needs one.
+- Produces: in `Reader.read`, for pairs whose source declares a `reference_language`, one statement `catalog_set_id IN (…) AND number IN (…) AND language IN (the reference languages of the pairs)` on `Catalog::Entry` (retired included), narrowed in Ruby to the exact `(catalog_set_id, number, kind)`; the chosen twin is the active one first, then the lowest id; an entry already of the reference language is its own; `Reading#twin` is the twin `Catalog::Entry` with its `set` association set to the entry's own set when that is loaded (no statement; the reader never loads it); a finish the twin has no price for gives no reading; a language not read by the as-of run is checked on the twin's language; no twin statement when no pair needs one.
 
 **Test cases:**
 - `a non-English entry with a twin reads the twin's price` — Given Japanese and English printings of one set, number and kind, and an English foil price, then the Japanese foil reading's cents is the twin's and `twin` is the English entry.
@@ -203,7 +203,7 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 - `a source with no reference language looks up no twin` — Given a fake source answering nil, then no twin statement runs and the own price is read.
 - `an English-only page issues no twin statement` — then the statement count is one less than with a Japanese entry.
 - `the twin statement uses the composite index` — Given `EXPLAIN QUERY PLAN` of the twin statement, then its detail mentions `index_catalog_entries_on_set_number_language`.
-- `the twin shares the entry's set object` — then reading `twin.set` runs no statement, including when the entry came from the quick add's page without its set preloaded (the shared builder preloads `:set`).
+- `the twin shares the entry's set object` — Given an entry whose set is loaded, then reading `twin.set` runs no statement.
 - `the narrowing drops the cross product` — Given set A number 5 and set B number 7 asked, and English printings A-7 and B-5 but not A-5 or B-7, then neither asked entry has a twin.
 - `a printing of another kind is not a twin` — Given an English entry of the same set and number but another `kind`, then no twin.
 
@@ -236,7 +236,7 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 - `the date drops the year in the current year only` — Given a fixed clock, then "Nov 12" and "Nov 12, 2025".
 - `the currency sentence differs for a visitor and an account` — then the two wordings.
 - `the market price block uses only tokens and sits in one block of additions.css` — as spec 021's guard does.
-- `the MarketPrice doc and preview exist` — Given their paths, then both exist (the README's entry is read in review, not by RSpec: `.claude/rules/testing.md`).
+- `the MarketPrice doc and preview exist` — Given their paths, then both exist (the README's entry is read in review, not by RSpec: `.claude/rules/testing.md`; a deliberate deviation from AC-7.2's wording, recorded in `verification.md`).
 
 **Depends on:** T4, T5
 **Wave:** 4
@@ -247,18 +247,19 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 
 **Implements:** FR-1, FR-2, FR-3, spec decision 8 | **Satisfies:** AC-1.1 to AC-1.8, AC-3.1 to AC-3.5 (card page), AC-4.1, AC-4.5, AC-5.3, AC-5.5, AC-5.8 (card page)
 **Files:**
-- Create: `app/views/catalog/entries/_price.html.erb`, `app/controllers/concerns/card_prices.rb`, `spec/requests/card_page_prices_spec.rb` (with the existing `spec/requests/catalog/` card page specs re-run: every card page gains the note)
+- Create: `app/views/catalog/entries/_price.html.erb`, `app/controllers/concerns/card_prices.rb`, `spec/requests/catalog/card_page_prices_spec.rb` (with the existing `spec/requests/catalog/` card page specs re-run: every card page gains the note)
 - Modify: `app/controllers/catalog/entries_controller.rb`, `app/controllers/catalog/quick_adds_controller.rb` (`render_full_lot`), `app/views/catalog/entries/show.html.erb`
 
 **Interfaces:**
 - Consumes: T6's `PriceViewing`, helpers and CSS; T4/T5's reader; `Catalog.collecting_for(type).finishes_for(entry)` through `@overview.vocabulary`.
-- Produces: `CardPrices#prepare_card_prices -> Prices::Reader` (sets `@prices` and `@price_finishes`, reading the printing's finishes in the vocabulary's order, and preloads the entry's `:set` when it isn't loaded); `catalog/entries/_price.html.erb` (locals `entry:, prices:, finishes:` where `finishes` is an array of `[key, label]` pairs from the vocabulary; renders nothing when `prices.offered?` is false; "Market prices haven't been loaded yet." when `prices.loaded?` is false; "No market price for this printing." when no finish is priced; each finish "Nonfoil $1.42" or "Nonfoil No price"; the source line, the currency sentence, the twin line "Price of the English printing, `<set number>`", the attribution once); both the entries `show` and the quick add's `render_full_lot` call `prepare_card_prices`.
+- Produces: `CardPrices#prepare_card_prices -> Prices::Reader` (sets `@prices` and `@price_finishes`, reading the printing's finishes in the vocabulary's order, passing `[entry, nil]` when the printing lists none so the page can say "No market price for this printing.", and preloading the entry's `:set` when it isn't loaded, which the quick add's re-render needs); `catalog/entries/_price.html.erb` (locals `entry:, prices:, finishes:` where `finishes` is an array of `[key, label]` pairs from the vocabulary; renders nothing when `prices.offered?` is false; "Market prices haven't been loaded yet." when `prices.loaded?` is false; "No market price for this printing." when no finish is priced; each finish "Nonfoil $1.42" or "Nonfoil No price"; the source line, the currency sentence, the twin line "Price of the English printing, `<set number>`", the attribution once); both the entries `show` and the quick add's `render_full_lot` call `prepare_card_prices`.
 
 **Test cases:**
 - `shows each finish's price, the source line and the date` — Given AC-1.1's data and an account in USD, then "Nonfoil $1.42", "Foil $3.10" and "TCGplayer market price via Scryfall · as of Nov 12".
 - `an anonymous visitor of an open catalog sees the same` (`:public_catalog`, default USD) — then the same text, and no `lots` statement.
 - `every account sees the same prices` — Given a free and an admin account, then equal text.
 - `the attribution text is shown once and the name links to the address` — then one occurrence and a link with `rel="noopener"`.
+- `a printing that lists no finish reads No market price for this printing` (AC-5.5), and `the quick add's re-render of a card whose entry came without its set runs no extra statement for the twin's set`.
 - `a finish with no price reads No price` and `a printing with no priced finish reads No market price for this printing`.
 - `an etched price is listed after foil`.
 - `a visitor of a closed catalog is redirected to sign in`.
@@ -275,10 +276,10 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 
 ### Task T8: The collection table's Market column
 
-**Implements:** FR-1, FR-2, spec decision 8 | **Satisfies:** AC-2.1 to AC-2.7, AC-3.1, AC-3.4, AC-4.2, AC-5.2, AC-5.3 (table), AC-5.8 (table), AC-5.11
+**Implements:** FR-1, FR-2, spec decision 8 | **Satisfies:** AC-2.1 to AC-2.7, AC-3.1, AC-3.4, AC-4.2, AC-5.2, AC-5.3 (table), AC-5.8 (table), AC-5.11, AC-6.8
 **Files:**
 - Create: `spec/requests/collection_prices_spec.rb`
-- Modify: `app/controllers/concerns/collection_listing.rb` (`prepare_collection`), `app/views/collections/show.html.erb` (where the table is rendered and its note), `app/views/collections/_table.html.erb`, `app/views/collections/_lot_cells.html.erb`, `app/views/collections/_bulk.html.erb` (it renders `collections/table` with strict locals), `spec/requests/collection_places_spec.rb` (its exact header list gains "Market"), `app/helpers/lots_helper.rb` (`lot_row_summary` gains the price before the place), and the existing assertions on the phone line (`spec/requests/collection_table_spec.rb`, `spec/system/collection_row_place_spec.rb`) only where they name the line's full text; the existing `spec/requests/collection_*` specs are re-run
+- Modify: `app/controllers/concerns/collection_listing.rb` (`prepare_collection`), `app/views/collections/show.html.erb` (where the table is rendered and its note), `app/views/collections/_table.html.erb`, `app/views/collections/_lot_cells.html.erb`, `app/views/collections/_bulk.html.erb` (it renders `collections/table` with strict locals), `spec/requests/collection_places_spec.rb` (its exact header list gains "Market"), `app/helpers/lots_helper.rb` (`lot_row_summary(lot, places:, reading: nil)` gains the price before the place; its comment, which says the place is last and the line has no price, is updated in the same commit), and the existing assertions on the phone line (`spec/requests/collection_table_spec.rb`, `spec/system/collection_row_place_spec.rb`) only where they name the line's full text; the existing `spec/requests/collection_*` specs are re-run
 
 **Interfaces:**
 - Consumes: T6's `PriceViewing`, helpers and CSS; T4/T5's reader; `CollectionTable#lots`.
@@ -311,7 +312,7 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 
 **Implements:** FR-1, FR-3 | **Satisfies:** AC-1.3, AC-3.6, AC-6.1 to AC-6.4, AC-6.6, AC-6.7
 **Files:**
-- Modify: `spec/requests/query_counts_spec.rb`, `spec/price_source_core_spec.rb` (file list gains `app/helpers/market_price_helper.rb`, `app/views/catalog/entries/_price.html.erb`)
+- Modify: `spec/requests/query_counts_spec.rb`, `spec/price_source_core_spec.rb` (file list gains `app/helpers/market_price_helper.rb`, `app/views/catalog/entries/_price.html.erb`, `app/views/collections/_table.html.erb`, `app/views/collections/_lot_cells.html.erb`)
 - Create: `spec/price_display_guard_spec.rb`
 
 **Interfaces:**
@@ -324,8 +325,8 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 - `no statement of a price page mentions the other file's tables` — Given the statements of a table page and a card page recorded with their connection, then those on the prices connection name none of `catalog_entries`, `lots`, `catalog_sets`, and those on the primary name none of `current_prices`, `price_sources`, `price_series`, `price_refresh_runs`.
 - `rendering the view runs no statement of the reader's` — Given a request, then no prices-connection statement follows the first byte of rendering (the count equals the count with the reader pre-loaded by the controller).
 - `no network call is made` — Given WebMock's block, then the pages render.
-- `the reader, reading, helper and partial call neither currency_unit nor Current.account and read no role or hosted_paid_allowed` (AC-1.3, AC-3.6) — Given the four files, then none matches `currency_unit`, `Current.account`, `hosted_paid_allowed`, `admin?` or `.role` (an ARIA `role=` attribute is not a match).
-- `the core guard covers the helper and the partial`.
+- `the reader, reading, helper and partials call neither currency_unit nor Current.account and read no role or hosted_paid_allowed` (AC-1.3, AC-3.6) — Given the reader, reading, helper, the `_price` partial, `collections/_table.html.erb` and `collections/_lot_cells.html.erb` (`LotsHelper` stays out: `lot_price` reads `Current.account` for the price paid), then none matches `currency_unit`, `Current.account`, `hosted_paid_allowed`, `admin?` or `.role` (an ARIA `role=` attribute is not a match).
+- `the core guard covers the helper and the three partials`.
 
 **Depends on:** T7, T8
 **Wave:** 6
@@ -348,6 +349,7 @@ Documentation: `Prices::Reader` summary states the statements it runs, `@param w
 - `a visitor of an open catalog sees prices on the card page` (`:public_catalog`).
 - `contrast of the price text is at least 4.5:1 in both themes` — Given computed styles, then the ratio check passes (the helper of `spec/system/` that other specs use, or a small in-spec computation).
 - `the page does not scroll sideways at 360 px`.
+- The existing `spec/system/collection_table_spec.rb` and `spec/system/collection_row_place_spec.rb` run in the same slot, since T8 touched the table they drive.
 
 **Depends on:** T7, T8
 **Wave:** 7
