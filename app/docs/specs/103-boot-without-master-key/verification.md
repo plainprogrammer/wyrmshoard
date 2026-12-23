@@ -8,7 +8,7 @@ Spec: [`spec.md`](spec.md) v1.2.0. Issue [#442](https://github.com/plainprogramm
 |---|---|---|
 | AC-1.1 | `spec/config/no_encrypted_credentials_spec.rb`, with its negative control. Seen failing first on `config/deploy.yml:48` and the three live-ERB lines of `config/storage.yml` (12, 13, 21), passing after the edits. | commits `a9e8a9ce`, `03d1da3e` |
 | AC-1.2 | `spec/backup_boot_spec.rb`, "boots with a real SECRET_KEY_BASE and no key at all": a production boot in a subprocess prints `booted` and `true` (the credentials file reads as empty) and nothing matching the key pattern. Not seen failing first: the boot was already clean, so this example is a lock, not a fix. It raises on `GITHUB_ACTIONS` when a key exists and skips otherwise. This worktree has no `config/master.key`, so it ran here. | commit `a6f58a58`, `03d1da3e` |
-| AC-2.1 | `bin/image-smoke` ("boots without a master key (spec 103)") and its file-shape example in `spec/image_publishing_spec.rb`. The shape example was written with the script, not before it. **The smoke itself has not run yet**: it needs a built image and runs in CI's image job on both architectures, so this row stays PENDING until that job is green (the pull request's checks). | commit `a6f58a58` |
+| AC-2.1 | `bin/image-smoke` ("boots without a master key (spec 103)") and its file-shape example in `spec/image_publishing_spec.rb`. The shape example was written with the script, not before it. The smoke ran in CI's image job on both architectures at `63e0b7d4` (run 51374797971, PR #535): "== boots without a master key (spec 103)" and "OK: … passed the smoke test" on linux/amd64 and linux/arm64. | commit `a6f58a58` |
 | AC-3.1 | `spec/image_publishing_spec.rb`: no deployment file names `RAILS_MASTER_KEY`, and `env.secret` is `["SECRET_KEY_BASE"]`. Seen failing first on `config/deploy.yml` and the `Dockerfile`. | commit `a9e8a9ce` |
 | AC-3.2 | **Owed to the maintainer.** See "Owed to the maintainer" below. | |
 | AC-3.3 | Read: the `Dockerfile`'s header example passes `-e SECRET_KEY_BASE=<a secret, openssl rand -hex 64>`, and the precompile comment says `SECRET_KEY_BASE_DUMMY` stands in for it. Comments only; the `FROM` line (branch 104's) is untouched. | commit `a9e8a9ce` |
@@ -29,7 +29,7 @@ file that doesn't define it stops `bin/kamal` with "Secret 'SECRET_KEY_BASE' not
   `grep -c '^RAILS_MASTER_KEY=\|master\.key' .kamal/secrets` must print `0` (Kamal parses the whole file, so a leftover
   `cat config/master.key` line would still run).
 
-Counts: _not yet run._
+Counts: _not yet run; the maintainer pastes them here._
 
 Also owed, as follow-ups outside this pull request (spec 103 decision 3): delete or re-key `config/credentials.yml.enc`, but
 only after operators have moved to `SECRET_KEY_BASE`, and stop the development setup from copying `config/master.key` into
@@ -49,7 +49,7 @@ two commands of the upgrade note against their own instance (`bin/kamal app exec
 
 - `bin/ci checks` on the merged branch (after `origin/main` at `a9e2b0ea`): every step green (setup, migration guard, RuboCop, YARD, the comment ratchet, Brakeman, gem audit, importmap audit, the licence check, the old-name check).
 - Targeted specs, one run at a time in this worktree: `spec/image_publishing_spec.rb`, `spec/config`, `spec/githooks/deploy_guard_spec.rb`, `spec/backup_boot_spec.rb`, `spec/backup_guards_spec.rb`, `spec/start_check_spec.rb`, `spec/project_config_spec.rb`, `spec/ruby_version_pin_spec.rb`, `spec/script/upgrade`: 362 examples, 0 failures; the import upload and Active Storage specs (storage.yml): 20 examples, 0 failures; after the review's fixes, `spec/config`, `spec/image_publishing_spec.rb`, `spec/backup_boot_spec.rb`: 113 examples, 0 failures.
-- The full suite and the image smoke are CI's (the push's `bin/ci`, then the pull request's checks); their results are in the pull request.
+- The push's full `bin/ci` passed (the push at `63e0b7d4` went through). The pull request's checks at `63e0b7d4` (run 51374797971): `checks`, RSpec 1/4 to 4/4, `ci`, `deploy-guard` and both image jobs all pass. `origin/main` was merged again afterwards (#533, `382fc18e`, two additive documentation conflicts kept both sides); that merge and this file are pushed with the next push.
 
 ## Implementation review
 
