@@ -1,7 +1,7 @@
 # Feature 101: A Card's Market Price on Its Page and in the Collection
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved by the coordinator under the maintainer's delegation (2026-12-23), after two Mode A review rounds (Fable 5.2); the maintainer ruled decision 4 (option A) on 2026-12-23
 **Version:** 0.3.0
 **Created:** 2026-12-23
 **Last Updated:** 2026-12-23
