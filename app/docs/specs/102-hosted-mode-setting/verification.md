@@ -44,3 +44,7 @@ Owed, not defects: the area docs' distillation log rows and the architecture REA
 ## Full run
 
 `bin/ci fast` and the targeted hosted specs pass after the fixes; the full `bin/ci` (system specs included) runs at the push, in the coordinator's slot, and its result is recorded in the pull request.
+
+## Distillation
+
+Distilled on 2026-12-23 into [tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the setting, its one reader, the run-time rule, the test support, the rule for plans, limits and billing, a Named constants row, Sources and a Distillation log row) and [release and deploy](../../architecture/release-and-deploy.md) (the Compose and Kamal pass-through, Sources and a log row); the area README lists spec 102 under both; the index row reads Frozen, with its plan "none" (bounded); `CLAUDE.md`'s tenancy bullet points to the area doc. No ADR is proposed: the decisions (own reader outside `Catalog`, run-time-only reads, independence from the open catalog) are in the area doc's invariant. The log rows read "spec 102's pull request" until the pull request has a number.
