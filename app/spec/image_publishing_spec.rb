@@ -117,6 +117,21 @@ RSpec.describe "Image publishing files" do
       expect(script).not_to match(/\| *grep -q/)
     end
 
+    # The key check adds no `printenv` (the build-facts example above counts three) and prints no environment value.
+    it "fails an image that needs or carries a master key, from captured output (spec 103 AC-2.1)", :aggregate_failures do
+      script = Rails.root.join("bin/image-smoke").read
+      expect(script).to include(
+        %(test -z "${RAILS_MASTER_KEY+set}" || echo RAILS_MASTER_KEY; test -z "${SECRET_KEY_BASE_DUMMY+set}" || echo SECRET_KEY_BASE_DUMMY),
+        %(ls -d config/master.key config/credentials/*.key 2>/dev/null),
+        %(boot_log="$("$cli" logs "$name" 2>&1)"),
+        %(grep -iE 'master[ _.]?key|credentials' <<<"$boot_log" || true),
+        %(puts Rails.application.credentials.config.empty?),
+        %(grep -qxF true <<<"$credentials_empty" || fail))
+      expect(script.index("boots without a master key")).to be < script.index("== operational tasks")
+      expect(script).not_to match(/\| *grep -q/)
+      expect(script.scan("printenv").size).to eq(3)
+    end
+
     it "fails an image whose source address is no https address, or with CI set doesn't end in /tree/<revision> (spec 095 AC-5.3)", :aggregate_failures do
       script = Rails.root.join("bin/image-smoke").read
       expect(script).to include(

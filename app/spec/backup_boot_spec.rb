@@ -13,7 +13,12 @@ RSpec.describe "the tasks need no secret (spec 030 decision 4, research.md 1)", 
   # A production boot with no master key at all: credentials come back empty (EncryptedFile#read raises
   # MissingContentError, which EncryptedConfiguration rescues), as in the image, which has no key file.
   def boot(*command, environment: {})
-    skip "config/master.key exists on this machine; the boot examples need an environment without a key (CI has none)" if Rails.root.join("config/master.key").exist?
+    if Rails.root.join("config/master.key").exist?
+      # CI has no key file, so a skip there would hide a boot example that never ran (spec 103 AC-1.2).
+      raise "config/master.key exists, and CI must run the boot examples without a key" if ENV["CI"]
+
+      skip "config/master.key exists on this machine; the boot examples need an environment without a key (CI has none)"
+    end
 
     production(*command, environment: { "RAILS_MASTER_KEY" => nil }.merge(environment))
   end
@@ -61,5 +66,13 @@ RSpec.describe "the tasks need no secret (spec 030 decision 4, research.md 1)", 
     expect(status).to be_success, err
     expect(out).to include("booted")
     expect(storage_files).to eq(before)
+  end
+
+  it "boots with a real SECRET_KEY_BASE and no key at all, and says nothing about a master key or credentials (spec 103 AC-1.2)", :aggregate_failures do
+    out, err, status = boot("runner", "puts :booted; puts Rails.application.credentials.config.empty?", environment: { "SECRET_KEY_BASE" => "a" * 128 })
+
+    expect(status).to be_success, err
+    expect(out.lines(chomp: true)).to eq(%w[booted true]) # no key, so the credentials file reads as empty
+    expect(out + err).not_to match(/master[ _.]?key|credentials/i)
   end
 end
