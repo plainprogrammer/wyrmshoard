@@ -36,10 +36,10 @@ A `<section class="c-price">` in the item's body, after the card's details and b
 The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. It also carries `c-table__market`, which hides the column and the note under the table for a container of 640 to 799px: the #208 and spec 048 sizing of the name column leaves that band no room for about 90px more, the price is in the phone line below 640px, and from 800px the column fits. The cell is one copy's price, never multiplied by the row's quantity.
 
 ```html
-<th class="is-num is-opt">Market</th>
+<th class="is-num is-opt c-table__market">Market</th>
 …
-<td class="is-num is-opt">$3.10 <span class="c-price__tag">English printing</span></td>
-<td class="is-num is-opt is-muted">—</td>
+<td class="is-num is-opt c-table__market">$3.10 <span class="c-price__tag">English printing</span></td>
+<td class="is-num is-opt is-muted c-table__market">—</td>
 …
 <p class="c-price__note">TCGplayer market price via <a href="https://scryfall.com/docs/api" rel="noopener">Scryfall</a> · as of Nov 12</p>
 ```

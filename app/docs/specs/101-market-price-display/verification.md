@@ -43,68 +43,71 @@ What the first look at these shots found: the source's name ("Scryfall") in the 
 - `bin/rspec spec/system/market_price_spec.rb`: 6 examples, 0 failures (the card page in light and dark at wide and phone widths; the table's Market column wide and the price in the name line on a 390 frame; a visitor of an open catalog; contrast of the price text, the finish label and the muted source line, and the brand-coloured source link, in both themes; no sideways scroll at 360 px on the card page and the table).
 - Proof that the narrow and contrast assertions can fail: with `.c-price__source` coloured `var(--line)` and `.c-price__amount { min-width:500px }` the file went red (the contrast example, the card page's 390 px example and its 360 px example); the CSS was reverted and the file went green.
 - First run of `bin/rspec spec/system/collection_table_spec.rb spec/system/collection_row_place_spec.rb spec/system/collection_table_fit_spec.rb spec/system/card_page_spec.rb`: 46 examples, 11 failures, all the wide table's fit with the new Market column in containers of 640 to 800 px (a table of 668.9 px in a 640.5 px container at a 735 px frame; 736.0 against 705.5 at 800 px). The column needs about 90 px the other columns cannot give in that band, so it and the note under the table are now hidden for a `collection` container of 640 to 799 px (`c-table__market`, one container query in the "Market price (spec 101)" block); below 640 px the price is in the phone line and from 800 px the column shows. The fit failures are resolved: see the final runs below.
-- `bin/rspec spec/system/market_price_spec.rb` gained an example for the band (an 800 px frame hides the Market header, cells and note and fits; a 900 px frame shows them); it failed with the rule's declaration neutralised and passes with it.
+- `bin/rspec spec/system/market_price_spec.rb` gained an example for the band (an 800 px frame hides the Market header, cells and note and the table is no wider than its container, measured by `table_fits_container?` and the frame's overflow check; a 900 px frame shows them; `collection_table_fit_spec.rb` measures the fit at 735 to 800 px frames too); it failed with the rule's declaration neutralised and passes with it.
 
-Final runs, after the fix: `bin/rspec spec/system/market_price_spec.rb` 7 examples, 0 failures; `bin/rspec spec/system/collection_table_spec.rb spec/system/collection_row_place_spec.rb spec/system/collection_table_fit_spec.rb spec/system/card_page_spec.rb` 46 examples, 0 failures; `bin/rspec spec/system/collection_views_spec.rb spec/system/narrow_pages_spec.rb spec/system/narrow_bulk_pages_spec.rb spec/system/bulk_mode_spec.rb spec/system/collection_spec.rb` 19 examples, 0 failures; `bin/rspec spec/design_system_files_spec.rb spec/requests/collection_prices_spec.rb` 33 examples, 0 failures (the request spec's class list for the header and cells gained `c-table__market`).
+Final runs after the review fixes (batch G): `bin/rspec spec/requests/collection_prices_spec.rb spec/requests/catalog/card_page_prices_spec.rb spec/helpers/market_price_helper_spec.rb spec/models/prices spec/design_system_files_spec.rb spec/price_display_guard_spec.rb spec/requests/query_counts_spec.rb` 223 examples, 0 failures; `bin/rspec spec/system/market_price_spec.rb` 9 examples, 0 failures; `bin/rspec spec/system/collection_table_spec.rb spec/system/collection_row_place_spec.rb spec/system/collection_table_fit_spec.rb spec/system/card_page_spec.rb spec/system/collection_views_spec.rb` 49 examples, 0 failures; `bin/ci checks` passed.
+
+A mixed page (prices from a loaded source and another source with no finished refresh) shows its prices and source lines and not "not loaded": asserted at the reader (`spec/models/prices/reader_spec.rb:290`, not loaded and a note present); no request example, since a page of two types needs a second collectible's lots, which the collection and the card page can't render.
 
 ## Acceptance criteria and their evidence
 
-Every criterion of spec 101 (version 0.3.2) and the spec file whose examples prove it, found by the criterion's tag in the example or, where marked, by the behaviour it names. AC-7.1 is also the eight screenshots above; AC-7.2 is the design-system guard (`design_system_files_spec.rb`) plus a reading of `MarketPrice.md`, its preview and the README entry (AC-7.2's README clause is a document criterion, verified by reading, not by RSpec: `.claude/rules/testing.md`).
+Every criterion of spec 101 (version 0.3.2 and its amendments) with the `file:line` of the example that asserts it, found by reading the examples and not by their AC tags (other specs reuse the same numbers). An example that proves a criterion in the browser is `spec/system/market_price_spec.rb`; a clause proven only by reading a document, a screenshot or a source file says so in its row. One gap is open: a table row with a tagged price at a 900 px frame (805 px of container) measures 905.5 px wide, 827.5 px with the tag dropped under the price, so the table is wider than its container there; the examples at 1024 and 1280 px pass (`market_price_spec.rb:145`).
 
 | Criterion | Evidence |
 |-----------|----------|
-| AC-1.1 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.2 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.3 | `models/prices_spec.rb`, `price_display_guard_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.4 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.5 | `models/prices/sources_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.6 | `models/prices_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.7 | `requests/catalog/card_page_prices_spec.rb` |
-| AC-1.8 | `requests/catalog/card_page_prices_spec.rb`, `requests/query_counts_spec.rb` |
-| AC-2.1 | `requests/collection_prices_spec.rb` |
-| AC-2.2 | `requests/collection_prices_spec.rb` |
-| AC-2.3 | `requests/collection_prices_spec.rb` |
-| AC-2.4 | `requests/collection_prices_spec.rb`, `system/market_price_spec.rb` |
-| AC-2.5 | `requests/collection_prices_spec.rb` |
-| AC-2.6 | `requests/collection_prices_spec.rb` |
-| AC-2.7 | `requests/collection_prices_spec.rb` |
-| AC-2.8 | `system/market_price_spec.rb` (by behaviour; the example names no AC) |
-| AC-3.1 | `requests/catalog/card_page_prices_spec.rb`, `requests/collection_prices_spec.rb` |
-| AC-3.2 | `design_system_files_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-3.3 | `requests/catalog/card_page_prices_spec.rb`, `requests/query_counts_spec.rb` |
-| AC-3.4 | `requests/collection_prices_spec.rb` |
-| AC-3.5 | `requests/catalog/card_page_prices_spec.rb` |
-| AC-3.6 | `price_display_guard_spec.rb` |
-| AC-3.7 | `lib/wyrms_hoard/currency_names_spec.rb` (by behaviour; the example names no AC) |
-| AC-4.1 | `models/price_refresh_run_spec.rb`, `models/prices/reader_twin_spec.rb`, `price_source_core_spec.rb`, `requests/catalog/card_page_prices_spec.rb` |
-| AC-4.2 | `models/price_refresh_run_spec.rb`, `requests/collection_prices_spec.rb` |
-| AC-4.3 | `design_system_files_spec.rb` |
-| AC-4.4 | `models/prices/reader_twin_spec.rb` (by behaviour; the example names no AC) |
-| AC-4.5 | `requests/catalog/card_page_prices_spec.rb` |
-| AC-4.6 | `models/prices/reader_twin_spec.rb` (by behaviour; the example names no AC) |
-| AC-4.7 | `models/prices/reader_twin_spec.rb`, `models/prices/sources_spec.rb` (by behaviour; the example names no AC) |
-| AC-4.8 | `models/prices/reader_twin_spec.rb` |
-| AC-5.1 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
-| AC-5.2 | `requests/collection_prices_spec.rb` |
-| AC-5.3 | `requests/catalog/card_page_prices_spec.rb`, `requests/collection_prices_spec.rb`, `requests/query_counts_spec.rb` |
-| AC-5.4 | `requests/query_counts_spec.rb` |
-| AC-5.5 | `requests/catalog/card_page_prices_spec.rb` |
-| AC-5.6 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
-| AC-5.7 | `design_system_files_spec.rb` |
-| AC-5.8 | `requests/catalog/card_page_prices_spec.rb`, `requests/collection_prices_spec.rb` |
-| AC-5.10 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
-| AC-5.11 | `requests/collection_prices_spec.rb` |
-| AC-5.9 | `models/prices/reader_spec.rb` (by behaviour; the example names no AC) |
-| AC-6.1 | `price_display_guard_spec.rb`, `requests/query_counts_spec.rb` |
-| AC-6.2 | `design_system_files_spec.rb`, `price_display_guard_spec.rb` |
-| AC-6.3 | `requests/collection_prices_spec.rb`, `requests/query_counts_spec.rb` |
-| AC-6.4 | `price_display_guard_spec.rb` |
-| AC-6.5 | `models/mtg/scryfall/price_quotes_labels_spec.rb`, `models/prices/sources_spec.rb` |
-| AC-6.6 | `price_display_guard_spec.rb` (by behaviour; the example names no AC) |
-| AC-6.7 | `design_system_files_spec.rb`, `migrations/catalog_entries_twin_index_spec.rb`, `models/prices/reader_twin_spec.rb`, `price_display_guard_spec.rb` |
-| AC-6.8 | `requests/collection_prices_spec.rb` |
-| AC-7.1 | `system/market_price_spec.rb` |
-| AC-7.2 | `design_system_files_spec.rb` |
+| AC-1.1 | `spec/requests/catalog/card_page_prices_spec.rb:45` |
+| AC-1.2 | `spec/requests/catalog/card_page_prices_spec.rb:207` (visitor of an open catalog, no account statement), `spec/requests/catalog/card_page_prices_spec.rb:186` (default currency), `spec/system/market_price_spec.rb:157` (the same block in the browser) |
+| AC-1.3 | `spec/requests/catalog/card_page_prices_spec.rb:73` (free account and admin see the same), `spec/price_display_guard_spec.rb:154` (no role, admin or hosted setting in the reader, helper and views), `spec/price_display_guard_spec.rb:159` (the pattern can flag) |
+| AC-1.4 | `spec/requests/catalog/card_page_prices_spec.rb:63` (attribution once, link with `rel=noopener`), `spec/helpers/market_price_helper_spec.rb:36` and `spec/helpers/market_price_helper_spec.rb:45` (https address only, otherwise plain text) |
+| AC-1.5 | `spec/requests/catalog/card_page_prices_spec.rb:93` |
+| AC-1.6 | `spec/requests/catalog/card_page_prices_spec.rb:84` |
+| AC-1.7 | `spec/requests/catalog/card_page_prices_spec.rb:138` |
+| AC-1.8 | `spec/requests/catalog/card_page_prices_spec.rb:284` |
+| AC-2.1 | `spec/requests/collection_prices_spec.rb:57` |
+| AC-2.2 | `spec/requests/collection_prices_spec.rb:74` |
+| AC-2.3 | `spec/requests/collection_prices_spec.rb:47` (header "Market"), `spec/requests/collection_prices_spec.rb:84` (the note once) |
+| AC-2.4 | `spec/requests/collection_prices_spec.rb:94` (the price in the phone line before the place; the header and cells are `is-opt`), `spec/system/market_price_spec.rb:90` (a 390 px frame: no Market header, the price in the line) |
+| AC-2.5 | `spec/requests/collection_prices_spec.rb:103` (bulk mode), `spec/requests/collection_prices_spec.rb:113` and `spec/requests/collection_prices_spec.rb:123` (the two refused re-renders) |
+| AC-2.6 | `spec/requests/collection_prices_spec.rb:66` |
+| AC-2.7 | `spec/requests/collection_prices_spec.rb:138` |
+| AC-2.8 | `spec/system/market_price_spec.rb:108` (an 800 px frame: header, cells and note hidden, the table no wider than its container, `table_fits_container?`; a 900 px frame: shown), `spec/system/collection_table_fit_spec.rb` (the table's fit at 735, 740, 760 and 800 px frames, which the hidden column keeps; not tagged with this spec) |
+| AC-3.1 | `spec/requests/catalog/card_page_prices_spec.rb:160` (card page), `spec/requests/collection_prices_spec.rb:183` (table) |
+| AC-3.2 | `spec/requests/catalog/card_page_prices_spec.rb:145`, `spec/models/prices/reader_spec.rb:174` |
+| AC-3.3 | `spec/requests/catalog/card_page_prices_spec.rb:170` |
+| AC-3.4 | `spec/requests/collection_prices_spec.rb:191` |
+| AC-3.5 | `spec/requests/catalog/card_page_prices_spec.rb:186`, `spec/helpers/market_price_helper_spec.rb:77` (no "converted" clause for a visitor) |
+| AC-3.6 | `spec/price_display_guard_spec.rb:154` (no `currency_unit` or `Current.account` in the reader, helper and views), `spec/models/account_default_currency_spec.rb:9` and `:17` (`Account.default_currency_code`); the clause on the only reads of the instance default is verified by reading `app/models/account.rb`, `config/initializers/currency.rb` and `app/controllers/concerns/price_viewing.rb`, not by an example |
+| AC-3.7 | `spec/lib/wyrms_hoard/currency_names_spec.rb:6` (a name for exactly the codes of `SYMBOLS`), `:15` (every currency a registered source declares has one; added in batch G, the clause had no example) |
+| AC-4.1 | `spec/requests/catalog/card_page_prices_spec.rb:226`, `spec/models/prices/reader_twin_spec.rb:29` |
+| AC-4.2 | `spec/requests/collection_prices_spec.rb:202`, `spec/system/market_price_spec.rb:90` (the tag in the Market cell of a wide table) |
+| AC-4.3 | `spec/models/prices/reader_twin_spec.rb:40` |
+| AC-4.4 | `spec/models/prices/reader_twin_spec.rb:69` |
+| AC-4.5 | `spec/requests/catalog/card_page_prices_spec.rb:234`, `spec/models/prices/reader_twin_spec.rb:88` |
+| AC-4.6 | `spec/models/prices/reader_twin_spec.rb:48`, `spec/models/prices/reader_twin_spec.rb:58` |
+| AC-4.7 | `spec/models/prices/reader_twin_spec.rb:105` |
+| AC-4.8 | `spec/models/prices/reader_twin_spec.rb:120` |
+| AC-4.9 | `spec/requests/collection_prices_spec.rb:202` (the phone line reads "MH3 · 214 · Foil · JA · $3.00 English printing"), `spec/system/market_price_spec.rb:90` (the same in a 390 px frame); the preview and the screenshots `table-light-390.png` and `table-dark-390.png` show it |
+| AC-5.1 | `spec/models/prices/reader_spec.rb:62` |
+| AC-5.2 | `spec/models/prices/reader_spec.rb:53` (the run's day, not the row's `reported_on`), `spec/requests/catalog/card_page_prices_spec.rb:121`, `spec/requests/catalog/card_page_prices_spec.rb:131` (the year in another year), `spec/helpers/market_price_helper_spec.rb:58` |
+| AC-5.3 | `spec/requests/catalog/card_page_prices_spec.rb:257`, `spec/requests/collection_prices_spec.rb:218` |
+| AC-5.4 | `spec/models/prices/reader_spec.rb:110` (a price of 0 cents is no reading) |
+| AC-5.5 | `spec/requests/catalog/card_page_prices_spec.rb:102`, `spec/requests/catalog/card_page_prices_spec.rb:113` |
+| AC-5.6 | `spec/models/prices/reader_spec.rb:124` |
+| AC-5.7 | `spec/models/prices/reader_spec.rb:132` |
+| AC-5.8 | `spec/requests/catalog/card_page_prices_spec.rb:273`, `spec/requests/collection_prices_spec.rb:238` |
+| AC-5.9 | `spec/models/prices/reader_spec.rb:117` (a series no longer declared), `spec/models/prices/reader_spec.rb:91` (an entry whose language the latest run did not read) |
+| AC-5.10 | `spec/models/prices/reader_spec.rb:84`, `spec/models/prices/reader_spec.rb:91`, `spec/models/prices/reader_twin_spec.rb:98` |
+| AC-5.11 | `spec/requests/collection_prices_spec.rb:227` |
+| AC-6.1 | `spec/requests/query_counts_spec.rb:294`, `spec/requests/query_counts_spec.rb:306`, `spec/requests/query_counts_spec.rb:317` (the table, with and without a twin, and the bulk table, with few and many lots), `spec/price_display_guard_spec.rb:62` |
+| AC-6.2 | `spec/requests/query_counts_spec.rb:336`, `spec/requests/query_counts_spec.rb:347` (the card page, with and without a twin), `spec/price_display_guard_spec.rb:96` |
+| AC-6.3 | `spec/requests/collection_prices_spec.rb:148` (no statement of the reader's while the rows render), `spec/price_display_guard_spec.rb:62`, `spec/price_display_guard_spec.rb:96`, `spec/price_display_guard_spec.rb:106`, `spec/models/prices/reader_spec.rb:256`, `spec/models/prices/reader_spec.rb:281` |
+| AC-6.4 | `spec/price_source_core_spec.rb:19` (the core files, the helper and the partials name no collectible, source or marketplace), `:24` (the list covers them) |
+| AC-6.5 | `spec/models/mtg/scryfall/price_quotes_labels_spec.rb:6`, `:16`, `:24`, `:31` (Scryfall's labels and reference language), `spec/models/prices/sources_spec.rb:99` to `:138` (`PriceSource.sync!` verification raises `ConfigurationError` naming the member), `:142` (the fake source's members and `ArgumentError` for an undeclared series) |
+| AC-6.6 | `spec/price_display_guard_spec.rb:85` (the pages render with WebMock blocking any request) |
+| AC-6.7 | `spec/models/prices/reader_twin_spec.rb:132` (the twin statement's plan uses the composite index), `spec/migrations/catalog_entries_twin_index_spec.rb:10`, `:16`, `:20`; that the migration is reversible and an upgrade proof passes is the CI's migration guard (`ruby script/upgrade/guard.rb`, a `bin/ci checks` step) and `bin/upgrade-smoke`, not an example of this spec |
+| AC-6.8 | `spec/requests/collection_prices_spec.rb:157` |
+| AC-7.1 | `spec/system/market_price_spec.rb:64` (card page, light and dark, wide and 390 px), `spec/system/market_price_spec.rb:90` (table wide and 390 px), `spec/system/market_price_spec.rb:78` and `spec/system/market_price_spec.rb:124` (no sideways scroll at 360 px), `spec/system/market_price_spec.rb:145` (the widest row fits at 1024 and 1280 px), `spec/system/market_price_spec.rb:189` (contrast of the price text, the finish label and the source line, and the brand-coloured link, in both themes); and the eight screenshots above, read by eye |
+| AC-7.2 | `spec/design_system_files_spec.rb:68` (one block with token variables only, above the reduced-motion block) and `:76` (the document and the preview exist); the README entry and the content of `MarketPrice.md` and its preview are verified by reading |
 
 ## Implementation review
 
