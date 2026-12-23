@@ -189,6 +189,7 @@ the file and start it.
 | `WYRMS_HOARD_MTG_LANGUAGES`   | no       | English only          | Extra card languages, e.g. `ja,de` (see [Card catalog](#card-catalog))                                                                |
 | `WYRMS_HOARD_MTG_ART_MATCHING` | no       | off                   | `true` turns on art matching for the card scanner (see [Card catalog](#card-catalog))                                                 |
 | `WYRMS_HOARD_PUBLIC_CATALOG`  | no       | off                   | `true` lets people who aren't signed in search the catalog and open card pages (see [Open catalog](#open-catalog))                   |
+| `WYRMS_HOARD_HOSTED`          | no       | off                   | `true` marks the instance as a hosted service; leave it off to self-host (see [Hosted mode](#hosted-mode))                            |
 | `WYRMS_HOARD_CURRENCY`        | no       | `USD`                 | The currency a new account starts with for the price you paid: USD, CAD, AUD, NZD, EUR, GBP, CHF, SEK, NOK, DKK, PLN, CZK, JPY, CNY, KRW, SGD, HKD, BRL, MXN or ZAR |
 | `WYRMS_HOARD_HTTPS`           | no       | `false`               | Set to `true` when Wyrm's Hoard is served over HTTPS (secure cookies, redirect to HTTPS)                                                 |
 | `WYRMS_HOARD_TRUSTED_PROXIES` | no       | Rails' private ranges | Extra reverse proxies (IPs or CIDRs, comma-separated) whose `X-Forwarded-For` is trusted                                              |
@@ -319,6 +320,25 @@ data it shows be publicly accessible, with search open to people who aren't sign
 The setting is read at boot, so restart the app after changing it. Every search runs a name match against the whole
 catalog, limited only by the query's length (100 characters), so when you open the catalog, rate-limit requests at
 your reverse proxy.
+
+### Hosted mode
+
+`WYRMS_HOARD_HOSTED` is for someone who runs Wyrm's Hoard as a service for other people. It is the operator's setting,
+not a collector's or an admin's: no page changes it, and no account or household has a value of its own. Set it to
+`true` (or `1`, `yes`, `on`) to mark the instance as hosted.
+
+Without it, which is how you self-host, the instance has no plans, no limits and no billing: every household is
+unlimited, no billing page exists, and nothing a self-hosted instance does is held back. Leave it off unless you run a
+hosted service, because later releases apply plans and limits to an instance that has it on. Today it turns on nothing:
+an instance behaves the same with it on or off.
+
+A hosted service also opens the catalog, since Scryfall's terms ask that its data be publicly accessible (see
+[Open catalog](#open-catalog)); the two settings are separate, and this one doesn't set the other.
+
+- **Docker Compose:** set `WYRMS_HOARD_HOSTED=true` in the environment you start Compose with.
+- **Kamal:** uncomment `WYRMS_HOARD_HOSTED: true` under `env: clear:` in `config/deploy.yml`.
+
+The setting is read at boot, so restart the app after changing it.
 
 ### Accounts
 
