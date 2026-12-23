@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved by the coordinator under the maintainer's delegation (2026-12-23), after two Mode A review rounds (Fable 5.2); the maintainer ruled decision 4 (option A) on 2026-12-23
-**Version:** 0.3.3
+**Version:** 0.3.4
 **Created:** 2026-12-23
 **Last Updated:** 2026-12-23
 **Branch:** `101-market-price-display`
@@ -17,6 +17,7 @@
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.3.4 | 2026-12-23 | Implementation review round 2 (the coordinator's ruling under the maintainer's delegation): the Market column and the table's note are hidden for a container of 640 to 899px, not 799px, because a row with a paid price, a three-digit market price or a long card name outgrew its container from 800px; a table of 640 to 899px shows no market price (the card page does); decision 8 and AC-2.8 (PATCH) |
 | 0.3.3 | 2026-12-23 | Implementation review round 1: a twin's price in the phone line is followed by its tag ("$3.10 English printing"), since the cell that carries the tag is hidden on a phone; decision 8 and AC-4.9 (PATCH, a Ruling in progress.md) |
 | 0.3.2 | 2026-12-23 | Execution (T10, system specs): the Market column and the table's note are hidden for a container of 640 to 799px, because the column's width pushed the table past its container there and the #208 and spec 048 sizings of that band could not give it (11 existing table-fit examples failed); the price shows in the phone line below 640px and in the column from 800px. Decision 8 and AC-2.8 (PATCH, a Ruling in progress.md) |
 | 0.3.1 | 2026-12-23 | Plan review: Interface Contracts brought into line with decisions 1, 3 and 8 (the reader's `#offered?`, `#loaded?` and notes without the currency sentence, the shared card-page builder, the reading's fields); the composed source line is the helper's, from the stored row's name; the phone line puts the price before the place; AC-5.11 says a registered source offers prices (PATCH) |
@@ -128,7 +129,7 @@ A price is current as of that run only if the run read it: an entry whose langua
 ### 8. Where it appears
 
 - **Card page** (`catalog/entries#show`): a price block in the item's body after the details and before the collector's stats, shown whether or not the viewer is a collector, so the open catalog's visitor sees it; it lists the printing's finishes in the vocabulary's order, each with its price; then the source line (label, "as of", the twin's note, the currency sentence) and the attribution. A visitor of a catalog that isn't open is sent to sign in, as today.
-- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. A twin's price in that line is followed by the same tag ("$3.10 English printing"), because the cell that carries the tag is hidden on a phone. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable. It, and the note under the table, are hidden for a table container of 640 to 799px: the other columns need about 531px at 640px (#208) and the place line gives only from 700px (spec 048), so no width in that band is left for a column of about 90px; the price is in the line under the name below 640px and in the column from 800px.
+- **Collection table:** a "Market" column after "Paid" (`is-num is-opt`), one price per row for the row's finish, and a note under the table: the source line once. On a phone width, where "Paid" and the other optional columns are hidden, the price is in the line under the name, after the finish, condition and language and before the place (spec 033 AC-2.2 keeps the place last), and a row with no reading adds nothing to the line. A twin's price in that line is followed by the same tag ("$3.10 English printing"), because the cell that carries the tag is hidden on a phone. Bulk mode and the refusal re-renders show the same prices (`_lot_cells` is the table's alone). The column isn't sortable. It, and the note under the table, are hidden for a table container of 640 to 899px: the other columns need about 531px at 640px (#208), the place line gives only from 700px (spec 048), and a row with a paid price, a three-digit market price or a long card name needs about 850px, so no width in that band is left for a column of about 90px; the price is in the line under the name below 640px and in the column from 900px, and a table of 640 to 899px shows no market price (the card page does).
 - Nowhere else (non-goals).
 
 ### 9. A design-system component
@@ -169,7 +170,7 @@ All date criteria fix the clock (`travel_to`, UTC) so "the current year" is anch
 - [ ] **AC-2.5** Given bulk mode (`?view=table&bulk=1`) and a refused bulk action whose 422 page re-renders the table (`Collections::SelectionsController`, `Collections::BulkRemovals::UndosController`), When each renders, Then the rows show the same prices.
 - [ ] **AC-2.6** Given a row of quantity 3, When it renders, Then its price is one copy's price, not three times it.
 - [ ] **AC-2.7** Given the grid view, When the collection renders, Then no tile shows a price and the reader runs no statement.
-- [ ] **AC-2.8** Given a table container of 640 to 799px (an 800px frame), When the table renders, Then the Market column and the note under the table are not shown and the table is no wider than its container; given 800px of container or more, Then the column is shown.
+- [ ] **AC-2.8** Given a table container of 640 to 899px (frames of 735 to 994px), When the table renders, Then the Market column and the note under the table are not shown and the table is no wider than its container; given 900px of container or more (a 995px frame), Then the column is shown and the table, with a place, a tagged price, a paid price of 12.00, a three-digit market price and a long card name, is no wider than its container.
 
 ### Story 3: The account's currency
 
