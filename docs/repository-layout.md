@@ -178,7 +178,7 @@ Version updates come from `.github/dependabot.yml`, one entry per manifest, so e
 | the workflows | GitHub Actions at `/`, labelled `repo` | #480 adds the label |
 | the app's container base image | Docker at `/app`, labelled `app` (it edits `app/Dockerfile`) | #481 |
 
-The labels `app`, `repo` and `site` exist on the repository (the maintainer's ruling, 2026-12-17). `mobile/` gets an entry when it has a manifest. Ruby has no entry: `.ruby-version` is the pin, and the `Dockerfile` follows it by hand. The Docker entry sees the base image because the `Dockerfile`'s `FROM` line carries a literal tag and no `ARG`: Dependabot's parser, on the reading in spec 096 decision 9, doesn't substitute an `ARG` ([#508](https://github.com/plainprogrammer/wyrmshoard/issues/508)). A bump of the image is red against the guard that holds that tag equal to `.ruby-version` until `.ruby-version` and `Gemfile.lock` follow, so a Ruby upgrade stays a coordinated change.
+The labels `app`, `repo` and `site` exist on the repository (the maintainer's ruling, 2026-12-17). `mobile/` gets an entry when it has a manifest. Ruby has no entry: `.ruby-version` is the pin, and the `Dockerfile` follows it by hand. The Docker entry should see the base image, because the `Dockerfile`'s `FROM` line carries a literal tag and no `ARG`: Dependabot's parser, on the reading in spec 096 decision 9, doesn't substitute an `ARG` ([#508](https://github.com/plainprogrammer/wyrmshoard/issues/508)). A bump of the image is red against the guard that holds that tag equal to `.ruby-version` until `.ruby-version` follows, so a Ruby upgrade stays a coordinated change (`app/docs/architecture/release-and-deploy.md` lists what it changes).
 
 ## Licences
 
