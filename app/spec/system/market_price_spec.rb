@@ -138,7 +138,8 @@ RSpec.describe "Market price", type: :system do
   # The widest realistic row: a 20-character name, a place that makes the Location column show, a paid price, a twin's three-digit
   # price with its tag and, for a GBP account, the currency code after it ("$120.00 USD"). Measured, its table needs 860px: it fits a
   # container from 900px up with the column shown, and the column is hidden below (spec 101 AC-2.8). A frame is 95px wider than its
-  # container: 900px is 805px, 994px is 899px, 995px is 900px.
+  # container on a Mac: 900px is 805px, 995px is 900px. The offset differs a little by platform (on CI's Linux Firefox a 994px frame
+  # showed the column, so its container was already 900px or more), so the hidden side is asserted well inside the band, at 980px, not on its edge.
   describe "the widest realistic row" do
     def card_name = "Swords to Plowshares"
     def foil_cents = 12_000
@@ -149,7 +150,7 @@ RSpec.describe "Market price", type: :system do
       system_sign_in_as(user)
     end
 
-    [ 900, 994 ].each do |width|
+    [ 900, 980 ].each do |width|
       it "hides the Market column and fits a #{width}px frame", :aggregate_failures do
         expect(open_in_narrow_frame(table_path, width:, ready: "tbody tr:first-child")).to eq([ width, true ])
         within_narrow_frame do
