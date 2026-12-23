@@ -6,6 +6,7 @@
 **Created:** 2026-12-23
 **Branch:** `102-hosted-mode-setting`
 **Issue:** [#392](https://github.com/plainprogrammer/wyrmshoard/issues/392)
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) (whole spec but AC-4.1 and AC-4.2) and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (AC-4.1 and AC-4.2); see the [specs index](../README.md)
 
 ## Problem
 
