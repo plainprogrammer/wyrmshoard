@@ -44,7 +44,7 @@ Quantity, Finish, Condition, Price paid per copy and Location follow `lots/_form
   <h1 class="c-pagehead__title">Got it: Sol Ring</h1>
   <p class="c-pagehead__stats">Wanted: C21 · 263 · Foil, want 2.</p>
 </div></div>
-<form class="c-form" action="/wishlist/…/acquisition" method="post">
+<form class="c-form" action="/wishlist/…/acquisition" method="post"><!-- the route is #492's: spec 105 names none -->
   <div class="c-field"><p class="c-field__label">Printing</p><p class="c-field__value"><span class="is-data">C21 · 263</span></p></div>
   <div class="c-field">
     <label class="c-field__label" for="gi_quantity">Quantity</label>

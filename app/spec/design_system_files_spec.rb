@@ -162,6 +162,8 @@ RSpec.describe "Design system files" do
     it "puts the header block directly after the five-link block, and both blocks before the reduced-motion block", :aggregate_failures do
       five = additions[%r{/\* -+ Header room for five links.*?(?=\n\n/\* -|\z)}m]
       expect(additions[(additions.index(five) + five.length)..]).to start_with("\n\n/* ---------- Header room for six links (spec 105")
+      expect(additions.index("Wish row (spec 105)")).to be > additions.index("Untabbed shell (spec 023)")
+      expect(additions.index("Wish row (spec 105)")).to be > additions.index("Licences (spec 087)")
       expect(additions.index("Wish row (spec 105)")).to be < additions.index("Reduced motion, app-wide (spec 080")
       expect(additions.index("Header room for six links (spec 105)")).to be < additions.index("Reduced motion, app-wide (spec 080")
     end

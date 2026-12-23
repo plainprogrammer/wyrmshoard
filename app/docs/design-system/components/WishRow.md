@@ -98,7 +98,7 @@ The states in the table above are the finished page's.
 
 **Widths (spec 105 decisions 3 and 5).**
 
-- The narrowest container the row has to hold is 313px: a 360px phone, less the classic scrollbar and the page's 32px of gutters, as spec 060 measured. A row never scrolls sideways there.
+- The width the row is measured at is 313px: a 360px phone, less the classic scrollbar and the page's 32px of gutters, as spec 060 measured. A live page's body also keeps the browser's 8px margins, so a container can be a few pixels narrower (312px, or 297px with a classic scrollbar); the row wraps rather than overflows, and a row never scrolls sideways at 313px.
 - The name, the printing line, the counts, the note and the prices break inside a word and may shrink: a 141-character name or a 200-character note with no space stays in a 313px row, breaking inside the word. The widest figures, "Want 9,999 · You own 1,204" and "Market $62,000.00 · You'd pay $55,000.00", fit at 313px.
 - The preview shows the part at both widths side by side, a 640px container and a 313px one, and an image that isn't 63:88 shown whole in the slot.
 

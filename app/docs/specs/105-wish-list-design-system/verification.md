@@ -1,6 +1,6 @@
 # Verification: spec 105, design system: the wish list
 
-**Spec:** [spec.md](spec.md) 0.3.1 | **Plan:** [plan.md](plan.md) | **Issue:** [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488)
+**Spec:** [spec.md](spec.md) 0.3.2 | **Plan:** [plan.md](plan.md) | **Issue:** [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488)
 **Started:** 2026-12-23, on branch `105-wish-list-design-system`, after the plan's tasks T0 to T3 (`77643dbd`, `e728f3cc`, `f0b42e25`, `7c5e4100`) and T4 (this commit). The document criteria of T5 to T8 are appended by those tasks; the rows below are the ones T4 can fill.
 
 ## Browser criteria (RSpec, headless Firefox)
@@ -14,7 +14,7 @@
 | "a page with the c-wishes class" (a long title and a Remove heading wrap; the read-only value and its label; a 60-character location in the real status line at 313px; the Location select; the Printing radios' coarse floor) | AC-3.3 (the 313px part), AC-3.2's coarse-pointer floor (the rule), AC-1.3 |
 | `spec/design_system_files_spec.rb`: "the wish list's blocks (spec 105)" (each block found once under its heading; tokens only; `border-box` on every sized rule; the comments cite none of the counted specs; the header block directly after the five-link block and both before the reduced-motion block; no `opacity`, `filter` or `mix-blend-mode` in the wish block) | AC-5.2 |
 
-Controls ("the measure can fail"): the wish spec holds eight, each of which breaks the same markup without the rule and expects the overflow, the stretched image, the sideways-scrolling status line or the short radio rows (`grep -c "the measure can fail" spec/system/design_system_wish_list_spec.rb` is 8), and the seventh-link example is the header's.
+Controls ("the measure can fail"): the wish spec holds eight (`grep -c "the measure can fail" spec/system/design_system_wish_list_spec.rb` is 8): seven break the same markup without the rule and expect the overflow, the stretched image, the sideways-scrolling status line or the short radio rows, and the eighth is the header's seventh-link example.
 
 ### Red first (T0 to T3), as git records it
 
@@ -43,7 +43,7 @@ The implementers' red outputs went to the coordinator in their reports and are n
 | 2.1 | `WishRow.md` "The sample rows": the eight rows of decision 4 verbatim (name, printing line, counts, market, you'd pay, tag, note). The preview was read in headless Firefox (the DOM dump of `WishlistPage.html`, the same eight rows as `WishRow.html`): each row's name, printing line, counts, "Market" line, "You'd pay" line, tag and note equal the table's, for example Mana Crypt "2XM · 270 · Retired · Foil" (the tag is the `c-tag` between the dots), Force of Will "Want 9,999 · You own 1,204", "A card in two currencies" "You'd pay £3.00" and no tag; no row has an empty `c-wish__body` or `c-wish__prices` child (zero empty parts in all eight); a row with no note, no "You'd pay" or no tag has no element for it | met |
 | 2.5 | `WishRow.md` "The menu": the trigger's name is "Actions for <card>, <printing or any printing>, <finish or any finish>"; the eight triggers' names in the preview read "Actions for Lightning Bolt, any printing, any finish", "Actions for Sol Ring, C21 · 263 · Foil", "Actions for Counterspell, MH2 · 267 · any finish", "Actions for Swords to Plowshares, any printing, Foil", "Actions for Mana Crypt, 2XM · 270 · Foil", "Actions for Force of Will, ALL · 28 · Nonfoil", and the last two "any printing, any finish". Size and touch floor are `TableActions`' (an existing rule, read, not measured on a coarse pointer): `.c-btn--sm.c-btn--icon` is 28px wide with a mouse (`components.css`; the box measured 30 × 30px in the preview at 1280px, the 1px border added) and `@media (pointer: coarse) { .c-btn--sm { min-height:var(--touch-floor) } .c-btn--sm.c-btn--icon { min-width:var(--touch-floor) } }` (`additions.css`, spec 075) takes it to 44px; headless Firefox has a fine pointer (`matchMedia('(pointer: coarse)')` is false), so the 44px floor cannot be measured there, as spec 060 recorded | met |
 | 3.1 | `WishlistPage.md` and `previews/WishlistPage.html`: the head "Wishlist" with "128 cards", the filter (name input, "Filter" submit) and the "Sort" select (Name, Market price, Newest), the eight sample rows and, under them, the Pager "Page 1 of 3" (drawn in the screen itself, the list being the first eight rows of 128: the brief of T4 put it there, where the spec's decision 7 had it in a second part of a full list); the empty part (no bar; "Your wishlist lists the cards you want. Search for a card and choose Add to wishlist." and "Search cards") and the no-match part (the bar kept with "zzz"; `No cards match "zzz". Check the spelling or try part of the name.`). Navigation: the six links read Collection, Decks, Search, Scan, Locations, Wishlist with Wishlist current, and the tab bar has five tabs with none current (the DOM dump) | met |
-| T4 case: the page's parts exist | `WishlistPage.html`: one head, one bar, eight rows, the Pager part and the two parts; the second and third heads and the second bar are the parts' own; `cmp docs/design-system/previews/WishlistPage.html docs/design-system/previews/WishlistPagePhone.html` prints nothing (the files are byte-identical) | met |
+| T4 case: the page's parts exist | `WishlistPage.html`: one head, one bar, eight rows, the Pager and the two parts; the second and third heads and the second bar are the parts' own; `cmp docs/design-system/previews/WishlistPage.html docs/design-system/previews/WishlistPagePhone.html` prints nothing (the files are byte-identical) | met |
 | T4 case: the tag is a success badge | The two rows with a tag (Sol Ring, Swords to Plowshares) carry `c-badge c-badge--success` with the check icon and "At or under your price"; the classes in all the rows are those of `WishRow.md`'s markup and `c-tag` for Retired, `is-data`, `is-muted`; no class of the block is new | met |
 | T4 case: the menu trigger is named for its row | See AC-2.5 | met |
 
@@ -98,7 +98,7 @@ Opened as for T4 (headless Firefox through selenium; a static server rooted at `
 
 | AC | Where, and what it says | Verdict |
 |----|-------------------------|---------|
-| 3.4 | `previews/ItemPage.html` and `ItemPagePhone.html` (DOM read at 1280px): `p.c-wish__onlist` reads "On your wishlist: want 2", its link text is "your wishlist", and it is a child of `c-item__body` in the order `c-item__head`, `c-wish__onlist`, `c-rules`, `c-stats c-stats--three`, so it sits between the head and the stats strip (the rules text, which was already between them, follows it). It computes to `ink-muted` (rgb 95, 90, 82 = `#5f5a52`), margins 8px above and 16px below (`space-2`, `space-4`), its link to `brand` (`#13595a`). `cmp previews/ItemPage.html previews/ItemPagePhone.html` prints nothing (the files are byte-identical, spec 060 AC-7.4). `ItemPage.md` documents the line (markup sample, place, words, class, the sum rule: the sum of the card's wishes whichever printing they name) and `ItemPagePhone.md` says it keeps its place | met |
+| 3.4 | `previews/ItemPage.html` and `ItemPagePhone.html` (DOM read at 1280px): `p.c-wish__onlist` reads "On your wishlist: want 2", its link text is "your wishlist", and it is a child of `c-item__body` in the order `c-item__head`, `c-wish__onlist`, `c-rules`, `c-stats c-stats--three`, so it sits between the head and the stats strip (the rules text, which was already between them, follows it). It computes to `ink-muted` (rgb 95, 90, 82 = `#5f5a52`), margins 8px above and 16px below (`space-2`, `space-4`; superseded by `b6270376`: a top margin of minus `space-4`, see Visual notes), its link to `brand` (`#13595a`). `cmp previews/ItemPage.html previews/ItemPagePhone.html` prints nothing (the files are byte-identical, spec 060 AC-7.4). `ItemPage.md` documents the line (markup sample, place, words, class, the sum rule: the sum of the card's wishes whichever printing they name) and `ItemPagePhone.md` says it keeps its place | met |
 | 4.1 | `previews/AppHeader.html` at 1280px (DOM read): header 0 reads Collection, Decks, Search, Scan, Locations, Wishlist (Collection current); header 1 reads the same with Wishlist current, its link `ink` text (`rgb(31, 29, 26)` = `#1f1d1a`) over a 2px `brand` bottom border (`rgb(19, 89, 90)` = `#13595a`). A caption says the other previews keep five links until #489 builds the live link. Both headers keep the old markup otherwise | met |
 | 4.4 | `previews/MorePage.html`: the list reads Signed in as Sam, Locations, Wishlist, Currency, Export collection, Import collection, Add by number, Users and sign-up, Catalog, Jobs, Sign out, so Locations is followed by Wishlist and then Currency; no section is current in the header or the tab bar (zero `aria-current` in either); the tab bar has five tabs. At a 361px frame (a 360px phone's viewport with the classic scrollbar, so a 314px list: the 313px of container plus the list's border) no element passes the list's right edge, no row scrolls and the document does not scroll sideways (346 / 346); at a 345px frame (a 298px list) the same holds (330 / 330). `MorePage.md` lists Wishlist after Locations, says it starts in More and why, and its markup sample has the row | met |
 | 4.5 | `previews/TabBar.html` holds five tabs (`grep -c` of its tab links is 5; no Wishlist); `TabBar.md` says in its first paragraph and in its "Never more than five tabs" bullet that Wishlist starts in More, after Locations | met |
@@ -110,7 +110,7 @@ Opened as for T4 (headless Firefox through selenium; a static server rooted at `
 
 Also done, beyond the plan's list: `AppHeader.md` listed Wishlist as "planned" in its sections bullet; it now says Wishlist follows Locations once #489 builds it, and has a bullet on the preview's two headers and the caption (the six-link paragraph that T2 wrote is unchanged). `TextWordmark.md` was read and is right as it stands.
 
-Decisions the plan did not settle: the card page's line sits directly after `c-item__head` and before the rules text (the plan's "between the head and the stats" leaves the rules text's side open; under the head is where a collector sees it first); `MorePage.html` draws the six-link header (it draws the app as it will be once #489 adds the link) with the `+` of the shell, and the admin's More rows. The body's `gap: var(--space-6)` of `c-item__body` adds to the line's own margins, so the line has about 32px above and 40px below it; that is the T3 rule as written and is left as it is.
+Decisions the plan did not settle: the card page's line sits directly after `c-item__head` and before the rules text (the plan's "between the head and the stats" leaves the rules text's side open; under the head is where a collector sees it first); `MorePage.html` draws the six-link header (it draws the app as it will be once #489 adds the link) with the `+` of the shell, and the admin's More rows. The body's `gap: var(--space-6)` of `c-item__body` adds to the line's own margins, so the line had about 32px above and 40px below it; fixed in `b6270376` (a top margin of minus `space-4`, 8px under the head and the gap below) and the screenshots retaken.
 
 ### Previews
 
@@ -162,8 +162,8 @@ In [screenshots/](screenshots/) (26 files, 3.8 MB in all, the largest 267 KB, so
 
 | Preview file | Width | Theme | File | Shows |
 |---|---|---|---|---|
-| `WishlistPage.html` | 1280px | light | [WishlistPage-1280-light.png](screenshots/WishlistPage-1280-light.png) | the list, the Pager part, the empty part and the no-match part |
-| `WishlistPage.html` | 1280px | dark | [WishlistPage-1280-dark.png](screenshots/WishlistPage-1280-dark.png) | the list, the Pager part, the empty part and the no-match part |
+| `WishlistPage.html` | 1280px | light | [WishlistPage-1280-light.png](screenshots/WishlistPage-1280-light.png) | the list with its Pager, the empty part and the no-match part |
+| `WishlistPage.html` | 1280px | dark | [WishlistPage-1280-dark.png](screenshots/WishlistPage-1280-dark.png) | the list with its Pager, the empty part and the no-match part |
 | `WishlistPagePhone.html` | 390px | light | [WishlistPage-390-light.png](screenshots/WishlistPage-390-light.png) | the same parts |
 | `WishlistPagePhone.html` | 390px | dark | [WishlistPage-390-dark.png](screenshots/WishlistPage-390-dark.png) | the same parts |
 | `AddToWishlist.html` | 1280px | light | [AddToWishlist-1280-light.png](screenshots/AddToWishlist-1280-light.png) | the form, the four refusals, Edit, Remove and the result lines |
@@ -252,3 +252,41 @@ Spec and check runs recorded in this document:
 T8 ran no spec (it changes a document and images). The coordinator's targeted run of the seven files and the final `bin/ci checks` are T9's and are recorded there.
 
 Open for the maintainer, from the Visual notes: the sparse right side of the 1280px forms (the app's own form width), and the nearly black empty-image slot in the dark theme.
+
+## T9: the final runs
+
+| Run | Where | Result |
+|---|---|---|
+| `bin/rspec` on the seven files (`spec/design_system_files_spec.rb`, `spec/design_system_tokens_spec.rb`, and `spec/system/` `design_system_wish_list_spec.rb`, `design_system_deck_rules_spec.rb`, `design_system_deck_components_spec.rb`, `design_system_scanner_components_spec.rb`, `app_bar_headers_spec.rb`) | at `be146c53`, before the review's fixes | 203 examples, 0 failures (seed 27031) |
+| the same seven files | after the review's fixes (one new example, "No market price") | 204 examples, 0 failures (seed 17835) |
+| `bin/ci checks` | at `be146c53`, and again after the review's fixes | green both times (RuboCop, YARD, comment ratchet, Brakeman, bundler-audit, importmap audit, licences: 151 components, old-name check) |
+| `git merge origin/main` | before the review | already up to date |
+| AC-4.6 diff | from `app/`, empty; control non-empty | recorded in the T8 section |
+
+The full `bin/ci` and the weekly serial run are the push's: the pre-push hook runs them under the coordinator's slot.
+
+## Implementation review
+
+SPEC-ALIGNED WITH NOTES
+
+Read-only review on Opus, effort high, one round, of the branch at `be146c53` (spec 0.3.2). It ran no test, by instruction; the pass counts above are the author's. No Critical finding. Every acceptance criterion is met, AC-3.1 only in part (the Pager is drawn under the main screen's rows, not in a part of its own, as disclosed in the T4 section).
+
+Findings and what became of each:
+
+| # | Finding | Outcome |
+|---|---|---|
+| Important 1 | no recorded run covers the final code | this section |
+| Important 2 | the README said all previews draw six links | fixed: the `AppHeader`, `MorePage` and wish list previews draw six; the others keep five until #489 |
+| Important 3 | the specs index row said Draft and none | fixed: Approved (Gate A, 2026-12-23; not merged), plan present |
+| Minor 1, 2, 3 | superseded margins read as current; spec version; the control count | fixed in this document |
+| Minor 4 | the screenshot table said "the Pager part" | fixed: the Pager sits in the list's screen |
+| Minor 5 | the sort says Name but the samples follow decision 4's order | `WishlistPage.md` says so |
+| Minor 6 | 313px is not the narrowest live container | `WishRow.md` says the width is the one measured at and that a live page can be 312px or 297px; the row wraps |
+| Minor 7 | the "No market price" colour was untested | a new example, with the plain price as its control |
+| Minor 8 | the spec fixture put Retired after the finish | the fixture puts it before, as `WishRow.md` writes it |
+| Minor 11 | the placement guard did not order the block after the Licences and Untabbed shell blocks | two index comparisons added |
+| Minor 12 | the probe summary was out of date | reworded |
+| Minor 13 | `GotIt.md` named a route without saying it is not decided | a comment in the form says the route is #492's |
+| Minor 9, 10 | a tall image is untested; two examples overlap | left: the thumbnail rule is the one the spec 019 doc gives (`object-fit: contain` in a slot at 63:88) and the 639px example is cheap; neither changes a criterion |
+
+Declined to judge by the reviewer, and so open: F, W and the 19px spare need a browser (they are the author's measurements from headless Firefox); the "MH2 · 138" sample as a Lightning Bolt printing in `GotIt.html` (a sample, labelled as Magic); visual taste.

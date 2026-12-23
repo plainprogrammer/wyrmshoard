@@ -92,7 +92,8 @@ RSpec.describe "Design system: the wish list", type: :system do
     # One wish row in a `ul.c-wishlist`, the markup WishRow.md gives: the Sol Ring of spec 105 decision 4 unless told otherwise.
     def wish_row(name: "Sol Ring", printing: "C21 · 263 · Foil", retired: false, want: "1", own: "0", note: "Note: for the cube",
                  market: "$3.10", pay: "$4.00", tag: true, image: true)
-      printing_line = %(<span class="c-wish__printing">#{printing}#{' <span class="c-tag">Retired</span>' if retired}</span>)
+      shown = retired ? printing.sub(/ · (Non)?[Ff]oil\z/) { %( · <span class="c-tag">Retired</span>#{Regexp.last_match(0)}) } : printing
+      printing_line = %(<span class="c-wish__printing">#{shown}</span>)
       counts = %(<span class="c-wish__counts">Want <span class="is-data">#{want}</span> · You own <span class="is-data">#{own}</span></span>)
       body = %(<div class="c-wish__body"><a class="c-wish__name" href="#">#{name}</a> #{printing_line} #{counts}#{%( <span class="c-wish__note">#{note}</span>) if note}</div>)
       %(<ul class="c-wishlist"><li class="c-wish">#{row_image(image)}#{body}#{row_prices(market, pay, tag)}#{row_menu("#{name}, #{printing}")}</li></ul>)
@@ -242,6 +243,12 @@ RSpec.describe "Design system: the wish list", type: :system do
         expect(active).to include("c-btn")
         expect(ring).to eq([ "solid", "2px", token("--focus") ])
       end
+    end
+
+    it "mutes the words 'No market price' inside a row, which the export mutes only in a table", :aggregate_failures do
+      place(640, %(<ul class="c-wishlist"><li class="c-wish"><div class="c-wish__prices"><span class="c-wish__market is-muted" id="none">No market price</span> <span class="c-wish__market" id="some">Market $3.10</span></div></li></ul>))
+      expect(computed("#none", "color")).to eq([ token("--ink-muted") ])
+      expect(computed("#some", "color")).to eq([ token("--ink") ])
     end
 
     it "mutes the card page's line, spaces it, sets its link in the link colour and rings the link", :aggregate_failures do
