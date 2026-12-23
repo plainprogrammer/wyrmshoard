@@ -14,7 +14,7 @@ RSpec.describe "Reads of hosted mode" do
     %w[app/models/hosted.rb config/initializers/hosted.rb spec/support/hosted.rb spec/models/hosted_spec.rb
        spec/hosted_reads_spec.rb spec/image_publishing_spec.rb]
   end
-  let(:patterns) { [ /#{Regexp.escape(Hosted::ENV_NAME)}/, /\bx\.hosted\b/, /x\[:hosted\]/ ] }
+  let(:patterns) { [ /#{Regexp.escape(Hosted::ENV_NAME)}/, /\bx\.hosted\b/, /x\[:hosted\]/, /Hosted::ENV_NAME|Hosted\.enabled_in\?/ ] }
 
   it "are left to Hosted, its initializer and the test support", :aggregate_failures do
     offenders = files.reject { allowed.include?(it) }.select { |file| patterns.any? { |pattern| Rails.root.join(file).read.match?(pattern) } }

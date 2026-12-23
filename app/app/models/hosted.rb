@@ -1,10 +1,10 @@
 # Hosted mode (spec 102, issue #392): the operator's one setting that turns on what only the hosted service has (plans,
-# limits, billing, from #393). The same code runs a self-hosted instance with it off; nothing reads it yet.
+# limits, billing, from #393). The same code runs a self-hosted instance with it off.
 #
 # Ask `Hosted.on?` and nothing else: never the environment, never the configuration key. Ask it at run time only, inside
-# a method, an `if:` lambda or a route constraint lambda, never in a class body, an initializer or at route-draw time:
-# in production the initializers' `after_initialize` hooks run after eager loading and after the routes are drawn, so a
-# load-time check would always see the mode off (and the test support couldn't switch it).
+# a method, an `if:` lambda or a route constraint lambda. Never in a class body, because eager loading evaluates it
+# before the `after_initialize` hook sets the mode, so it would always see the mode off; and never at route-draw time,
+# because routes are drawn once, so a check there is fixed for the process and the test support couldn't switch it.
 #
 # It is the operator's choice, not a collector's or an admin's: no column, no admin toggle, no per-account value. A
 # change needs a restart.

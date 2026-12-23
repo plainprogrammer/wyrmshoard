@@ -20,8 +20,7 @@ RSpec.describe Hosted do
   end
 
   describe ".on? (spec 102 AC-1.2)" do
-    it "is off in tests, the configuration exactly false, even with the variable set in the process", :aggregate_failures do
-      stub_const("ENV", ENV.to_h.merge(described_class::ENV_NAME => "true"))
+    it "is off in tests, the configuration exactly false", :aggregate_failures do
       expect(Rails.configuration.x.hosted).to be(false)
       expect(described_class.on?).to be(false)
     end
@@ -35,6 +34,30 @@ RSpec.describe Hosted do
       expect(results).to eq({ true => true, "true" => false, 1 => false, nil => false })
     ensure
       Rails.configuration.x.hosted = previous
+    end
+  end
+
+  describe "the initializer (spec 102 AC-1.2, AC-1.3)" do
+    # An after_initialize block added after boot runs at once, so loading the file again takes the setting from the
+    # process's environment as the boot did.
+    def configuration_after_boot_in(rails_env, value)
+      previous = Rails.configuration.x.hosted
+      stub_const("ENV", ENV.to_h.merge(described_class::ENV_NAME => value))
+      allow(Rails).to receive(:env).and_return(ActiveSupport::StringInquirer.new(rails_env))
+      load Rails.root.join("config/initializers/hosted.rb")
+      Rails.configuration.x.hosted
+    ensure
+      Rails.configuration.x.hosted = previous
+    end
+
+    it "never takes the setting from the environment in the test environment" do
+      expect(configuration_after_boot_in("test", "true")).to be(false)
+    end
+
+    it "takes the setting from the environment elsewhere", :aggregate_failures do
+      expect(configuration_after_boot_in("production", "true")).to be(true)
+      expect(configuration_after_boot_in("production", "false")).to be(false)
+      expect(configuration_after_boot_in("development", "")).to be(false)
     end
   end
 end
