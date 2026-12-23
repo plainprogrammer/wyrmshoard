@@ -124,3 +124,32 @@ Read as for T5 (headless Firefox, static server rooted at `app/`, 1280px window 
 | `ItemPagePhone.html` | 1280 / 1280, fits | 1280 / 1280, fits | 390 / 390, fits | 390 / 390, fits |
 
 (Each cell is `scrollWidth / clientWidth`; the preview with a long page shows a 15px classic scrollbar in the 390px frame, the others do not need one.) The six-link header of `AppHeader.html` in frames of 640px, 700px and 1280px: the nav ends 42px (640px), 102px (700px) and 533px (1280px) before the account menu, no header scrolls sideways (608 / 608, 668 / 668, 1248 / 1248), the logo mark stands in at 640px and 700px and the text wordmark shows at 1280px, as T2 measured.
+
+## T7: the README and the remaining document lines (appended by the commit "README, Badge, UnownedTile and the other design-system lines")
+
+### No stale line remains
+
+`grep -rn "Wishlist is planned" docs/design-system` prints nothing (exit status 1), and `grep -rn "built later uses this pattern" docs/design-system` prints nothing (exit status 1). The README's old sentence "Wishlist is planned" is replaced by the six-link order and the tab bar's statement, and `UnownedTile.md`'s closing bullet "A wishlist or set checklist built later uses this pattern, not the fade." is rewritten. No capitalised "Collector" was added to any document of T7 (the only match in the README is a pre-existing issue URL).
+
+### AC-1.2
+
+| AC | Where, and what it says | Verdict |
+|----|-------------------------|---------|
+| 1.2 | `README.md` Components: `WishlistPage`, `AddToWishlist` (with its Edit and Remove pages) and `GotIt` are in the full-screens list and `WishRow` in the parts list; the new paragraph "App additions (spec 105, in `wyrms_hoard/additions.css`)" names `c-wishlist`, `c-wish` and its parts (`__image`, `__body`, `__name`, `__printing`, `__counts`, `__note`, `__prices`, `__market`, `__pay`, `__menu`, `__onlist`), the page class `c-wishes` with what it carries (the title's and confirm heading's wrap, the read-only field's margin and wrap, the Printing radios' 44px coarse floor, the status line's wrap through `body:has(.c-wishes) .c-status__message`) and the header's six-link rule, and says the tag is `c-badge c-badge--success` with no class of its own. Iconography lists the bookmark `M6 3h12v18l-6-4-6 4z` (24px viewBox, stroke 1.5) as the wishlist's icon on the "Add to wishlist" menu item, with no new icon file. The names agree with the "Wish row (spec 105)" and "Header room for six links (spec 105)" blocks of `additions.css` | met |
+
+### One row per changed document
+
+| Document | The line it gained (decision) | Verdict |
+|----------|-------------------------------|---------|
+| `README.md`, Navigation | The wide header's order ends Locations, Wishlist (six links; the live header and More gain the link with #489, spec 094 build issue 2; the previews draw it); the tab bar stays at five tabs with Wishlist starting in More after Locations; "the tab bar is full" rule unchanged; the band sentence: a six-link header keeps the mark from 640px to 794px and the text from 795px with `space-2` padding (decisions 9, 10; F = 770px, W = 795px as `verification.md` records) | read, agrees with `AppHeader.md`, `TabBar.md`, `MorePage.md` |
+| `README.md`, Components, App additions, Iconography | See AC-1.2 (decisions 1, 5, 11) | read |
+| `components/Badge.md` | The exception for a status that needs a clause: the wish row's "At or under your price", never cut or wrapped inside, no class of its own; `Badge.html` already carries "Listed for trade" (decision 5) | read |
+| `components/UnownedTile.md` | The closing bullet rewritten: a grid of wishes or a set checklist would use the pattern; the Wishlist page is a list (`WishRow`) with a whole thumbnail and "You own 0" in words; the tile is unchanged (decision 2) | read |
+| `components/ImageFit.md` | The wish row's thumbnail is another place the whole image is shown, its rule in the wish block, the spec 019 block unchanged (decision 2) | read |
+| `components/TableActions.md` | Used by the wish row, trigger named for the card, printing and finish (decision 6) | read |
+| `components/FilterSelect.md` | The Wishlist's "Sort" select (Name, Market price, Newest) is a use of it with a visible label (decision 7) | read |
+| `components/StatusAction.md` | Got it's result with Undo is one sentence (decision 15) | read |
+| `components/Pager.md` | The Wishlist pages a long list, "Page 1 of 3" (decision 7) | read |
+| `components/EmptyState.md` | The Wishlist's empty and no-match sentences; an empty list shows no filter bar (decision 7) | read |
+
+`AppHeader.md`, `MorePage.md`, `TabBar.md`, `TextWordmark.md`, `ItemPage.md` and `ItemPagePhone.md` are T6's rows above; `bin/ci checks` ran once at the end of T7: all steps green (YARD, licences, old-name check included), exit 0, 31 seconds.

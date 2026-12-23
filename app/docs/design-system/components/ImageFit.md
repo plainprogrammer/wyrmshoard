@@ -17,3 +17,4 @@ How a card image sits in its slot: whole and in its own proportions, never cropp
 - The card page's slot is positioned, so the missing-image fallback (`c-tile__missing`) stays inside its own slot and never lies over another face's image.
 - A new image slot (a comic's cover, a deck's card list) follows the same rule: a fixed slot, with the whole image inside it.
 - This overrides the export, whose `c-tile__media` and `c-item__image` crop with `cover` and whose `c-table__thumb` stretches the image to its box; `components.css` still carries those rules, and the block in `wyrms_hoard/additions.css` is what applies. The design system is the project's own, so the block stays (spec 057 decision 12).
+- The wish row's thumbnail is another place the whole image is shown (`WishRow`; spec 105 decision 2). Its rule is in the wish block, `.c-wish__image img { object-fit: contain; height: auto; }`; the spec 019 block stays at its three slots.
