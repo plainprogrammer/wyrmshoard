@@ -1,7 +1,7 @@
 # Feature 102: Hosted Mode, One Operator Setting
 
 **Type:** bounded
-**Status:** Draft
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-23, after one read-only Fable review round with no blockers)
 **Version:** 1.0.0
 **Created:** 2026-12-23
 **Branch:** `102-hosted-mode-setting`
