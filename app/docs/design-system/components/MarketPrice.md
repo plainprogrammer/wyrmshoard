@@ -33,7 +33,7 @@ A `<section class="c-price">` in the item's body, after the card's details and b
 
 ## The collection table's cell and note
 
-The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. It also carries `c-table__market`, which hides the column and the note under the table for a container of 640 to 799px: the #208 and spec 048 sizing of the name column leaves that band no room for about 90px more, the price is in the phone line below 640px, and from 800px the column fits. The cell is one copy's price, never multiplied by the row's quantity.
+The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. It also carries `c-table__market`, which hides the column and the note under the table for a container of 640 to 899px (spec 101 AC-2.8): the #208 and spec 048 sizing of the name column leaves that band no room for the column, and the widest realistic row (a 20-character name, a place, a paid price, a three-digit price with its currency code and the twin's tag) needs a table 859.5px wide, so it fits a container from 900px up. The price is in the phone line below 640px, a 640 to 899px table shows no market price, and the card page always does. The cell is one copy's price, never multiplied by the row's quantity.
 
 ```html
 <th class="is-num is-opt c-table__market">Market</th>
@@ -45,7 +45,7 @@ The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`,
 ```
 
 - A row with no price (a lot with no finish, a finish the source does not quote, no refresh yet) shows a muted "—".
-- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high on one line, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. In the Market cell the tag drops under the price when the cell is narrow, and its words may stack on two lines ("English" over "printing", the tag growing a line, never clipped), so the widest row, a place, a tagged price and a currency code, still fits a container of 800px; the price itself stays whole. The tag is repeated in the phone line, right after the price, because the cell that carries it is hidden there.
+- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high on one line, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. In the Market cell the tag drops under the price when the cell is narrow, and its words may stack on two lines ("English" over "printing", the tag growing a line, never clipped), which takes that widest row's table down to 859.5px; the price itself stays whole. The tag is repeated in the phone line, right after the price, because the cell that carries it is hidden there.
 - The note under the table is the source line once, then the currency sentence when there is one, each its own `c-price__note` paragraph; or "Market prices haven't been loaded yet."; or, when a source is loaded but no row of the page has a price (every lot without a finish, say), "No market price for the rows on this page." The table shows neither the column nor the note when the collection's types offer no price source.
 - The grid's tiles show no price.
 

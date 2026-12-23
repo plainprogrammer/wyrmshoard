@@ -200,7 +200,7 @@ RSpec.describe "Collection table: market price", type: :request do
 
   describe "a printing priced through its twin" do
     it "shows a Japanese foil lot the English printing's price, tagged (AC-4.2)", :aggregate_failures do
-      japanese = own("Lightning Bolt", language: "ja", finish: "foil")
+      japanese = own("Lightning Bolt", language: "ja", finish: "foil", location: create(:location, account: user.account, name: "Binder"))
       english = create(:mtg_printing, entry: create(:catalog_entry, set:, number: "214", language: "en", identity: japanese.entry.identity)).entry
       seed_market_price(english, 300, finish: "foil")
       finish_price_run(on: nov12, languages: "en,ja")
@@ -208,7 +208,7 @@ RSpec.describe "Collection table: market price", type: :request do
 
       expect(market_texts).to eq([ "$3.00 English printing" ])
       expect(market_cells.sole.at_css(".c-price__tag").text).to eq("English printing")
-      expect(page_html.css(".c-table__sub").map { it.text.squish }).to eq([ "MH3 · 214 · Foil · JA · $3.00 English printing" ])
+      expect(page_html.css(".c-table__sub").map { it.text.squish }).to eq([ "MH3 · 214 · Foil · JA · $3.00 English printing · Binder" ])
     end
   end
 

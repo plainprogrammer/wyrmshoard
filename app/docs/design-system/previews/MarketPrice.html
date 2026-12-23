@@ -7,7 +7,7 @@
 .pv__cap { margin:var(--space-6) 0 var(--space-2); font:600 12px/16px var(--font-sans); color:var(--ink-muted); }
 .pv__cap:first-child { margin-top:0; }
 .pv__wide { width:640px; max-width:100%; }
-.pv__table { width:840px; max-width:100%; } /* the Market column shows from 800px of container; below it the column and the note are hidden */
+.pv__table { width:1000px; max-width:100%; } /* the Market column shows from 900px of container; below it the column and the note are hidden */
 .pv__phone { width:360px; max-width:100%; border:1px solid var(--line); border-radius:var(--radius-md); padding:var(--space-4); box-sizing:border-box; }
 .pv__phone .c-collection, .pv__wide .c-collection, .pv__table .c-collection { padding:0; }
 </style></head>
@@ -51,8 +51,8 @@
   <p class="c-price__source">Market prices haven't been loaded yet.</p>
 </section></div>
 
-<!-- Part 4: the table's Market column from 800px of its container (it and the note are hidden from 640 to 799px), with the twin's tag, a muted dash and the note under the table. -->
-<p class="pv__cap">In a table (800px of container and wider)</p>
+<!-- Part 4: the table's Market column from 900px of its container (it and the note are hidden from 640 to 899px), with the twin's tag, a muted dash and the note under the table. -->
+<p class="pv__cap">In a table (900px of container and wider; shown 1000px wide)</p>
 <div class="pv__table"><div class="c-collection"><table class="c-table"><thead><tr><th>Card</th><th class="is-opt">Finish</th><th class="is-num">Qty</th><th class="is-num is-opt">Paid</th><th class="is-num is-opt c-table__market">Market</th></tr></thead><tbody>
   <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Lightning Bolt</a><span class="c-table__sub">2X2 · 117 · Nonfoil · NM · EN · $1.42 · Binder</span></div></div></td><td class="is-opt">Nonfoil</td><td class="is-num">3</td><td class="is-num is-opt">$0.80</td><td class="is-num is-opt c-table__market"><span class="c-price__amount">$1.42</span></td></tr>
   <tr><td><div class="c-table__item"><div class="c-table__name"><a href="#">Lightning Bolt</a><span class="c-table__sub">2X2 · 117 · Foil · LP · JA · $3.10 English printing · Box</span></div></div></td><td class="is-opt">Foil</td><td class="is-num">1</td><td class="is-num is-opt">–</td><td class="is-num is-opt c-table__market"><span class="c-price__amount">$3.10</span> <span class="c-price__tag">English printing</span></td></tr>

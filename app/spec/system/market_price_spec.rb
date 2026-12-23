@@ -9,8 +9,13 @@ RSpec.describe "Market price", type: :system do
   let(:user) { create(:user) }
   let(:entry) do
     set = create(:catalog_set, code: "mh3", name: "Modern Horizons 3")
-    owned_printing("Lightning Bolt", account: user.account, set:, number: "214", finishes: %w[nonfoil foil], finish: "nonfoil", condition: "near_mint").entry
+    owned_printing(card_name, account: user.account, set:, number: "214", finishes: %w[nonfoil foil], finish: "nonfoil", condition: "near_mint").entry
   end
+
+  # What the examples that need another card, price or lot override: the realistic worst row below does.
+  def card_name = "Lightning Bolt"
+  def foil_cents = 310
+  def japanese_lot_options = {}
 
   # The dark theme's surface, from tokens.css; the page has reached it when the body paints this.
   def dark_surface = "rgb(22, 21, 19)"
@@ -23,11 +28,11 @@ RSpec.describe "Market price", type: :system do
   # The English nonfoil copy (priced for itself, made by `entry`) and a Japanese foil copy of the same card (priced through its
   # English twin).
   before do
-    japanese = create(:catalog_entry, identity: entry.identity, name: "Lightning Bolt", set: entry.set, number: "214", language: "ja")
+    japanese = create(:catalog_entry, identity: entry.identity, name: card_name, set: entry.set, number: "214", language: "ja")
     create(:mtg_printing, entry: japanese, finishes: %w[nonfoil foil])
-    create(:lot, account: user.account, entry: japanese, finish: "foil", condition: "near_mint")
+    create(:lot, account: user.account, entry: japanese, finish: "foil", condition: "near_mint", **japanese_lot_options)
     seed_market_price(entry, 142, finish: "nonfoil")
-    seed_market_price(entry, 310, finish: "foil")
+    seed_market_price(entry, foil_cents, finish: "foil")
     finish_price_run(on: Date.new(2026, 11, 12), languages: "en,ja")
   end
 
@@ -104,8 +109,8 @@ RSpec.describe "Market price", type: :system do
       end
     end
 
-    # A frame is 95px wider than its container: 800px is a container of 705px, 900px of 805px.
-    it "hides the Market column and the note in a container of 640 to 799px, and shows them from 800px", :aggregate_failures do
+    # A frame is 95px wider than its container: 800px is a container of 705px, 995px of 900px.
+    it "hides the Market column and the note in a container of 640 to 899px, and shows them from 900px", :aggregate_failures do
       expect(open_in_narrow_frame(table_path, width: 800, ready: "tbody tr:first-child")).to eq([ 800, true ])
       within_narrow_frame do
         expect(table_fits_container?).to be(true)
@@ -114,7 +119,7 @@ RSpec.describe "Market price", type: :system do
         expect(page).to have_no_css("p.c-price__note", visible: :visible)
       end
 
-      expect(open_in_narrow_frame(table_path, width: 900, ready: "tbody tr:first-child")).to eq([ 900, true ])
+      expect(open_in_narrow_frame(table_path, width: 995, ready: "tbody tr:first-child")).to eq([ 995, true ])
       within_narrow_frame do
         expect(page).to have_css("th", text: "Market", visible: :visible)
         expect(page).to have_css("p.c-price__note", text: "as of Nov 12", visible: :visible)
@@ -130,24 +135,47 @@ RSpec.describe "Market price", type: :system do
     end
   end
 
-  # The widest row there is: a place that makes the Location column show, a twin's price with its tag, and a price in US dollars
-  # for a GBP account, which writes the code after it ("$3.10 USD"). A frame is 95px wider than its container.
-  describe "the table with a tagged price, a place and a code after the price" do
+  # The widest realistic row: a 20-character name, a place that makes the Location column show, a paid price, a twin's three-digit
+  # price with its tag and, for a GBP account, the currency code after it ("$120.00 USD"). Measured, its table needs 860px: it fits a
+  # container from 900px up with the column shown, and the column is hidden below (spec 101 AC-2.8). A frame is 95px wider than its
+  # container: 900px is 805px, 994px is 899px, 995px is 900px.
+  describe "the widest realistic row" do
+    def card_name = "Swords to Plowshares"
+    def foil_cents = 12_000
+    def japanese_lot_options = { price_paid_cents: 1200, location: create(:location, account: user.account, name: "Blue binder") }
+
     before do
       user.account.update!(currency: "GBP")
-      binder = create(:location, account: user.account, name: "Blue binder")
-      create(:lot, account: user.account, entry: Catalog::Entry.find_by!(language: "ja"), finish: "foil", condition: "lightly_played", location: binder)
       system_sign_in_as(user)
     end
 
-    [ 900, 1024, 1280 ].each do |width|
-      it "is no wider than its container in a #{width}px frame, with the price and its tag shown", :aggregate_failures do
+    [ 900, 994 ].each do |width|
+      it "hides the Market column and fits a #{width}px frame", :aggregate_failures do
+        expect(open_in_narrow_frame(table_path, width:, ready: "tbody tr:first-child")).to eq([ width, true ])
+        within_narrow_frame do
+          expect(table_fits_container?).to be(true)
+          expect(page).to have_no_css("th", text: "Market", visible: :visible)
+          expect(page).to have_no_css("p.c-price__note", visible: :visible)
+        end
+      end
+    end
+
+    [ 995, 1024, 1280 ].each do |width|
+      it "shows the price and its tag and fits a #{width}px frame", :aggregate_failures do
         expect(open_in_narrow_frame(table_path, width:, ready: "tbody tr:first-child")).to eq([ width, true ])
         within_narrow_frame do
           expect(table_fits_container?).to be(true)
           expect(page).to have_css("th", text: "Location", visible: :visible)
-          expect(page.all("td.c-table__market", visible: :visible).map { it.text.squish }).to include("$1.42 USD", "$3.10 USD English printing")
+          expect(page.all("td.c-table__market", visible: :visible).map { it.text.squish }).to include("$1.42 USD", "$120.00 USD English printing")
         end
+      end
+    end
+
+    it "labels the tagged price in the phone line, before the place", :aggregate_failures do # AC-4.9
+      expect(open_in_narrow_frame(table_path, width: 390, ready: "tbody tr:first-child")).to eq([ 390, true ])
+      within_narrow_frame do
+        lines = page.all(".c-table__sub", visible: :visible).map { it.text.squish }
+        expect(lines).to include(a_string_ending_with("Foil · NM · JA · $120.00 USD English printing · Blue binder"))
       end
     end
   end
