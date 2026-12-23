@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke-tests a built Wyrm's Hoard image (spec 012, AC-6.1 to AC-6.4): boots it, checks the pages and files it must
 # serve, runs the operational rake tasks, then checks that /rails/vendor holds nothing unexpected and that
-# development-only paths and secrets are absent, that it reports its version and revision (spec 084), and that the
+# development-only paths and secrets are absent, that it needs and carries no master key (spec 103), that it reports its version and revision (spec 084), and that the
 # licence page (spec 087) renders before any user exists, lists the image's own bundle and engine with a gem's licence
 # file under its own name and no development gem, and is linked from the sign-in page's licence line.
 #

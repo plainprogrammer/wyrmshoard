@@ -38,7 +38,8 @@ RSpec.describe "No encrypted credentials", type: :config do # rubocop:disable RS
     out.lines(chomp: true).select do |path|
       next false if exceptions.include?(path)
 
-      path.end_with?(".rb", ".rake", ".ru") || %w[Rakefile bin/docker-entrypoint].include?(path) ||
+      path.end_with?(".rb", ".rake", ".ru") || (path.start_with?("app/") && path.end_with?(".erb")) ||
+        %w[Rakefile bin/docker-entrypoint].include?(path) ||
         (path.start_with?("config/") && !path.start_with?("config/locales/") && path.end_with?(".yml", ".yaml", ".erb"))
     end
   end

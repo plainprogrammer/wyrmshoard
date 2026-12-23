@@ -73,9 +73,15 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
   instance that boots on `RAILS_MASTER_KEY` needs these steps once, in this order:
   1. **Keep the secret you have.** An instance that passes no `SECRET_KEY_BASE` takes its `secret_key_base` from the
      credentials file in the image, so a new, different `SECRET_KEY_BASE` signs everyone out. Set `SECRET_KEY_BASE` to the
-     value in use. Read it *before* the deploy that changes anything, from the running instance, with `bin/kamal app exec --reuse "bin/rails runner 'puts
-     Rails.application.secret_key_base'"` (it prints the secret to your terminal, once per app host, and prints the new
-     one once the new container runs), or on your own machine, with your key, with `bin/rails credentials:show`. An
+     value in use. Read it *before* the deploy that changes anything, from the running instance, with the command below (it
+     prints the secret to your terminal, once per app host, and prints the new one once the new container runs), or on
+     your own machine, with your key, with `bin/rails credentials:show`:
+
+     ```sh
+     bin/kamal app exec --reuse "bin/rails runner 'puts Rails.application.secret_key_base'"
+     ```
+
+     An
      instance that already passes `SECRET_KEY_BASE` beside `RAILS_MASTER_KEY` already uses that value (the environment is
      read first); keep it and change nothing in this step.
   2. **Change both files that name the key.** In your deploy file (this repository's `config/deploy.yml`, or your private

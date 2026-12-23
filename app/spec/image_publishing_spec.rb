@@ -188,7 +188,7 @@ RSpec.describe "Image publishing files" do
   describe "the deployment files and the master key (spec 103)" do
     it "names no RAILS_MASTER_KEY, comments included, in the Kamal, Compose, Docker or workflow files (AC-3.1)", :aggregate_failures do
       files = [ "config/deploy.yml", "compose.yaml", "Dockerfile" ].map { Rails.root.join(it) } +
-        RepositoryRoot.path(".github/workflows").glob("*.yml")
+        RepositoryRoot.path(".github/workflows").glob("*.{yml,yaml}")
 
       expect(files.size).to be > 4
       files.each { |file| expect(file.read).not_to include("RAILS_MASTER_KEY"), "#{file} names RAILS_MASTER_KEY" }

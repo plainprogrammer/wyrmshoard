@@ -1,8 +1,8 @@
 # Feature 103: The Production Image Boots Without `config/master.key`
 
 **Type:** bounded
-**Status:** Draft (v1.2.0, revised after the second `fable` review; Gate A was given to v1.0.0 on 2026-12-23 on the conditions that the review finds nothing blocking or major and that the upgrade requirement is added)
-**Version:** 1.2.0
+**Status:** Draft (v1.2.1, revised after the second `fable` review and the implementation review; Gate A was given to v1.0.0 on 2026-12-23 on the conditions that the review finds nothing blocking or major and that the upgrade requirement is added)
+**Version:** 1.2.1
 **Created:** 2026-12-23
 **Branch:** `103-boot-without-master-key`
 **Issue:** [#442](https://github.com/plainprogrammer/wyrmshoard/issues/442)
@@ -63,7 +63,7 @@ from `config/master.key`".
 
 ### Story 1: nothing reads encrypted credentials, and the boot says nothing about a key
 
-- [ ] **AC-1.1** Given the tracked files of `app/`, `config/`, `db/` and `lib/` (Ruby and rake files, and the YAML and ERB
+- [ ] **AC-1.1** Given the tracked files of `app/`, `config/`, `db/` and `lib/` (Ruby and rake files, the ERB files of `app/`, and the YAML and ERB
   files of `config/` outside `config/locales/`) When a spec scans their lines Then none matches
   `/credentials|require_master_key|master[_.]key|EncryptedConfiguration|EncryptedFile|\bencrypts\b|\bencrypted\(|\bcreds\b/i`, except in a comment.
   A comment is a line whose first non-blank character is `#`, and a YAML or ERB line that holds an ERB tag (`<%`) is never
@@ -149,7 +149,8 @@ from `config/master.key`".
   `SECRET_KEY_BASE_DUMMY=1` (spec 030), unchanged.
 - **No behaviour change for a running instance:** no migration, no new variable, no change to what a request or a job does.
 - **Files this branch edits:** `spec/` (the guard, the boot example, the deployment-file examples, the smoke's file-shape
-  example), `bin/image-smoke`, `config/deploy.yml`, `config/storage.yml`, the `Dockerfile` (comments only, away from its
+  example), `bin/image-smoke`, `config/deploy.yml`, `config/storage.yml`, `config/environments/production.rb` (its commented SMTP example reads
+  `ENV`, not credentials), the `Dockerfile` (comments only, away from its
   `FROM` line), `README.md`, `docs/releasing.md`, `docs/architecture/release-and-deploy.md`, `docs/specs/README.md`, and the three agent
   instructions that told an agent to use credentials (`.claude/rules/security.md`,
   `.claude/rules/external-data-and-portability.md`, `.claude/memory/steering/tech-stack.md`).

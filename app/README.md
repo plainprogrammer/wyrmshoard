@@ -258,7 +258,8 @@ Kamal (`bin/kamal`) deploys the same image to servers you control over SSH.
    `bin/kamal` command that deploys or boots the app (`setup`, `deploy`, `redeploy`, `rollback`, `app boot`). Generate the secret once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
    keep it. No key file is needed: Wyrm's Hoard reads no encrypted credentials, so there is no key file to
    supply and no key variable to set. The settings in the Compose table above are the same variables here:
-   `SECRET_KEY_BASE` is the secret, and the `WYRMS_HOARD_*` settings go under `env: clear:` in `config/deploy.yml`. Kamal
+   `SECRET_KEY_BASE` is the secret, and the `WYRMS_HOARD_*` settings go under `env: clear:` in `config/deploy.yml` (except `WYRMS_HOARD_PORT` and
+   `WYRMS_HOARD_IMAGE`, which only Compose reads). Kamal
    needs registry credentials even to pull a public image: use a GitHub token with `read:packages`. If `SECRET_KEY_BASE`
    is missing or empty the app stops at boot. With Kamal an unexported variable usually arrives empty, and Rails says
    "`secret_key_base` for production environment must be a type of String, got: \"\""; with a plain `docker run` and no
