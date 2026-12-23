@@ -33,7 +33,7 @@ A `<section class="c-price">` in the item's body, after the card's details and b
 
 ## The collection table's cell and note
 
-The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. The cell is one copy's price, never multiplied by the row's quantity.
+The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. It also carries `c-table__market`, which hides the column and the note under the table for a container of 640 to 799px: the #208 and spec 048 sizing of the name column leaves that band no room for about 90px more, the price is in the phone line below 640px, and from 800px the column fits. The cell is one copy's price, never multiplied by the row's quantity.
 
 ```html
 <th class="is-num is-opt">Market</th>

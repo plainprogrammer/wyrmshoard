@@ -99,6 +99,22 @@ RSpec.describe "Market price", type: :system do
       end
     end
 
+    # A frame is 95px wider than its container: 800px is a container of 705px, 900px of 805px.
+    it "hides the Market column and the note in a container of 640 to 799px, and shows them from 800px", :aggregate_failures do
+      expect(open_in_narrow_frame(table_path, width: 800, ready: "tbody tr:first-child")).to eq([ 800, true ])
+      within_narrow_frame do
+        expect(page).to have_no_css("th", text: "Market", visible: :visible)
+        expect(page).to have_no_css("td.c-table__market", visible: :visible)
+        expect(page).to have_no_css("p.c-price__note", visible: :visible)
+      end
+
+      expect(open_in_narrow_frame(table_path, width: 900, ready: "tbody tr:first-child")).to eq([ 900, true ])
+      within_narrow_frame do
+        expect(page).to have_css("th", text: "Market", visible: :visible)
+        expect(page).to have_css("p.c-price__note", text: "as of Nov 12", visible: :visible)
+      end
+    end
+
     it "does not scroll sideways at 360px", :aggregate_failures do
       %w[light dark].each do |theme|
         expect(open_in_narrow_frame(table_path, width: 360, ready: "tbody tr:first-child")).to eq([ 360, true ])

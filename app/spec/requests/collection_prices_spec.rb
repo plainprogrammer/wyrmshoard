@@ -50,8 +50,8 @@ RSpec.describe "Collection table: market price", type: :request do
 
       expect(header_labels).to eq([ "Name", "Set", "Language", "Finish", "Condition", "Qty", "Paid", "Market", "Actions" ])
       header = page_html.css("table.c-table thead th").find { it.text.squish == "Market" }
-      expect(header["class"].split).to contain_exactly("is-num", "is-opt")
-      expect(market_cells.map { it["class"].split }).to all(contain_exactly("is-num", "is-opt"))
+      expect(header["class"].split).to contain_exactly("is-num", "is-opt", "c-table__market")
+      expect(market_cells.map { it["class"].split }).to all(contain_exactly("is-num", "is-opt", "c-table__market"))
     end
 
     it "shows each row the price of its own finish, whatever its condition (AC-2.1)", :aggregate_failures do
