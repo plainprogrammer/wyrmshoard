@@ -7,9 +7,9 @@
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
-ARG RUBY_VERSION=4.0.10
-FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
+# Make sure this Ruby tag matches the Ruby version in .ruby-version (spec/ruby_version_pin_spec.rb holds them equal).
+# The tag is literal, with no ARG, because Dependabot's Dockerfile parser does no ARG substitution (#508).
+FROM docker.io/library/ruby:4.0.10-slim AS base
 
 # Rails app lives here
 WORKDIR /rails
