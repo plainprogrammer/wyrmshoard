@@ -38,14 +38,14 @@ The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`,
 ```html
 <th class="is-num is-opt c-table__market">Market</th>
 …
-<td class="is-num is-opt c-table__market">$3.10 <span class="c-price__tag">English printing</span></td>
+<td class="is-num is-opt c-table__market"><span class="c-price__amount">$3.10</span> <span class="c-price__tag">English printing</span></td>
 <td class="is-num is-opt is-muted c-table__market">—</td>
 …
 <p class="c-price__note">TCGplayer market price via <a href="https://scryfall.com/docs/api" rel="noopener">Scryfall</a> · as of Nov 12</p>
 ```
 
 - A row with no price (a lot with no finish, a finish the source does not quote, no refresh yet) shows a muted "—".
-- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. The tag is repeated in the phone line, right after the price, because the cell that carries it is hidden there.
+- A price that is another printing's carries the tag **English printing** (the language's name from the source): a dashed 1px `ink-muted` outline and the words, 20px high on one line, `radius-sm`, never a fill and never a colour, as `ProxyTag` is built. In the Market cell the tag drops under the price when the cell is narrow, and its words may stack on two lines ("English" over "printing", the tag growing a line, never clipped), so the widest row, a place, a tagged price and a currency code, still fits a container of 800px; the price itself stays whole. The tag is repeated in the phone line, right after the price, because the cell that carries it is hidden there.
 - The note under the table is the source line once, then the currency sentence when there is one, each its own `c-price__note` paragraph; or "Market prices haven't been loaded yet."; or, when a source is loaded but no row of the page has a price (every lot without a finish, say), "No market price for the rows on this page." The table shows neither the column nor the note when the collection's types offer no price source.
 - The grid's tiles show no price.
 

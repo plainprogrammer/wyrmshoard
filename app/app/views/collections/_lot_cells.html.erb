@@ -27,7 +27,7 @@
 <td class="is-num is-opt"><%= lot_price(lot) %></td>
 <% if prices.offered? %>
   <% if reading %>
-    <td class="is-num is-opt c-table__market"><%= market_price(reading) %><% if (tag = market_price_twin_tag(reading)) %> <span class="c-price__tag"><%= tag %></span><% end %></td>
+    <td class="is-num is-opt c-table__market"><span class="c-price__amount"><%= market_price(reading) %></span><% if (tag = market_price_twin_tag(reading)) %> <span class="c-price__tag"><%= tag %></span><% end %></td>
   <% else %>
     <td class="is-num is-opt is-muted c-table__market">—</td>
   <% end %>

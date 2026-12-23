@@ -988,8 +988,13 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-price__amount { margin-left:auto; font:400 14px/20px var(--font-mono); color:var(--ink); white-space:nowrap; }
 .c-price__amount.is-muted { color:var(--ink-muted); }
 .c-price__source { margin:var(--space-2) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
-.c-price__tag { display:inline-flex; align-items:center; height:20px; padding:0 6px; border:1px dashed var(--ink-muted); border-radius:var(--radius-sm);
-  font:600 12px/16px var(--font-sans); color:var(--ink); white-space:nowrap; }
+/* The tag is 20px high on one line and grows by a line when its words stack ("English" over "printing"): its words are the widest
+   part of the Market column, so the cell may drop the tag under the price and the tag may wrap when the column is narrow. */
+.c-price__tag { display:inline-flex; align-items:center; box-sizing:border-box; min-height:20px; padding:1px 6px; border:1px dashed var(--ink-muted);
+  border-radius:var(--radius-sm); font:600 12px/16px var(--font-sans); color:var(--ink); }
+/* The cell wraps so the tag can drop under the price; the price itself stays whole, in the table's own size. */
+.c-table td.c-table__market { white-space:normal; }
+.c-table td.c-table__market .c-price__amount { margin:0; font:400 13px/18px var(--font-mono); }
 .c-price__note { margin:var(--space-3) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
 .c-price__note + .c-price__note { margin-top:var(--space-1); }
 /* Hidden for a container of 640 to 799px: the issue 208 and spec 048 sizing of the name column (above) leaves a table of this band no room

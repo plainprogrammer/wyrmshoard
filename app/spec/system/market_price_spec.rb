@@ -131,8 +131,7 @@ RSpec.describe "Market price", type: :system do
   end
 
   # The widest row there is: a place that makes the Location column show, a twin's price with its tag, and a price in US dollars
-  # for a GBP account, which writes the code after it ("$3.10 USD"). A frame is 95px wider than its container. At a 900px frame
-  # (805px of container) this row needs 905.5px, and 827.5px with the tag dropped under the price: measured in batch G, left open.
+  # for a GBP account, which writes the code after it ("$3.10 USD"). A frame is 95px wider than its container.
   describe "the table with a tagged price, a place and a code after the price" do
     before do
       user.account.update!(currency: "GBP")
@@ -141,7 +140,7 @@ RSpec.describe "Market price", type: :system do
       system_sign_in_as(user)
     end
 
-    [ 1024, 1280 ].each do |width|
+    [ 900, 1024, 1280 ].each do |width|
       it "is no wider than its container in a #{width}px frame, with the price and its tag shown", :aggregate_failures do
         expect(open_in_narrow_frame(table_path, width:, ready: "tbody tr:first-child")).to eq([ width, true ])
         within_narrow_frame do
