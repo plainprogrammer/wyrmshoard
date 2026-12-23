@@ -35,3 +35,4 @@ Ruling: A twin's price in the phone line is followed by its tag — review round
 Finding: review finding 5 (the twin statement loads the sets-by-numbers cross product as full entries) is kept as spec decision 5 prescribes; a row-value lookup would load fewer rows but no cost is measured — deferred
 Task T8: complete — commits 685c0029..a1403162 — tests: review fix, the phone line labels a twin's price; collection_prices_spec and the table system files green
 Task T10: complete — commits a1403162..31e18dc0 — tests: market_price_spec 10 examples, table and views group 49, design-system and prices request 33, 0 failures; a tagged price fits the table at 900px (8.4px under)
+Finding: Opus implementation review round 2 returned NEEDS CHANGES with one major (a tagged or long row still overflows the table from 800px; the 800px bound is too low); two rounds used, asked the coordinator, recommending the band's bound at 899px — noted

@@ -126,3 +126,13 @@ The reviewer found the reader, tenancy, escaping, the statement counts, the stri
 9. **Nit.** One area-doc line cited AC-2.5 for the band; it is AC-2.8.
 
 Not reached by the reviewer: `bin/upgrade-smoke` (CI's image job owns it), system specs, a browser.
+
+### Round 2 (Opus, high effort, read-only, at e4304ba2)
+
+NEEDS CHANGES. Round 1's findings 1 (the phone line labels a twin's price, AC-4.9), 6 (loaded and notes states of both partials) and 9 (AC citation) are resolved; 3, 4 and 7 are resolved apart from nits. One **major** finding remains, and the brief's limit of two review rounds is used, so it went to the coordinator:
+
+- **Major.** Round 1's finding 2 is only partly fixed. The 900px examples measure a plain row (no price paid, a 14 character name) at 796.6px minimum against an 805px container; the reviewer computed that a paid price of £12.00 (about +18px), a market price of $120.00 USD (about +16px) or a 20 character name (about +37px) push the same table past its container from 800px up, and that the docs' "widest row" and "still fits a container of 800px" claims are wrong. Not measured in a browser by the reviewer.
+- **Minor.** The header comment of `_lot_cells.html.erb` still said a twin's price is not in the phone line; the AC-4.9 examples have no place, so "before the place" isn't asserted for a tagged price.
+- **Nits.** Citations of AC-2.1, AC-3.6 (`currency_reads_spec.rb:9` and `:16`), AC-6.5 (`price_source_spec.rb:43`) and AC-7.1 fall short of their criterion; line 54 says version 0.3.2; only the 900px width example guards the new CSS (the 1024 and 1280 examples passed before it).
+
+The reviewer's other checks (the reader, both partials in all four states, bulk mode, other tables, the design-system guard) held; 296 targeted examples passed.
