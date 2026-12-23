@@ -20,3 +20,5 @@ Task T7: complete — commits f5dc8567..fc8a33d0 — tests: card_page_prices_spe
 Task T8: complete — commits fc8a33d0..ed87ad2c — tests: collection_prices_spec 19 examples, 0 failures; wider run 621 examples, the one header-list failure fixed
 Wave 5: complete — T6 to T8 (batch C, checked by this session: 119 targeted examples, 0 failures)
 Finding: AC-5.11's note when no row has a finish reads "No market price for the rows on this page." (copy the spec doesn't give; the reader has no source line then) — noted
+Task T9: complete — commits 67519c50..ca6f7e8a — tests: price_display_guard 9 examples, query_counts and core guard, 37 examples with the neighbours, 0 failures; no defect found
+Wave 6: complete — T9 (batch D, checked by this session)
