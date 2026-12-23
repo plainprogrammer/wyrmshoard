@@ -992,6 +992,9 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   font:600 12px/16px var(--font-sans); color:var(--ink); white-space:nowrap; }
 .c-price__note { margin:var(--space-3) 0 0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
 .c-price__note + .c-price__note { margin-top:var(--space-1); }
+.c-price__source a, .c-price__note a { color:var(--brand); text-decoration:none; } /* the source's name is a brand link, not the browser's blue */
+.c-price__source a:hover, .c-price__note a:hover { text-decoration:underline; }
+.c-price__source a:focus-visible, .c-price__note a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal

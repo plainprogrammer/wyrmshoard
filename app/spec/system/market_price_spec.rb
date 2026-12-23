@@ -1,0 +1,157 @@
+require "rails_helper"
+
+# Spec 101 in the browser (decision 8; AC-2.4, AC-7.1): the market price block on the card page and the Market column of the
+# collection table, in both themes, wide and on a phone, for a collector and for a visitor of an open catalog, and that the
+# price text is readable and the pages don't scroll sideways. The values and the wording are the request specs'
+# (`spec/requests/catalog/card_page_prices_spec.rb`, `spec/requests/collection_prices_spec.rb`); this file is the layout.
+# Phone widths are loaded in a frame (spec/support/narrow_frame.rb), since headless Firefox won't open a window under 500px.
+RSpec.describe "Market price", type: :system do
+  let(:user) { create(:user) }
+  let(:entry) do
+    set = create(:catalog_set, code: "mh3", name: "Modern Horizons 3")
+    owned_printing("Lightning Bolt", account: user.account, set:, number: "214", finishes: %w[nonfoil foil], finish: "nonfoil", condition: "near_mint").entry
+  end
+
+  # The dark theme's surface, from tokens.css; the page has reached it when the body paints this.
+  def dark_surface = "rgb(22, 21, 19)"
+  def card_path = catalog_entry_path(entry)
+  def table_path = collection_path(view: "table")
+
+  # The clock is fixed so the date reads "Nov 12" whatever year the suite runs in.
+  around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+  # The English nonfoil copy (priced for itself, made by `entry`) and a Japanese foil copy of the same card (priced through its
+  # English twin).
+  before do
+    japanese = create(:catalog_entry, identity: entry.identity, name: "Lightning Bolt", set: entry.set, number: "214", language: "ja")
+    create(:mtg_printing, entry: japanese, finishes: %w[nonfoil foil])
+    create(:lot, account: user.account, entry: japanese, finish: "foil", condition: "near_mint")
+    seed_market_price(entry, 142, finish: "nonfoil")
+    seed_market_price(entry, 310, finish: "foil")
+    finish_price_run(on: Date.new(2026, 11, 12), languages: "en,ja")
+  end
+
+  # Pins the theme on the document the driver is in (the page, or the frame inside within_narrow_frame), and waits for the
+  # surface to paint it: the page's colours ease for a moment, and a reading taken at once is a blend of the two themes.
+  def use_theme(name)
+    page.execute_script("document.documentElement.dataset.theme = #{name.to_json}")
+    return unless name == "dark"
+
+    page.document.synchronize(5) do
+      raise Capybara::ExpectationNotMet, "the page is not dark yet" unless page.evaluate_script("getComputedStyle(document.body).backgroundColor") == dark_surface
+    end
+  end
+
+  def block_fits? = page.evaluate_script("(() => { const block = document.getElementById('market-price'); return block.scrollWidth <= block.clientWidth })()")
+
+  def row_texts = page.all("#market-price .c-price__row", visible: :visible).map { it.text.squish }
+
+  def sees_block
+    expect(page).to have_css("#market-price", visible: :visible)
+    expect(row_texts).to eq([ "Nonfoil $1.42", "Foil $3.10" ])
+    expect(page).to have_css("#market-price .c-price__source", text: "TCGplayer market price via Scryfall · as of Nov 12", visible: :visible)
+    expect(block_fits?).to be(true)
+  end
+
+  describe "the card page" do
+    before { system_sign_in_as(user) }
+
+    it "shows its prices in light and dark at wide and phone widths", :aggregate_failures do # AC-7.1
+      %w[light dark].each do |theme|
+        visit card_path
+        use_theme(theme)
+        sees_block
+
+        expect(open_in_narrow_frame(card_path, width: 390, height: 844, ready: "#market-price")).to eq([ 390, true ])
+        within_narrow_frame do
+          use_theme(theme)
+          sees_block
+        end
+      end
+    end
+
+    it "does not scroll sideways at 360px", :aggregate_failures do
+      %w[light dark].each do |theme|
+        expect(open_in_narrow_frame(card_path, width: 360, ready: "#market-price")).to eq([ 360, true ])
+        within_narrow_frame { use_theme(theme) }
+        expect(narrow_frame_fits?).to be(true)
+      end
+    end
+  end
+
+  describe "the collection table" do
+    before { system_sign_in_as(user) }
+
+    it "shows its Market column on a wide page and the price in the name line on a phone", :aggregate_failures do # AC-2.4
+      visit table_path
+      expect(page).to have_css("th.is-num", text: "Market", visible: :visible)
+      expect(page.all("tbody td.is-num.is-opt", visible: :visible).map { it.text.squish }).to include("$1.42", "$3.10 English printing")
+      expect(page).to have_css("td .c-price__tag", text: "English printing", visible: :visible)
+      expect(page).to have_css("p.c-price__note", text: "TCGplayer market price via Scryfall · as of Nov 12", visible: :visible)
+
+      expect(open_in_narrow_frame(table_path, width: 390, ready: "tbody tr:first-child")).to eq([ 390, true ])
+      within_narrow_frame do
+        expect(page).to have_no_css("th", text: "Market", visible: :visible)
+        expect(page).to have_no_css("td .c-price__tag", visible: :visible)
+        lines = page.all(".c-table__sub", visible: :visible).map { it.text.squish }
+        expect(lines).to contain_exactly(a_string_ending_with("Nonfoil · NM · EN · $1.42"), a_string_ending_with("Foil · NM · JA · $3.10"))
+        expect(page).to have_css("p.c-price__note", text: "as of Nov 12", visible: :visible)
+      end
+    end
+
+    it "does not scroll sideways at 360px", :aggregate_failures do
+      %w[light dark].each do |theme|
+        expect(open_in_narrow_frame(table_path, width: 360, ready: "tbody tr:first-child")).to eq([ 360, true ])
+        within_narrow_frame { use_theme(theme) }
+        expect(narrow_frame_fits?).to be(true)
+      end
+    end
+  end
+
+  describe "a visitor of an open catalog", :public_catalog do
+    it "sees the prices on the card page" do
+      visit card_path
+      expect(page).to have_no_css(".c-avatar")
+      sees_block
+    end
+  end
+
+  describe "contrast" do
+    # WCAG 2 contrast ratio of two computed colours (the footer spec's measure).
+    def contrast(one, other)
+      light, dark = [ one, other ].map do |colour|
+        red, green, blue = colour.scan(/[\d.]+/).first(3).map { |channel| (c = channel.to_f / 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055)**2.4 }
+        0.2126 * red + 0.7152 * green + 0.0722 * blue
+      end.sort.reverse
+      (light + 0.05) / (dark + 0.05)
+    end
+
+    # --brand in tokens.css, as computed (the footer spec's values): the colour of a link.
+    def brand_colours = { "light" => "rgb(19, 89, 90)", "dark" => "rgb(95, 183, 178)" }
+
+    # The text colour of an element and the first opaque background behind it, as computed.
+    def colours_of(selector)
+      page.evaluate_script(<<~JS, selector)
+        ((selector) => {
+          const element = document.querySelector(selector)
+          let ground = element
+          while (ground && /rgba\\(.*, 0\\)|transparent/.test(getComputedStyle(ground).backgroundColor)) ground = ground.parentElement
+          return { text: getComputedStyle(element).color, ground: getComputedStyle(ground || document.documentElement).backgroundColor }
+        })(arguments[0])
+      JS
+    end
+
+    it "gives the price text and the muted source line at least 4.5:1 in both themes, and the source's name the brand colour", :aggregate_failures do # AC-7.1
+      system_sign_in_as(user)
+      %w[light dark].each do |theme|
+        visit card_path
+        use_theme(theme)
+        expect(colours_of("#market-price .c-price__source a")["text"]).to eq(brand_colours.fetch(theme))
+        [ "#market-price .c-price__amount", "#market-price .c-price__finish", "#market-price .c-price__source" ].each do |selector|
+          found = colours_of(selector)
+          expect(contrast(found["text"], found["ground"])).to be >= 4.5, "#{selector} in #{theme}: #{found}"
+        end
+      end
+    end
+  end
+end
