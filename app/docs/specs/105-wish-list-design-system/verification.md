@@ -61,7 +61,7 @@ Each new preview was opened in headless Firefox (selenium, a static server roote
 
 `WishRow.html` was also measured per part: in the 640px wrapper all ten rows (the eight and two extra) are one line (thumbnail, body, prices and menu left to right, overlapping vertical extents) and in the 313px wrapper none is (the prices under the body); no part of any row sticks out of its `li` (zero in both widths); both tags are one badge high (22px with the border, never wrapped inside). The extra rows show an empty image slot with a retired printing (Time Walk, "LEA · 84 · Retired · Nonfoil") and an image wider than tall, shown whole in the slot (Tazeem).
 
-The final screenshots are T8's.
+The final screenshots are T8's, below under "T8: screenshots and the last readings".
 
 ## T5: `AddToWishlist` and `GotIt` (appended by the commit "the add form, Edit, Remove and Got it")
 
@@ -153,3 +153,101 @@ Read as for T5 (headless Firefox, static server rooted at `app/`, 1280px window 
 | `components/EmptyState.md` | The Wishlist's empty and no-match sentences; an empty list shows no filter bar (decision 7) | read |
 
 `AppHeader.md`, `MorePage.md`, `TabBar.md`, `TextWordmark.md`, `ItemPage.md` and `ItemPagePhone.md` are T6's rows above; `bin/ci checks` ran once at the end of T7: all steps green (YARD, licences, old-name check included), exit 0, 31 seconds.
+
+## T8: screenshots and the last readings
+
+### Screenshots (AC-5.1)
+
+In [screenshots/](screenshots/) (26 files, 3.8 MB in all, the largest 267 KB, so none was compressed). Taken in headless Firefox (selenium, geckodriver by Selenium Manager) from a static server rooted at `app/`; `data-theme` set explicitly for light as well as dark (headless Firefox prefers dark otherwise), a 0.7s pause after each switch; 1280px is a 1280px window, 390px and 700px are same-origin frames of that width (headless Firefox windows cannot go below 500px) whose height is the framed document's `scrollHeight`; the window was made as tall as the page, so each file shows the whole page without a scrollbar, and `AppHeader-1280-*` is cropped to its content (the window cannot be made shorter than 815px). The 390px files are named for the screen (`ItemPage-390-*` comes from `ItemPagePhone.html`, as spec 060 named `AddToDeck-390-*` from `AddToDeckPhone.html`).
+
+| Preview file | Width | Theme | File | Shows |
+|---|---|---|---|---|
+| `WishlistPage.html` | 1280px | light | [WishlistPage-1280-light.png](screenshots/WishlistPage-1280-light.png) | the list, the Pager part, the empty part and the no-match part |
+| `WishlistPage.html` | 1280px | dark | [WishlistPage-1280-dark.png](screenshots/WishlistPage-1280-dark.png) | the list, the Pager part, the empty part and the no-match part |
+| `WishlistPagePhone.html` | 390px | light | [WishlistPage-390-light.png](screenshots/WishlistPage-390-light.png) | the same parts |
+| `WishlistPagePhone.html` | 390px | dark | [WishlistPage-390-dark.png](screenshots/WishlistPage-390-dark.png) | the same parts |
+| `AddToWishlist.html` | 1280px | light | [AddToWishlist-1280-light.png](screenshots/AddToWishlist-1280-light.png) | the form, the four refusals, Edit, Remove and the result lines |
+| `AddToWishlist.html` | 1280px | dark | [AddToWishlist-1280-dark.png](screenshots/AddToWishlist-1280-dark.png) | the form, the four refusals, Edit, Remove and the result lines |
+| `AddToWishlistPhone.html` | 390px | light | [AddToWishlist-390-light.png](screenshots/AddToWishlist-390-light.png) | the same parts |
+| `AddToWishlistPhone.html` | 390px | dark | [AddToWishlist-390-dark.png](screenshots/AddToWishlist-390-dark.png) | the same parts |
+| `GotIt.html` | 1280px | light | [GotIt-1280-light.png](screenshots/GotIt-1280-light.png) | the chooser, both forms, the refusal and the three result lines |
+| `GotIt.html` | 1280px | dark | [GotIt-1280-dark.png](screenshots/GotIt-1280-dark.png) | the chooser, both forms, the refusal and the three result lines |
+| `GotItPhone.html` | 390px | light | [GotIt-390-light.png](screenshots/GotIt-390-light.png) | the same parts |
+| `GotItPhone.html` | 390px | dark | [GotIt-390-dark.png](screenshots/GotIt-390-dark.png) | the same parts |
+| `WishRow.html` | 1280px | light | [WishRow-1280-light.png](screenshots/WishRow-1280-light.png) | the eight rows and the two extra, at 640px and 313px side by side |
+| `WishRow.html` | 1280px | dark | [WishRow-1280-dark.png](screenshots/WishRow-1280-dark.png) | the eight rows and the two extra, at 640px and 313px side by side |
+| `MorePage.html` | 1280px | light | [MorePage-1280-light.png](screenshots/MorePage-1280-light.png) | the More list |
+| `MorePage.html` | 1280px | dark | [MorePage-1280-dark.png](screenshots/MorePage-1280-dark.png) | the More list |
+| `MorePage.html` | 390px | light | [MorePage-390-light.png](screenshots/MorePage-390-light.png) | the More list in a 390px frame |
+| `MorePage.html` | 390px | dark | [MorePage-390-dark.png](screenshots/MorePage-390-dark.png) | the More list in a 390px frame |
+| `AppHeader.html` | 1280px | light | [AppHeader-1280-light.png](screenshots/AppHeader-1280-light.png) | two six-link headers, Collection and Wishlist current |
+| `AppHeader.html` | 1280px | dark | [AppHeader-1280-dark.png](screenshots/AppHeader-1280-dark.png) | two six-link headers, Collection and Wishlist current |
+| `AppHeader.html` | 700px | light | [AppHeader-700-light.png](screenshots/AppHeader-700-light.png) | the same, in a 700px frame (mark standing in) |
+| `AppHeader.html` | 700px | dark | [AppHeader-700-dark.png](screenshots/AppHeader-700-dark.png) | the same, in a 700px frame (mark standing in) |
+| `ItemPage.html` | 1280px | light | [ItemPage-1280-light.png](screenshots/ItemPage-1280-light.png) | the card page with the wishlist line |
+| `ItemPage.html` | 1280px | dark | [ItemPage-1280-dark.png](screenshots/ItemPage-1280-dark.png) | the card page with the wishlist line |
+| `ItemPagePhone.html` | 390px | light | [ItemPage-390-light.png](screenshots/ItemPage-390-light.png) | the card page in a 390px frame |
+| `ItemPagePhone.html` | 390px | dark | [ItemPage-390-dark.png](screenshots/ItemPage-390-dark.png) | the card page in a 390px frame |
+
+Reading at the shot: in every one of the 26 captures `document.documentElement.scrollWidth` equalled `clientWidth` (1280 / 1280, 390 / 390, 700 / 700), so none scrolls sideways.
+
+**AC-5.1: met.** All 26 files exist for the pairs the criterion lists (WishlistPage, AddToWishlist and GotIt at both widths, with every part they hold; WishRow at 1280px; MorePage at 390px and 1280px; AppHeader at 1280px and 700px; ItemPage at 1280px and ItemPagePhone at 390px), each in light and dark. Whether they please is the maintainer's, in the pull request.
+
+### Visual notes
+
+Opened and read with the image reader: `WishlistPage-1280-light`, `WishlistPage-390-dark`, `AddToWishlist-390-light`, `GotIt-1280-dark`, `AppHeader-700-light`, `ItemPage-1280-light`, and also `WishRow-1280-dark`, `MorePage-390-dark` and `ItemPage-390-light`. The other files are the same markup in the other theme or width and were not opened. None of the nine shows clipped text, overlapping elements or unreadable text. What each shows, and every point worth the maintainer's eye:
+
+- `WishlistPage-1280-light`: the six-link header with Wishlist current (ink text, 2px brand underline); the head "Wishlist" and "128 cards"; the filter, "Sort" select and "Filter" button on one line; eight rows, each with its thumbnail, name in the link colour, printing line, counts, the "Market"/"You'd pay" figures right-aligned in mono and the `...` menu; the two "At or under your price" badges whole on one line; "Retired" as a bordered tag inside the Mana Crypt line; the empty-image slot as a pale sunken box; the Pager; then the empty part (a muted box with a link) and the no-match part with the bar kept. Reads cleanly. On a 1280px row the body and prices are far apart (a wide empty middle); that is the row's one-line layout as designed, not a defect.
+- `WishlistPage-390-dark`: from 390px the prices drop under the body (Market and You'd pay on one line, the badge under them, left-aligned with the body) and the menu stays at the top right; every figure whole, no clipping, text readable on the dark surface; the empty-image slot is nearly black with a faint border, which reads as a hole against the dark surface (it is the sunken token; noted, not a fault); in the empty part the link "Search cards" wraps to a line of its own, centred. The tab bar and the header are drawn at the foot and head of the frame (see the capture note below).
+- `AddToWishlist-390-light`: Printing's two radios, Finish select, Quantity, the price field with its `$` prefix and hints, Note, then the primary and secondary buttons side by side; the four refusals read in red under their fields with the red borders; the long note value is cut at the input's edge (an input scrolling its own text, as any input does); Edit and Remove (the danger button) and the four result lines are whole. No overlap.
+- `GotIt-1280-dark`: the chooser (Set select and Filter, "Lightning Bolt 14 in Foil", five rows with "Choose" buttons right-aligned, Pager, Cancel), the two forms with a read-only Printing/Finish as plain text, the refusal in a legible red-pink, three result lines with Undo; the 60-character location name sits inside its line. The forms are a narrow column on the left with the right side empty, as the lots form is (the app's form width); noted, as it makes the 1280px page look sparse.
+- `AppHeader-700-light`: both six-link headers fit at 700px with the logo mark standing in for the wordmark and the account button at the right, with room to spare (about 100px, T2's measurement); no link is cut or wrapped; Wishlist current reads as ink text over the underline. Nothing wrong.
+- `ItemPage-1280-light`: the line "On your wishlist: want 2" (link text "your wishlist" in the link colour) sits under the card's title row and above the rules box. **It looks loose**: about 32px above (between the title row and the line) and about 40px below (to the rules box), more air than the gaps around it on the page. It reads as a stray paragraph. This is the `c-item__body` flex gap adding to the line's own margins, as T6 recorded; left as it is, for the maintainer to rule on (a possible fix is to drop the line's own margins, a CSS change that is not this task's). The header on this page keeps five links, as decided (the other previews match the live app until #489).
+- `WishRow-1280-dark`: the eight rows at 640px on the left (one line each) and at 313px on the right (prices under the body, the badge on its own line); both extra rows (an empty slot with a retired printing, a wide image shown whole with the empty band under it). Reads cleanly. The left column has about 290px of empty space between its eight rows and the next caption because the two columns share grid rows and the 313px column is taller; that is the preview's layout, not a CSS fault.
+- `MorePage-390-dark`: Signed in as Sam, Locations, Wishlist, Currency, Export collection, Import collection, Add by number, Users and sign-up, Catalog, Jobs, Sign out; no tab or header link current; rules between the rows; nothing clipped.
+- `ItemPage-390-light`: the line sits between the title row with its buttons and the rules box, again with a visibly larger gap below than above (same cause as the 1280px note).
+- Capture note: in the 390px frames the page's fixed header and tab bar are drawn at the head and foot of the whole page, because the frame is as tall as the page; a phone shows them fixed to the screen. This is the method, not a defect.
+
+### AC-1.3
+
+| Part of the criterion | Evidence | Verdict |
+|---|---|---|
+| The eleven previews have no sideways scroll at 1280px and 390px, light and dark | The T4, T5 and T6 "Previews" tables above: 11 files, 4 cells each, every cell fits (`scrollWidth` at or under `clientWidth`), and a per-element reading (no box past the viewport, no element scrolling its own content) found nothing; the 26 screenshots were each read again at capture (see above) with the same result | met |
+| Each text computes to the colour of its token | `spec/system/design_system_wish_list_spec.rb`: "takes token colours and rings a link and the menu's trigger in the light theme" and "... in the dark theme" (the row's name, printing line, counts, prices, note and badge), "mutes the card page's line, spaces it, sets its link in the link colour and rings the link" (the `c-wish__onlist` line), "sets the figures in the mono family outside a table, which a row without the rules does not" (the figures' family); the screens' other parts use existing classes (`c-btn`, `c-field`, `c-status`, `c-section`), whose colours spec 057's token spec holds | met |
+| Each interactive element shows the focus ring | The same two colour examples read the focus ring of the row's name link and the menu's trigger in both themes; the form controls, buttons and links of `AddToWishlist` and `GotIt` are the existing `c-btn`, `c-input`, `c-select`, `c-check` and `c-link` classes, whose ring is `components.css`'s and is read by the earlier design-system specs; the one new interactive rule (the Printing radios' coarse floor) is read as a rule (AC-3.2) | met |
+
+### The document criteria the earlier tasks left to this one
+
+Each was read again against the previews and the documents at T8 (headless Firefox, DOM text read; `cmp`, `grep`), not only copied from the earlier rows.
+
+| AC | Evidence read at T8 | Verdict |
+|---|---|---|
+| 2.1 | `WishRow.html`: the eight rows' text, read from the DOM, is: Lightning Bolt (Any printing, Any finish; Want 4, You own 1; Market from $1.42), Sol Ring (C21 · 263 · Foil; Want 1, You own 0; Note: for the cube; Market $3.10; You'd pay $4.00; At or under your price), Counterspell (MH2 · 267 · Any finish; Want 2, You own 2; Market from $1.05; You'd pay $1.00), Swords to Plowshares (Any printing · Foil; Want 1, You own 3; Market from $2.10; You'd pay $2.50; the tag), Mana Crypt (2XM · 270 · Retired · Foil; Want 1, You own 0; No market price; You'd pay $40.00), Force of Will (ALL · 28 · Nonfoil; Want 9,999, You own 1,204; Market $62,000.00; You'd pay $55,000.00), A card in two currencies (Market from $2.10; You'd pay £3.00), A card with no image (Market from $0.25, no "You'd pay"); they equal decision 4's table and `WishRow.md`'s; a row without a note, price or tag has no line for it (visible in `WishRow-1280-light`) | met |
+| 2.5 | The eight menu triggers' `aria-label`s read "Actions for <card>, <printing or any printing>, <finish or any finish>" (for example "Actions for Counterspell, MH2 · 267 · any finish"); size and floor are `TableActions`' (30px with a mouse, `--touch-floor` on a coarse pointer by `additions.css`'s spec 075 rule; headless Firefox has a fine pointer, so the 44px is read as a rule, as spec 060 recorded) | met |
+| 3.1 | `WishlistPage.html`: the head "Wishlist" with "128 cards", the filter and the "Sort" select (Name, Market price, Newest), eight rows, "Page 1 of 3", the empty part (no bar) and the no-match part (bar kept) with their sentences, all read from the DOM and visible in `WishlistPage-1280-light` and `-390-dark`; the Phone file is byte-identical (`cmp`) | met |
+| 3.2 | `AddToWishlist.html`: the field order Printing, Finish, Quantity, Price you'd pay (USD), Note with their hints; the four refusal sentences read from the DOM equal decision 8's; Edit ("Edit your wish for Sol Ring") and Remove ("Remove Sol Ring from your wishlist?"); the 44px floor as a rule (see AC-2.5); visible in `AddToWishlist-390-light`; Phone file identical (`cmp`) | met |
+| 3.3 | `GotIt.html`: the chooser, both forms, the refusal "Enter a number from 1 to 2.", the three result lines each with Undo, read from the DOM and visible in `GotIt-1280-dark`; the 60-character location inside its line, and the 313px measure is the wish spec's "keeps a 60-character location in the real status line inside 313px" and "holds a 60-character Location option inside the form at 313px"; Phone file identical (`cmp`) | met |
+| 3.4 | `ItemPage.html` and `ItemPagePhone.html`: "On your wishlist: want 2", link text "your wishlist", between `c-item__head` and `c-rules` (before the stats), identical files (`cmp`); the spacing looks loose (Visual notes) but the criterion is met | met |
+| 4.1 | `AppHeader.html`: the two navs read Collection, Decks, Search, Scan, Locations, Wishlist; the first has Collection current, the second Wishlist (ink text, 2px brand underline, visible in `AppHeader-700-light`) | met |
+| 4.4 | `MorePage.html`: Locations, then Wishlist, then Currency; no `aria-current`; no sideways scroll at 390px (`MorePage-390-dark`) and at the 361px and 345px frames T6 read | met |
+| 4.5 | `TabBar.html` has five tabs (read from the DOM) and `TabBar.md` says in its first paragraph and its "Never more than five tabs" bullet that Wishlist starts in More, after Locations | met |
+| 4.6 | From `app/`, after `git fetch origin`: `git diff $(git merge-base HEAD origin/main) -- app/views app/helpers app/controllers app/models app/javascript config db lib` prints nothing (exit 0; merge base `cdc57eb9`, which is `origin/main`'s head at the time). Its control, `git diff --stat $(git merge-base HEAD origin/main) -- app/assets spec docs`, is not empty: 42 files changed, 2691 insertions and 91 deletions (`app/assets/stylesheets/wyrms_hoard/additions.css`, the spec files, the design-system documents and previews), so the empty result is not an empty pathspec | met |
+| 1.1, 1.2 | Rows above (T4, T5, T7); nothing changed since | met |
+
+(The paths are relative to `app/`, where the command runs: `app/views` is the Rails app's own `app/app/views` from the repository root.)
+
+### Summary
+
+Spec and check runs recorded in this document:
+
+| Run | Where | Result |
+|---|---|---|
+| `bin/rspec spec/system/design_system_wish_list_spec.rb spec/design_system_files_spec.rb` | T4 | 38 + 22 = 60 examples, 0 failures (seed 56397) |
+| `bin/ci checks` | T7 | all steps green, exit 0 |
+| Browser readings of the 11 previews (T4 to T6) | headless Firefox | 44 cells, all fit |
+| Screenshots (T8) | headless Firefox | 26 files, all read at 0 sideways overflow; 9 opened and described |
+| AC-4.6 diff and its control | T8 | empty; 42 files changed |
+
+T8 ran no spec (it changes a document and images). The coordinator's targeted run of the seven files and the final `bin/ci checks` are T9's and are recorded there.
+
+Open for the maintainer, from the Visual notes: the loose spacing of the card page's line (about 32px above, 40px below), the sparse right side of the 1280px forms (the app's own form width), and the nearly black empty-image slot in the dark theme.
