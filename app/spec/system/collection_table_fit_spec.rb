@@ -79,6 +79,55 @@ RSpec.describe "The wide collection table's fit", type: :system do
     end
   end
 
+  # Issue #536: from 700px of container nothing in this row can give (the name's band stops at 699px and the Location column
+  # is already as narrow as its header), so the collection table's cells are padded a step tighter for 700 to 799px.
+  describe "with a 20-character name, a place and a paid price (#536)" do
+    before { user.account.update!(currency: "GBP") }
+
+    def own_wide_row(finish)
+      owned_printing("Swords to Plowshares", account: user.account, set: create(:catalog_set, code: "mh3"), number: "214",
+                     location: create(:location, account: user.account, name: "Blue binder"), price_paid_cents: 1200,
+                     finish:, condition: "near_mint")
+    end
+
+    { "the issue's row" => "nonfoil", "a row with the etched badge" => "etched" }.each do |label, finish|
+      it "fits #{label} at an 800px frame, the name whole", :aggregate_failures do
+        own_wide_row(finish)
+        visit table_path
+        seen = measure_at(800, table_path)
+        expect(seen[:table]).to be <= seen[:container] + 0.5
+        expect(seen[:lines]).to eq(1)
+      end
+    end
+
+    it "fits in bulk mode at an 800px frame", :aggregate_failures do
+      own_wide_row("etched")
+      visit collection_path(view: "table", bulk: 1)
+      seen = measure_at(800, collection_path(view: "table", bulk: 1))
+      expect(seen[:table]).to be <= seen[:container] + 0.5
+    end
+
+    # The container's width is pinned, so the band's edges are exact on every platform (a frame's scrollbar differs).
+    { 699 => "12px", 700 => "8px", 799 => "8px", 800 => "12px" }.each do |container, padding|
+      it "pads its cells #{padding} and fits a container of #{container}px", :aggregate_failures do
+        own_wide_row("etched")
+        visit table_path
+        open_in_narrow_frame(table_path, width: 1024, ready: "td.c-table__place")
+        seen = page.evaluate_script(<<~JS, container).symbolize_keys
+          ((width) => {
+            const doc = document.getElementById("narrow").contentWindow.document
+            doc.querySelector(".c-collection").style.width = `${width}px`
+            const padding = (selector) => getComputedStyle(doc.querySelector(selector)).paddingLeft
+            return { container: doc.querySelector(".c-collection").clientWidth, cell: padding("table.c-table td"),
+                     head: padding("table.c-table th"), table: doc.querySelector("table.c-table").getBoundingClientRect().width }
+          })(arguments[0])
+        JS
+        expect(seen).to include(container:, cell: padding, head: padding)
+        expect(seen[:table]).to be <= container + 0.5
+      end
+    end
+  end
+
   describe "with a long place name (spec 048)" do
     [ 800, 900, 1024 ].each do |width|
       it "keeps the card name whole at a #{width}px frame, as the wrapping place line gives instead", :aggregate_failures do
