@@ -27,6 +27,16 @@
 #                               `#languages`, so quotes are yielded for the printings the catalog holds; a source for a
 #                               collectible without languages ignores it
 #
+# One more instance method is optional, so `verify!` doesn't require it (spec 111 decision 4):
+#
+#     #lines_read               the number of lines of the file that the current or last `#each_quote` call of this
+#                               instance has read, counting every line: blank, filtered out and unreadable ones too. A
+#                               line is counted when it is read, before anything of it is yielded. It starts again from 0
+#                               with each call, so an instance serves one file at a time. nil before any call. It may be
+#                               asked while `#each_quote` is running and after it raised. A source whose file is not read
+#                               line by line, or that can't count, does not define it or answers nil: the run then
+#                               records nil, which means "not counted", never 0
+#
 # What `#each_quote` must and must not do:
 #
 # - It reads a local copy of the source's data and nothing else: no network call, no write, no read of the database. The
@@ -130,7 +140,8 @@ module Prices::Sources
     def initialize(external_key:, error:, series: nil) = super
   end
 
-  # The members a source class answers and the instance methods it defines: the table in this module's comment.
+  # The members a source class must answer and the instance methods it must define: the table in this module's comment.
+  # The optional `#lines_read` is not among them.
   CLASS_MEMBERS = %i[key collectible_type title attribution attribution_url hosted_paid_allowed? series series_label reference_language].freeze
   INSTANCE_MEMBERS = %i[reported_on each_quote].freeze
   # A source key is stored and compared, so it is lower case letters, digits and underscores only.

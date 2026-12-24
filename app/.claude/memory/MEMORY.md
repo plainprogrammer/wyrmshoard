@@ -99,3 +99,6 @@
 - [Hold worker asks before maintainer dialogs](hold-worker-asks-before-maintainer-dialogs.md) — reply to a worker's pending ask before an AskUserQuestion; a long dialog lets Orca tell the worker to decide alone (spec 100 self-ruled twice)
 - [One evidence push per PR](one-evidence-push-per-pr.md) — recording green CI moves the head and costs a full bin/ci slot; allow one push linking the previous head's run, never chase the newest head
 - [Ask-rule files only through Edit](ask-rule-files-only-through-edit.md) — Dockerfile, deploy*.yml, workflows, settings: Edit tool and the approved diff only, never a script or Bash (#508)
+- [Timing figures follow machine load](timing-figures-follow-machine-load.md) — refresh timing gave 25.2 s at load 12 and 15.3 s at load 6 with the same code; run `uptime` and rerun before reading a slowdown (spec 111)
+- [Linux-only read on macOS](linux-only-read-on-macos.md) — point a `/proc` default path at a fake file for one spec run, then restore; give the default path an example that skips without it, path written out
+- [Run request specs after a markup change](run-request-specs-after-markup-change.md) — some match a literal opening tag; four broke on a modifier class the system specs never saw (#536)

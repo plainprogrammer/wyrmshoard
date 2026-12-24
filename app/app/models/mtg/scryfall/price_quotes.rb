@@ -68,6 +68,11 @@ class MTG::Scryfall::PriceQuotes
   # @return [Prices::Sources::Language]
   def self.reference_language = Prices::Sources::Language.new(code: "en", name: "English")
 
+  # How many lines the current or last `#each_quote` call has read, the contract's optional `#lines_read` (spec 111 AC-1.3).
+  #
+  # @return [Integer, nil] nil before any call
+  attr_reader :lines_read
+
   # The day the file's data is from: the date in the UTC timestamp of its name (spec 085 decision 4).
   #
   # @param path [Pathname, String] a bulk file, such as `default-cards-20261113100623.jsonl.gz`; only its name is read
@@ -95,11 +100,15 @@ class MTG::Scryfall::PriceQuotes
   def each_quote(path, languages:, &block)
     return enum_for(:each_quote, path, languages:) unless block
 
+    @lines_read = 0
     date = reported_on(path)
     allowed = languages.to_set
     File.open(path, "rb") do |file|
       Zlib::GzipReader.wrap(file) do |gzip|
-        gzip.each_line { |line| each_card_record(line, allowed, date, &block) }
+        gzip.each_line do |line|
+          @lines_read += 1 # before the line's records, so a caller asking from inside the block sees this line counted
+          each_card_record(line, allowed, date, &block)
+        end
       end
     end
     nil
