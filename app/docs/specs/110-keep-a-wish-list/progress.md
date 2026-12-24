@@ -26,3 +26,4 @@ Task T6: complete — commits 89fe7ebb..89fe7ebb — tests: bin/ci fast 5408 exa
 Task T8: complete — commits 6c626b4e..e50ea0a4 — tests: bin/ci fast 5408 examples, 0 failures; bin/ci checks green
 Ruling: the north star's market-prices line stays as it was — ruling 48 covers wishlists only and the document needs the maintainer's ruling for more — the line stays stale until they rule
 Task T9: complete — commits 85c36127..85c36127 — tests: read; the documents agree on wishlists
+Ruling: review finding M5 is deferred — FR-2 asks for the 404 — an edit left open across a refresh that retires the named printing loses what was typed
