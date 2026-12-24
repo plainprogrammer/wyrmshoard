@@ -6,3 +6,13 @@ Ruling: Execution mode Parallel — implementer subagents on sonnet as the brief
 Phase: plan — complete — 2026-12-24
 Phase: execute — started — 2026-12-24
 Ruling: Baseline is bin/ci fast — the full suite needs a slot from the coordinator — a system failure would show only at the full run
+Wave 0: check — files disjoint: yes; deps earlier-wave: yes
+Wave 1: check — files disjoint: yes; deps earlier-wave: yes
+Task T0: complete — commits ee0afd46..ee0afd46 — tests: failing as intended until T1
+Task T1: complete — commits 41b6d44c..41b6d44c — tests: bin/ci fast 5486 examples, 0 failures; bin/ci checks green (implementer run at 5ff47aa6)
+Task T2: complete — commits 5ff47aa6..5ff47aa6 — tests: bin/ci fast 5486 examples, 0 failures; bin/ci checks green
+Wave 0: complete — contract tests committed
+Wave 1: complete — model and form tests pass
+Wave 2: check — files disjoint: yes; deps earlier-wave: yes
+Wave 3: check — files disjoint: yes; deps earlier-wave: yes
+Ruling: ViewSwitch.md says c-seg also serves the Add by number destination, edited by the controller — the approved spec uses c-seg and the component doc said views only — a doc line to revert
