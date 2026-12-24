@@ -67,6 +67,9 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **Outbound mail settings (spec 112, #444).** No migration, and nothing changes unless you set one. The app sends no
+  email yet. To set them under Compose, download this release's `compose.yaml`: an older one passes none of them to the
+  app. Under Kamal the settings go under `env: clear:` and the password under `env: secret:`. See the README's "Email".
 - **No master key under Kamal (spec 103, #442).** No migration, and nothing changes for a Compose instance, which already
   needs only `SECRET_KEY_BASE`. `config/deploy.yml` and `.kamal/secrets` now pass `SECRET_KEY_BASE`, read from your shell,
   and no longer `RAILS_MASTER_KEY`; the image has never carried a key file and reads no encrypted credentials. A Kamal

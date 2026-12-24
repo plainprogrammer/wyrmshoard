@@ -267,7 +267,7 @@ Kamal (`bin/kamal`) deploys the same image to servers you control over SSH.
    (`KAMAL_REGISTRY_PASSWORD`) from the environment of the shell you run `bin/kamal` in, so export both before every
    `bin/kamal` command that deploys or boots the app (`setup`, `deploy`, `redeploy`, `rollback`, `app boot`). If your mail
    server wants a password, `WYRMS_HOARD_SMTP_PASSWORD` is a second, optional secret, set up as [Email](#email) says
-   and exported the same way. Generate the secret once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
+   and exported the same way. Generate `SECRET_KEY_BASE` once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
    keep it. No key file is needed: Wyrm's Hoard reads no encrypted credentials, so there is no key file to
    supply and no key variable to set. The settings in the Compose table above are the same variables here:
    `SECRET_KEY_BASE` is a secret, listed under `env: secret:` in `config/deploy.yml`; `WYRMS_HOARD_SMTP_PASSWORD`, if
@@ -291,8 +291,7 @@ secret you have, set `SECRET_KEY_BASE` to the value in use (an instance that alr
 so change nothing for the value), read from the running instance with
 `bin/kamal app exec --reuse "bin/rails runner 'puts Rails.application.secret_key_base'"`, or on your machine, with your
 key, with `bin/rails credentials:show`. Then change `env: secret:` in your deploy file and `.kamal/secrets` (your own
-copies, if you keep them outside this repository) from `RAILS_MASTER_KEY` to `SECRET_KEY_BASE` (an SMTP password, the
-second and optional secret, stays listed beside it), export the variable and
+copies, if you keep them outside this repository) from `RAILS_MASTER_KEY` to `SECRET_KEY_BASE`, export the variable and
 deploy; you are still signed in afterwards if the value was copied right (a stray quote or a trailing newline makes it a
 different secret). A different secret invalidates the signed-in sessions, the forms open in a browser and what a session holds
 (a bulk selection in progress, and the Undo of a recent bulk removal), and nothing else, so rotating is also fine and
@@ -385,7 +384,8 @@ nothing changes. To use a mail server, give its address and the sender, and the 
 asks for them. The [variable table](#docker-compose) lists every setting and its default.
 
 - **Docker Compose:** set the `WYRMS_HOARD_SMTP_*` settings and `WYRMS_HOARD_MAILER_FROM_ADDRESS` in your shell or in
-  the `.env` file, then run `docker compose up -d`. For example, in `.env`:
+  the `.env` file, then run `docker compose up -d`. Use this release's `compose.yaml`: it passes on the settings named in
+  the table, so an older file passes none of them, and a misspelled name never reaches the app. For example, in `.env`:
 
   ```sh
   WYRMS_HOARD_SMTP_ADDRESS=smtp.example.org
@@ -399,7 +399,8 @@ asks for them. The [variable table](#docker-compose) lists every setting and its
 - **Kamal:** add the settings under `env: clear:` in `config/deploy.yml`, all but the password. The password is a
   secret: list `WYRMS_HOARD_SMTP_PASSWORD` under `env: secret:`, add the line
   `WYRMS_HOARD_SMTP_PASSWORD=$WYRMS_HOARD_SMTP_PASSWORD` to `.kamal/secrets`, and export the variable in the shell you
-  run `bin/kamal` in, as for `SECRET_KEY_BASE` (see [Kamal](#kamal)).
+  run `bin/kamal` in, as for `SECRET_KEY_BASE` (see [Kamal](#kamal)). Choose a password without a backslash: Kamal
+  writes it to the container doubled, and the mail server would refuse it.
 
 `WYRMS_HOARD_SMTP_TLS` says how the connection is protected:
 
@@ -411,8 +412,8 @@ asks for them. The [variable table](#docker-compose) lists every setting and its
 
 The settings are read at boot, so restart the app after changing them. A mistake in them, such as a server with no
 sender or a user name with no password, stops the app at boot with a message that names the variable. So does a
-`WYRMS_HOARD_SMTP_` name the release doesn't know: before you go back to an older release, remove any setting that the
-newer one added.
+`WYRMS_HOARD_SMTP_` name the release doesn't know, when it reaches the app (under Kamal or `docker run`): before you go
+back to an older release, remove any setting that the newer one added.
 
 ### Accounts
 

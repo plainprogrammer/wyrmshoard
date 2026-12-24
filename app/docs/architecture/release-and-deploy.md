@@ -161,7 +161,7 @@ The README's "Email" section is the operator's procedure, and the defaults and a
 - **`starttls` requires STARTTLS:** a server that doesn't offer it gets no message and no password. `tls` is TLS from the first byte. `none` uses no TLS, so with a user name the password travels in clear. The certificate and its host name are verified unless `TLS_VERIFY` says otherwise (spec 112 decision 4).
 - **A mistake stops the boot, naming the variable** (spec 112 decision 5):
   - another `WYRMS_HOARD_SMTP_*` setting without `ADDRESS`;
-  - a `WYRMS_HOARD_SMTP_*` name with a value that isn't one of the settings;
+  - a `WYRMS_HOARD_SMTP_*` name with a value that isn't one of the settings, when it reaches the app: `compose.yaml` passes only the names it lists, so under Compose a misspelled one is ignored;
   - `ADDRESS` without `MAILER_FROM_ADDRESS`;
   - `USERNAME` without `PASSWORD`, or `PASSWORD` without `USERNAME`, or `AUTHENTICATION` without `USERNAME`;
   - an `ADDRESS` holding a space, a `/`, a `[`, a `]` or exactly one `:` (a scheme or a port);
@@ -171,8 +171,8 @@ The README's "Email" section is the operator's procedure, and the defaults and a
 - **Going back to an older release has a cost:** because an unknown name stops the boot, an older image refuses a `WYRMS_HOARD_SMTP_*` name that a newer one added, until the operator removes it (spec 112 decision 5).
 - **The settings are read once at boot, in production and development, and never in the test environment,** so a developer's exported variable can't change the suite. A mistake exported in a developer's shell stops `bin/dev` and `bin/setup`, which is intended (spec 112 decision 6).
 - **One parser, `WyrmsHoard::MailSettings`,** required by path by `config/environments/production.rb` and `development.rb` and applied by them to `config.action_mailer`. The fallback sender is in `config/application.rb`, not in `ApplicationMailer`, because a sender written in the class would override the configured one. The delivery timeouts and `raise_delivery_errors` are as they were (spec 112 decision 7; `spec/lib/wyrms_hoard/mail_settings_spec.rb`, `spec/config/mailer_boot_spec.rb`).
-- **The password is a secret,** read from the environment only, never from encrypted credentials (spec 103). Under Kamal it goes under `env: secret:` with its line in the operator's `.kamal/secrets`, not under `env: clear:`. The repository's `env: secret:` stays `SECRET_KEY_BASE` alone (spec 112 decision 10).
-- **Compose passes all nine through,** each as `"${NAME:-}"` and named in its header, which `spec/image_publishing_spec.rb` checks with the environment key list (spec 112 AC-2.4). `config/deploy.yml` offers no commented lines for them: that is owed to the maintainer (spec 112 decision 8).
+- **The password is a secret,** read from the environment only, never from encrypted credentials (spec 103). Under Kamal it goes under `env: secret:` with its line in the operator's `.kamal/secrets`, not under `env: clear:`; Kamal 2.13 writes a backslash in it doubled, which the README warns of. The repository's `env: secret:` stays `SECRET_KEY_BASE` alone (spec 112 decision 10).
+- **Compose passes all nine through,** each as `"${NAME:-}"` and named in its header, which `spec/image_publishing_spec.rb` checks with the environment key list (spec 112 AC-2.4). An operator's older `compose.yaml` passes none of them (`docs/releasing.md`, Upgrade notes). `config/deploy.yml` offers no commented lines for them: that is owed to the maintainer (spec 112 decision 8).
 
 ### The request body limit
 
