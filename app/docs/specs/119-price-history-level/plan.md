@@ -305,7 +305,7 @@ Each catch-up slice also samples memory and touches the run, so existing example
 
 **Files:**
 - Modify: `compose.yaml` (a header line after `WYRMS_HOARD_HOSTED`'s and the key `WYRMS_HOARD_PRICE_HISTORY: "${WYRMS_HOARD_PRICE_HISTORY:-}"`), `spec/image_publishing_spec.rb`, `README.md` (the settings table and a short section: the three values, the default, hosted is full, a change needs a restart, lowering deletes nothing, an open catalog with `tracked` would show which cards have history once a page shows it; no cost figures, which are #370's), `docs/releasing.md` (the upgrade note: an upgraded instance records `tracked` unless `full` is set; the days not recorded can't be fetched)
-- Modify **only with the coordinator's go-ahead**: `config/deploy.yml` — after the `WYRMS_HOARD_HOSTED` block, a comment line and `# WYRMS_HOARD_PRICE_HISTORY: full`. An implementer does not edit this file and writes no spec example that needs it until told.
+- Don't edit `config/deploy.yml` (ruled at Gate B): its two commented lines are owed to the maintainer (spec, Owed to the Maintainer). The README's Kamal sentence says to add the variable under `env: clear:`, not to uncomment it.
 
 **Interfaces:**
 - Consumes: T1's variable name.
@@ -313,7 +313,7 @@ Each catch-up slice also samples memory and touches the run, so existing example
 
 **Test cases:**
 - `passes the price history level to the container, empty unless set, and names it in the header` — `compose.yaml` text and the `contain_exactly` list of keys.
-- `offers the price history level as a commented-out setting` — `config/deploy.yml` (with the edit).
+- `the README says how to set it under Compose and Kamal` — verified by reading, recorded in `verification.md`.
 
 **Implements:** FR-1 | **Satisfies:** AC-1.5
 **Depends on:** T1

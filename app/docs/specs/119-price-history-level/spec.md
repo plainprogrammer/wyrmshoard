@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24, after two read-only review rounds on Fable; decisions 1 and 2 and decision 5's timing are pending the maintainer's ruling)
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `119-price-history-level`
@@ -134,7 +134,7 @@ The decisions are this spec's, and `prices.md` carries the rules, as for specs 0
 - [ ] **AC-1.2** Given any other non-blank value When it is parsed Then it raises with a message naming `WYRMS_HOARD_PRICE_HISTORY`, the value given and `off`, `tracked` and `full`; and Given hosted mode on and `off` or `tracked` Then it raises with a message saying a hosted instance keeps full history.
 - [ ] **AC-1.3** Given hosted mode off When the level is asked Then it is the configured level, or `tracked` with none configured; and Given hosted mode on Then it is `full` whatever is configured.
 - [ ] **AC-1.4** Given the initializer loaded outside the test environment When the environment has a value Then it is parsed by the parser of AC-1.1 and AC-1.2 with hosted mode from `Hosted.on?` (so `tracked` with hosted mode on raises), and the level and whether it was defaulted are logged; in the test environment the process's environment is never read, an example sets the level by a tag, and an untagged example has no level configured.
-- [ ] **AC-1.5** Given `compose.yaml` and `config/deploy.yml` When `spec/image_publishing_spec.rb` reads them Then Compose passes the variable through and Kamal's `env: clear:` offers it.
+- [ ] **AC-1.5** Given `compose.yaml` When `spec/image_publishing_spec.rb` reads it Then Compose passes the variable through and its header names it; and Given `README.md` Then it says how to set the variable under Kamal, by adding it under `env: clear:`, and this spec (Owed to the Maintainer) and the pull request list the two commented lines `config/deploy.yml` doesn't yet offer (verified by reading).
 - [ ] **AC-1.6** Given the code under `app/`, `lib/`, `config/` and `spec/` When a guard reads it Then the variable's name and the configuration key appear only in the parser, the initializer, the test support and their specs.
 
 ### Story 2: At off, only current prices are kept
@@ -282,8 +282,18 @@ The refresh stays safe to run twice: catching up a second time writes nothing, a
 
 - #493's wish part, #370's documentation, #367's page, a history chart and thinning.
 
+## Owed to the Maintainer
+
+`config/deploy.yml` is not edited by this feature (the coordinator's ruling at Gate B, 2026-12-24, as for spec 112). Its `env: clear:` block should offer the setting, after the line `# WYRMS_HOARD_HOSTED: true` and a blank line, indented as its neighbours:
+
+```yaml
+    # How much price history the daily refresh records: off, tracked (owned cards; the default) or full (see the README).
+    # WYRMS_HOARD_PRICE_HISTORY: full
+```
+
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | Initial draft; review round 1 (Fable): terms for reading and catching up, the parts' contract, the test level, hosted keeps full (ruling 38), ACs for the pass. Round 2 (Fable): where the hosted check runs and that the reader of the level fails closed, the timing's alternatives, the guards; not re-reviewed (two rounds is the limit) |
+| 1.0.1 | 2026-12-24 | PATCH (Gate B): AC-1.5 is met by Compose, the README and the owed note; `config/deploy.yml` is not edited |
