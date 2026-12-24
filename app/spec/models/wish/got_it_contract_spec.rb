@@ -7,7 +7,6 @@ RSpec.describe Wish::GotIt, type: :model do
   let(:entry) { create(:mtg_printing, finishes: %w[nonfoil foil]).entry }
 
   it "adds the copies and lowers the wish, and Undo puts both back", :aggregate_failures do
-    pending "Got it and its Undo are not built yet" # the task that lands the second of them removes this line
     wish = create(:wish, account:, entry:, finish: "foil", quantity: 3)
     got_it = described_class.new(session:, wish:, printing_key: nil, location: nil,
       fields: { quantity: "2" }, shown: described_class.shown_for(wish))
