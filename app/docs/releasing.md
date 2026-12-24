@@ -30,6 +30,8 @@ version is `pr-N`, passed by the workflow itself because `docker/metadata-action
 
 **Hold: no release is cut until [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) has merged** (spec 110 decision 12, roadmap decision log 49). The wish list is collector-owned data that an export doesn't carry yet. #490 adds it to the export and removes this paragraph.
 
+**Hold, pending the maintainer's ruling (spec 120, P6): no release is cut with joining a household until leaving and removal, [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382), has merged.** A manager can't remove a wrong joiner until then, so a wrong join can't be undone: the one way back is for an admin to delete that user, with their collection. #382 removes this paragraph.
+
 1. Make sure `main` is green and contains everything the release needs.
 
    **Prepare the upgrade proof for the release after this one (spec 031).** The proof compares each build with the previous release using that release's seed, `script/upgrade/seeds/<version>.rb`, so the seed for the release you are about to cut must exist under its version before you tag it. On `main`: `git mv script/upgrade/seeds/next.rb script/upgrade/seeds/0.3.0.rb` (the version you are cutting); rename the `next` key of `script/upgrade/seed_exceptions.yml` to `"0.3.0"`; add a new `script/upgrade/seeds/next.rb` (start from the file you renamed, and add what the following release will add) and a `next` key where it needs exceptions. The tagged commit's own run still uses the previous release's seed (it upgrades from the release before), and every later run applies the coverage rule to the new `next.rb`. Commit and push these before tagging.
@@ -69,6 +71,9 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **Household invitation codes (spec 120, #381).** One migration, `CreateHouseholdInvitations`, runs on boot; it creates
+  one new, empty table, `household_invitations`, and changes nothing else. Nothing is required of the operator. A backup
+  holds the codes and a restore ends them.
 - **Wish list (spec 110).** One migration, `CreateWishes`, runs on boot; it creates the `wishes` table and changes nothing
   else. It holds the cards a collector wants. An export doesn't carry them yet (#490); a backup holds them.
 - **Outbound mail settings (spec 112, #444).** No migration, and nothing changes unless you set one. The app sends no
