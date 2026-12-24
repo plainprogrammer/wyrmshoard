@@ -2,7 +2,7 @@
 <%# Outside bulk mode, rows have an actions menu; in bulk mode (state given) a checkbox instead (spec 006 AC-2.5, AC-4.2). %>
 <%# The Market column and the note under the table show only when a price source is registered for these lots (spec 101 decision 7); the prices were read by the controller, so nothing here queries. %>
 <% bulk = !state.nil? %>
-<table class="c-table">
+<table class="c-table c-table--collection">
   <thead>
     <tr>
       <% if bulk %>

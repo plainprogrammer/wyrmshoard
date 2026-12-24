@@ -53,7 +53,7 @@ RSpec.describe "Bulk mode", type: :request do
       own
       user.update!(collection_view: "table")
       get collection_path(bulk: 1, view: "grid")
-      expect(response.body).to include('<table class="c-table">')
+      expect(page_html.at_css("table.c-table")).to be_present
       expect(user.reload.collection_view).to eq("table")
     end
 
