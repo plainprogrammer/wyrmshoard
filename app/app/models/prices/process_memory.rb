@@ -16,6 +16,10 @@ class Prices::ProcessMemory
   # @return [Integer, nil] bytes, or nil when there is no status file or it has no resident figure
   # @raise [SystemCallError] when the file is there and can't be read
   def resident_bytes
-    raise NotImplementedError
+    return unless File.file?(@path)
+
+    # Read as bytes: the report's process name need not be UTF-8, and matching an invalid string raises.
+    kilobytes = File.binread(@path)[/^VmRSS:\s+(\d+)\s+kB/, 1]
+    kilobytes && kilobytes.to_i * 1024
   end
 end

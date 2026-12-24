@@ -8,13 +8,22 @@ module Prices::DatabaseSize
   # @return [Hash{Symbol => Integer, nil}] page_size, database_bytes, wal_bytes, free_pages, current_price_rows and
   #   price_change_rows
   def self.read
-    raise NotImplementedError
+    connection = PricesRecord.lease_connection
+    page_size = connection.select_value("PRAGMA page_size")
+    # The file the connection really opened, which an operator's database URL can move from the configured path.
+    file = connection.select_rows("PRAGMA database_list").find { |_number, name, _file| name == "main" }&.last
+
+    { page_size:, database_bytes: connection.select_value("PRAGMA page_count") * page_size, wal_bytes: wal_bytes(file),
+      free_pages: connection.select_value("PRAGMA freelist_count"), current_price_rows: CurrentPrice.count,
+      price_change_rows: PriceChange.count }
   end
 
   # @api private
   # @param file [String, nil] the database's file, nil or blank when it has none
   # @return [Integer, nil] the write-ahead log file's size, 0 when there is none, nil when the database has no file
   def self.wal_bytes(file)
-    raise NotImplementedError
+    return if file.blank?
+
+    File.size?("#{file}-wal") || 0
   end
 end
