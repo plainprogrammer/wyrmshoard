@@ -21,4 +21,5 @@ A page that asks before a destructive action and says exactly what it will remov
 - The heading is the question, with exact numbers and names: "Remove 3 × Lightning Bolt?", "Delete Sam?".
 - The paragraph states what will be lost, in numbers ("…all 1,204 copies in their collection. It can't be undone."), never a vague "Are you sure?".
 - The destructive button uses `c-btn--danger` and names the action ("Remove", "Delete Sam"); it is the only danger-coloured control on the page.
+- A change that needs confirming but destroys nothing takes the primary button (`c-btn--primary`), not `c-btn--danger`, and the sentence says what changes: making a member a manager, stopping being one, joining a household (`HouseholdPage`, #381 and #383) and moving a deck between collections (`MoveBetweenCollections`, #387) (spec 113 decision 8).
 - The section is at most 560px wide; the page keeps the app header and tab bar of the page it came from.

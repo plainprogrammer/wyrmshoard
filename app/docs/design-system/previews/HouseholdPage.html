@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<link rel="stylesheet" href="preview-fonts.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/additions.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HouseholdPage</title>
+<style>html, body { margin:0; } body { background:var(--surface); }
+.pv__cap { margin:var(--space-8) 0 var(--space-2); font:600 12px/16px var(--font-sans); color:var(--ink-muted); }
+.c-shell > .pv__cap { padding:0 var(--space-4); }
+.pv__room { padding-bottom:110px; }
+</style></head>
+<body>
+<div class="c-shell">
+<!-- The screen: the household page for a manager of a household of three (state 3). Sample names, date and code only; the
+     URLs are not contracts. The page has no collection bar; the account menu says which collection the session works in. -->
+<header class="c-appbar">
+  <a class="c-appbar__brand" href="#" aria-label="Wyrm's Hoard home">
+    <span class="c-appbar__wordmark"><img class="c-logo--light" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark.svg" alt=""><img class="c-logo--dark" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark-reversed.svg" alt=""><span class="c-appbar__name">Wyrm's Hoard</span></span>
+    <span class="c-appbar__mark"><img class="c-logo--light" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark.svg" alt=""><img class="c-logo--dark" src="../../../app/assets/images/wyrms_hoard/wyrms-hoard-mark-reversed.svg" alt=""></span>
+  </a>
+  <nav class="c-appbar__nav" aria-label="Main"><a href="#">Collection</a><a href="#">Decks</a><a href="#">Search</a><a href="#">Scan</a><a href="#">Locations</a><a href="#">Wishlist</a></nav>
+  <div class="c-appbar__actions">
+    <a class="c-btn c-btn--primary c-btn--sm c-btn--icon c-appbar__add" href="#" aria-label="Add items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+    <details class="c-menu"><summary class="c-avatar" aria-label="Account: Ada">A</summary>
+      <div class="c-menu__list"><span class="c-menu__item">Working in: My collection</span><a class="c-menu__item" href="#">Household</a><a class="c-menu__item" href="#">Export collection</a><a class="c-menu__item" href="#">Import collection</a><a class="c-menu__item" href="#">Currency</a><div class="c-menu__sep"></div><a class="c-menu__item" href="#">Sign out</a></div>
+    </details>
+  </div>
+</header>
+<main class="c-main c-page c-household">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada’s household</h1><p class="c-pagehead__stats">3 members · 312 copies in the household collection</p></div></div>
+<p><a class="c-btn c-btn--secondary c-btn--sm" href="#">Rename</a></p>
+<section class="c-section"><h2 class="c-section__title">Members</h2><ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Ada <span class="c-list__meta">(you)</span></span><span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span></div></li><li><div class="c-members__who"><span class="c-members__name">Sam</span><span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span></div><details class="c-menu" data-controller="menu"><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Sam"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div></details></li><li><div class="c-members__who"><span class="c-members__name">Noor</span><span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span></div><details class="c-menu" data-controller="menu"><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Noor"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div></details></li></ul></section>
+<section class="c-section"><h2 class="c-section__title">Invitation code</h2><form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Create an invitation code</button></form></section>
+<section class="c-section"><h2 class="c-section__title">Leave</h2><p>You keep your own collection.</p><p><a class="c-btn c-btn--secondary" href="#">Leave household</a></p></section>
+<p class="pv__cap">Part: a manager’s menu on a member</p>
+<div class="pv__part pv__room">
+<section class="c-section"><h2 class="c-section__title">Members</h2><ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Sam</span><span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span></div><details class="c-menu" data-controller="menu" open><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Sam"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div></details></li></ul></section>
+</div>
+<p class="pv__cap">Part: two managers: your own row’s menu, open, and another manager’s</p>
+<div class="pv__part pv__room">
+<section class="c-section"><h2 class="c-section__title">Members</h2><ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Ada <span class="c-list__meta">(you)</span></span><span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span></div><details class="c-menu" data-controller="menu" open><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Ada"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="c-menu__list"><a class="c-menu__item" href="#">Stop being a manager</a></div></details></li><li><div class="c-members__who"><span class="c-members__name">Sam</span><span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span></div><details class="c-menu" data-controller="menu"><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Sam"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="c-menu__list"><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div></details></li><li><div class="c-members__who"><span class="c-members__name">Noor</span><span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span></div><details class="c-menu" data-controller="menu"><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Noor"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div></details></li></ul></section>
+</div>
+<p class="pv__cap">Part: the invitation code, once one exists (state 3)</p>
+<div class="pv__part">
+<section class="c-section"><h2 class="c-section__title">Invitation code</h2><p class="c-code">K7QM-4TXB</p><p class="c-list__meta">31 December 2026</p><form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Withdraw code</button></form></section>
+</div>
+<p class="pv__cap">Part: two or more members, a plain member (state 4)</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada’s household</h1><p class="c-pagehead__stats">3 members · 312 copies in the household collection</p></div></div><section class="c-section"><h2 class="c-section__title">Members</h2><ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Ada</span><span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span></div></li><li><div class="c-members__who"><span class="c-members__name">Sam <span class="c-list__meta">(you)</span></span><span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span></div></li><li><div class="c-members__who"><span class="c-members__name">Noor</span><span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span></div></li></ul></section><section class="c-section"><h2 class="c-section__title">Leave</h2><p>You keep your own collection.</p><p><a class="c-btn c-btn--secondary" href="#">Leave household</a></p></section>
+</div>
+<p class="pv__cap">Part: one member, the household collection holds something (state 2)</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada’s household</h1><p class="c-pagehead__stats">1 member · 312 copies in the household collection</p></div></div><p><a class="c-btn c-btn--secondary c-btn--sm" href="#">Rename</a></p><section class="c-section"><h2 class="c-section__title">Members</h2><ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Ada <span class="c-list__meta">(you)</span></span><span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span></div></li></ul></section><section class="c-section"><h2 class="c-section__title">Invitation code</h2><form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Create an invitation code</button></form></section><section class="c-section"><h2 class="c-section__title">Join a household</h2><form class="c-form" action="#" method="post"><div class="c-field"><label class="c-field__label" for="invitation_code_two">Invitation code</label><label class="c-input"><input type="text" id="invitation_code_two" name="code" autocomplete="off"></label></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div></form></section>
+</div>
+<p class="pv__cap">Part: a household of one, households not showing (state 1)</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Household</h1></div></div><p>Your collection is private. In a household, each person keeps one, and everyone shares one more.</p><section class="c-section"><h2 class="c-section__title">Invite someone</h2><p>Create a code and pass it on yourself.</p><form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Create an invitation code</button></form></section><section class="c-section"><h2 class="c-section__title">Join a household</h2><form class="c-form" action="#" method="post"><div class="c-field"><label class="c-field__label" for="invitation_code_one">Invitation code</label><label class="c-input"><input type="text" id="invitation_code_one" name="code" autocomplete="off"></label></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div></form></section>
+</div>
+<p class="pv__cap">Part: a household of one with a code</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Household</h1></div></div><p>Your collection is private. In a household, each person keeps one, and everyone shares one more.</p><section class="c-section"><h2 class="c-section__title">Invite someone</h2><p class="c-code">K7QM-4TXB</p><p class="c-list__meta">31 December 2026</p><form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Withdraw code</button></form></section><section class="c-section"><h2 class="c-section__title">Join a household</h2><form class="c-form" action="#" method="post"><div class="c-field"><label class="c-field__label" for="invitation_code_one_code">Invitation code</label><label class="c-input"><input type="text" id="invitation_code_one_code" name="code" autocomplete="off"></label></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div></form></section>
+</div>
+<p class="pv__cap">Part: Rename</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Rename</h1><p class="c-pagehead__stats">Ada’s household</p></div></div><form class="c-form" action="#" method="post"><div class="c-field"><label class="c-field__label" for="household_name">Name</label><label class="c-input"><input type="text" id="household_name" name="household[name]" value="Ada’s household" autocomplete="off"></label></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Save</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></form>
+</div>
+<p class="pv__cap">Part: Rename, no name</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Rename</h1><p class="c-pagehead__stats">Ada’s household</p></div></div><form class="c-form" action="#" method="post"><div class="c-field c-field--invalid"><label class="c-field__label" for="household_name_blank">Name</label><label class="c-input"><input type="text" id="household_name_blank" name="household[name]" value="" autocomplete="off" aria-describedby="household_name_blank-error"></label><p class="c-field__error" id="household_name_blank-error">Enter a name.</p></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Save</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></form>
+</div>
+<p class="pv__cap">Part: Rename, a name too long</p>
+<div class="pv__part">
+<div class="c-pagehead"><div><h1 class="c-pagehead__title">Rename</h1><p class="c-pagehead__stats">Ada’s household</p></div></div><form class="c-form" action="#" method="post"><div class="c-field c-field--invalid"><label class="c-field__label" for="household_name_long">Name</label><label class="c-input"><input type="text" id="household_name_long" name="household[name]" value="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" autocomplete="off" aria-describedby="household_name_long-error"></label><p class="c-field__error" id="household_name_long-error">A name can be at most 100 characters.</p></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Save</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></form>
+</div>
+<p class="pv__cap">Part: a code that is unknown, expired or withdrawn</p>
+<div class="pv__part">
+<form class="c-form" action="#" method="post"><div class="c-field c-field--invalid"><label class="c-field__label" for="invitation_code_invalid">Invitation code</label><label class="c-input"><input type="text" id="invitation_code_invalid" name="code" value="K7QM-4TXB" autocomplete="off" aria-describedby="invitation_code_invalid-error"></label><p class="c-field__error" id="invitation_code_invalid-error">That code isn’t valid. Ask for a new one.</p></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div></form>
+</div>
+<p class="pv__cap">Part: your own household’s code</p>
+<div class="pv__part">
+<form class="c-form" action="#" method="post"><div class="c-field c-field--invalid"><label class="c-field__label" for="invitation_code_own">Invitation code</label><label class="c-input"><input type="text" id="invitation_code_own" name="code" value="K7QM-4TXB" autocomplete="off" aria-describedby="invitation_code_own-error"></label><p class="c-field__error" id="invitation_code_own-error">That code is for your own household.</p></div><div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div></form>
+</div>
+<p class="pv__cap">Part: Leave</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">Leave Ada’s household?</h1><p>You keep your own collection, 1,204 copies. You will no longer see or change the household collection, 312 copies, which stays with the household.</p><div class="c-form__actions"><form class="button_to" method="post" action="#"><input type="hidden" name="_method" value="delete"><button class="c-btn c-btn--danger" type="submit">Leave household</button></form><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section>
+</div>
+<p class="pv__cap">Part: Remove a member</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">Remove Sam from Ada’s household?</h1><p>Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026.</p><div class="c-form__actions"><form class="button_to" method="post" action="#"><input type="hidden" name="_method" value="delete"><button class="c-btn c-btn--danger" type="submit">Remove Sam</button></form><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section>
+</div>
+<p class="pv__cap">Part: Make manager</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">Make Sam a manager?</h1><p>A manager can create invitation codes, remove members, make other members managers and rename the household. You stay a manager.</p><div class="c-form__actions"><form class="button_to" method="post" action="#"><button class="c-btn c-btn--primary" type="submit">Make Sam a manager</button></form><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section>
+</div>
+<p class="pv__cap">Part: Stop being a manager</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">Stop being a manager?</h1><p>You stay in the household as a member. The other managers can still manage it.</p><div class="c-form__actions"><form class="button_to" method="post" action="#"><button class="c-btn c-btn--primary" type="submit">Stop being a manager</button></form><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section>
+</div>
+<p class="pv__cap">Part: Join</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">Join Ada’s household?</h1><p>Your collection comes with you and stays private. You will see and change the household collection with its members.</p><div class="c-form__actions"><form class="button_to" method="post" action="#"><input type="hidden" name="code" value="K7QM-4TXB"><button class="c-btn c-btn--primary" type="submit">Join household</button></form><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section>
+</div>
+<p class="pv__cap">Part: refusal to the only manager</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">You’re the only manager</h1><p>Make another member a manager before you leave.</p><div class="c-form__actions"><a class="c-btn c-btn--secondary" href="#">Back to the household</a></div></section>
+</div>
+<p class="pv__cap">Part: refusal while the household collection holds something</p>
+<div class="pv__part">
+<section class="c-confirm"><h1 class="c-pagehead__title">The household collection isn’t empty</h1><p>It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household.</p><div class="c-form__actions"><form class="button_to" method="post" action="#"><input type="hidden" name="kind" value="shared"><button class="c-btn c-btn--primary" type="submit">Show the household collection</button></form><a class="c-btn c-btn--secondary" href="#">Back</a></div></section>
+</div>
+</main>
+<nav class="c-tabbar" aria-label="Main"><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/></svg></span>Collection</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="12" height="16" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/></svg></span>Decks</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Search</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="9" y="7.5" width="6" height="9" rx="1"/></svg></span>Scan</a><a href="#"><span class="c-tabbar__icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></span>More</a></nav>
+</div>
+<script>/* preview only: ?theme=dark */ if(new URLSearchParams(location.search).get("theme")==="dark")document.documentElement.dataset.theme="dark";</script>
+</body></html>
