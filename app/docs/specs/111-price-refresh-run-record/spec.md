@@ -1,7 +1,7 @@
 # Feature 111: Each Price Refresh Records What It Cost and How Large the Database Is
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24, after two read-only review rounds on Fable)
 **Version:** 1.0.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
@@ -26,7 +26,7 @@ The daily price refresh records what it did to rows (spec 089), but not what tha
 
 - The page that reads the records (#367), the history levels (#368) and the cost documentation (#370).
 - The catalog refresh (ruled 2026-11-13, roadmap).
-- Changing `MAX_REMOVED_SHARE`. It needs records from real use; this spec records the figure it lacks (decision 3).
+- Changing `MAX_REMOVED_SHARE`. It needs records from real use; this spec records the figure it lacks (decision 3), and [#542](https://github.com/plainprogrammer/wyrmshoard/issues/542) sets it from them.
 - A status guard on `PriceRefreshRun#progress!` and `#finish!` (spec 089's first accepted limit; decision 6).
 - Any change to what the refresh writes, its guards, its errors' table, its job or its schedule.
 - A new environment variable.
@@ -197,10 +197,10 @@ None.
 
 - #367's page and its wording of these figures, #368's history levels, #370's documentation.
 - Measuring the catalog refresh.
-- A tuned `MAX_REMOVED_SHARE`, once the beta instance has records (the figure to watch is the share the ceiling compares).
+- A tuned `MAX_REMOVED_SHARE`, once the beta instance has records ([#542](https://github.com/plainprogrammer/wyrmshoard/issues/542); the figure to watch is the share the ceiling compares).
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.0.0 | 2026-12-24 | First draft |
+| 1.0.0 | 2026-12-24 | Initial approved spec |
