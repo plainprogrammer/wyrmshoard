@@ -201,8 +201,10 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
           narrow: [ [ ".c-bulkbar__more summary", nil ], [ ".c-bulkbar .c-btn--sm", "Done" ], [ ".c-filterbar__filters .c-btn--sm", "Filter" ],
                     [ ".c-seg button", nil ], [ ".c-pager .c-btn--sm", "Next" ] ] },
         "number entry" => { path: collection_number_entry_path(type: "mtg", set: entry.set.code, language: "en"), # rows 8, 8b
-          wide: [ [ ".c-numentry__language .c-btn--sm", "Change language" ], [ ".c-btn--sm", "Change set" ], [ ".c-numentry__list .c-btn--sm", "Done" ],
-                  [ ".c-numentry__list .c-btn--sm", "Undo" ], [ ".c-numentry__list summary.c-btn--sm", "Show all" ] ] },
+          wide: [ [ ".c-numentry__destination .c-seg button", nil ], [ ".c-numentry__language .c-btn--sm", "Change language" ], [ ".c-btn--sm", "Change set" ],
+                  [ ".c-numentry__list .c-btn--sm", "Done" ], [ ".c-numentry__list .c-btn--sm", "Undo" ], [ ".c-numentry__list summary.c-btn--sm", "Show all" ] ] },
+        "number entry, wishlist" => { path: collection_number_entry_path(type: "mtg", set: entry.set.code, language: "en", to: "wishlist"), # spec 118 AC-1.7
+          wide: [ [ ".c-numentry__destination .c-seg button", "Wishlist" ], [ ".c-numentry__language .c-btn--sm", "Change language" ] ] },
         "decks" => { path: decks_path, wide: [ [ ".c-decks__actions .c-btn--sm", "Rename" ], [ ".c-decks__actions .c-btn--sm", "Change format" ], [ ".c-decks__actions .c-btn--sm", "Remove" ] ] }, # row 9
         "deck page" => { path: deck_path(deck), # rows 9, 9b
           wide: [ [ ".c-zone .c-section__actions .c-btn--sm", "Add a proxy" ], [ ".c-zone summary.c-btn--sm.c-btn--icon", nil ] ] },

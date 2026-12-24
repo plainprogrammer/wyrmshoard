@@ -58,6 +58,8 @@ Lot.add!(account: ada.account, entry: entries.first, quantity: 3, finish: "nonfo
 # A proxy beside the deck's lot, so the next release's upgrade proof carries `deck_proxies` across (spec 068 AC-8.6, spec 031's coverage rule).
 Deck::Proxy.add!(account: ada.account, zone: deck.zone("sideboard"), entry: entries.first, finish: "foil", quantity: 2)
 NumberEntry.add!(account: ada.account, entry: entries.first, quantity: 2, finish: "foil", line_key: SecureRandom.hex(16))
+# A wish line beside it, so the next release's upgrade proof carries its destination and wish across (spec 118 AC-3.9).
+NumberEntry.add!(account: ada.account, entry: entries.first, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16), destination: "wishlist")
 # A wish for a printing and one for any printing, so the next release's upgrade proof carries `wishes` across (spec 110 AC-6.5).
 Wish.add!(account: ada.account, identity: entries.first.identity, entry: entries.first, finish: "foil", quantity: 2, max_price_cents: 400, note: "Upgrade seed")
 Wish.add!(account: ada.account, identity: entries.second.identity, quantity: 1)

@@ -348,10 +348,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140117) do
     t.datetime "undone_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "destination", default: "collection", null: false
+    t.integer "wish_id"
     t.index ["account_id"], name: "index_number_entry_lines_on_account_id"
     t.index ["catalog_entry_id"], name: "index_number_entry_lines_on_catalog_entry_id"
     t.index ["lot_id"], name: "index_number_entry_lines_on_lot_id"
     t.index ["number_entry_id", "line_key"], name: "index_number_entry_lines_on_number_entry_id_and_line_key", unique: true
+    t.index ["wish_id"], name: "index_number_entry_lines_on_wish_id"
+    t.check_constraint "destination IN ('collection', 'wishlist')", name: "number_entry_lines_destination_known"
     t.check_constraint "quantity BETWEEN 1 AND 9999", name: "number_entry_lines_quantity_range"
   end
 
@@ -473,6 +477,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140117) do
   add_foreign_key "number_entry_lines", "catalog_entries"
   add_foreign_key "number_entry_lines", "lots", on_delete: :nullify
   add_foreign_key "number_entry_lines", "number_entries", on_delete: :cascade
+  add_foreign_key "number_entry_lines", "wishes", on_delete: :nullify
   add_foreign_key "scanner_sitting_entries", "accounts", on_delete: :cascade
   add_foreign_key "scanner_sitting_entries", "catalog_entries"
   add_foreign_key "scanner_sitting_entries", "lots", on_delete: :nullify

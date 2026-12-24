@@ -13,7 +13,7 @@ RSpec.describe "Number entry's code" do
   end
 
   it "covers every file of the feature" do
-    expect(files.size).to eq(18)
+    expect(files.size).to eq(19)
   end
 
   it "never names a collectible type, a source or a finish" do

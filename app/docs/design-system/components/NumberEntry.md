@@ -1,11 +1,19 @@
 # NumberEntry
 
-Adding cards from one set by collector number (spec 026): the chosen set and language, one line's fields in a row, a choice when a number matches more than one printing, and the list of what was added, with Undo and Done.
+Adding cards from one set by collector number (spec 026), to the collection or the wishlist (spec 118): where the next line goes, the chosen set and language, one line's fields in a row, a choice when a number matches more than one printing, and the list of what was added, with Undo and Done.
 
 **Markup** — inside `.c-main.c-page`, after the page head:
 
 ```html
 <div class="c-numentry">
+  <form class="c-numentry__destination" method="get">
+    <input type="hidden" name="type" value="mtg"><input type="hidden" name="set" value="mh3"><input type="hidden" name="language" value="en">
+    <span class="c-field__label" id="number-entry-destination-label">Add to</span>
+    <div class="c-seg" role="group" aria-labelledby="number-entry-destination-label">
+      <button type="submit" aria-pressed="true">Collection</button>
+      <button type="submit" name="to" value="wishlist" aria-pressed="false">Wishlist</button>
+    </div>
+  </form>
   <div class="c-numentry__set">
     <p class="c-numentry__setname"><strong>Modern Horizons 3</strong> <span class="c-numentry__data">MH3</span></p>
     <form class="c-numentry__language" method="get">…<select id="number_entry_language">…</select><input type="submit" class="c-btn c-btn--secondary c-btn--sm" value="Change language"></form>
@@ -24,6 +32,9 @@ Adding cards from one set by collector number (spec 026): the chosen set and lan
 </div>
 ```
 
+- "Add to" is the first thing in `c-numentry` whenever a form shows: a `c-seg` of two text buttons (no icons, so no `c-seg__label`) that submit a `GET` form of their own, so the choice reloads the page from its address (`to=wishlist`; Collection adds nothing) and works without scripting. The form carries the set, language, finish and location the page shows; on the set form it carries nothing. It adds no size rule: `c-seg button` already meets the touch floor on a coarse pointer (spec 075).
+- With Wishlist chosen the line form has no Location field (a wish has no place; the location chosen before is kept in a hidden field), and every form and "Change set" on the page keeps Wishlist chosen.
+- A wish line's row adds "on your wishlist" to its meta, its Undo is named "Undo … on your wishlist", and once its wish has changed it shows the `c-tag` "Changed in your wishlist" in place of Undo. Wish lines and collection lines share one list.
 - The line's fields sit in one row on wide screens (number, quantity, finish, Add) and two columns below 640px of the page, with Add full width. Tab order is number, quantity, finish, Add; Enter in any field adds the line.
 - Set codes, numbers and quantities use the `data` face (`c-numentry__data`, Plex Mono).
 - A set with one language states it in place of the language form: `<p>Language: <span class="c-numentry__data">EN</span></p>`.
