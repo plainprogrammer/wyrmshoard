@@ -132,7 +132,7 @@ The locations page lists places only (a deck is on the Decks page, and its id on
 
 ### A deck
 
-The Decks section is the second link of the header and of the tab bar, after Collection (spec 062 AC-4.1; the five links and their fit are the [design system](../design-system/README.md)'s). A deck's URLs carry its location's id, not the `decks` row's, so a place's or a zone's id is 404 on them ([tenancy and accounts](tenancy-and-accounts.md); spec 062 decision 4, AC-3.8).
+The Decks section is the second link of the header and of the tab bar, after Collection (spec 062 AC-4.1; the header's links and their fit are the [design system](../design-system/README.md)'s). A deck's URLs carry its location's id, not the `decks` row's, so a place's or a zone's id is 404 on them ([tenancy and accounts](tenancy-and-accounts.md); spec 062 decision 4, AC-3.8).
 
 `GET /decks` lists the account's decks by comparison key, then name: the head reads "6 decks · 379 cards" (the cards of all their zones, owned plus proxy, Considering included), the table has Deck, Format (the format's name, its key when the instance no longer registers it), Cards (owned plus proxy), Owned and Proxy (the dashed tag, or a muted dash) and each row's Rename, Change format and Remove; below 640px of its container Format, Owned and Proxy are hidden and the line under the name reads "<Format> · <n> owned" and the Proxy tag for a deck that has proxies. With no deck the page says "No decks yet. Add a deck to start building one." and keeps "New deck" (spec 062 AC-4.3–AC-4.6, decision 5). The deck's name is a link to the deck page (spec 066 decision 1, AC-1.5; spec 062 decision 5 kept it plain text until #253; the page's markup is `DecksIndex` in the design system).
 
@@ -418,7 +418,7 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 - **A deck is checked on demand, the check is advice and stored nowhere, and a format's rules are code in its collectible's extension** (the maintainer chose the Check deck button and size and copy limits only, 2026-11-12; spec 079 decisions 1, 7, 9). A table of formats in the core was rejected: the core would name formats, which `spec/deck_core_spec.rb` forbids (decision 1). A card that states a number is held to it in every format, Commander included (the maintainer's ruling, 2026-11-12; decision 3).
 - **The wish list's unique rule is two partial indexes,** one for printing wishes that leaves the card out and one for any-printing wishes, so the database holds exactly the model's match: with one index that included the card, a refresh that moved a printing could leave two wishes naming one printing and finish. This departs from spec 094 decision 7's single unique line (spec 110 decision 9).
 - **"The printing belongs to the card" and "the finish is one of the printing's" are not in the database,** an exception to backing every rule there: a source may move a printing to another card and the stored wish must survive it (spec 110 decision 9).
-- **"You own" is an exact match,** so a collector whose copies of a foil have no recorded finish reads "You own 0" on a wish for the foil; the rule is in `Wish::OwnedCounts` alone (spec 110 decision 6, Open Question 4, pending the maintainer).
+- **"You own" is an exact match,** so a collector whose copies of a foil have no recorded finish reads "You own 0" on a wish for the foil; the rule is in `Wish::OwnedCounts` alone (spec 110 decision 6, Open Question 4, ruled 2026-12-24).
 
 **Accepted limits and open issues:**
 

@@ -238,8 +238,7 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
 }
 
 /* ---------- Header room for six links (spec 105): the links' padding steps down, and the logo mark stands in for the text wordmark from 640px to 794px ---------- */
-/* The wish list's Wishlist link will be the header's sixth (#489); this block is inert until then, because the live header has five
-   links and `:nth-child(6)` matches nothing. A sixth link adds about 80px, which does not fit at 640px even beside the mark, so for a
+/* The wish list's Wishlist link is the header's sixth (spec 110), which is what `:nth-child(6)` matches. A sixth link adds about 80px, which does not fit at 640px even beside the mark, so for a
    header whose nav holds six links the links' padding goes from `space-3` to `space-2` (8px a link, 48px over six), from 640px where
    the nav first shows. Measured in a narrow frame (the frame's width, scrollbar included, which the media query answers) with the
    live header and a sixth link cloned in: six links first fit beside the text wordmark at 770px (F), so the text returns from 795px

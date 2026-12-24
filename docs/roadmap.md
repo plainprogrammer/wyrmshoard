@@ -155,7 +155,7 @@ The source offer on every page is [#374](https://github.com/plainprogrammer/Coll
 
 ## Wish list lane
 
-Runs beside the main line (ruling 48). Wishlists were parked until after 1.0 by ruling 14; the maintainer moved them into 1.0 on 2026-12-24. Lending outside the household stays after 1.0. [Spec 094](../app/docs/specs/094-wish-list/spec.md) splits [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357), the wish list section, into these candidates:
+Runs beside the main line. Wishlists were parked until after 1.0 by ruling 14; the maintainer moved them into 1.0 on 2026-12-24. Lending outside the household stays after 1.0. [Spec 094](../app/docs/specs/094-wish-list/spec.md) splits [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357), the wish list section, into these candidates:
 
 - [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488) Design system: the wish list. Done: [spec 105](../app/docs/specs/105-wish-list-design-system/spec.md).
 - [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489) Keep a wish list (after #488). **Built 2026-12-24, done when its pull request merges:** [spec 110](../app/docs/specs/110-keep-a-wish-list/spec.md).
@@ -315,5 +315,5 @@ Rulings by the maintainer. Later planning builds on these and doesn't ask them a
 
 | # | Question | Ruling |
 |---|---|---|
-| 48 | Are wishlists in 1.0? Ruling 14 puts them after it, while the 1.0 milestone holds [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357). | Yes. Wishlists move into 1.0 as the wish list lane. This supersedes ruling 14 for wishlists only: lending outside the household stays after 1.0. |
+| 48 | Are wishlists in 1.0? Ruling 14 puts them after it, while the 1.0 milestone holds [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357). | Yes. Wishlists move into 1.0. This supersedes ruling 14 for wishlists only: lending outside the household stays after 1.0. |
 | 49 | May the wish list be built before the export carries it, although "export covers it" (ruling 19) puts both in one pull request? | Yes, as a dated exception for the wish list alone ([spec 110](../app/docs/specs/110-keep-a-wish-list/spec.md) decision 12). Spec 110 lists wishes as left out of the export, [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) adds them as format version 5, and no release is cut until #490 has merged ([releasing](../app/docs/releasing.md)). `edge` images built between the two hold wishes that can't be exported; a backup holds them. The rule stands for every other spec. |
