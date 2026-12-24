@@ -3,7 +3,8 @@ require "rails_helper"
 # Issue #208: just above the 640px breakpoint the wide table's other columns need about 531px, so a name column that held
 # its whole name pushed the table past .c-collection for a container of 640 to about 670px, even with a short place name.
 # The name column gives (one line, an ellipsis) in a band of 640 to 699px of container, so the table is never wider than its
-# container from 640px up, and a layout from 700px up, where the place line gives instead (spec 048), is as it was.
+# container from 640px up for a short name. From 700px up the place line gives instead (spec 048), and for 700 to 819px the
+# cells' side padding is tighter for the rows in which nothing else can give (#536).
 # A frame is 95px wider than its container: 735px is a container of 640px, 740px of 645px, 800px of 705px.
 RSpec.describe "The wide collection table's fit", type: :system do
   let(:user) { system_sign_in_as(create(:user)) }
@@ -79,51 +80,67 @@ RSpec.describe "The wide collection table's fit", type: :system do
     end
   end
 
-  # Issue #536: from 700px of container nothing in this row can give (the name's band stops at 699px and the Location column
-  # is already as narrow as its header), so the collection table's cells are padded a step tighter for 700 to 799px.
-  describe "with a 20-character name, a place and a paid price (#536)" do
-    before { user.account.update!(currency: "GBP") }
-
-    def own_wide_row(finish)
+  # Issue #536: from 700px of container nothing in these rows can give (the name's band stops at 699px and the Location column
+  # is already as narrow as its content), so the collection table's cells take space-1 side padding for 700 to 819px.
+  describe "with a 20-character name, a paid price and a wide finish or currency (#536)" do
+    # The account keeps one location either way, so the Location column shows and an unplaced row reads "No location".
+    def own_wide_row(finish: "etched", currency: "GBP", placed: true, paid: 1200, quantity: 1)
+      user.account.update!(currency:)
+      binder = create(:location, account: user.account, name: "Blue binder")
       owned_printing("Swords to Plowshares", account: user.account, set: create(:catalog_set, code: "mh3"), number: "214",
-                     location: create(:location, account: user.account, name: "Blue binder"), price_paid_cents: 1200,
-                     finish:, condition: "near_mint")
+                     location: (binder if placed), price_paid_cents: paid, quantity:, finish:, condition: "near_mint")
     end
 
-    { "the issue's row" => "nonfoil", "a row with the etched badge" => "etched" }.each do |label, finish|
-      it "fits #{label} at an 800px frame, the name whole", :aggregate_failures do
-        own_wide_row(finish)
+    # Pins .c-collection in the open frame to each width, so the band's edges are exact on every platform (a frame's scrollbar
+    # differs), and reads the first header's and cell's computed padding (top, then side) and whether the table fits.
+    def at_edges
+      page.evaluate_script(<<~JS).to_h { [ it["width"], it.values_at("head", "cell", "fits") ] }
+        [699, 700, 819, 820].map((width) => {
+          const doc = document.getElementById("narrow").contentWindow.document
+          const container = doc.querySelector(".c-collection")
+          container.style.width = `${width}px`
+          const padding = (selector) => { const style = getComputedStyle(doc.querySelector(selector)); return `${style.paddingTop} ${style.paddingLeft}` }
+          return { width: container.clientWidth, head: padding("table.c-table th"), cell: padding("table.c-table td"),
+                   fits: doc.querySelector("table.c-table").getBoundingClientRect().width <= width + 0.5 }
+        })
+      JS
+    end
+
+    def expected_edges
+      wide, tight = "8px 12px", "8px 4px" # space-2 above and below at every width
+      { 699 => [ wide, wide, true ], 700 => [ tight, tight, true ], 819 => [ tight, tight, true ], 820 => [ wide, wide, true ] }
+    end
+
+    {
+      "the issue's row (nonfoil, placed, GBP)" => { finish: "nonfoil" },
+      "an etched row placed, GBP" => {},
+      "an etched row placed, CHF" => { currency: "CHF" },
+      "an etched row placed, CAD" => { currency: "CAD" },
+      "an etched row with no location, GBP" => { placed: false },
+      "an etched row with no location, CHF" => { currency: "CHF", placed: false },
+      "an etched row with no location, CAD" => { currency: "CAD", placed: false },
+      "a nonfoil row with no location, CHF" => { finish: "nonfoil", currency: "CHF", placed: false },
+      "a nonfoil row with no location, CAD" => { finish: "nonfoil", currency: "CAD", placed: false },
+      "the extreme row (1,200.00 paid, 9,999 copies)" => { paid: 120_000, quantity: 9999 }
+    }.each do |label, row|
+      it "fits #{label} at an 800px frame and at the band's edges, the name whole", :aggregate_failures do
+        own_wide_row(**row)
         visit table_path
         seen = measure_at(800, table_path)
         expect(seen[:table]).to be <= seen[:container] + 0.5
         expect(seen[:lines]).to eq(1)
+        expect(at_edges).to eq(expected_edges)
       end
     end
 
-    it "fits in bulk mode at an 800px frame", :aggregate_failures do
-      own_wide_row("etched")
-      visit collection_path(view: "table", bulk: 1)
-      seen = measure_at(800, collection_path(view: "table", bulk: 1))
-      expect(seen[:table]).to be <= seen[:container] + 0.5
-    end
-
-    # The container's width is pinned, so the band's edges are exact on every platform (a frame's scrollbar differs).
-    { 699 => "12px", 700 => "8px", 799 => "8px", 800 => "12px" }.each do |container, padding|
-      it "pads its cells #{padding} and fits a container of #{container}px", :aggregate_failures do
-        own_wide_row("etched")
-        visit table_path
-        open_in_narrow_frame(table_path, width: 1024, ready: "td.c-table__place")
-        seen = page.evaluate_script(<<~JS, container).symbolize_keys
-          ((width) => {
-            const doc = document.getElementById("narrow").contentWindow.document
-            doc.querySelector(".c-collection").style.width = `${width}px`
-            const padding = (selector) => getComputedStyle(doc.querySelector(selector)).paddingLeft
-            return { container: doc.querySelector(".c-collection").clientWidth, cell: padding("table.c-table td"),
-                     head: padding("table.c-table th"), table: doc.querySelector("table.c-table").getBoundingClientRect().width }
-          })(arguments[0])
-        JS
-        expect(seen).to include(container:, cell: padding, head: padding)
-        expect(seen[:table]).to be <= container + 0.5
+    { "an etched row with no location, CHF" => { currency: "CHF", placed: false }, "the extreme row" => { paid: 120_000, quantity: 9999 } }.each do |label, row|
+      it "fits #{label} in bulk mode at an 800px frame and at the band's edges", :aggregate_failures do
+        own_wide_row(**row)
+        path = collection_path(view: "table", bulk: 1)
+        visit path
+        seen = measure_at(800, path)
+        expect(seen[:table]).to be <= seen[:container] + 0.5
+        expect(at_edges).to eq(expected_edges)
       end
     end
   end

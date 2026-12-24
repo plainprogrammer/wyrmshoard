@@ -116,13 +116,14 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
   .c-table__name a { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; line-clamp:1; overflow:hidden; }
 }
 
-/* ---------- Collection table's padding, 700 to 799px of container (#536) ---------- */
-/* In this band nothing in a row with a long name, a place and a paid price can give: the name's band above stops at 699px and
-   the Location column is already as narrow as its header, so the page scrolled sideways. The cells take the phone's side
-   padding (space-2 for space-3), which hides, cuts and wraps nothing: a 20-character name with the etched badge, a place and
-   12.00 paid then needs 697px of table. A wider row still overflows, as a very long name does (that row with 1,200.00 paid and
-   a quantity of 9,999 needs 737px). Only the collection's table takes it, by its modifier: the other tables keep their padding. */
-@container collection (min-width: 700px) and (max-width: 799px) { .c-table--collection td, .c-table--collection th { padding:var(--space-2); } }
+/* ---------- Collection table's side padding, 700 to 819px of container (#536) ---------- */
+/* From 700px nothing in a row with a long name, a place and a paid price can give: the name's band above stops at 699px and
+   the Location column is already as narrow as its content, so the page scrolled sideways. The cells' side padding goes from
+   space-3 to space-1, which hides, cuts and wraps nothing and leaves the rows as high (space-2 above and below). The widest
+   row measured (a 20-character name, the etched badge, no location, 12.00 paid in CHF) needs 739px at space-2 and fits at
+   space-1; at space-3 it needs 811px, which is why the band ends at 819px and not at 799px. Only the collection's table takes
+   it, by its modifier: the other tables keep their padding. */
+@container collection (min-width: 700px) and (max-width: 819px) { .c-table--collection td, .c-table--collection th { padding-inline:var(--space-1); } }
 
 /* ---------- Select inside the filter bar ---------- */
 /* A `c-select` is a label wrapping its name and the select. The name is visually hidden (`c-sr`, absolute, so it is no flex
