@@ -1,0 +1,225 @@
+# HouseholdPage
+
+The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113 before anything builds it. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
+
+The page is reached from the account menu and from More as "Household", never from the main navigation, and it carries no collection bar (`CollectionSwitch`); its forms, Rename and its confirmations carry no drawn-for kind. Its `main` carries `c-household`, and so does the `main` of the Rename page and of the household's confirmations and refusals: their headings and sentences hold names of up to 100 characters. Its sections are `c-section` with `c-section__title`.
+
+**Which issue builds which part**
+
+| Part | Issue |
+|---|---|
+| The "Household" item, the page and its member list, the household of one | #381 |
+| The invitation code (create, expiry, withdraw), joining, its confirmation, the two code errors | #381 |
+| State 2, the refusal over a household collection that isn't empty, and every count of the household collection | #384 |
+| Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 |
+| "Make manager", "Stop being a manager", their confirmations | #383 |
+| Rename | no issue yet: the issue that builds the page says whether it ships it |
+
+**Before #384.** #381 to #383 can ship before a household has a collection of its own. Until it does, households don't show (`CollectionSwitch`), but a household of two or more members still has its page with its name, members and roles (states 3 and 4): those follow the member count. The stats line is "3 members", and each sentence drops its part about the household collection: Leave is "You keep your own collection, 1,204 copies.", Remove is "Sam keeps their own collection. Sam joined 12 December 2026." and Join is "Your collection comes with you and stays private." State 2, the refusal "The household collection isn't empty" and every count of the household collection are #384's.
+
+## The four states
+
+**1. A household of one, households not showing** (`CollectionSwitch`, When households show). The page is titled "Household" and offers only creating an invitation code and entering one. No household name, role or member list shows.
+
+```html
+<main class="c-main c-page c-household">
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Household</h1></div></div>
+  <p>Your collection is private. In a household, each person keeps one, and everyone shares one more.</p>
+  <section class="c-section">
+    <h2 class="c-section__title">Invite someone</h2>
+    <p>Create a code and pass it on yourself.</p>
+    <form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Create an invitation code</button></form>
+  </section>
+  <section class="c-section">
+    <h2 class="c-section__title">Join a household</h2>
+    <form class="c-form" action="#" method="post">
+      <div class="c-field">
+        <label class="c-field__label" for="invitation_code">Invitation code</label>
+        <label class="c-input"><input type="text" id="invitation_code" name="code" autocomplete="off"></label>
+      </div>
+      <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div>
+    </form>
+  </section>
+</main>
+```
+
+Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and "Withdraw code"; there is still no household name. The expiry's words are #381's to write, with the code's format and lifetime, so the samples show the date alone.
+
+```html
+<section class="c-section">
+  <h2 class="c-section__title">Invite someone</h2>
+  <p class="c-code">K7QM-4TXB</p>
+  <p class="c-list__meta">31 December 2026</p>
+  <form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Withdraw code</button></form>
+</section>
+```
+
+**2. One member, households showing** (the household collection holds something; #384). The title is the household's name. The stats line and, for a manager, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
+
+**3. Two or more members, a manager.** The title is the household's name, which wraps.
+
+```html
+<main class="c-main c-page c-household">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Ada's household</h1>
+      <p class="c-pagehead__stats">3 members · 312 copies in the household collection</p>
+    </div>
+  </div>
+  <p><a class="c-btn c-btn--secondary c-btn--sm" href="#">Rename</a></p>
+  <section class="c-section">
+    <h2 class="c-section__title">Members</h2>
+    <ul class="c-list c-members">
+      <li>
+        <div class="c-members__who">
+          <span class="c-members__name">Ada <span class="c-list__meta">(you)</span></span>
+          <span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span>
+        </div>
+      </li>
+      <li>
+        <div class="c-members__who">
+          <span class="c-members__name">Sam</span>
+          <span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span>
+        </div>
+        <details class="c-menu" data-controller="menu">
+          <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Sam"><svg …three dots…></svg></summary>
+          <div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div>
+        </details>
+      </li>
+    </ul>
+  </section>
+  <section class="c-section">
+    <h2 class="c-section__title">Invitation code</h2>
+    <form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Create an invitation code</button></form>
+  </section>
+  <section class="c-section">
+    <h2 class="c-section__title">Leave</h2>
+    <p>You keep your own collection.</p>
+    <p><a class="c-btn c-btn--secondary" href="#">Leave household</a></p>
+  </section>
+</main>
+```
+
+With a code, the Invitation code section holds the code, its expiry and "Withdraw code" (as in state 1) in place of "Create an invitation code".
+
+**4. Two or more members, a plain member.** State 3 without "Rename", the row menus and the Invitation code section.
+
+## Member rows and roles
+
+- A row is the name, "(you)" on your own, the role's `c-tag` ("Manager" or "Member"), a muted "joined 12 December 2026" and, for a manager, a menu. The join date tells apart two members with one name.
+- No email address is on any household page.
+- A household may have several managers. A manager's menu on a member holds "Make manager" and "Remove from household"; on another manager, "Remove from household" (whether that is allowed is #382's, and a manager is never demoted by someone else); on their own row, "Stop being a manager" when another manager exists. A row with nothing to offer has no menu.
+
+```html
+<div class="c-menu__list"><a class="c-menu__item" href="#">Stop being a manager</a></div>
+<div class="c-menu__list"><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div>
+```
+
+## Rename
+
+A one-field `Form` in the lot form's shape. The spec gives the link's word, "Rename", and the two errors, "Enter a name." and "A name can be at most 100 characters.". The heading, label and buttons below are a sample after the deck's Rename page; the issue that builds it settles them.
+
+```html
+<main class="c-main c-page c-household">
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Rename</h1><p class="c-pagehead__stats">Ada's household</p></div></div>
+  <form class="c-form" action="#" method="post">
+    <div class="c-field c-field--invalid">
+      <label class="c-field__label" for="household_name">Name</label>
+      <label class="c-input"><input type="text" id="household_name" name="household[name]" value="" autocomplete="off" aria-describedby="household_name-error"></label>
+      <p class="c-field__error" id="household_name-error">Enter a name.</p>
+    </div>
+    <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Save</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
+  </form>
+</main>
+```
+
+## The invitation code and its errors
+
+A code is shown as #381 makes it. `c-code` is large, spaced and in the mono face, and holds up to 32 characters, breaking inside the word.
+
+The two errors go under the code field, as any `Form` error does:
+
+| Error | When |
+|---|---|
+| "That code isn't valid. Ask for a new one." | The code is unknown, expired or withdrawn; the three read the same |
+| "That code is for your own household." | The code is the reader's own household's |
+
+```html
+<div class="c-field c-field--invalid">
+  <label class="c-field__label" for="invitation_code">Invitation code</label>
+  <label class="c-input"><input type="text" id="invitation_code" name="code" value="K7QM-4TXB" autocomplete="off" aria-describedby="invitation_code-error"></label>
+  <p class="c-field__error" id="invitation_code-error">That code isn't valid. Ask for a new one.</p>
+</div>
+```
+
+## Confirmations and refusals
+
+Each is a `ConfirmPage` under `c-household`. Leave and Remove are destructive and take `c-btn--danger`; the others change who may do what and destroy nothing, and take the primary button.
+
+| Confirmation | Heading | Sentence | Buttons |
+|---|---|---|---|
+| Leave | Leave Ada's household? | You keep your own collection, 1,204 copies. You will no longer see or change the household collection, 312 copies, which stays with the household. | Leave household (danger), Cancel |
+| Remove | Remove Sam from Ada's household? | Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026. | Remove Sam (danger), Cancel |
+| Make manager | Make Sam a manager? | A manager can create invitation codes, remove members, make other members managers and rename the household. You stay a manager. | Make Sam a manager, Cancel |
+| Stop being a manager | Stop being a manager? | You stay in the household as a member. The other managers can still manage it. | Stop being a manager, Cancel |
+| Join | Join Ada's household? | Your collection comes with you and stays private. You will see and change the household collection with its members. | Join household, Cancel |
+
+The Join confirmation shows the household's name and nothing else of it. No page shown to one person states a figure or a name from another member's own collection: counts are of the household collection or of the reader's own.
+
+```html
+<main class="c-main c-page c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">Remove Sam from Ada's household?</h1>
+    <p>Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026.</p>
+    <div class="c-form__actions">
+      <form class="button_to" method="post" action="#"><input type="hidden" name="_method" value="delete"><button class="c-btn c-btn--danger" type="submit">Remove Sam</button></form>
+      <a class="c-btn c-btn--secondary" href="#">Cancel</a>
+    </div>
+  </section>
+</main>
+```
+
+The other confirmations take the same section with `c-btn--primary` on the button that goes ahead, where nothing is destroyed. Only Leave and Remove carry `_method=delete`; Join's form carries the entered code in a hidden field. A button that holds a name wraps and grows (`c-household`).
+
+| Refusal | Heading | Sentence | Action |
+|---|---|---|---|
+| The only manager leaving | You're the only manager | Make another member a manager before you leave. | Back to the household |
+| Joining while your household collection holds something | The household collection isn't empty | It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household. | Show the household collection (a switch form), Back |
+
+The second sentence lists only what the household collection holds. "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection:
+
+```html
+<main class="c-main c-page c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">The household collection isn't empty</h1>
+    <p>It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household.</p>
+    <div class="c-form__actions">
+      <form class="button_to" method="post" action="#"><input type="hidden" name="kind" value="shared"><button class="c-btn c-btn--primary" type="submit">Show the household collection</button></form>
+      <a class="c-btn c-btn--secondary" href="#">Back</a>
+    </div>
+  </section>
+</main>
+```
+
+## Result lines
+
+Each is a `StatusMessage`.
+
+| Result | Words |
+|---|---|
+| Code made, withdrawn | "Created an invitation code." / "Withdrew the invitation code." |
+| Renamed, joined, left | "Renamed the household to Ada's place." / "You joined Ada's household." / "You left Ada's household." and, if you were in the household collection, "You're now in your collection." |
+| Removed, roles | "Removed Sam from the household." / "Sam is now a manager." / "You're no longer a manager." |
+| A removed member's next page, wherever they were (an alert) | "You're no longer in Ada's household." and, if they were in the household collection, "You're now in your collection." |
+
+## Titles and header
+
+The household page is titled "Household · Wyrm's Hoard" for a household of one and "Ada's household · Wyrm's Hoard" otherwise; Rename and each confirmation or refusal take their heading ("Leave household · Wyrm's Hoard" for a long one). None takes the " · Household" suffix, since none is in a collection. The header is the live header with no section current; Rename and the confirmations are detail pages whose back arrow goes to the household page.
+
+## Contracts
+
+- A household action names a member by a user id looked up in the signed-in user's household, so another household's id is a 404. `.claude/rules/multi-tenancy.md` says to name no household or membership in a request; #382 amends it.
+- Households and memberships are read through the user or the account, never through a collection's own records.
+- The sample URLs are not contracts.
+
+The previews are `previews/HouseholdPage.html` and `HouseholdPagePhone.html` (the same markup; open the phone file in a 390px frame): the page for a manager, then as captioned parts the menus, the other three states, Rename, the code errors, the five confirmations and the two refusals.

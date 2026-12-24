@@ -37,3 +37,4 @@ The admin's users list: the sign-up setting, an "Add a user" action and a table 
 - Email and role are `is-opt` columns; on phones they drop and reappear in the name's `c-table__sub` line.
 - Copies are exact, right-aligned mono numbers.
 - The row menu offers "Edit" and, except on your own row, "Delete…", which leads to a `ConfirmPage`.
+- **Households (spec 113).** "Member" is the households' word for a role (README, Households), so when #389 adds households to this page, a user without the admin flag reads "User" there, not "Member".

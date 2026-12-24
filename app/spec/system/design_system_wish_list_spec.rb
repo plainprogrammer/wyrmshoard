@@ -279,9 +279,6 @@ RSpec.describe "Design system: the wish list", type: :system do
       end
     end
 
-    # Where main's content ends: its right edge less its padding, which is what a long word must stay inside.
-    def content_right = box("main")["right"] - computed("main", "padding-right").first.to_f
-
     def heads_html
       title = %(<div class="c-pagehead"><div><h1 class="c-pagehead__title">#{'N' * 141}</h1></div></div>)
       confirm = %(<div class="c-confirm"><h1>Remove #{'N' * 141} from your wishlist?</h1><p>C21 · 263 · Foil, want 1. This removes the wish.</p></div>)
@@ -325,9 +322,8 @@ RSpec.describe "Design system: the wish list", type: :system do
       %(<div class="c-status__message c-status__message--action"><span>#{sentence}</span>#{undo}</div>)
     end
 
-    # The layout's own `div#status`, a sibling before `main` (the rule that reaches it is `body:has(.c-wishes)`).
-    def fill_status(html) = page.execute_script("document.getElementById('status').innerHTML = arguments[0]", html)
-
+    # `fill_status` fills the layout's own `div#status`, a sibling before `main` (spec 105's rule that reaches it is
+    # `body:has(.c-wishes)`).
     it "keeps a 60-character location in the real status line inside 313px", :aggregate_failures do
       in_wishes_frame("") do
         fill_status(status_html(long_word))
@@ -339,8 +335,10 @@ RSpec.describe "Design system: the wish list", type: :system do
       end
     end
 
-    it "scrolls the same status line sideways when main has no c-wishes (the measure can fail)" do
+    it "scrolls the same status line sideways when the message may not break (the measure can fail)" do
       in_wishes_frame("", classes: "c-main c-page") do
+        # Spec 113's rule now wraps every status message, so it is taken away for the line to be able to overflow.
+        add_style(".c-status__message { overflow-wrap:normal !important }")
         fill_status(status_html(long_word))
         expect(page_fits_sideways?).to be(false)
       end
