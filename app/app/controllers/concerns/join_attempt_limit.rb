@@ -1,6 +1,7 @@
-# Refuses trying many invitation codes (spec 120 decision 10): every request to either step of a join counts, whatever its
-# answer, in one count both controllers share under one scope. Sign-in runs first, then this, so a refused request reads
-# nothing of the code. The counts are kept where the sign-in limit's are and reset the same way.
+# Refuses trying many invitation codes (spec 120 decision 10): every request to either step of a join that passes sign-in
+# and the forgery check counts, whatever its answer, in one count both controllers share under one scope. Those checks run
+# first, then this, so a refused request reads nothing of the code. The counts are kept where the sign-in limit's are and
+# reset the same way.
 module JoinAttemptLimit
   extend ActiveSupport::Concern
   include ShowsHousehold

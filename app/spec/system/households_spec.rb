@@ -37,6 +37,60 @@ RSpec.describe "Households in the browser", type: :system do
       expect(all(".c-members__name").map(&:text)).to eq([ "Ada", "Sam (you)" ])
     end
 
+    # The code is sent by a full-page POST, so the confirmation sits in the browser's history at an address of its own, which
+    # Back asks for again. Turbo keeps no snapshot of it (decision 5).
+    def enter(code)
+      fill_in "Invitation code", with: code
+      click_button "Join"
+    end
+
+    def go_back_to_the_household_page(heading: "Household")
+      page.go_back
+      expect(page).to have_css("h1", exact_text: heading)
+      expect(page).to have_no_css(".c-confirm")
+    end
+
+    it "comes back to the household page on Back after Cancel and after a wrong code (AC-2.15)", :aggregate_failures do
+      code = invitation_code_for(ada)
+      system_sign_in_as(sam)
+      visit household_path
+
+      enter(code)
+      click_link "Cancel"
+      go_back_to_the_household_page
+
+      enter("0000-0000")
+      expect(page).to have_css(".c-field--invalid")
+      visit collection_path
+      go_back_to_the_household_page
+    end
+
+    it "comes back to the household page on Back after joining (AC-2.15)", :aggregate_failures do
+      code = invitation_code_for(ada)
+      system_sign_in_as(sam)
+      visit household_path
+
+      enter(code)
+      click_button "Join household"
+      expect(page).to have_css(".c-members li", count: 2)
+      go_back_to_the_household_page(heading: "Ada's household")
+    end
+
+    it "shows the household page on a reload of the confirmation (AC-2.15)", :aggregate_failures do
+      code = invitation_code_for(ada)
+      system_sign_in_as(sam)
+      visit household_path
+      fill_in "Invitation code", with: code
+      click_button "Join"
+      expect(page).to have_css(".c-confirm")
+
+      page.refresh
+
+      expect(page).to have_css("h1", text: "Household")
+      expect(page).to have_field("Invitation code")
+      expect(page).to have_no_css(".c-confirm")
+    end
+
     it "shows a wrong code's error on the page", :aggregate_failures do
       system_sign_in_as(sam)
       visit household_path

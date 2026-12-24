@@ -258,7 +258,7 @@ RSpec.describe "Joining a household", type: :request do
       expect(log.upcase).not_to include(code, entered.upcase)
     end
 
-    it "sends no email (AC-2.14)" do
+    it "sends no email, at once or queued (AC-2.14)", :aggregate_failures do
       sign_in_as(ada)
       delete household_invitation_path
       post household_invitation_path
@@ -268,6 +268,7 @@ RSpec.describe "Joining a household", type: :request do
       join(fresh)
 
       expect(ActionMailer::Base.deliveries).to be_empty
+      expect(ActiveJob::Base.queue_adapter.enqueued_jobs).to be_empty
     end
   end
 
@@ -289,6 +290,15 @@ RSpec.describe "Joining a household", type: :request do
       get path
       expect(response).to have_http_status(:not_found), "#{path} answered #{response.status}"
     end
+  end
+
+  # Back and reload ask for the confirmation's address with a GET: there is no code to show then.
+  it "answers the confirmation's address, asked for again, with the household page", :aggregate_failures do
+    sign_in_as(sam)
+
+    get household_join_confirmation_path
+
+    expect(response).to redirect_to(household_path)
   end
 
   it "sends a visitor to sign in and changes nothing", :aggregate_failures do

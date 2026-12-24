@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); P1 to P7 pending the maintainer's ruling
-**Version:** 0.3.0
+**Version:** 0.4.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (every user has a household), [spec 113](../113-households-design-system/spec.md) (the household page, its words and CSS), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 9 to 12)
@@ -53,10 +53,10 @@ Decisions marked **pending** follow this spec's recommendation until the maintai
 4. **One code per household.** While a live code exists, a request to create keeps it, so a double submit or a second tab never changes a code already passed on; it returns to the page with no result line. An expired one is replaced. Withdrawing removes it. A code goes with its household.
 5. **A code is stored as it is, not as a digest,** because the manager's page shows it again. It is short-lived and single-use, and a person who can read the database can already read everything a code would give. The column and the request parameter are both named `invitation_code`, and that name is a filtered parameter, so the code appears in no log: not in the request's parameters, not in a logged SQL bind, not in a record's `inspect`. The household page and the confirmation are sent `no-store` and ask Turbo not to keep a snapshot, so a withdrawn or used code doesn't come back on Back.
 6. **Only a manager** creates, sees or withdraws a code. A plain member's request is a 404.
-7. **Joining takes two steps:** entering a code shows the confirmation "Join Ada's household?"; its button joins. Neither step puts the code in a URL. The code form is a full-page submit (it opts out of Turbo, which would not draw a 200 answer to a form, as the import preview's does); reloading the confirmation sends the code again and counts as an attempt.
+7. **Joining takes two steps:** entering a code shows the confirmation "Join Ada's household?"; its button joins. Neither step puts the code in a URL. The code form is a full-page submit (it opts out of Turbo, which would not draw a 200 answer to a form, as the import preview's does); Back or reload, which ask for the confirmation's address with a GET, lands on the household page: nothing is read, joined or counted.
 8. **Only a person who is alone can join (pending, P4).** Joining another household means leaving your own, and leaving is #382's. So a person whose household has other members, manager or plain member, is refused: "Nothing was changed. You're already in a household with other members." The refusal is decided before the code is read, so it says nothing about the code and doesn't use it up. The page of such a household has no code field (spec 113 decision 6).
 9. **The join is one write,** done by one model object that #382 reuses. In one write transaction: whether the joiner is still alone and whether the code is still live are both read again; the joiner's membership is replaced by a new one in the inviting household, role `member`, dated now; their account moves to that household; the household they left, now empty, is removed with any code of its own, and a removal the model refuses raises, so the whole join rolls back; the used code is removed (decision 3). This is the one place a membership is replaced, the exception to spec 090's rule that a membership goes only with its user. Of the rows that remain, only `accounts.household_id` and `accounts.updated_at` change; the `users` row and every collector-owned row are not written. Writes are serialized, so of two joins with one code exactly one succeeds, and a household can't gain a member between the check and the move.
-10. **Trying many codes is refused.** The checks of both steps run in this order: sign-in, the limit, whether the person is alone, reading what was entered, the lookup. Every request to either step counts, whatever its answer, in one count shared by both: at most 10 per signed-in user and at most 30 per client address within 3 minutes. Past it the answer is 429, the household page with "Too many attempts. Try again in a few minutes.", and no code is looked up. Both steps use the framework's rate limit under one shared scope, counted where the sign-in limit's counts are and reset the same way; the suite clears them before request and system examples. The chance that guessing finds a code is about (attempts × live codes on the instance) ÷ 32^8: one address has about 100,000 attempts in a code's 7 days, and addresses and users add up (a 30-day ruling on P2 would make it about 430,000).
+10. **Trying many codes is refused.** The checks of both steps run in this order: sign-in, the limit, whether the person is alone, reading what was entered, the lookup. Every request to either step that passes sign-in and the forgery check counts, whatever its answer, in one count shared by both: at most 10 per signed-in user and at most 30 per client address within 3 minutes. Past it the answer is 429, the household page with "Too many attempts. Try again in a few minutes.", and no code is looked up. Both steps use the framework's rate limit under one shared scope, counted where the sign-in limit's counts are and reset the same way; the suite clears them before request and system examples. The chance that guessing finds a code is about (attempts × live codes on the instance) ÷ 32^8: one address has about 100,000 attempts in a code's 7 days, and addresses and users add up (a 30-day ruling on P2 would make it about 430,000).
 11. **The household page** is at its own address, needs a sign-in, and names no household, membership or user in any request. What it holds here is spec 113's decision 6 less what later issues build:
 
     | State | Holds |
@@ -118,6 +118,7 @@ Each is put to the maintainer with these recommendations.
 - [ ] **AC-2.12** Given a join that carries `role`, `household_id` or `user_id` When it is handled Then they are ignored: the role is `member` and the household is the code's.
 - [ ] **AC-2.13** Given a household of 7 members When an eighth joins, with hosted mode on or off Then they join.
 - [ ] **AC-2.14** Given any step of creating, withdrawing or joining Then no email is sent.
+- [ ] **AC-2.15** Given a person has entered a code When they press Back after joining, after "Cancel" or after an error, or reload the confirmation Then they see the household page, never an error page.
 
 ### Story 3: Seeing the household
 
@@ -189,6 +190,7 @@ One new table in the primary database, `household_invitations`: `household_id` (
 | `DELETE /household/invitation` | Withdraw (manager) | 303; 404 for a plain member |
 | `POST /household/join_confirmation` (`invitation_code`) | Check the person and the code | 200 the confirmation; 422 the page with the field error; 303 with decision 8's alert; 429 |
 | `POST /household/membership` (`invitation_code`) | Join | 303 with the notice; otherwise as above |
+| `GET /household/join_confirmation` | What Back and reload ask for | a redirect to the page |
 
 All need a sign-in and are CSRF-protected. None takes a household, membership or user id, so `.claude/rules/multi-tenancy.md`'s "name none in a request" still holds (#382 amends it). Membership and household are read through the signed-in user. The lookup of a live code is the one read that reaches another household, deliberately: it is instance-wide, carries a comment saying why, and is listed with the tenancy area doc's cross-account reads.
 
@@ -256,6 +258,7 @@ P1 to P7 (Pending rulings).
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.4.0 | 2026-12-24 | From the implementation review: Back after a join, a cancel or an error reached a routing error, and a reload does not re-send the code as decision 7 said; the address now redirects to the page (decision 7, AC-2.15, the contracts). Decision 10 says which requests count |
 | 0.3.0 | 2026-12-24 | Review round 2 (Fable; approve with changes, no third round: 0 blocking, 1 major, 4 minor, 3 nits) fixed: AC-2.8's mutual case answers as a person no longer alone; no Turbo snapshot of the code; the admin refusal's list of names is capped; the limit's shared scope; the seed joins a third user |
 | 0.2.0 | 2026-12-24 | Review round 1 (Fable; 0 blocking, 7 major, the rest minor or nit) fixed: the join reads whether the person is alone inside its transaction; the code form is a full-page submit; the column and parameter are `invitation_code`, filtered; the upgrade proof's seed and restore allowance; the order and count of the limit; input reading; `no-store`; the columns a join writes; the pending table's costs; P6 (a release hold) and P7 (the admin's refusal) added |
 | 0.1.0 | 2026-12-24 | First draft from #381, specs 090 and 113 and ADR 0030; routing (architectural, no ADR) confirmed by the coordinator; P1 to P5 on the recommendations |

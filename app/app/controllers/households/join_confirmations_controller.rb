@@ -4,6 +4,10 @@ class Households::JoinConfirmationsController < ApplicationController
   include JoinAnswers
   include JoinAttemptLimit
 
+  # The code form is a full-page POST, so the browser's history holds this address, and Back or reload asks for it with a
+  # GET that has no code to show: the household page is the answer (spec 120 decision 7). It reads nothing and counts no attempt.
+  def show = redirect_to(household_path)
+
   def create
     no_store # the page holds the code (decision 5)
     joining = Household::Joining.new(user: Current.user, code: entered_code)

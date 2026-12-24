@@ -42,7 +42,7 @@ Rails.application.routes.draw do
   resource :household, only: :show do
     scope module: :households do
       resource :invitation, only: %i[create destroy]
-      resource :join_confirmation, only: :create
+      resource :join_confirmation, only: %i[create show] # show: Back and reload ask for the confirmation with a GET
       resource :membership, only: :create
     end
   end
