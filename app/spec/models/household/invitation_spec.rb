@@ -113,4 +113,22 @@ RSpec.describe Household::Invitation, type: :model do
       expect(described_class.find(invitation.id).inspect).not_to include(code)
     end
   end
+
+  describe ".create_or_keep_by!" do
+    it "makes the code of the household the user manages, read at the time of the write", :aggregate_failures do
+      user = create(:user)
+
+      expect(described_class.create_or_keep_by!(user)).to eq(user.membership.household.invitation)
+    end
+
+    it "makes none for someone who is no longer a manager, whatever their loaded membership says", :aggregate_failures do
+      host = create(:user)
+      user = create(:user)
+      user.membership # loaded, as a request's before-action leaves it
+      join_household(User.find(user.id), of: host)
+
+      expect(described_class.create_or_keep_by!(user)).to be_nil
+      expect(described_class.count).to eq(0)
+    end
+  end
 end

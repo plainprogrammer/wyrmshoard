@@ -1,6 +1,6 @@
 class Household
   # Joining another household with its invitation code (spec 120 decisions 7 to 10): the one write that moves a person and
-  # their account there, and the one place a membership is replaced. Leaving (#382) reuses it. Both of a join's steps ask
+  # their account there, and the one place a membership is replaced. Leaving (#382) is to reuse it. Both of a join's steps ask
   # here, `check` before the confirmation and `join!` on its button, so they refuse alike and in one order: whether the
   # person is alone, which says nothing about the code, then the code, then whose it is.
   #

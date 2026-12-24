@@ -1,5 +1,6 @@
-# A named group of accounts: today always one user's, from a later issue also a family's (spec 090, ADR 0030). It is the
-# household's, not the collector's, so it is never scoped through `Current.account` and no request names one.
+# A named group of accounts (spec 090, ADR 0030). It starts as one user's, and others come in by joining
+# (`Household::Joining`, spec 120). It is the household's, not the collector's, so it is never scoped through
+# `Current.account` and no request names one.
 class Household < ApplicationRecord
   NAME_LIMIT = 100
   # The name of a household of one is the user's name followed by this: 12 characters, so the user's name is cut to 88.

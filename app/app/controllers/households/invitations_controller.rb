@@ -5,7 +5,10 @@ class Households::InvitationsController < ApplicationController
 
   # A live code is kept, so a double submit changes nothing and says nothing.
   def create
-    invitation = Household::Invitation.create_or_keep!(@membership.household)
+    # Asked again inside the write, since the person's own join in another tab may have committed after the check above.
+    invitation = Household::Invitation.create_or_keep_by!(Current.user)
+    raise ActiveRecord::RecordNotFound, "not a manager" unless invitation
+
     redirect_to household_path, notice: ("Created an invitation code." if invitation.previously_new_record?), status: :see_other
   end
 

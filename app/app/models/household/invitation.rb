@@ -55,6 +55,20 @@ class Household
       end
     end
 
+    # The same for the household +user+ manages, with the membership read in the transaction that makes the code: a person
+    # whose own join committed since the request began is no longer that household's manager, and it may be gone.
+    #
+    # @param user [User]
+    # @return [Household::Invitation, nil] nil, with nothing written, when the user manages no household
+    def self.create_or_keep_by!(user)
+      ActiveRecord::Base.uncached do
+        transaction do
+          membership = Membership.find_by(user_id: user.id)
+          create_or_keep!(membership.household) if membership&.manager?
+        end
+      end
+    end
+
     # Whether the code still works.
     #
     # @return [Boolean]

@@ -152,6 +152,16 @@ RSpec.describe "The household page", type: :request do
       expect(main.text).not_to include("Leave", "Rename", "Your collection is private", "Join a household")
     end
 
+    # "Zed" sorts after "Ada" and was made after her, so only the membership's date puts them first.
+    it "lists members by membership date, not by name or by when they were made (AC-3.3)" do
+      travel_to(Time.utc(2026, 11, 30)) { join_household(create(:user, name: "Zed"), of: manager) }
+      sign_in_as(manager)
+
+      get household_path
+
+      expect(main.css(".c-members__name").map { it.text.squish }).to eq([ "Zed", "Ada (you)", "Sam" ])
+    end
+
     it "shows a plain member no invitation section and never the code (AC-1.6, AC-3.4)", :aggregate_failures do
       code = invitation_code_for(manager)
       sign_in_as(sam)
