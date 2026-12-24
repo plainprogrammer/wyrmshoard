@@ -21,6 +21,8 @@ end
 RSpec.configure do |config|
   config.include AuthenticationHelpers, type: :request
   config.include AuthenticationHelpers, type: :system
-  # The sign-in rate limit counts in a process-wide MemoryStore in test; start every request spec at zero.
+  # The sign-in rate limit and the join's (spec 120 decision 10) count in one process-wide MemoryStore in test; start every
+  # request and system spec at zero.
   config.before(type: :request) { Rails.application.config.x.sign_in_rate_limit_store&.clear }
+  config.before(type: :system) { Rails.application.config.x.sign_in_rate_limit_store&.clear }
 end

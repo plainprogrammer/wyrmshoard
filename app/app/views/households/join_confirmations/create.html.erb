@@ -1,0 +1,16 @@
+<%# Spec 120 decision 7 (HouseholdPage.md, Confirmations): the inviting household's name and nothing else of it. %>
+<% content_for :title, "Join household · Wyrm's Hoard" %>
+<%# It holds the code, so it must not come back on Back (spec 120 decision 5). %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%= render "layouts/appbar", section: nil, detail: true, back_path: household_path %>
+<main class="c-main c-page c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">Join <%= @household.name %>?</h1>
+    <p>Your collection comes with you and stays private.</p>
+    <div class="c-form__actions">
+      <%= button_to "Join household", household_membership_path, params: { invitation_code: @code }, class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>
+    </div>
+  </section>
+</main>
+<%= render "layouts/tabbar", section: nil %>
