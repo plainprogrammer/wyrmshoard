@@ -130,6 +130,13 @@ RSpec.describe WyrmsHoard::MailSettings do
   end
 
   describe "#from" do
+    it "accepts the forms a real sender takes, so the boot check refuses none of them", :aggregate_failures do
+      [ "hoard@example.org", "<hoard@example.org>", "Acme Inc. <hoard@example.org>", "Dungeon Hörd <hoard@example.org>",
+        %("Hoard, Inc" <hoard@example.org>), "no-reply+hoard@mail.example.co.uk", "hoard@localhost" ].each do |from|
+        expect(settings(from:).from).to eq(from), from
+      end
+    end
+
     it "is the sender as given, with or without SMTP", :aggregate_failures do
       expect(settings(from: "Wyrm's Hoard <hoard@example.org>").from).to eq("Wyrm's Hoard <hoard@example.org>")
       expect(settings(address: "smtp.example.org", from: "hoard@example.org").from).to eq("hoard@example.org")
