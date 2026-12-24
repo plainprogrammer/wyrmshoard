@@ -4,3 +4,6 @@ Ruling: routing bounded, so Gate A also covers Gate B; config/deploy.yml unchang
 Ruling: build tasks 1 and 2 with the variable names held in one place while the maintainer rules on the prefix, and push nothing until then — the coordinator — a small rename if the ruling is for bare names
 Phase: specify — complete — 2026-12-24
 Phase: execute — started — 2026-12-24
+Task T1: complete — commits e7ac73ac..ff8fa4a2 — tests: parser and boot specs 38 examples, 0 failures (one example added in 90214b0f)
+Task T2: complete — commits ff8fa4a2..116ee176 — tests: parser and boot specs 38 examples, 0 failures
+Finding: the implementer ran one bin/rails runner check with the production environment and SECRET_KEY_BASE_DUMMY on the default storage paths before the coordinator's correction reached it; it printed ok and was not repeated — noted
