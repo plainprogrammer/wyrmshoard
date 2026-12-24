@@ -67,6 +67,8 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **Wish list (spec 110).** One migration, `CreateWishes`, runs on boot; it creates the `wishes` table and changes nothing
+  else. It holds the cards a collector wants. An export doesn't carry them yet (#490); a backup holds them.
 - **No master key under Kamal (spec 103, #442).** No migration, and nothing changes for a Compose instance, which already
   needs only `SECRET_KEY_BASE`. `config/deploy.yml` and `.kamal/secrets` now pass `SECRET_KEY_BASE`, read from your shell,
   and no longer `RAILS_MASTER_KEY`; the image has never carried a key file and reads no encrypted credentials. A Kamal

@@ -148,4 +148,13 @@ RSpec.describe Catalog::Entry, type: :model do
       expect(create(:catalog_entry, collectible_type: "unregistered")).not_to be_deck_addable
     end
   end
+
+  describe "#wishable? (spec 110 decision 4)" do
+    it "is true for a live card of a registered type", :aggregate_failures do
+      expect(create(:catalog_entry)).to be_wishable
+      expect(create(:catalog_entry, :retired)).not_to be_wishable
+      expect(create(:catalog_entry, kind: "token")).not_to be_wishable
+      expect(create(:catalog_entry, collectible_type: "unregistered")).not_to be_wishable
+    end
+  end
 end

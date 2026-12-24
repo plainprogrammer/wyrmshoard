@@ -469,6 +469,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `scanner_sitting_entries` | Left out | Working state of one sitting at the scanner. What a sitting adds is already in the lots. |
 | `scanner_sittings` | Left out | Working state of one sitting at the scanner. |
 | `sessions` | Left out | Sign-in state on one instance. |
+| `wishes` | Left out | The cards a collector wants. They are not in the format yet: format version 5 adds them (issue #490). A backup of the instance holds them. |
 
 | Column | In the file | Why left out |
 |---|---|---|
