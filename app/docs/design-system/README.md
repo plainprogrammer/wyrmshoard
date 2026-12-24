@@ -119,7 +119,7 @@ Households (#381 to #389) put a second collection in front of a collector: the h
 
 | Thing | Words | Not as a name for it |
 |---|---|---|
-| The group | "household"; its stored name as a title ("Ada’s household") | family, group, team |
+| The group | "household"; its stored name as a title ("Ada's household") | family, group, team |
 | A person in it | "member", tag "Member" | user (which the admin pages keep for an account holder) |
 | The role that manages it | "manager", tag "Manager" | admin, owner |
 | Own collection | "My collection" in a title or the switch; "your collection" in a sentence | personal or private collection ("private" may describe it) |
@@ -128,7 +128,7 @@ Households (#381 to #389) put a second collection in front of a collector: the h
 | Joining and leaving | "invitation code", "Join household", "Leave household", "Remove", "Make manager", "Stop being a manager" | invite link, kick, hand over |
 
 - The short forms are only these: the bulk bar's and the move button's "Move to household", the scanner's "Household", and the "Household" menu item.
-- **Inside the household collection (pending Q1)** headings and sentences name it wherever "your", "my" or "you own" name what a collection holds. "Your X" becomes "the household collection's X": "Household copies" for a heading, "Search the household collection", and "your wishlist" becomes "the household wishlist". "Use my copy" becomes "Use a household copy", "copies you own" becomes "copies the household collection holds", "You own 2" becomes "The household owns 2", and "You don’t have this card yet." becomes "The household collection doesn’t have this card yet." "You" stays where it means the reader acting or choosing ("You’d pay", "You can undo this", "You added this card"), and the labels Owned, In decks and Free to use stay. #384's spec carries the table of live strings under this rule.
+- **Inside the household collection (pending Q1)** headings and sentences name it wherever "your", "my" or "you own" name what a collection holds. "Your X" becomes "the household collection's X": "Household copies" for a heading, "Search the household collection", and "your wishlist" becomes "the household wishlist". "Use my copy" becomes "Use a household copy", "copies you own" becomes "copies the household collection holds", "You own 2" becomes "The household owns 2", and "You don't have this card yet." becomes "The household collection doesn't have this card yet." "You" stays where it means the reader acting or choosing ("You'd pay", "You can undo this", "You added this card"), and the labels Owned, In decks and Free to use stay. #384's spec carries the table of live strings under this rule.
 - Every confirmation and result line of a write in the household collection, or across the two, names the collection, because the bar scrolls away.
 - A page's `<title>` in the household collection gains " · Household" before " · Wyrm's Hoard" ("Decks · Household · Wyrm's Hoard"), one more short form. The collection page's `h1` and `<title>` are "Household collection" instead of "My collection", with no suffix.
 

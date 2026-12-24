@@ -15,7 +15,7 @@ RSpec.describe "Design system: households", type: :system do
   def house_svg = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>)
 
   # The bar as CollectionSwitch.md gives it, in the own or the household collection.
-  def switch_html(household: false, name: "Ada’s household", label: "Household collection")
+  def switch_html(household: false, name: "Ada's household", label: "Household collection")
     note = household ? %(<p class="c-scope__note">#{name}. Changes here are seen by everyone in it.</p>) : ""
     %(<div class="c-scope#{' c-scope--household' if household}"><form class="c-scope__form" action="#" method="post">) +
       %(<div class="c-seg" role="group" aria-label="Collection"><button type="submit" name="kind" value="personal" aria-pressed="#{!household}">My collection</button>) +
@@ -202,7 +202,7 @@ RSpec.describe "Design system: households", type: :system do
     end
 
     def sections_html
-      %(<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada’s household</h1></div></div>) +
+      %(<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada's household</h1></div></div>) +
         %(<section class="c-section" id="members"><h2 class="c-section__title">Members</h2><ul class="c-list"><li>Ada</li></ul></section>) +
         %(<section class="c-section" id="leave"><h2 class="c-section__title">Leave</h2></section>)
     end

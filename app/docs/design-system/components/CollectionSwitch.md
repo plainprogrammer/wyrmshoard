@@ -1,6 +1,6 @@
 # CollectionSwitch
 
-The bar under the header that says which collection a page reads and writes, and changes it: "My collection" or "Household collection". Drawn by spec 113 before anything builds it: #384 builds the switch. Every name in this document is a sample (Ada’s household; Magic: The Gathering cards), and the URLs in the markup and the preview are not contracts. The words are the README's Households section.
+The bar under the header that says which collection a page reads and writes, and changes it: "My collection" or "Household collection". Drawn by spec 113 before anything builds it: #384 builds the switch. Every name in this document is a sample (Ada's household; Magic: The Gathering cards), and the URLs in the markup and the preview are not contracts. The words are the README's Households section.
 
 **Markup** — `div.c-scope`, after the app header and before the status line (`div#status`) and `main`, holding one form with a two-way control (`c-seg`), a `role="group"` named "Collection". The pressed button is the collection shown. The two submit buttons post the kind, `personal` or `shared`, never an account id, with a hidden `return_to`.
 
@@ -29,7 +29,7 @@ In the household collection the bar takes `c-scope--household`, the other button
       <button type="submit" name="kind" value="shared" aria-pressed="true"><svg viewBox="0 0 24 24" …house, as above… aria-hidden="true">…</svg>Household collection</button>
     </div>
   </form>
-  <p class="c-scope__note">Ada’s household. Changes here are seen by everyone in it.</p>
+  <p class="c-scope__note">Ada's household. Changes here are seen by everyone in it.</p>
 </div>
 ```
 
@@ -91,16 +91,16 @@ Where the switch lands (decision 4):
 | From | Lands on | Carries |
 |---|---|---|
 | The collection (grid, table, bulk) | The collection, same view; bulk mode ends | `q`, `sort`, `dir`, `view`; drops `location`, `page`, the selection |
-| Decks, a deck, a deck’s forms | Decks | nothing |
+| Decks, a deck, a deck's forms | Decks | nothing |
 | Locations and its forms | Locations | nothing |
 | The Wishlist and its forms | The Wishlist | the name filter and sort; drops `page` |
 | Search, a card page, printings | The same page | its own params; `from` kept |
-| A lot’s edit, move and removal forms; Add a copy, Add to deck, Add to wishlist; the move page | That card’s page | `from` |
+| A lot's edit, move and removal forms; Add a copy, Add to deck, Add to wishlist; the move page | That card's page | `from` |
 | The bulk pages (Set condition, Move to…, Remove, the bulk move page) | The collection table | `q`, `sort`, `dir` |
 | Check deck, the deck move confirmation | Decks | nothing |
 | Number entry, Currency, import and its preview | Number entry, Currency, the import upload page, each empty | nothing |
 | More | More | nothing |
-| The Join refusal’s "Show the household collection" | The collection | nothing |
+| The Join refusal's "Show the household collection" | The collection | nothing |
 | Any other page | The collection | nothing |
 
 ## A form drawn for one collection (pending Q4)
@@ -113,12 +113,12 @@ Every form that writes, and every confirmation's button, carries the kind it was
 
 If the session works in the other collection when the form is sent, nothing is written, the collector lands on the form's page of the table above (the scanner shows the sentence in its own alert line), and the alert says which way round it was:
 
-- "Nothing was changed. This page was for the household collection, and you’re now in your collection."
-- "Nothing was changed. This page was for your collection, and you’re now in the household collection."
+- "Nothing was changed. This page was for the household collection, and you're now in your collection."
+- "Nothing was changed. This page was for your collection, and you're now in the household collection."
 
 ```html
 <div id="status" class="c-status" role="status" aria-live="polite">
-  <p class="c-status__message c-status__message--alert">Nothing was changed. This page was for the household collection, and you’re now in your collection.</p>
+  <p class="c-status__message c-status__message--alert">Nothing was changed. This page was for the household collection, and you're now in your collection.</p>
 </div>
 ```
 

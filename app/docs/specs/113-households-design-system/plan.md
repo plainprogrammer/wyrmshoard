@@ -10,7 +10,7 @@
 - All UI follows `docs/design-system/`: token variables and `c-*` classes only; no hex, no new font, no token change, no new icon file.
 - No view, helper, controller, model, JavaScript, config, db or lib change: the diff against the merge base under `app/app/{views,helpers,controllers,models,javascript}`, `app/config`, `app/db`, `app/lib` stays empty (AC-5.3).
 - Don't edit a shipped spec. Sample names only (Ada, Sam, Noor; Sol Ring C21 · 263; Goblins; 31 December 2026), and say so in each document.
-- Words come from spec decisions 8 and 9, copied exactly: curly quotes and apostrophes as the app writes them (“Goblins”, Ada’s).
+- Words come from spec decisions 8 and 9, copied exactly: curly double quotes and straight apostrophes, as the app writes them (“Goblins”, Ada's).
 - No RSpec over prose (`.claude/rules/testing.md`).
 - Text for the pending questions (decisions 3, 5, 9, 10) is written as the spec recommends and marked "(pending Qn)" in the documents, one mark per point, so a ruling is one search.
 - Suite: targeted `bin/rspec <files>` and `bin/ci checks` run at any time; a full `bin/ci` needs a slot from the coordinator. Never two test runs at once in this worktree. No push before Q1 to Q4 are ruled.

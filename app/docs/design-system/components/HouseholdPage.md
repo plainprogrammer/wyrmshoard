@@ -59,7 +59,7 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 <main class="c-main c-page c-household">
   <div class="c-pagehead">
     <div>
-      <h1 class="c-pagehead__title">Ada’s household</h1>
+      <h1 class="c-pagehead__title">Ada's household</h1>
       <p class="c-pagehead__stats">3 members · 312 copies in the household collection</p>
     </div>
   </div>
@@ -118,7 +118,7 @@ A one-field `Form` in the lot form's shape. The spec gives the link's word, "Ren
 
 ```html
 <main class="c-main c-page c-household">
-  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Rename</h1><p class="c-pagehead__stats">Ada’s household</p></div></div>
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Rename</h1><p class="c-pagehead__stats">Ada's household</p></div></div>
   <form class="c-form" action="#" method="post">
     <div class="c-field c-field--invalid">
       <label class="c-field__label" for="household_name">Name</label>
@@ -138,14 +138,14 @@ The two errors go under the code field, as any `Form` error does:
 
 | Error | When |
 |---|---|
-| "That code isn’t valid. Ask for a new one." | The code is unknown, expired or withdrawn; the three read the same |
+| "That code isn't valid. Ask for a new one." | The code is unknown, expired or withdrawn; the three read the same |
 | "That code is for your own household." | The code is the reader's own household's |
 
 ```html
 <div class="c-field c-field--invalid">
   <label class="c-field__label" for="invitation_code">Invitation code</label>
   <label class="c-input"><input type="text" id="invitation_code" name="code" value="K7QM-4TXB" autocomplete="off" aria-describedby="invitation_code-error"></label>
-  <p class="c-field__error" id="invitation_code-error">That code isn’t valid. Ask for a new one.</p>
+  <p class="c-field__error" id="invitation_code-error">That code isn't valid. Ask for a new one.</p>
 </div>
 ```
 
@@ -155,18 +155,18 @@ Each is a `ConfirmPage` under `c-household`. Leave and Remove are destructive an
 
 | Confirmation | Heading | Sentence | Buttons |
 |---|---|---|---|
-| Leave | Leave Ada’s household? | You keep your own collection, 1,204 copies. You will no longer see or change the household collection, 312 copies, which stays with the household. | Leave household (danger), Cancel |
-| Remove | Remove Sam from Ada’s household? | Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026. | Remove Sam (danger), Cancel |
+| Leave | Leave Ada's household? | You keep your own collection, 1,204 copies. You will no longer see or change the household collection, 312 copies, which stays with the household. | Leave household (danger), Cancel |
+| Remove | Remove Sam from Ada's household? | Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026. | Remove Sam (danger), Cancel |
 | Make manager | Make Sam a manager? | A manager can create invitation codes, remove members, make other members managers and rename the household. You stay a manager. | Make Sam a manager, Cancel |
 | Stop being a manager | Stop being a manager? | You stay in the household as a member. The other managers can still manage it. | Stop being a manager, Cancel |
-| Join | Join Ada’s household? | Your collection comes with you and stays private. You will see and change the household collection with its members. | Join household, Cancel |
+| Join | Join Ada's household? | Your collection comes with you and stays private. You will see and change the household collection with its members. | Join household, Cancel |
 
 The Join confirmation shows the household's name and nothing else of it. No page shown to one person states a figure or a name from another member's own collection: counts are of the household collection or of the reader's own.
 
 ```html
 <main class="c-main c-page c-household">
   <section class="c-confirm">
-    <h1 class="c-pagehead__title">Remove Sam from Ada’s household?</h1>
+    <h1 class="c-pagehead__title">Remove Sam from Ada's household?</h1>
     <p>Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026.</p>
     <div class="c-form__actions">
       <form class="button_to" method="post" action="#"><input type="hidden" name="_method" value="delete"><button class="c-btn c-btn--danger" type="submit">Remove Sam</button></form>
@@ -180,15 +180,15 @@ The other confirmations are the same markup with `c-btn--primary` on the button 
 
 | Refusal | Heading | Sentence | Action |
 |---|---|---|---|
-| The only manager leaving | You’re the only manager | Make another member a manager before you leave. | Back to the household |
-| Joining while your household collection holds something | The household collection isn’t empty | It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household. | Show the household collection (a switch form), Back |
+| The only manager leaving | You're the only manager | Make another member a manager before you leave. | Back to the household |
+| Joining while your household collection holds something | The household collection isn't empty | It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household. | Show the household collection (a switch form), Back |
 
 The second sentence lists only what the household collection holds. "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection:
 
 ```html
 <main class="c-main c-page c-household">
   <section class="c-confirm">
-    <h1 class="c-pagehead__title">The household collection isn’t empty</h1>
+    <h1 class="c-pagehead__title">The household collection isn't empty</h1>
     <p>It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household.</p>
     <div class="c-form__actions">
       <form class="button_to" method="post" action="#"><input type="hidden" name="kind" value="shared"><button class="c-btn c-btn--primary" type="submit">Show the household collection</button></form>
@@ -205,9 +205,9 @@ Each is a `StatusMessage`.
 | Result | Words |
 |---|---|
 | Code made, withdrawn | "Created an invitation code." / "Withdrew the invitation code." |
-| Renamed, joined, left | "Renamed the household to Ada’s place." / "You joined Ada’s household." / "You left Ada’s household." and, if you were in the household collection, "You’re now in your collection." |
-| Removed, roles | "Removed Sam from the household." / "Sam is now a manager." / "You’re no longer a manager." |
-| A removed member's next page, wherever they were (an alert) | "You’re no longer in Ada’s household." and, if they were in the household collection, "You’re now in your collection." |
+| Renamed, joined, left | "Renamed the household to Ada's place." / "You joined Ada's household." / "You left Ada's household." and, if you were in the household collection, "You're now in your collection." |
+| Removed, roles | "Removed Sam from the household." / "Sam is now a manager." / "You're no longer a manager." |
+| A removed member's next page, wherever they were (an alert) | "You're no longer in Ada's household." and, if they were in the household collection, "You're now in your collection." |
 
 ## Contracts
 

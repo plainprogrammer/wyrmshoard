@@ -122,7 +122,7 @@ The item opens a confirmation, a `ConfirmPage` under `c-decks`, whose rule wraps
 </main>
 ```
 
-Two refusals, the same page shape, each headed "Goblins can’t move yet" with one action, "Back to Goblins". Nothing moves.
+Two refusals, the same page shape, each headed "Goblins can't move yet" with one action, "Back to Goblins". Nothing moves.
 
 | Refusal | Sentence into the household collection | Sentence into your own |
 |---|---|---|
