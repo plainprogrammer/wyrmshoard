@@ -1,0 +1,168 @@
+# MoveBetweenCollections
+
+Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113 before anything builds it: one lot by #385, many lots from bulk mode by #386, a deck by #387. Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
+
+- The actions show only when households show (`CollectionSwitch`).
+- Only your own collection and the household collection are ever offered; another member's never is.
+- A move is a separate action beside `Move copies`, not a choice inside it, and the picker lists only the destination's own places.
+
+## A lot: the row menu item (#385)
+
+On a lot's row menu, after "Move copies": "Move to household collection…" from your own collection, "Move to my collection…" from the household's.
+
+```html
+<div class="c-menu__list">
+  <a class="c-menu__item" href="#">Edit copy</a>
+  <a class="c-menu__item" href="#">Move copies</a>
+  <a class="c-menu__item" href="#">Move to household collection…</a>
+  <div class="c-menu__sep"></div>
+  <a class="c-menu__item c-menu__item--danger" href="#">Remove</a>
+</div>
+```
+
+## A lot: the move page (#385)
+
+A `Form` page in `Move copies`' shape, whose `main` carries `c-household`. It is reached from a card page, so it carries the collection bar.
+
+```html
+<main class="c-main c-page c-household">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Move copies of Sol Ring (C21 · 263) to the household collection</h1>
+      <p class="c-pagehead__stats">NM · Blue binder · ×3 · in your collection</p>
+    </div>
+  </div>
+  <form class="c-form" action="#" method="post">
+    <input type="hidden" name="kind" value="personal">
+    <input type="hidden" name="direction" value="shared">
+    <div class="c-field">
+      <label class="c-field__label" for="move_copies">Copies</label>
+      <label class="c-input"><input type="number" id="move_copies" name="move[copies]" min="1" max="3" value="2" inputmode="numeric" required></label>
+    </div>
+    <div class="c-field">
+      <label class="c-field__label" for="move_location_id">Place in the household collection</label>
+      <select id="move_location_id" name="move[location_id]"><option value="" selected>No location</option><optgroup label="Places"><option value="7">Shelf box</option></optgroup><optgroup label="Decks"><option value="9">Atraxa › Main</option></optgroup></select>
+      <p class="c-field__hint">Everyone in the household can see, change and remove them there.</p>
+    </div>
+    <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Move to household</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
+  </form>
+</main>
+```
+
+The two directions:
+
+| Part | Into the household collection | Into your own |
+|---|---|---|
+| Heading | "Move copies of Sol Ring (C21 · 263) to the household collection" | "Move copies of Sol Ring (C21 · 263) to your collection" |
+| Stats | "NM · Blue binder · ×3 · in your collection" | "NM · Shelf box · ×3 · in the household collection" |
+| Picker's label | "Place in the household collection" | "Place in your collection" |
+| Hint | "Everyone in the household can see, change and remove them there." | "Only you can see them there." |
+| Button | "Move to household" | "Move to my collection" |
+
+- The picker is the grouped picker of `Form` over the destination's own places and deck zones only, "No location" first and chosen. A destination with no places still moves, to "No location".
+- No Undo is drawn: #385 decides for one lot, #386 for many.
+
+**Price paid (pending Q3).** When the two collections' currencies differ and a moving copy has a price paid, the page adds a line saying what happens to it: "Price paid stays 4.00 and is read in GBP there.", or, for a selection or a deck, "Prices paid stay as written and are read in GBP there." What the move does with the price, and with a merge, is #385's.
+
+```html
+<p class="c-field__hint">Price paid stays 4.00 and is read in GBP there.</p>
+```
+
+## A selection: bulk mode (#386)
+
+Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or "Move to my collection…"), after "Move to…" where that shows and after "Set condition…" otherwise (`BulkForm`). It shows whether or not the collection the copies are in has places.
+
+```html
+<button type="submit" form="bulk" name="go" value="move_collection" class="c-btn c-btn--secondary c-btn--sm">Move to household…</button>
+```
+
+It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker and no Copies field. Its `main` carries `c-household`, as the move page's does:
+
+```html
+<main class="c-main c-page c-household">
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Move 12 items to the household collection</h1></div></div>
+  <form class="c-form" action="#" method="post">
+    <input type="hidden" name="kind" value="personal">
+    <input type="hidden" name="direction" value="shared">
+    <div class="c-field">
+      <label class="c-field__label" for="to">Place in the household collection</label>
+      <select id="to" name="to"><option value="" selected>No location</option><optgroup label="Places"><option value="7">Shelf box</option></optgroup></select>
+    </div>
+    <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Move to household</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
+  </form>
+</main>
+```
+
+## A deck (#387)
+
+A deck moves whole and needs no place. Its "…" menu gains "Move to household collection…" (or "Move to my collection…"); the Decks list's row buttons gain nothing.
+
+```html
+<div class="c-menu__list"><a class="c-menu__item" href="#">Change format</a><a class="c-menu__item" href="#">Move to household collection…</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove deck</a></div>
+```
+
+The item opens a confirmation, a `ConfirmPage` under `c-decks`, whose rule wraps its text, with `c-household` for its buttons. A move destroys nothing, so the button is primary.
+
+| Part | Into the household collection | Into your own |
+|---|---|---|
+| Heading | "Move Goblins to the household collection?" | "Move Goblins to your collection?" |
+| Sentence | "It moves whole, with 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there." | "It moves whole, with 74 copies and 2 proxies in its zones. Only you can see it there." |
+| Buttons | "Move deck", "Cancel" | "Move deck", "Cancel" |
+
+```html
+<main class="c-main c-page c-decks c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">Move Goblins to the household collection?</h1>
+    <p>It moves whole, with 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there.</p>
+    <div class="c-form__actions">
+      <form class="button_to" method="post" action="#"><input type="hidden" name="kind" value="personal"><button class="c-btn c-btn--primary" type="submit">Move deck</button></form>
+      <a class="c-btn c-btn--secondary" href="#">Cancel</a>
+    </div>
+  </section>
+</main>
+```
+
+Two refusals, the same page shape, each headed "Goblins can’t move yet" with one action, "Back to Goblins". Nothing moves.
+
+| Refusal | Sentence into the household collection | Sentence into your own |
+|---|---|---|
+| Deck name taken | "The household collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck." | "Your collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck." |
+| The 500 limit | "The household collection already has 500 places and decks. Remove one, then move the deck." | "Your collection already has 500 places and decks. Remove one, then move the deck." |
+
+## Field errors and refused moves
+
+Under "Copies" on the move page, as any `Form` error:
+
+| Error | When |
+|---|---|
+| "Choose from 1 to N copies." | The number is not one the lot holds; N is the lot's copies |
+| "One lot can hold at most 9,999 copies." | The lot at the destination would pass 9,999 |
+
+```html
+<div class="c-field c-field--invalid">
+  <label class="c-field__label" for="move_copies">Copies</label>
+  <label class="c-input"><input type="number" id="move_copies" name="move[copies]" min="1" max="3" value="4" inputmode="numeric" required aria-describedby="move_copies-error"></label>
+  <p class="c-field__error" id="move_copies-error">Choose from 1 to 3 copies.</p>
+</div>
+```
+
+A bulk move that would pass 9,999 moves nothing and answers with the sentence bulk "Move to…" already uses, "Nothing moved." first: "Nothing moved. Sol Ring (C21 · 263) would have more than 9,999 copies in one lot." A selection that has already gone answers as bulk "Move to…" does.
+
+## Result lines
+
+Each is a `StatusMessage`, and lands on the page of the collection you are in: a move leaves you where you were. A move writes across the two collections, so its line names the one it went to.
+
+| Result | Into the household collection | Into your own |
+|---|---|---|
+| A lot | "Moved 2 × Sol Ring (C21 · 263) to the household collection, Shelf box, and 1 is still in your collection." | "Moved 2 × Sol Ring (C21 · 263) to your collection, Shelf box, and 1 is still in the household collection." |
+| A selection | "Moved 12 items to the household collection, Shelf box." | "Moved 12 items to your collection, Shelf box." |
+| A deck | "Moved Goblins to the household collection." | "Moved Goblins to your collection." |
+
+With "No location" the place is left out of the line. The last clause of a lot's line shows only when copies remain. It is one sentence, as `StatusAction` asks if #385 adds Undo.
+
+## Contracts
+
+- A move names its destination by direction (into your collection or the household's) and its place or zone by an id looked up through the destination account, so another account's id is a 404. It never takes an account id.
+- Every form and confirmation button here also carries the kind it was drawn for, `personal` or `shared` (`CollectionSwitch`, the drawn-for rule) (pending Q4).
+
+The previews are `previews/MoveBetweenCollections.html` and `MoveBetweenCollectionsPhone.html` (the same markup; open the phone file in a 390px frame): the move page both ways, the row menus, the price line and the errors, the bulk bar and page, the deck's menu, confirmation and refusals, and the result lines.
