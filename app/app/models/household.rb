@@ -8,6 +8,7 @@ class Household < ApplicationRecord
   has_many :memberships, dependent: nil # the foreign key has no action: a household that holds a member can't be deleted
   has_many :users, through: :memberships
   has_many :accounts, dependent: nil # likewise, so a delete can never reach an account and, through its cascades, a collection
+  has_one :invitation, class_name: "Household::Invitation", dependent: :delete # a code goes with its household (spec 120)
 
   validates :name, presence: true, length: { maximum: NAME_LIMIT }
 
