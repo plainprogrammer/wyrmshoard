@@ -18,8 +18,22 @@ module MTG::Collecting
 
   def self.finishes_for(entry)
     Catalog::Entry.preload_extensions([ entry ]) if entry.extension.nil?
-    Array(entry.extension&.finishes).sort_by { |finish| [ FINISH_ORDER.index(finish) || FINISH_ORDER.size, finish ] }
+    in_order(Array(entry.extension&.finishes))
   end
+
+  # The finishes a card's searchable printings come in (spec 110 decision 7; the contract is `Catalog.collecting`'s). Plucks
+  # the finishes only: a basic land has hundreds of printings.
+  #
+  # @param identity [Catalog::Identity]
+  # @return [Array<String>] each once, in {FINISH_ORDER}; empty with no searchable printing
+  def self.finishes_across(identity)
+    searchable = Catalog::Entry.searchable.where(catalog_identity_id: identity.id)
+    in_order(MTG::Printing.joins(:entry).merge(searchable).pluck(:finishes).flatten.uniq)
+  end
+
+  # @api private
+  def self.in_order(finishes) = finishes.sort_by { |finish| [ FINISH_ORDER.index(finish) || FINISH_ORDER.size, finish ] }
+  private_class_method :in_order
 
   # The deck formats, in the order the New deck page lists them. Casual is the default. Every format has the Considering zone the
   # core asks for (`Catalog::Formats::CONSIDERING`); Commander's own zone comes first.

@@ -21,4 +21,39 @@ RSpec.describe MTG::Collecting, type: :model do
   it "orders finishes nonfoil, foil, etched" do
     expect(described_class.finish_order).to eq(%w[nonfoil foil etched])
   end
+
+  describe ".finishes_across (spec 110 decision 7)" do
+    let(:identity) { create(:catalog_identity) }
+
+    def printing(finishes, **attributes)
+      create(:mtg_printing, finishes:, entry: create(:catalog_entry, identity:, **attributes))
+    end
+
+    it "lists the searchable printings' finishes once each, in the collectible's order" do
+      printing(%w[foil])
+      printing(%w[foil nonfoil])
+      printing(%w[etched], retired_at: 1.day.ago)
+      printing(%w[etched], kind: "token")
+      create(:mtg_printing, finishes: %w[etched]) # another card
+
+      expect(described_class.finishes_across(identity)).to eq(%w[nonfoil foil])
+    end
+
+    it "is empty for a card with no searchable printing" do
+      printing(%w[foil], retired_at: 1.day.ago)
+
+      expect(described_class.finishes_across(identity)).to eq([])
+    end
+
+    it "reads 30 printings' finishes in one query that loads nothing else", :aggregate_failures do
+      30.times { printing(%w[nonfoil]) }
+      statements = []
+      counter = ->(*, payload) { statements << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { described_class.finishes_across(identity) }
+
+      expect(statements.size).to eq(1)
+      expect(statements.first).to start_with('SELECT "mtg_printings"."finishes" FROM')
+    end
+  end
 end

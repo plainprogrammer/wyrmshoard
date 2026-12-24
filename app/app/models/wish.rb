@@ -11,6 +11,9 @@ class Wish < ApplicationRecord
   MAX_QUANTITY = 9_999
   MAX_PRICE_CENTS = 9_999_999_999 # 99,999,999.99 in the account's currency
   NOTE_LIMIT = 200
+  # The two sentences the model and the form (`Wish::Form`) both say (spec 110 Error Scenarios).
+  QUANTITY_MESSAGE = "Enter a number from 1 to 9,999."
+  NOTE_MESSAGE = "Note must be at most 200 characters."
 
   belongs_to :account
   belongs_to :identity, class_name: "Catalog::Identity", foreign_key: :catalog_identity_id
@@ -18,9 +21,9 @@ class Wish < ApplicationRecord
 
   normalizes :finish, :note, with: ->(value) { value.presence }
 
-  validates :quantity, numericality: { only_integer: true, in: 1..MAX_QUANTITY, message: "Enter a number from 1 to 9,999." }
+  validates :quantity, numericality: { only_integer: true, in: 1..MAX_QUANTITY, message: QUANTITY_MESSAGE }
   validates :max_price_cents, numericality: { only_integer: true, in: 0..MAX_PRICE_CENTS }, allow_nil: true
-  validates :note, length: { maximum: NOTE_LIMIT, message: "Note must be at most 200 characters." }
+  validates :note, length: { maximum: NOTE_LIMIT, message: NOTE_MESSAGE }
 
   # A source may move a printing to another card, so every write to a printing wish takes the printing's present card
   # (spec 110 decision 1).
