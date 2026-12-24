@@ -31,13 +31,15 @@ module Prices::TrackedPrintings
 
   # The members are ordered by set before they are sliced for `Prices::Twins.find`, whose one statement has a cross
   # product of the sets and numbers asked: few sets to a slice keep it small.
+  #
+  # `NOT INDEXED` leaves SQLite only the primary key, as in `Prices::Refresh#each_covered_slice`. Left to itself it takes
+  # the index on the type and reads every printing of it for each slice of members.
   def self.twin_ids(collectible_type, members)
     reference = Prices::Twins.reference_language(collectible_type)
     return [] unless reference
 
-    foreign = members.each_slice(Prices::Refresh::BATCH_SIZE).flat_map do |ids|
-      Catalog::Entry.where(id: ids, collectible_type:).where.not(language: reference.code).select(*Prices::Twins::COLUMNS).to_a
-    end
+    read = Catalog::Entry.from("catalog_entries NOT INDEXED").where(collectible_type:).where.not(language: reference.code).select(*Prices::Twins::COLUMNS)
+    foreign = members.each_slice(Prices::Refresh::BATCH_SIZE).flat_map { |ids| read.where(id: ids).to_a }
     foreign.sort_by(&:catalog_set_id).each_slice(Prices::Refresh::BATCH_SIZE).flat_map do |entries|
       Prices::Twins.find(entries, columns: Prices::Twins::COLUMNS).values.map(&:id)
     end

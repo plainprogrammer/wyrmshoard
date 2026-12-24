@@ -67,6 +67,20 @@ RSpec.describe Prices::TrackedPrintings, type: :model do
     expect(Prices::Twins).to have_received(:find).twice
   end
 
+  # A thousand ids, the size of a slice: with few, SQLite picks the primary key whatever the statement says.
+  it "reads the twin members by their primary key, so a slice doesn't read the whole catalog", :aggregate_failures do
+    use_widgets_with_a_reference_language
+    stub_const("Prices::TrackedPrintings::PARTS", { many: ->(_) { (1..1_000).to_a } })
+    lookups = []
+    callback = ->(*, payload) { lookups << payload.slice(:sql, :binds) if payload[:sql].match?(/\ASELECT .+"catalog_entries"\."id" IN /) }
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { described_class.ids("widgets") }
+    plans = lookups.map { Catalog::Entry.lease_connection.select_rows("EXPLAIN QUERY PLAN #{it[:sql]}", "plan", it[:binds]).map(&:last) }
+
+    expect(lookups).not_to be_empty
+    expect(plans).to all(contain_exactly(start_with("SEARCH catalog_entries USING INTEGER PRIMARY KEY")))
+  end
+
   it "reads only catalog_entry_id of lots, with no account", :aggregate_failures do
     owned = [ entry("1"), entry("2", language: "ja") ]
     owned.each { create(:lot, entry: it) }
