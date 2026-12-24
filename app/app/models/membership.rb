@@ -1,6 +1,7 @@
 # One user in one household, as a manager or a member (spec 090, ADR 0030). A household always has a manager: the model
 # refuses to demote the last one and to remove a membership on its own; a membership goes with its user (`User` deletes it
-# without these callbacks, and the database cascades). The role check and the unique user are the database's too.
+# without these callbacks, and the database cascades). Joining a household is the one place a membership is replaced
+# (`Household::Joining`, spec 120 decision 9). The role check and the unique user are the database's too.
 class Membership < ApplicationRecord
   belongs_to :household
   belongs_to :user

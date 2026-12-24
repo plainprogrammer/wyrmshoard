@@ -43,14 +43,24 @@ class Admin::UsersController < ApplicationController
   def destroy
     if @user == Current.user
       redirect_to admin_users_path, alert: "You can't delete your own account.", status: :see_other
-    else
-      @user.destroy!
+    elsif @user.destroy
       redirect_to admin_users_path, notice: "Deleted #{@user.name}'s account.", status: :see_other
+    else
+      refuse_to_strand_a_household
     end
   end
 
   private
     def set_user = @user = User.find(params[:id])
+
+    # The removal page offers no button for a household's only manager, so this answers a delete that arrives anyway (spec
+    # 120 decision 14). Any other refusal of the model raises, as `destroy!` would.
+    def refuse_to_strand_a_household
+      others = @user.members_stranded_by_delete
+      raise ActiveRecord::RecordNotDestroyed.new("Failed to destroy the user", @user) if others.empty?
+
+      redirect_to admin_users_path, alert: helpers.stranded_household_sentence(@user, others), status: :see_other
+    end
 
     def user_params = params.expect(user: %i[name email_address password])
 

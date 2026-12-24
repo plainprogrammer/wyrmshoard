@@ -56,15 +56,15 @@ RSpec.describe "App shell", type: :request do
       expect(link.map(&:text)).to include("Export collection")
       expect(link.map { |a| [ a["data-turbo"], a["data-turbo-prefetch"], a["download"] ] }.uniq).to eq([ [ "false", "false", nil ] ])
     end
-    expect(Nokogiri::HTML5(response.body).at_css(".c-more li:nth-child(5) a")&.text).to eq("Export collection") # after Wishlist (spec 110) and Currency (spec 038)
+    expect(Nokogiri::HTML5(response.body).at_css(".c-more li:nth-child(6) a")&.text).to eq("Export collection") # after Wishlist (spec 110), Household (spec 120) and Currency (spec 038)
   end
 
   it "puts the import right after the export, in the account menu and on More (spec 025 AC-5.1, AC-5.2)", :aggregate_failures do
     get more_path
     page = Nokogiri::HTML5(response.body)
 
-    expect(page.css(".c-appbar .c-menu__list a.c-menu__item").map(&:text).first(2)).to eq([ "Export collection", "Import collection" ])
-    expect(page.at_css(".c-more li:nth-child(6) a")&.then { |link| [ link.text, link["href"] ] })
+    expect(page.css(".c-appbar .c-menu__list a.c-menu__item").map(&:text).first(3)).to eq([ "Household", "Export collection", "Import collection" ])
+    expect(page.at_css(".c-more li:nth-child(7) a")&.then { |link| [ link.text, link["href"] ] })
       .to eq([ "Import collection", new_collection_import_preview_path ])
   end
 

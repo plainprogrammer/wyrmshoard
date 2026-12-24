@@ -3,6 +3,7 @@ require "rails_helper"
 # Spec 015 AC-7.3: admins find the catalog and jobs pages where they find user administration. More also holds "Add by
 # number" after the export and the import, which the avatar menu doesn't (spec 026, superseding spec 022 decision 6), and Locations before the export (spec 029).
 # Wishlist follows Locations on More (spec 110); Currency follows it there and the import in the avatar menu (spec 038 AC-1.1).
+# Household is between Wishlist and Currency on More and first in the avatar menu (spec 120 decision 13).
 RSpec.describe "Admin navigation", type: :request do
   def links(selector) = Nokogiri::HTML5(response.body).css("#{selector} a").map { |link| [ link.text.squish, link["href"] ] }
 
@@ -13,9 +14,10 @@ RSpec.describe "Admin navigation", type: :request do
 
     menu = [ [ "Export collection", collection_export_path ], [ "Import collection", new_collection_import_preview_path ] ]
     currency = [ "Currency", edit_currency_path ]
+    household = [ "Household", household_path ]
     admin = [ [ "Users and sign-up", admin_users_path ], [ "Catalog", admin_catalog_path ], [ "Jobs", admin_jobs_path ] ]
-    expect(links(".c-more")).to eq([ [ "Locations", locations_path ], [ "Wishlist", wishes_path ], currency, *menu, [ "Add by number", collection_number_entry_path ], *admin ])
-    expect(links(".c-appbar .c-menu__list")).to eq([ *menu, currency, *admin ])
+    expect(links(".c-more")).to eq([ [ "Locations", locations_path ], [ "Wishlist", wishes_path ], household, currency, *menu, [ "Add by number", collection_number_entry_path ], *admin ])
+    expect(links(".c-appbar .c-menu__list")).to eq([ household, *menu, currency, *admin ])
   end
 
   it "shows a member the export, the import and Add by number, neither admin link", :aggregate_failures do
@@ -25,7 +27,8 @@ RSpec.describe "Admin navigation", type: :request do
 
     menu = [ [ "Export collection", collection_export_path ], [ "Import collection", new_collection_import_preview_path ] ]
     currency = [ "Currency", edit_currency_path ]
-    expect(links(".c-more")).to eq([ [ "Locations", locations_path ], [ "Wishlist", wishes_path ], currency, *menu, [ "Add by number", collection_number_entry_path ] ])
-    expect(links(".c-appbar .c-menu__list")).to eq([ *menu, currency ])
+    household = [ "Household", household_path ]
+    expect(links(".c-more")).to eq([ [ "Locations", locations_path ], [ "Wishlist", wishes_path ], household, currency, *menu, [ "Add by number", collection_number_entry_path ] ])
+    expect(links(".c-appbar .c-menu__list")).to eq([ household, *menu, currency ])
   end
 end

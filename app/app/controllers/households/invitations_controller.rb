@@ -1,0 +1,26 @@
+# Spec 120 decisions 4 and 6: a manager creates and withdraws their household's invitation code. For anyone else both are a
+# 404. The household is the signed-in user's own; nothing in a request names one.
+class Households::InvitationsController < ApplicationController
+  before_action :require_manager
+
+  # A live code is kept, so a double submit changes nothing and says nothing.
+  def create
+    # Asked again inside the write, since the person's own join in another tab may have committed after the check above.
+    invitation = Household::Invitation.create_or_keep_by!(Current.user)
+    raise ActiveRecord::RecordNotFound, "not a manager" unless invitation
+
+    redirect_to household_path, notice: ("Created an invitation code." if invitation.previously_new_record?), status: :see_other
+  end
+
+  # Removes the code, live or expired; with none it answers the same.
+  def destroy
+    @membership.household.invitation&.destroy!
+    redirect_to household_path, notice: "Withdrew the invitation code.", status: :see_other
+  end
+
+  private
+    def require_manager
+      @membership = Current.user.membership
+      raise ActiveRecord::RecordNotFound, "not a manager" unless @membership.manager?
+    end
+end

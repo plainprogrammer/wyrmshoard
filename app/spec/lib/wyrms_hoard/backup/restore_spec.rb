@@ -55,6 +55,30 @@ RSpec.describe WyrmsHoard::Backup::Restore, :backup, :committed do
         "pending bulk-removal Undos, Got it Undos and selections are gone", "Start Wyrm's Hoard now", "Build art index")
     end
 
+    it "restores with no invitation code and says so (spec 120 decision 15, AC-4.3)", :aggregate_failures do
+      Household::Invitation.create_or_keep!(seed.user.membership.household)
+      result = restore_backup(create_backup, volume:)
+
+      expect(table_rows(instance_database).fetch("household_invitations").size).to eq(1)
+      expect(table_rows(volume.join("production.sqlite3")).fetch("household_invitations")).to be_empty
+      expect(result.report.lines(chomp: true)).to include("Household invitation codes are gone too.")
+    end
+
+    it "restores a backup made before invitation codes (spec 120 AC-4.3)", :aggregate_failures do
+      before_codes = copy_of_instance
+      sqlite(before_codes) do |database|
+        database.execute("DROP TABLE household_invitations")
+        database.execute("DELETE FROM schema_migrations WHERE version = '20261224150120'")
+      end
+
+      result = restore_backup(archive_of(before_codes), volume:)
+
+      restored = table_rows(volume.join("production.sqlite3"))
+      expect(restored).not_to have_key("household_invitations")
+      expect(restored.fetch("lots").size).to eq(3)
+      expect(result.report.lines(chomp: true)).to include("Household invitation codes are gone too.")
+    end
+
     it "restores an instance with no users and says who becomes its admin (AC-2.11)" do
       clear_instance!
       result = restore_backup(create_backup, volume:)

@@ -333,7 +333,7 @@ The meaning of a version never changes once it has been released.
 
 Version 4 gained `proxies` before any release wrote a version 4 file, so it is one version (the maintainer's ruling of 2026-11-11); a version 4 file written by a development build before that has no `proxies` and isn't a well-formed version 4 file.
 
-One change is already expected: the household's shared collection has its own file and will raise the version ([ADR 0030](../adr/0030-a-household-is-a-group-of-accounts.md), issue #384). A household itself, one per user from spec 090, is not in the file and raised no version. A currency for each account (issue #64, spec 038) moved where the code the file carries comes from, from the instance to the account, without a version, because the field's meaning didn't change.
+One change is already expected: the household's shared collection has its own file and will raise the version ([ADR 0030](../adr/0030-a-household-is-a-group-of-accounts.md), issue #384). A household itself, one per user from spec 090 and shared by several once they join with a code (spec 120), is not in the file and raised no version, and neither is an invitation code. A currency for each account (issue #64, spec 038) moved where the code the file carries comes from, from the instance to the account, without a version, because the field's meaning didn't change.
 
 ## Extending the format
 
@@ -529,7 +529,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 
 `currency` is `accounts.currency`.
 
-`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it; it is not in the file either, because a household is a fact about a group of accounts, not about the collection, and the question of what the shared collection's file carries about its household is decided with the shared collection (issue #384, the design's open question 4).
+`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it; it is not in the file either, because a household is a fact about a group of accounts, not about the collection, and the question of what the shared collection's file carries about its household is decided with the shared collection (issue #384, the design's open question 4). `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household. An export made after joining another household differs from one made before only in its timestamp.
 
 ## Examples
 

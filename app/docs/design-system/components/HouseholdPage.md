@@ -1,6 +1,6 @@
 # HouseholdPage
 
-The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113 before anything builds it. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
+The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113; the parts marked #381 below are live since spec 120, and the rest are drawn only. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's and, for what spec 120 built, spec 120's; the names of things are the README's Households section.
 
 The page is reached from the account menu and from More as "Household", never from the main navigation, and it carries no collection bar (`CollectionSwitch`); its forms, Rename and its confirmations carry no drawn-for kind. Its `main` carries `c-household`, and so does the `main` of the Rename page and of the household's confirmations and refusals: their headings and sentences hold names of up to 100 characters. Its sections are `c-section` with `c-section__title`.
 
@@ -13,7 +13,7 @@ The page is reached from the account menu and from More as "Household", never fr
 | State 2, the refusal over a household collection that isn't empty, and every count of the household collection | #384 |
 | Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 |
 | "Make manager", "Stop being a manager", their confirmations | #383 |
-| Rename | no issue yet: the issue that builds the page says whether it ships it |
+| Rename | [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) (spec 120 ruling P5) |
 
 **Before #384.** #381 to #383 can ship before a household has a collection of its own. Until it does, households don't show (`CollectionSwitch`), but a household of two or more members still has its page with its name, members and roles (states 3 and 4): those follow the member count. The stats line is "3 members", and each sentence drops its part about the household collection: Leave is "You keep your own collection, 1,204 copies.", Remove is "Sam keeps their own collection. Sam joined 12 December 2026." and Join is "Your collection comes with you and stays private." State 2, the refusal "The household collection isn't empty" and every count of the household collection are #384's.
 
@@ -24,7 +24,7 @@ The page is reached from the account menu and from More as "Household", never fr
 ```html
 <main class="c-main c-page c-household">
   <div class="c-pagehead"><div><h1 class="c-pagehead__title">Household</h1></div></div>
-  <p>Your collection is private. In a household, each person keeps one, and everyone shares one more.</p>
+  <p>Your collection is private. In a household, each person keeps their own.</p>
   <section class="c-section">
     <h2 class="c-section__title">Invite someone</h2>
     <p>Create a code and pass it on yourself.</p>
@@ -32,10 +32,10 @@ The page is reached from the account menu and from More as "Household", never fr
   </section>
   <section class="c-section">
     <h2 class="c-section__title">Join a household</h2>
-    <form class="c-form" action="#" method="post">
+    <form class="c-form" action="#" method="post" data-turbo="false">
       <div class="c-field">
         <label class="c-field__label" for="invitation_code">Invitation code</label>
-        <label class="c-input"><input type="text" id="invitation_code" name="code" autocomplete="off"></label>
+        <label class="c-input"><input type="text" id="invitation_code" name="invitation_code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
       </div>
       <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Join</button></div>
     </form>
@@ -43,13 +43,15 @@ The page is reached from the account menu and from More as "Household", never fr
 </main>
 ```
 
-Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and "Withdraw code"; there is still no household name. The expiry's words are #381's to write, with the code's format and lifetime, so the samples show the date alone.
+The lead is shortened until #384, which makes a household collection and restores "In a household, each person keeps one, and everyone shares one more." (spec 120 decision 11).
+
+Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and "Withdraw code"; there is still no household name, and "Create a code and pass it on yourself." goes with the button. The code is eight symbols of `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no I, L, O or U), shown as two groups of four. It works once and lasts 7 days, and the line under it says so with its end in UTC (spec 120 decisions 1 to 3, 12).
 
 ```html
 <section class="c-section">
   <h2 class="c-section__title">Invite someone</h2>
   <p class="c-code">K7QM-4TXB</p>
-  <p class="c-list__meta">31 December 2026</p>
+  <p class="c-list__meta">Works once, until 31 December 2026 at 14:05 UTC.</p>
   <form class="button_to" method="post" action="#"><button class="c-btn c-btn--secondary" type="submit">Withdraw code</button></form>
 </section>
 ```
@@ -104,6 +106,10 @@ With a code, the Invitation code section holds the code, its expiry and "Withdra
 
 **4. Two or more members, a plain member.** State 3 without "Rename", the row menus and the Invitation code section.
 
+**Until the later issues build them,** states 3 and 4 have no stats about the household collection (the line is "3 members"), no "Rename", no row menu and no Leave section (spec 120 decision 11).
+
+**Only a person who is alone can join** (spec 120 decision 8). A page of a household with other members has no code field. A code sent anyway, by someone who gained a member meanwhile, brings them back to the page with the alert "Nothing was changed. You're already in a household with other members.", and the code is not used up.
+
 ## Member rows and roles
 
 - A row is the name, "(you)" on your own, the role's `c-tag` ("Manager" or "Member"), a muted "joined 12 December 2026" and, for a manager, a menu. The join date tells apart two members with one name.
@@ -135,19 +141,21 @@ A one-field `Form` in the lot form's shape. The spec gives the link's word, "Ren
 
 ## The invitation code and its errors
 
-A code is shown as #381 makes it. `c-code` is large, spaced and in the mono face, and holds up to 32 characters, breaking inside the word.
+A code is shown as `XXXX-XXXX` (state 1). `c-code` is large, spaced and in the mono face, and holds up to 32 characters, breaking inside the word. What is entered is read forgivingly: case, spaces, hyphens and dashes don't matter, `O` reads as `0`, and `I` and `L` as `1`. The field's parameter is `invitation_code`, and its form is a full-page submit (spec 120 decisions 1, 5, 7).
 
 The two errors go under the code field, as any `Form` error does:
 
 | Error | When |
 |---|---|
-| "That code isn't valid. Ask for a new one." | The code is unknown, expired or withdrawn; the three read the same |
-| "That code is for your own household." | The code is the reader's own household's |
+| "That code isn't valid. Ask for a new one." | The code is blank, not eight symbols, unknown, expired, withdrawn or already used; all read the same |
+| "That code is for your own household." | The code is the reader's own household's; it still works |
+
+Trying many codes is refused: past the limit the page shows the alert "Too many attempts. Try again in a few minutes." (spec 120 decision 10).
 
 ```html
 <div class="c-field c-field--invalid">
   <label class="c-field__label" for="invitation_code">Invitation code</label>
-  <label class="c-input"><input type="text" id="invitation_code" name="code" value="K7QM-4TXB" autocomplete="off" aria-describedby="invitation_code-error"></label>
+  <label class="c-input"><input type="text" id="invitation_code" name="invitation_code" value="K7QM-4TXB" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="invitation_code-error"></label>
   <p class="c-field__error" id="invitation_code-error">That code isn't valid. Ask for a new one.</p>
 </div>
 ```
@@ -179,7 +187,9 @@ The Join confirmation shows the household's name and nothing else of it. No page
 </main>
 ```
 
-The other confirmations take the same section with `c-btn--primary` on the button that goes ahead, where nothing is destroyed. Only Leave and Remove carry `_method=delete`; Join's form carries the entered code in a hidden field. A button that holds a name wraps and grows (`c-household`).
+The other confirmations take the same section with `c-btn--primary` on the button that goes ahead, where nothing is destroyed. Only Leave and Remove carry `_method=delete`; Join's form carries the entered code in a hidden field named `invitation_code`. A button that holds a name wraps and grows (`c-household`). Join is live: it is a detail page whose back arrow goes to the household page, and it is not kept in Turbo's cache, as the household page isn't (spec 120 decisions 5, 7).
+
+The admin's user removal page takes the same shape when a user is the only manager of a household with others: "Ada can't be deleted yet", "Ada is the only manager of a household with Sam and Noor, and a household needs a manager." and "Back to users" (spec 120 decision 14).
 
 | Refusal | Heading | Sentence | Action |
 |---|---|---|---|
@@ -218,7 +228,7 @@ The household page is titled "Household · Wyrm's Hoard" for a household of one 
 
 ## Contracts
 
-- A household action names a member by a user id looked up in the signed-in user's household, so another household's id is a 404. `.claude/rules/multi-tenancy.md` says to name no household or membership in a request; #382 amends it.
+- A household action names a member by a user id looked up in the signed-in user's household, so another household's id is a 404. `.claude/rules/multi-tenancy.md` says to name no household or membership in a request; #382 amends it. What is live names no household, membership or user at all (spec 120 decision 11).
 - Households and memberships are read through the user or the account, never through a collection's own records.
 - The sample URLs are not contracts.
 

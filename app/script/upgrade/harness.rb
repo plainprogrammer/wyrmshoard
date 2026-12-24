@@ -490,9 +490,10 @@ module Upgrade
 
       # Skipped only when the previous release lists no backup task (AC-6.4). Otherwise the backup it took is restored by the
       # code under test onto a fresh volume under another secret, and the databases are judged as the upgrade's are, except that
-      # the sessions the restore ends are expected gone (P4) and AC-5.7 doesn't apply (the backup doesn't hold the queue). A
-      # backup of a release before spec 081 holds the primary only, so the restored instance's prices file is the one its first
-      # start creates; a later release's backup holds the prices database too, and it is compared with the old one.
+      # the sessions and invitation codes the restore ends are expected gone (P4; spec 120 decision 15) and AC-5.7 doesn't
+      # apply (the backup doesn't hold the queue). A backup of a release before spec 081 holds the primary only, so the
+      # restored instance's prices file is the one its first start creates; a later release's backup holds the prices database
+      # too, and it is compared with the old one.
       def backup_leg(old)
         step("backup leg")
         return @out.puts("previous release #{@plan[:tag]} has no backup task; backup leg skipped") unless @backup_expected
@@ -504,7 +505,7 @@ module Upgrade
         instance = boot("restored", @current, volume, RESTORE_SECRET)
         restored = stop_and_snapshot(instance, "restored")
         @engine.remove(instance.name)
-        compare(old, restored, optional: ExpectedChanges.restore_effects, emptied: ExpectedChanges::RESTORE_ENDS_SESSIONS)
+        compare(old, restored, optional: ExpectedChanges.restore_effects, emptied: ExpectedChanges.restore_empties)
         check_prices("restored", "old")
         check_behaviour(boot("restored-behaviour", @current, volume, RESTORE_SECRET), queue: false)
       end

@@ -555,6 +555,19 @@ RSpec.describe Upgrade::Harness, :git_sandbox, :upgrade do
       expect(out.string).to include("sessions", "after the restore")
     end
 
+    it "fails when a restore leaves an invitation behind (spec 120 AC-4.5)", :aggregate_failures do
+      table = "CREATE TABLE household_invitations (id INTEGER PRIMARY KEY);"
+      invited = "#{table} INSERT INTO household_invitations VALUES (1);"
+      leg = ->(name, restored) { [ seeded("#{name}-old", old_migrations, extra: sessions + invited), pair(seeded("#{name}-upgraded", all_migrations, extra: sessions + invited)), pair(seeded("#{name}-restored", all_migrations, extra: ended + restored)), databases[2] ] }
+
+      expect(harness(engine: FakeEngine.new(databases: leg.call("kept", invited), tasks: listing)).call).to eq(1)
+      expect(out.string).to include("FAIL household_invitations", "a restore empties this table")
+      out.truncate(0)
+      out.rewind
+      expect(harness(engine: FakeEngine.new(databases: leg.call("cleared", table), tasks: listing)).call).to eq(0)
+      expect(out.string).to match(/^household_invitations\s+old\s+1\s+new\s+0/)
+    end
+
     it "fails when the restore loses a row (AC-6.2)", :aggregate_failures do
       thin = seeded("thin", all_migrations, lots: 1999, extra: ended)
       expect(harness(engine: FakeEngine.new(databases: leg_databases.take(2) + [ thin ], tasks: listing)).call).to eq(1)

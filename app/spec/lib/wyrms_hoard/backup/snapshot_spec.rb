@@ -148,4 +148,29 @@ RSpec.describe WyrmsHoard::Backup::Snapshot, :backup do
       expect(snapshot.counts).to include("users" => 1)
     end
   end
+
+  describe "#end_invitations!" do
+    it "removes every invitation code and nothing else (spec 120 decision 15, AC-4.3)", :aggregate_failures do
+      sqlite(copy) do |database|
+        %w[AAAA1111 BBBB2222].each_with_index do |code, index|
+          insert_account_and_user(database, email: "#{index}@example.test")
+          database.execute("INSERT INTO household_invitations (household_id, invitation_code, expires_at, created_at, updated_at) SELECT MAX(id), ?, ?, ?, ? FROM households", [ code, now, now, now ])
+        end
+      end
+      before = table_rows(copy)
+      expect(before.fetch("household_invitations").size).to eq(2)
+
+      snapshot.end_invitations!
+
+      expect(table_rows(copy)).to eq(before.merge("household_invitations" => []))
+    end
+
+    it "leaves a file from before the table alone (spec 120 AC-4.3)", :aggregate_failures do
+      sqlite(copy) { |database| database.execute("DROP TABLE household_invitations") }
+      before = table_rows(copy)
+
+      expect { snapshot.end_invitations! }.not_to raise_error
+      expect(table_rows(copy)).to eq(before)
+    end
+  end
 end
