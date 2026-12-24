@@ -8,11 +8,57 @@
 
 ## Performance (NFR)
 
-Not measured yet. `spec/requests/collection_import_wish_timing_spec.rb` (T10) was run only at a reduced size (500 lots, 100 wishes) on a loaded machine, to prove it runs; those times mean nothing. To measure at the full size, from `app/`, with nothing else running a suite:
+`spec/requests/collection_import_wish_timing_spec.rb` (T10), measured 2026-12-24 at the full size on the dev machine while other sessions were running: 50,000 lots over 300 places, 100 decks and their 300 zones, 10,000 wishes, a 28.6 MB file (export 28.7 MB). To repeat it, from `app/`:
 
 ```sh
 SCANNER_TIMING=1 bin/rspec spec/requests/collection_import_wish_timing_spec.rb
 ```
+
+**Every bar met** in the run at 1-minute load 33 falling to 22 (1 example, 0 failures). Memory is peak growth of the test process.
+
+| Step | Time (bar) | Write transaction (bar) | Memory (bar) |
+| --- | --- | --- | --- |
+| Preview into an empty account | 17.3 s (30 s) | 0.06 s | +484 MB (500 MB) |
+| Apply into an empty account | 20.3 s (30 s) | 1.45 s (4 s) | +101 MB (500 MB) |
+| Export | 1.2 s (10 s) | | +74 MB (300 MB) |
+| Preview of everything changed | 13.0 s (30 s) | 0.12 s | +87 MB (500 MB) |
+| Apply of everything changed | 15.3 s (30 s) | 3.55 s (4 s) | +271 MB (500 MB) |
+
+**Two margins are thin.** The first preview's memory (484 MB of 500) and the changed apply's write transaction (3.55 s of 4 s), the same two specs 062 and 068 recorded as close without wishes (496 MB; 3.45 s).
+
+**Missed under load.** The same scenario, and a copy of it with no wishes (the baseline), in other runs that day. The write transaction is that of the apply of everything changed.
+
+| Run | Load at start (1 min) | Wishes | Changed apply: time, write transaction | Bars missed |
+| --- | --- | --- | --- | --- |
+| 1 | 8 | 10,000 | 17.0 s, 4.38 s | that write transaction |
+| 2 | 9 | 0 | 51.0 s, 9.53 s | preview and apply times, that write transaction |
+| 3 | 31 | 10,000 | 47.2 s, 12.23 s | preview and apply times, both write transactions |
+| 4 | 63 | 0 | 31.2 s, 6.78 s | preview and apply times, that write transaction |
+
+The baseline without wishes misses the same bars under load, so these misses don't show what the wishes cost. No run pairs a quiet baseline with a quiet run of 10,000 wishes, so that cost isn't separated out.
+
+## Implementation review
+
+SPEC-ALIGNED, with 2 major findings, both fixed in the one fix pass. Read-only review on Opus at high effort, 2026-12-24, of the branch at bc2607c5 against the spec, the plan and the project's rules: no blocking finding, 2 major, 3 minor, 5 nits. The reviewer ran no test. It traced no data loss, cross-account access or summed quantity in the apply, and no gap between the code and the spec's fields, rule names and reasons.
+
+| Finding | Fix |
+| --- | --- |
+| Major: a wish's `source_id` holding U+0000, among 999 or more others, made the preview raise | e686e1a9 |
+| Major: a wish note of millions of characters raised `Regexp::TimeoutError` in the schema check | 8f1b2339 |
+| Major: an account's own export was refused when a wish's stored change time was before its added time | 470db327 |
+| Minor, against AC-2.5: a malformed or missing `entry` was shown as "Any printing" | 7878b702 |
+| Found while fixing: a price of millions of digits held the preview for about a minute | 8f1b2339 |
+
+**Deferred minors and nits** (not fixed):
+
+- A note reaches the SQL log at debug level, through the apply's multi-row statement, as a wish saved by hand does. Production's default level logs no SQL. The spec's Security requirement says a note is never logged.
+- No end-to-end test exports a wish whose printing moved card and previews it on the same account; the reviewer traced it as correct.
+- `plan.rb`'s comment says the decks' and proxies' fingerprint parts are version 4 only, and `data-portability.md` still says versions 2 to 4 where version 5 has the list too, names a constant that no longer exists and orders the working-state clearing before the proxies.
+- A file with many different unknown finishes lists one count line for each, as lots and proxies do.
+
+**The same faults for lots and proxies, on `main` before this branch, not changed here:** a `source_id` holding U+0000 among 999 or more others; an over-long location name in the schema check; a `price_paid` of millions of digits; a lot's stored change time before its added time.
+
+**Coverage:** not measured. The project declares no coverage command.
 
 ## Open
 
