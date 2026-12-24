@@ -61,3 +61,7 @@ Changes after the review: its fix pass, and the rulings' text (spec 0.5.0: the p
 ## Owed
 
 - After the merge, the issue changes of the spec's "Issues the rulings change" table.
+
+## Distillation (2026-12-24)
+
+The design system documents, previews and `additions.css` are the feature's home, as for spec 105: the README's Households section and the three component documents carry the rules, with the neighbouring documents' lines. The index row is frozen by them, its plan owed retirement after the merge, and the supersessions of spec 090 and spec 105 are recorded in both directions. No area doc under `docs/architecture/` changes: no household behaviour exists yet. No ADR is proposed.
