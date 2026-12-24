@@ -146,6 +146,28 @@ RSpec.describe Wish, type: :model do
 
       expect([ survivor.id, survivor.reload.identity, survivor.entry ]).to eq([ wish.id, other_card, nil ])
     end
+
+    it "merges once when two copies of one wish are saved into the merge", :aggregate_failures do
+      any = described_class.add!(account:, identity:)
+      named = described_class.add!(account:, identity:, entry: printing, quantity: 2)
+      first, second = Array.new(2) { described_class.find(named.id) }
+      edit = { entry: nil, finish: nil, quantity: 2, max_price_cents: nil, note: nil }
+
+      first.revise!(**edit)
+
+      expect { second.revise!(**edit) }.to raise_error(ActiveRecord::RecordNotFound)
+      expect(any.reload.quantity).to eq(3)
+    end
+
+    it "writes every given value over a change made after the wish was read" do
+      wish = described_class.add!(account:, identity:, max_price_cents: 400, note: "cube")
+      stale = described_class.find(wish.id)
+      wish.revise!(entry: nil, finish: nil, quantity: 5, max_price_cents: 250, note: "trade")
+
+      stale.revise!(entry: nil, finish: nil, quantity: 1, max_price_cents: 400, note: "cube")
+
+      expect(wish.reload.values_at(:quantity, :max_price_cents, :note)).to eq([ 1, 400, "cube" ])
+    end
   end
 
   describe ".wanted_quantity" do

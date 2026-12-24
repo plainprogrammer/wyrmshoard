@@ -75,6 +75,10 @@ class Wish < ApplicationRecord
   # quantity and takes this edit's price and note when given, and this one is removed. With no merge, a nil price or note
   # clears the stored one.
   #
+  # The row is reloaded under the write lock before anything is assigned, since this wish may have been read before another
+  # request changed or removed it: without that, a second save of a merge would add its quantity twice, and a value equal
+  # to the stale one would not be written. So call it on a wish with no unsaved changes.
+  #
   # @param entry [Catalog::Entry, nil]
   # @param finish [String, nil]
   # @param quantity [Integer]
@@ -82,8 +86,10 @@ class Wish < ApplicationRecord
   # @param note [String, nil]
   # @return [Wish] the survivor, not this wish when it merged
   # @raise [ActiveRecord::RecordInvalid] with the errors on this wish; nothing is written
+  # @raise [ActiveRecord::RecordNotFound] when the wish has been removed; nothing is written
   def revise!(entry:, finish:, quantity:, max_price_cents:, note:)
     transaction do
+      lock!
       # A printing wish turned to "any printing" names the printing's present card.
       self.catalog_identity_id = self.entry.catalog_identity_id if entry.nil? && self.entry
       assign_attributes(entry:, finish:, quantity:, max_price_cents:, note:)
