@@ -10,6 +10,7 @@
 **Issue:** [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490), build issue 3 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decision 8; Story 4), [spec 110](../110-keep-a-wish-list/spec.md) (the wish list), [`data-portability.md`](../../architecture/data-portability.md) (the export, preview and apply), [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (the wish list), the [format document](../../export-format/README.md)
 **ADR:** [0035](../../adr/0035-wishes-make-export-format-version-5.md), export format version 5
+**Frozen:** the current rules are in [`data-portability.md`](../../architecture/data-portability.md) and [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
