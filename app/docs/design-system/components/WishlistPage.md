@@ -49,16 +49,15 @@ The cards you want: the page head, a filter and a sort, one row per wish and the
 
 - After the add form merges into a wish already on the list, the card page says "You now want 3." (`AddToWishlist`);
 - After Edit, "Saved your wish for Sol Ring.", or "You now want 3." when the edit merged two wishes into one; after Remove, "Removed Sol Ring from your wishlist.";
-- After Got it, a `StatusAction` with Undo, for example "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." (`GotIt`).
+- After Got it, a `StatusAction` with Undo, for example "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1."; after its Undo, "Undid 2 × Sol Ring (C21 · 263), and you now want 3.", or an alert (`GotIt`).
 
 A location name with no space stays inside the message at 313px (`c-wishes` reaches the status line).
 
 **The filter, the order and the pages (spec 110 decision 11).** The filter matches the card's name, or the wished printing's name or localized name, trimmed and cut as the collection's is. Name orders by the card name, Newest by when the wish was made; the full order is in [collection and lots](../../architecture/collection-and-lots.md). A page holds 120 wishes. The filter and sort are in the address, the pager keeps them, and Edit and Remove come back to the same filter, sort and page. Back fetches the page again (`turbo-cache-control: no-cache`), so it never shows a stale filter.
 
-**The page as built today (spec 105 decision 17; spec 110 decision 10).** It is built (#489) before prices (#491) and Got it (#492). Until those land:
+**The page as built today (spec 105 decision 17; spec 110 decision 10; spec 117 decision 1).** It is built (#489), with Got it in each row's menu (#492), before prices (#491). Until prices land:
 
 - a row's prices block holds only "You'd pay $X" when there is one, with no "Market" line, no "No market price" and no tag (`WishRow`);
-- a row's menu holds Edit and Remove, Got it joining it with #492;
 - the sort select offers Name and Newest, Market price joining it with #491.
 
 **Widths.** The rows answer their container at 640px (`WishRow`). The head wraps, the bar follows `FilterBar`'s narrow layout below 640px of the collection, and nothing on the page scrolls sideways at 313px of container. A phone's tab bar is as on every page.

@@ -94,10 +94,9 @@ The menu names of the same rows (see "The menu" below):
 
 **The menu (spec 105 decision 6).** The row's "…" is `TableActions`' `Menu`: Got it, Edit, then after a separator Remove (`c-menu__item--danger`, last, to a confirm page; `ConfirmPage`). The trigger's name carries the card, the printing and the finish, because one card can be wished twice: "Actions for Sol Ring, C21 · 263 · Foil" for a named printing and finish; "any printing" and "any finish" in lower case when the wish doesn't name one ("Actions for Lightning Bolt, any printing, any finish", "Actions for Swords to Plowshares, any printing, Foil", "Actions for Counterspell, MH2 · 267 · any finish"). A named printing is written as the printing line writes it, `SET · number`, and "Retired" is left out of the name. The trigger is `TableActions`' small icon button, 28px square with a mouse and at least 44px square on a touch screen (README, Touch rule, spec 075); a row near the bottom of a phone opens its menu clear of the tab bar (`Menu`, spec 074). Got it, Edit and Remove are `GotIt` and `AddToWishlist`.
 
-**The row as built today (spec 105 decision 17; spec 110 decision 10).** The page is built (#489) before prices (#491) and Got it (#492). Until those land a row is:
+**The row as built today (spec 105 decision 17; spec 110 decision 10; spec 117 decision 1).** The page is built (#489), with Got it (#492), before prices (#491). The menu is the finished one: Got it, Edit, a separator and Remove. Until prices land:
 
-- the prices block holds only "You'd pay $X" when there is one: no "Market" line, no "No market price" and no tag; a row with no "You'd pay" has no prices block at all;
-- the menu holds Edit and Remove only, Got it joining it with #492.
+- the prices block holds only "You'd pay $X" when there is one: no "Market" line, no "No market price" and no tag; a row with no "You'd pay" has no prices block at all.
 
 The states in the table above are the finished page's.
 
