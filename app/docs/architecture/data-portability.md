@@ -286,6 +286,7 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 - Reference: [`docs/export-format/README.md`](../export-format/README.md).
 - Issues [#37](https://github.com/plainprogrammer/Collector/issues/37), [#38](https://github.com/plainprogrammer/Collector/issues/38), [#39](https://github.com/plainprogrammer/Collector/issues/39), [#40](https://github.com/plainprogrammer/Collector/issues/40), [#44](https://github.com/plainprogrammer/Collector/issues/44), [#45](https://github.com/plainprogrammer/Collector/issues/45), [#64](https://github.com/plainprogrammer/Collector/issues/64), [#49](https://github.com/plainprogrammer/Collector/issues/49) (spec 062).
 - [Spec 092](../specs/092-rename-to-wyrms-hoard/spec.md) (issue [#438](https://github.com/plainprogrammer/Collector/issues/438)): decision 2 as far as the import's and the preview's messages, the schema titles and the export's prose name Wyrm's Hoard (`collector-export`, `urn:collector:` and the file name stay, decision 4); supersedes 025 decision 10's table, 032's `contracts/api.md` message and `contracts/export-v3.md` title, 038 decision 7 and AC-6.6.
+- [Spec 117](../specs/117-got-it-wish-to-copies/spec.md) (issue [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492)): decisions 9 and 10, AC-3.8 and AC-5.2.
 
 ## Distillation log
 
@@ -303,3 +304,4 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 | 2026-11-13 | Spec 090 (the household's tables and columns are left out of the export, `households` is outside the guard, the format stays version 4; #380) | [#426](https://github.com/plainprogrammer/Collector/pull/426) |
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the import's and preview's messages, the schemas' titles and the export's prose name Wyrm's Hoard; `collector-export` and `urn:collector:` stay (decision 10)) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
 | 2026-12-24 | Spec 110 (`wishes` in Coverage, left out of the export until #490; decision 12, AC-6.4) | #549 |
+| 2026-12-24 | Spec 117 (`wish_acquisitions` left out of the export, and an apply that writes a lot ends Got it's Undo; #492) | spec 117's pull request |

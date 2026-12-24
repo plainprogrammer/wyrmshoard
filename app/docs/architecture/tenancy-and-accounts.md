@@ -197,6 +197,7 @@ Deleting a user removes, in this order, their membership (deleted without the me
 - Issues: open: [#218](https://github.com/plainprogrammer/Collector/issues/218) (no behaviour with no spec source is left; ruling 6, measurement mode's local-only routes, is recorded in [scanner](scanner.md)). [#228](https://github.com/plainprogrammer/Collector/issues/228) (#218's rulings 1 and 2: sessions expire after 30 days unused, and the address and user agent are no longer stored). [#229](https://github.com/plainprogrammer/Collector/issues/229) (#218's ruling 3: one instance-settings row). [#230](https://github.com/plainprogrammer/Collector/issues/230) (#218's rulings 4 and 5: the sign-up confirmation and the rate limit's store).
 - [Spec 092](../specs/092-rename-to-wyrms-hoard/spec.md) (issue [#438](https://github.com/plainprogrammer/Collector/issues/438)): decision 2 as far as the first-run page and the admin refusal name Wyrm's Hoard.
 - [Spec 102](../specs/102-hosted-mode-setting/spec.md) (issue [#392](https://github.com/plainprogrammer/wyrmshoard/issues/392)): the whole of it (hosted mode as the operator's one setting, its reader, the run-time rule, the test support and the rule for plans, limits and billing); the pass-through is [release and deploy](release-and-deploy.md)'.
+- [Spec 117](../specs/117-got-it-wish-to-copies/spec.md) (issue [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492)): AC-4.1, AC-5.2 and the Data Model (`wish_acquisitions`).
 
 ## Distillation log
 
@@ -216,3 +217,4 @@ Deleting a user removes, in this order, their membership (deleted without the me
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the user command `wyrms_hoard:user`, the trusted proxies' and HTTPS settings, and the first-run and admin messages that name Wyrm's Hoard) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
 | 2026-12-23 | Spec 102 (hosted mode: `WYRMS_HOARD_HOSTED`, `Hosted.on?` as its one reader asked at run time only, the rule for plans, limits and billing, the `:hosted` and `hosted: false` metadata and `in_both_hosted_modes`, and the guard that keeps every other read out; #392) | [#533](https://github.com/plainprogrammer/wyrmshoard/pull/533) |
 | 2026-12-24 | Spec 110 (`wishes` as a tenant-owned table and its routes' 404; #489) | #549 |
+| 2026-12-24 | Spec 117 (`wish_acquisitions` as a tenant-owned table that ends with its session; #492) | spec 117's pull request |
