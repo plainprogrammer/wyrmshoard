@@ -22,3 +22,6 @@ Ruling: Test hold lifted — bin/ci checks fails only the comment ratchet on fou
 Ruling: Spec 1.0.2 (PATCH) — the maintainer ruled Q1 to Q4 as recommended on 2026-12-24; the held parts are released and go to batch 4 after batch 3 — none
 Task T5: complete — commits 2eae0341..2eae0341 — tests: bin/ci fast 5342 examples, 0 failures; bin/ci checks green; card page system files 69 examples, 0 failures
 Task T7: complete — commits fecf8c18..fecf8c18 — tests: bin/ci fast 5342 examples, 0 failures; bin/ci checks green
+Task T6: complete — commits 89fe7ebb..89fe7ebb — tests: bin/ci fast 5408 examples, 0 failures; bin/ci checks green; new and changed system specs pass
+Task T8: complete — commits 6c626b4e..e50ea0a4 — tests: bin/ci fast 5408 examples, 0 failures; bin/ci checks green
+Ruling: the north star's market-prices line stays as it was — ruling 48 covers wishlists only and the document needs the maintainer's ruling for more — the line stays stale until they rule
