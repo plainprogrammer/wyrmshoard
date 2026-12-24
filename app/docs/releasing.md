@@ -28,6 +28,8 @@ version is `pr-N`, passed by the workflow itself because `docker/metadata-action
 
 ## Cutting a release
 
+**Hold: no release is cut until [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) has merged** (spec 110 decision 12, roadmap decision log 49). The wish list is collector-owned data that an export doesn't carry yet. #490 adds it to the export and removes this paragraph.
+
 1. Make sure `main` is green and contains everything the release needs.
 
    **Prepare the upgrade proof for the release after this one (spec 031).** The proof compares each build with the previous release using that release's seed, `script/upgrade/seeds/<version>.rb`, so the seed for the release you are about to cut must exist under its version before you tag it. On `main`: `git mv script/upgrade/seeds/next.rb script/upgrade/seeds/0.3.0.rb` (the version you are cutting); rename the `next` key of `script/upgrade/seed_exceptions.yml` to `"0.3.0"`; add a new `script/upgrade/seeds/next.rb` (start from the file you renamed, and add what the following release will add) and a `next` key where it needs exceptions. The tagged commit's own run still uses the previous release's seed (it upgrades from the release before), and every later run applies the coverage rule to the new `next.rb`. Commit and push these before tagging.

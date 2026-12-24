@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last ruled on:** 2026-11-13. Goal, 1.0 test and rules: [north-star.md](north-star.md).
+**Last ruled on:** 2026-12-24. Goal, 1.0 test and rules: [north-star.md](north-star.md).
 
 The roadmap has one main line, built in order, with a research lane and a housekeeping lane beside it. Each numbered item is a **candidate spec** sized to the north star's one-outcome rule. Candidates are refined, split or dropped when their turn comes; they are not specified ahead.
 
@@ -299,3 +299,9 @@ Rulings by the maintainer. Later planning builds on these and doesn't ask them a
 | 45 | Do hosted-service features stay after 1.0 (ruling 14)? | No. Hosted mode, plans, limits, billing, email, public sign-up and operator backups move into 1.0 as the hosted lane, to take a hosted service to market sooner. The 1.0 test is unchanged. |
 | 46 | Does ruling 27's "no paid plan is built until Wizards' position is settled" hold the billing code back? | No. Ruling 27 is narrowed from "built" to "offered": the plan and billing code is built behind hosted mode while the position is being settled ([#390](https://github.com/plainprogrammer/Collector/issues/390)), and no paid plan is offered at a hosted instance before it is. The rest of ruling 27 stands. |
 | 47 | Is borrowing from the household's collection in 1.0? | Yes ([#388](https://github.com/plainprogrammer/Collector/issues/388)). Borrowing and lending are needed for a household to work well, so the scope is accepted. |
+
+### 2026-12-24: the wish list (spec 110)
+
+| # | Question | Ruling |
+|---|---|---|
+| 49 | May the wish list be built before the export carries it, although "export covers it" (ruling 19) puts both in one pull request? | Yes, as a dated exception for the wish list alone ([spec 110](../app/docs/specs/110-keep-a-wish-list/spec.md) decision 12). Spec 110 lists wishes as left out of the export, [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) adds them as format version 5, and no release is cut until #490 has merged ([releasing](../app/docs/releasing.md)). `edge` images built between the two hold wishes that can't be exported; a backup holds them. The rule stands for every other spec. |
