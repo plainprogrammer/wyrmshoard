@@ -60,7 +60,9 @@ class Wish::GotIt
       next changed unless @shown == self.class.shown_for(@wish)
       next no_printing unless @entry
 
-      @form = Form.for(wish: @wish, entry: @entry, **@fields)
+      # A send with no quantity field is refused as a blank one is (spec 117 decision 5): only the form a GET opens, and
+      # the one drawn for a changed wish, start at the wish's quantity, so nothing is added that the collector didn't say.
+      @form = Form.for(wish: @wish, entry: @entry, quantity: nil, **@fields)
       @form.valid? ? write : :invalid
     end
   rescue ActiveRecord::RecordInvalid => error

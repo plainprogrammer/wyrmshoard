@@ -8,7 +8,8 @@ class Wish::GotIt::Form < Lot::Form
 
   validate :finish_chosen
 
-  # A form whose quantity, unless one was sent, is the wish's.
+  # A form whose quantity, unless one is given, is the wish's: what a form starts at before the collector types. A write
+  # gives it even when the request sent none (`quantity: nil`), so that send is refused.
   #
   # @param wish [Wish] the wish being got
   # @param entry [Catalog::Entry] the printing the collector got

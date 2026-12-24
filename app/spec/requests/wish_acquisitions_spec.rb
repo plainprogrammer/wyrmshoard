@@ -276,6 +276,18 @@ RSpec.describe "Got it", type: :request do
         expect(state).to eq(before)
       end
 
+      it "refuses a send with no quantity field, and never takes the whole wish", :aggregate_failures do # AC-1.5
+        before = state
+
+        post wish_acquisition_path(record),
+          params: { lot: { condition: "", price_paid: "" }, shown: Wish::GotIt.shown_for(record) }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(errors).to eq([ "Enter a number from 1 to 2." ])
+        expect(control("lot[quantity]")["value"].to_s).to eq("")
+        expect(state).to eq(before)
+      end
+
       it "asks for a finish and judges the price as Add a copy does", :aggregate_failures do
         open = wish(entry: printing(card("Any"), number: "1"))
         before = state
