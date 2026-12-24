@@ -7,6 +7,7 @@
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `118-add-by-number-to-wish-list`
+**Plan:** retired in `2db24e49c8de5f9de7dd07ba59caea171d2a2a99`; read it with `git show 2db24e49c8de5f9de7dd07ba59caea171d2a2a99^:./docs/specs/118-add-by-number-to-wish-list/plan.md`
 **Issue:** [#494](https://github.com/plainprogrammer/wyrmshoard/issues/494), build issue 7 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decisions 4 and 7; Story 6), [spec 026](../026-typed-entry/spec.md) (Add by number, its list and Undo) and [spec 110](../110-keep-a-wish-list/spec.md) (the wish list as built)
 **ADR:** none. The list gains two columns of working state; no choice here has a cost beyond this feature.

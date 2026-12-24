@@ -7,6 +7,7 @@
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `116-wishes-in-export-import`
+**Plan:** retired in `984d457dfde6ee60df60e92b86435239f70dbc36`; read it with `git show 984d457dfde6ee60df60e92b86435239f70dbc36^:./docs/specs/116-wishes-in-export-import/plan.md`
 **Issue:** [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490), build issue 3 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decision 8; Story 4), [spec 110](../110-keep-a-wish-list/spec.md) (the wish list), [`data-portability.md`](../../architecture/data-portability.md) (the export, preview and apply), [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (the wish list), the [format document](../../export-format/README.md)
 **ADR:** [0035](../../adr/0035-wishes-make-export-format-version-5.md), export format version 5

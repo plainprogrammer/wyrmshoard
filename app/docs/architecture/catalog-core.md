@@ -292,4 +292,4 @@ A card image fits its slot with `object-fit: contain`, centred, at the largest s
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the footer's licence line, the notice, the fallback title and the header's brand label name Wyrm's Hoard; `WYRMS_HOARD_PUBLIC_CATALOG`; the upstream source URL) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
 | 2026-12-23 | Spec 101 (the card page's market price block: its place after the details and before the stats, shown to a visitor of an open catalog too, its finish rows, source line, currency sentence, twin line and attribution, its absences; `CardPrices`, `PriceViewing` and the quick add's refused re-render; the composite index for the twin lookup; the open-catalog visitor's page gains the block; #369) | spec 101's pull request |
 | 2026-12-24 | Spec 110 (the card page's "Add to wishlist" and wishlist line, and the printings page's menu; #489) | #549 |
-| 2026-12-24 | Spec 117 (the vocabulary's `searchable_entries_with`; #492) | spec 117's pull request |
+| 2026-12-24 | Spec 117 (the vocabulary's `searchable_entries_with`; #492) | #554 |

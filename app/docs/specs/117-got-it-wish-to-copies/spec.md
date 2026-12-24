@@ -7,6 +7,7 @@
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `117-got-it-wish-to-copies`
+**Plan:** retired in `a19e5cc6b5995cef204fdda5debb418b6fab304c`; read it with `git show a19e5cc6b5995cef204fdda5debb418b6fab304c^:./docs/specs/117-got-it-wish-to-copies/plan.md`
 **Issue:** [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492), build issue 5 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decisions 2 and 10; Story 3), [spec 110](../110-keep-a-wish-list/spec.md) (the wish list as built) and [spec 105](../105-wish-list-design-system/spec.md), whose design is the design system's [`GotIt`](../../design-system/components/GotIt.md), with `WishRow`, `WishlistPage` and `StatusAction`
 **ADR:** none. The Undo record follows a bulk removal's (spec 006); no choice here has an alternative with a cost beyond this feature.
