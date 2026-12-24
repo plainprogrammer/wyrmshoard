@@ -11,3 +11,20 @@ Ruling: Gate B approved by the coordinator under the maintainer's delegation —
 Phase: execute — started — 2026-12-24
 Ruling: Baseline is bin/ci fast (every spec outside spec/system), not the full suite — the full run needs a coordinator slot and is taken before the push — a system spec already failing on the base would show only then
 Ruling: Implementers are sonnet general-purpose subagents, 2-4 consecutive tasks each, targeted specs only — the coordinator's brief; the packaged implementer agent runs the full suite — none
+Ruling: Baseline narrowed to the specs of the touched areas (282 examples, 0 failures, 1 pending) — the machine's 1-minute load was 47 — a failure elsewhere on the base shows only at bin/ci fast in verification
+Task T0: complete — commits 7e0b640f..7e0b640f — tests: contract tests red as intended (NotImplementedError)
+Task T1: complete — commits e6278d87..e6278d87 — tests: 220 examples, 1 failure (T3's contract test), 1 pending
+Task T2: complete — commits 5c7faafe..5c7faafe — tests: 220 examples, 1 failure (T3's contract test), 1 pending
+Task T4: complete — commits a3dc5fca..a3dc5fca — tests: 258 examples, 0 failures, 1 pending; upgrade guard and yard doc clean
+Task T3: complete — commits 702c6f86..702c6f86 — tests: 258 examples, 0 failures, 1 pending
+Task T5: complete — commits 1954a27f..1954a27f — tests: 284 examples, 0 failures, 1 pending (run after T6)
+Task T6: complete — commits 08675e84..08675e84 — tests: 284 examples, 0 failures, 1 pending
+Ruling: T3's twin member lookup is fixed to read by the primary key before T7 — EXPLAIN shows it reads every printing of the type for each slice of 1,000 — a slower tracked run
+Finding: spec 089's removal walk (Prices::Refresh#each_candidate_slice) reads every printing of the type for each slice, on main too; to report to the coordinator — deferred
+Finding: a run closed as interrupted that is still alive can write a row for its earlier date, as spec 089's change writes already can — noted
+Finding: T3 follow-up, the twin member lookup read the whole catalog per slice and is fixed in 3b0116e4 — noted
+Task T7: complete — commits 95fdee35..95fdee35 — tests: 317 examples, 0 failures, 1 pending (targeted set after T9)
+Task T8: complete — commits 736ce02b..736ce02b — tests: 317 examples, 0 failures, 1 pending; timing example run 3 times, 1 example, 0 failures
+Task T9: complete — commits 38644b72..38644b72 — tests: yard doc and old-name check clean
+Finding: the hosted_paid_allowed bullet of prices.md still says no setting for the kind of instance exists, stale since spec 102 — noted
+Ruling: Verification runs bin/ci checks and bin/ci fast now; the full bin/ci waits for a coordinator slot at the push, which the maintainer's pending rulings hold — system specs unseen until then, and the feature changes no view — a late system-spec failure
