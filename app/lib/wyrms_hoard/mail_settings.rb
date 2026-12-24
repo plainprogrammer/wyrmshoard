@@ -52,6 +52,7 @@ module WyrmsHoard
       refuse_unknown_names
       @from = read_from
       @smtp = read_smtp
+      remove_instance_variable(:@env) # the whole environment, secrets and all, is wanted only while parsing
     end
     private_class_method :new
 
@@ -60,6 +61,11 @@ module WyrmsHoard
     # @return [Hash, nil] nil when SMTP isn't configured; else a new, unfrozen Hash each call, because Action Mailer
     #   writes its timeouts into the one it is given
     def smtp_settings = @smtp&.dup
+
+    # Shows no value, because the settings hold the password.
+    #
+    # @return [String] the class's name alone
+    def inspect = "#<#{self.class.name}>"
 
     # Puts what is configured on Action Mailer's configuration and touches nothing else: the SMTP delivery method and
     # settings only when SMTP is configured, the default sender only when one is set (other default options are kept).

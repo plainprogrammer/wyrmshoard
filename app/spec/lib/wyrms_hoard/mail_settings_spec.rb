@@ -167,6 +167,16 @@ RSpec.describe WyrmsHoard::MailSettings do
     end
   end
 
+  describe "#inspect" do
+    it "shows no value and keeps nothing of the environment, so a console or a log line can't print a secret", :aggregate_failures do
+      env = environment(address: "smtp.example.org", from: "hoard@example.org", username: "hoard-account", password: "s3cr3t-pw")
+      read = described_class.from_env(env.merge("SECRET_KEY_BASE" => "another-secret"))
+
+      expect(read.inspect).to eq("#<WyrmsHoard::MailSettings>")
+      expect(read.instance_variables).to contain_exactly(:@from, :@smtp)
+    end
+  end
+
   describe "a mistake (AC-3.1)" do
     # Raises, naming +names+, with none of the values given in the message and no cause that could quote one.
     def expect_refusal(env, *names)
