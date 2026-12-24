@@ -31,15 +31,23 @@ class Wish::List
     @requested_page = page
   end
 
+  # The number the page head shows as "N cards". One query, once.
+  #
   # @return [Integer] every wish the account has, whatever the filter
   def total_count = @total_count ||= @account.wishes.count
 
+  # How many wishes the name filter keeps, which the pages count over. One query, once.
+  #
   # @return [Integer] the wishes the filter keeps
   def matching_count = @matching_count ||= matching.count
 
+  # Says whether the rows are narrowed by name.
+  #
   # @return [Boolean] whether a name filter is on
   def filtered? = query.present?
 
+  # The requested page within the matching wishes, clamped as the catalog's pages are.
+  #
   # @return [Catalog::Pagination] of the matching wishes
   def pagination
     @pagination ||= Catalog::Pagination.for(total_count: matching_count, requested_page: @requested_page, per_page: PER_PAGE)
