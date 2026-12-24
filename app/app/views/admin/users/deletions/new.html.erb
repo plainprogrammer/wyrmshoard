@@ -1,13 +1,27 @@
-<% content_for :title, "Delete #{@user.name} · Wyrm's Hoard" %>
 <%= render "layouts/appbar", section: nil %>
-<main class="c-main c-page">
-  <section class="c-confirm">
-    <h1 class="c-pagehead__title">Delete <%= @user.name %>?</h1>
-    <p>This permanently deletes <%= @user.name %>'s account and all <%= number_with_delimiter(@user.account.copies_count) %> copies in their collection. It can't be undone.</p>
-    <div class="c-form__actions">
-      <%= button_to "Delete #{@user.name}", admin_user_path(@user), method: :delete, class: "c-btn c-btn--danger" %>
-      <%= link_to "Cancel", admin_users_path, class: "c-btn c-btn--secondary" %>
-    </div>
-  </section>
-</main>
+<% if @stranded.any? %>
+  <%# Spec 120 decision 14: the only manager of a household with others is offered no delete, and no count of copies. %>
+  <% content_for :title, "#{@user.name} can't be deleted yet · Wyrm's Hoard" %>
+  <main class="c-main c-page c-household">
+    <section class="c-confirm">
+      <h1 class="c-pagehead__title"><%= @user.name %> can't be deleted yet</h1>
+      <p><%= stranded_household_sentence(@user, @stranded) %></p>
+      <div class="c-form__actions">
+        <%= link_to "Back to users", admin_users_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    </section>
+  </main>
+<% else %>
+  <% content_for :title, "Delete #{@user.name} · Wyrm's Hoard" %>
+  <main class="c-main c-page">
+    <section class="c-confirm">
+      <h1 class="c-pagehead__title">Delete <%= @user.name %>?</h1>
+      <p>This permanently deletes <%= @user.name %>'s account and all <%= number_with_delimiter(@user.account.copies_count) %> copies in their collection. It can't be undone.</p>
+      <div class="c-form__actions">
+        <%= button_to "Delete #{@user.name}", admin_user_path(@user), method: :delete, class: "c-btn c-btn--danger" %>
+        <%= link_to "Cancel", admin_users_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    </section>
+  </main>
+<% end %>
 <%= render "layouts/tabbar", section: nil %>

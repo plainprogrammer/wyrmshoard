@@ -38,6 +38,18 @@ class User < ApplicationRecord
 
   def end_sessions! = sessions.delete_all
 
+  # Who would be left without a manager if this user were deleted: the other members, in the order the household page
+  # lists them, when this user is the only manager of a household that has others (spec 090 decision 7, spec 120
+  # decision 14); else no one. The one test of that: the delete's refusal and the admin's words both ask it. Writes
+  # nothing; queries the database at each call.
+  #
+  # @return [Array<User>]
+  def members_stranded_by_delete
+    return [] unless membership&.last_manager?
+
+    membership.household.memberships.where.not(id: membership.id).includes(:user).order(:created_at, :id).map(&:user)
+  end
+
   private
     # A user is made with its account and its household of one, as the manager (spec 090 decision 8): one write, so a failed
     # save leaves none of the three.
@@ -53,11 +65,11 @@ class User < ApplicationRecord
       errors.add(:membership, "must be in the household of the account") unless membership.household == account.household
     end
 
-    # A household can't lose its last manager by deleting the user while others are in it (spec 090 decision 7); a page that
-    # makes such a household (#382, #383) gives it a message. Remembers the household for the delete's last step.
+    # A household can't lose its last manager by deleting the user while others are in it (spec 090 decision 7); the admin's
+    # pages say why in their own words (spec 120 decision 14). Remembers the household for the delete's last step.
     def keep_a_manager_for_the_others
       @leaving_household = membership&.household
-      return unless membership&.last_manager? && membership.household.memberships.where.not(id: membership.id).exists?
+      return if members_stranded_by_delete.empty?
 
       errors.add(:base, "is the last manager of a household that has other members.")
       throw :abort

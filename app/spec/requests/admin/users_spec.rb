@@ -119,6 +119,55 @@ RSpec.describe "User administration", type: :request do
     end
   end
 
+  context "with a household of two, signed in as an admin (spec 120 decision 14)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:sam) { join_household(create(:user, name: "Sam"), of: ada) }
+    let(:words) { "Ada is the only manager of a household with Sam, and a household needs a manager." }
+
+    before { sign_in_as(admin) }
+
+    def rows = [ User.count, Account.count, Membership.count, Household.count ]
+    def main = Nokogiri::HTML5(response.body).at_css("main.c-main.c-page.c-household")
+
+    it "says on the removal page why the only manager can't be deleted, with no button (AC-4.1)", :aggregate_failures do
+      get new_admin_user_deletion_path(ada)
+
+      expect(response).to have_http_status(:ok)
+      expect(main.at_css("h1").text).to eq("Ada can't be deleted yet")
+      expect(main.css("p").map { it.text.squish }).to eq([ words ])
+      expect(main.css("a.c-btn--secondary").map { [ it.text, it["href"] ] }).to eq([ [ "Back to users", admin_users_path ] ])
+      expect(main.css("button, form")).to be_empty
+      expect(main.text).not_to include("copies")
+    end
+
+    it "refuses with words and deletes nothing when the delete arrives anyway (AC-4.1)", :aggregate_failures do
+      expect { delete admin_user_path(ada) }.not_to change { rows }
+
+      expect(response).to redirect_to(admin_users_path).and have_http_status(:see_other)
+      expect(flash[:alert]).to eq(words)
+    end
+
+    it "deletes a plain member and keeps the household (AC-4.2)", :aggregate_failures do
+      household = ada.membership.reload.household
+
+      delete admin_user_path(sam)
+
+      expect([ User.exists?(sam.id), Account.exists?(sam.account_id), Membership.exists?(user_id: sam.id) ]).to all(be(false))
+      expect(household.reload).to have_attributes(name: "Ada's household", users: [ ada ])
+    end
+
+    it "deletes the manager once no one else is left, with the household and its code (AC-4.2, AC-4.7)", :aggregate_failures do
+      household = ada.membership.reload.household
+      invitation_code_for(ada)
+
+      delete admin_user_path(sam)
+      delete admin_user_path(ada)
+
+      expect([ User.exists?(ada.id), Household.exists?(household.id), Household::Invitation.count ]).to eq([ false, false, 0 ])
+      expect_household_invariants!
+    end
+  end
+
   context "when signed in as a member" do
     before { sign_in_as(create(:user)) }
 
