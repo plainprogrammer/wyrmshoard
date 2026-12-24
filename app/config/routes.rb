@@ -42,6 +42,12 @@ Rails.application.routes.draw do
     resource :removal, only: :new, module: :wishes
     resource :acquisition, only: %i[new create], module: :wishes # spec 117: Got it
   end
+  # Spec 117: the Undo of a Got it, named by its record, outside the wishes block since the wish may be gone.
+  scope "wishlist", as: :wish, module: :wishes do
+    resources :acquisitions, only: [] do
+      resource :undo, only: :create, module: :acquisitions
+    end
+  end
   resource :licences, only: :show # spec 087: the third-party licences, for everyone
   resource :currency, only: %i[edit update] # spec 038: the signed-in account's currency
 

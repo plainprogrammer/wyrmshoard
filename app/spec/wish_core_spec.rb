@@ -28,9 +28,9 @@ RSpec.describe "The wish list code", type: :config do
 
   def relative(files) = files.map { |file| file.relative_path_from(Rails.root).to_s }
 
-  # The model and its eight classes, the helper, four controllers, the seven wish views, the add form and the three partials.
+  # The model and its eight classes, the helper, five controllers, the seven wish views, the add form and the three partials.
   it "covers every file of the feature" do
-    expect(files.size).to eq(9 + 1 + 4 + 7 + 1 + 3)
+    expect(files.size).to eq(9 + 1 + 5 + 7 + 1 + 3)
   end
 
   it "names every file it lists, each of which exists" do

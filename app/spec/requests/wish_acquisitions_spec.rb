@@ -11,6 +11,7 @@ RSpec.describe "Got it", type: :request do
   def wanted = html.at_css(".c-pagehead__stats")&.text.to_s.squish
   def got_form = html.at_css("form.c-form")
   def status = html.at_css("#status")&.text.to_s.squish
+  def message = html.at_css("#status .c-status__message span")&.text # beside the message's Undo button
   def labels = got_form.css(".c-field__label").map { it.text.squish }
   def value_of(label) = got_form.css(".c-field").find { it.at_css(".c-field__label")&.text == label }&.at_css(".c-field__value")
   def errors = got_form.css(".c-field__error").map(&:text)
@@ -171,7 +172,7 @@ RSpec.describe "Got it", type: :request do
           price_paid_cents: 450, location: blue)
         expect(record.reload.quantity).to eq(1)
         follow_redirect!
-        expect(status).to eq("Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1.")
+        expect(message).to eq("Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1.")
       end
 
       it "takes a zone and names its deck" do # AC-4.4
@@ -181,7 +182,7 @@ RSpec.describe "Got it", type: :request do
         send_got_it(record, location_id: zone.id)
         follow_redirect!
 
-        expect(status).to eq("Added 1 × Sol Ring (C21 · 263) to Izzet Tempo › Main, and you still want 1.")
+        expect(message).to eq("Added 1 × Sol Ring (C21 · 263) to Izzet Tempo › Main, and you still want 1.")
       end
 
       it "says the wish is done", :aggregate_failures do # AC-1.2
@@ -191,7 +192,7 @@ RSpec.describe "Got it", type: :request do
         submit
         follow_redirect!
 
-        expect(status).to eq("Added 1 × Sol Ring (C21 · 263) to your collection, and the wish is done.")
+        expect(message).to eq("Added 1 × Sol Ring (C21 · 263) to your collection, and the wish is done.")
         expect(account.wishes).to be_empty
       end
 
@@ -201,7 +202,7 @@ RSpec.describe "Got it", type: :request do
         send_got_it(record, quantity: "1000")
         follow_redirect!
 
-        expect(status).to eq("Added 1,000 × Sol Ring (C21 · 263) to your collection, and you still want 1,500.")
+        expect(message).to eq("Added 1,000 × Sol Ring (C21 · 263) to your collection, and you still want 1,500.")
       end
 
       it "names the added printing as it is shown, with no language", :aggregate_failures do # decision 3
@@ -214,7 +215,7 @@ RSpec.describe "Got it", type: :request do
         submit
         follow_redirect!
 
-        expect(status).to eq("Added 1 × 太陽の指輪 (C21 · 263) to your collection, and the wish is done.")
+        expect(message).to eq("Added 1 × 太陽の指輪 (C21 · 263) to your collection, and the wish is done.")
       end
 
       it "escapes a location and a card name in the message", :aggregate_failures do
@@ -225,7 +226,7 @@ RSpec.describe "Got it", type: :request do
         follow_redirect!
 
         expect(response.body).not_to include("<b>Box", "<i>Sol")
-        expect(status).to eq("Added 1 × <i>Sol</i> (C21 · 263) to <b>Box</b>, and the wish is done.")
+        expect(message).to eq("Added 1 × <i>Sol</i> (C21 · 263) to <b>Box</b>, and the wish is done.")
       end
 
       it "keeps the filter, sort and page", :aggregate_failures do # AC-1.10
@@ -432,7 +433,7 @@ RSpec.describe "Got it", type: :request do
         expect(value_of("Printing").text.squish).to eq("2X2 · 7 · JA")
         submit
         follow_redirect!
-        expect(status).to eq("Added 2 × 太陽の指輪 (2X2 · 7) to your collection, and the wish is done.")
+        expect(message).to eq("Added 2 × 太陽の指輪 (2X2 · 7) to your collection, and the wish is done.")
         expect(account.lots.sole).to have_attributes(entry: japanese, quantity: 2, finish: "foil")
       end
 
