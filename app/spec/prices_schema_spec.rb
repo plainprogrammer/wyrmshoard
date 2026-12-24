@@ -167,4 +167,33 @@ RSpec.describe "the prices schema keeps WITHOUT ROWID (spec 081 AC-2.1 to AC-2.3
       expect(rowid_problems(definitions(master_of(path)))).to be_empty
     end
   end
+
+  context "with spec 119's migration (AC-6.4)" do
+    let(:released) { "20261224100001" }
+
+    it "adds the columns, keeps a run of the old shape with nils, and reverses", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- one database, up and down
+      names = %w[history_level history_rows tracked_printings]
+      path = migrated_database(through: released)
+      execute_in(path, "INSERT INTO price_sources (key, name, attribution, created_at, updated_at) VALUES ('s', 'S', 'a', '2026-11-13', '2026-11-13')")
+      execute_in(path, "INSERT INTO price_refresh_runs (price_source_id, run_on, status, repriced, lines_read, started_at, created_at, updated_at) VALUES (1, '2026-11-12', 'finished', 7, 3, '2026-11-12 10:00:00', '2026-11-12', '2026-11-12')")
+
+      migrated_database(path:)
+      columns = columns_of(path)
+
+      expect(execute_in(path, "SELECT run_on, repriced, lines_read FROM price_refresh_runs")).to eq([ [ "2026-11-12", 7, 3 ] ])
+      expect(columns.keys).to include(*names)
+      expect(execute_in(path, "SELECT #{names.join(", ")} FROM price_refresh_runs")).to eq([ [ nil, nil, nil ] ])
+      expect(columns.values_at(*names).map { it&.values_at(:notnull, :default) }).to eq([ [ 0, nil ] ] * 3)
+      expect(columns.values_at(*names).map { it&.fetch(:type).to_s.downcase }).to eq(%w[varchar integer integer])
+      expect(rowid_problems(definitions(master_of(path)))).to be_empty
+
+      migrated_database(through: released, path:)
+      master = execute_in(path, "SELECT name, sql FROM sqlite_master").to_h
+
+      expect(execute_in(path, "SELECT run_on, repriced, lines_read FROM price_refresh_runs")).to eq([ [ "2026-11-12", 7, 3 ] ])
+      expect(columns_of(path).keys & names).to be_empty
+      expect(master["price_refresh_runs"]).to include("price_refresh_runs_status_known", "REFERENCES \"price_sources\"")
+      expect(rowid_problems(definitions(master_of(path)))).to be_empty
+    end
+  end
 end

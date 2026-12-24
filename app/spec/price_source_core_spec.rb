@@ -11,7 +11,8 @@ RSpec.describe "the price source contract is core", type: :model do
        app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb]
   end
   let(:core_files) do
-    %w[app/models/prices.rb app/models/prices/**/*.rb app/models/price_source.rb app/models/price_series.rb app/models/current_price.rb app/models/price_change.rb app/models/price_refresh_run.rb app/jobs/prices/**/*.rb]
+    %w[app/models/prices.rb app/models/prices/**/*.rb app/models/price_source.rb app/models/price_series.rb app/models/current_price.rb app/models/price_change.rb app/models/price_refresh_run.rb app/jobs/prices/**/*.rb
+       config/initializers/price_history.rb]
       .concat(price_display_files)
       .flat_map { |pattern| Rails.root.glob(pattern) }
   end
@@ -25,6 +26,13 @@ RSpec.describe "the price source contract is core", type: :model do
     covered = core_files.map { |file| file.relative_path_from(Rails.root).to_s }
 
     expect(covered).to include(*price_display_files)
+  end
+
+  it "covers the price history level's files, its initializer among them (spec 119 AC-6.6)" do
+    covered = core_files.map { |file| file.relative_path_from(Rails.root).to_s }
+
+    expect(covered).to include("app/models/prices/history_level.rb", "app/models/prices/history_catch_up.rb", "app/models/prices/tracked_printings.rb",
+                               "app/models/prices/twins.rb", "config/initializers/price_history.rb")
   end
 
   it "has a matcher that flags a name, so the guard can fail" do
