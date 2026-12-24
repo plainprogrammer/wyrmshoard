@@ -10,6 +10,16 @@
 # Optional: WYRMS_HOARD_CURRENCY (the currency a new account starts with for the price you paid, default USD; each collector changes theirs from More)
 # Optional: WYRMS_HOARD_HTTPS ("true" when served over HTTPS, e.g. behind a TLS proxy; default false)
 # Optional: WYRMS_HOARD_TRUSTED_PROXIES (extra reverse proxy IPs/CIDRs, comma-separated)
+# Email, all optional and none needed to run (README.md, "Email"):
+# Optional: WYRMS_HOARD_SMTP_ADDRESS (the mail server's host name or IP address; setting it configures SMTP)
+# Optional: WYRMS_HOARD_SMTP_PORT (default 587; 465 when TLS is "tls", 25 when it is "none")
+# Optional: WYRMS_HOARD_SMTP_USERNAME (the mail account; set it with the password, or neither)
+# Optional: WYRMS_HOARD_SMTP_PASSWORD (its password, taken as written)
+# Optional: WYRMS_HOARD_SMTP_AUTHENTICATION ("plain", the default with a user name, or "login")
+# Optional: WYRMS_HOARD_SMTP_TLS ("starttls", "tls" or "none"; default "tls" on port 465, else "starttls")
+# Optional: WYRMS_HOARD_SMTP_TLS_VERIFY ("false" stops the certificate being checked; default "true")
+# Optional: WYRMS_HOARD_SMTP_DOMAIN (the name given in the SMTP greeting, default localhost.localdomain)
+# Optional: WYRMS_HOARD_MAILER_FROM_ADDRESS (the sender, a@b.example or Name <a@b.example>; needed with an SMTP address)
 services:
   web:
     image: ${WYRMS_HOARD_IMAGE:-ghcr.io/plainprogrammer/wyrmshoard:latest}
@@ -27,6 +37,15 @@ services:
       WYRMS_HOARD_CURRENCY: "${WYRMS_HOARD_CURRENCY:-USD}"
       WYRMS_HOARD_HTTPS: "${WYRMS_HOARD_HTTPS:-false}"
       WYRMS_HOARD_TRUSTED_PROXIES: "${WYRMS_HOARD_TRUSTED_PROXIES:-}"
+      WYRMS_HOARD_SMTP_ADDRESS: "${WYRMS_HOARD_SMTP_ADDRESS:-}"
+      WYRMS_HOARD_SMTP_PORT: "${WYRMS_HOARD_SMTP_PORT:-}"
+      WYRMS_HOARD_SMTP_USERNAME: "${WYRMS_HOARD_SMTP_USERNAME:-}"
+      WYRMS_HOARD_SMTP_PASSWORD: "${WYRMS_HOARD_SMTP_PASSWORD:-}"
+      WYRMS_HOARD_SMTP_AUTHENTICATION: "${WYRMS_HOARD_SMTP_AUTHENTICATION:-}"
+      WYRMS_HOARD_SMTP_TLS: "${WYRMS_HOARD_SMTP_TLS:-}"
+      WYRMS_HOARD_SMTP_TLS_VERIFY: "${WYRMS_HOARD_SMTP_TLS_VERIFY:-}"
+      WYRMS_HOARD_SMTP_DOMAIN: "${WYRMS_HOARD_SMTP_DOMAIN:-}"
+      WYRMS_HOARD_MAILER_FROM_ADDRESS: "${WYRMS_HOARD_MAILER_FROM_ADDRESS:-}"
     volumes:
       - wyrms_hoard_storage:/rails/storage
     healthcheck:
