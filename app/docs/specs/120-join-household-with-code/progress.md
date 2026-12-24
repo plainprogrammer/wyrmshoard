@@ -16,3 +16,4 @@ Task T8: complete — commits 04350a3d..15320fd0 — tests: 5 system examples, 0
 Task T9: complete — commits 15320fd0..4f6f2d4b — tests: 45 examples, 0 failures; old-name check passed (implementer's run)
 Phase: execute — complete — 2026-12-24
 Ruling: spec MINOR v0.4.0: the confirmation's address answers a GET with a redirect (AC-2.15) — Back reached a routing error and a reload does not re-send the code — one route and one action if ruled otherwise
+Ruling: distill-feature's index and frozen-line steps wait for P1 to P7 — a ruling can still change the spec, and a frozen spec is not edited — the steps run once, just before the first push
