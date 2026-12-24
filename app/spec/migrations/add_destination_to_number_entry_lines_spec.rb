@@ -51,6 +51,17 @@ RSpec.describe AddDestinationToNumberEntryLines, :backup, :committed, type: :mod
 
   def destinations = connection.select_rows("SELECT destination, wish_id FROM number_entry_lines")
 
+  def sequence = connection.select_value("SELECT seq FROM main.sqlite_sequence WHERE name = 'number_entry_lines'")
+
+  # Down and up, reading the table's id sequence after each, then a line added under the new code.
+  def across_the_migration
+    down
+    after_down = sequence
+    up
+    NumberEntry::Line.reset_column_information
+    [ after_down, sequence, add_collection_line.id ]
+  end
+
   def table_rules = [ foreign_keys, checks.sort, unique_keys, connection.index_exists?(:number_entry_lines, :wish_id) ]
 
   it "keeps every line and its lot going down and up", :aggregate_failures do
@@ -68,6 +79,26 @@ RSpec.describe AddDestinationToNumberEntryLines, :backup, :committed, type: :mod
     NumberEntry::Line.reset_column_information
     expect(NumberEntry::Line.find(line.id).undo!).to be(true)
     expect(account.lots).to be_empty
+  end
+
+  # AC-3.6: a tab left open asks to undo a line by its id, so a deleted line's id must not be issued to another line.
+  it "never issues a deleted line's id again, going down and up", :aggregate_failures do
+    add_collection_line
+    gone = add_collection_line.tap(&:destroy!)
+
+    after_down, after_up, next_id = across_the_migration
+
+    expect([ after_down, after_up ]).to eq([ gone.id, gone.id ])
+    expect(next_id).to be > gone.id
+  end
+
+  it "keeps the sequence of a table with no lines left, going down and up", :aggregate_failures do
+    gone = add_collection_line.tap(&:destroy!)
+
+    after_down, after_up, next_id = across_the_migration
+
+    expect([ after_down, after_up ]).to eq([ gone.id, gone.id ])
+    expect(next_id).to be > gone.id
   end
 
   it "keeps the table's rules going down and up", :aggregate_failures do
