@@ -115,3 +115,13 @@ which the app refuses at boot. The README, the spec's owed lines (1.0.2) and `re
 | M5 | The twin lookup's sets-by-numbers product isn't bounded by the slice, and the timing example has one set | Accepted limit, written into `prices.md` |
 | M6 | The comment of `PriceChange` didn't say how a row is dated or that rows exist only for covered printings | Fixed |
 | M7 | This record named three retagged examples; there are five, and a write count changed | Fixed above |
+
+## Distillation
+
+2026-12-24. [`prices.md`](../../architecture/prices.md), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md)
+and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) were written in the implementation (task T9) and
+after its review, and each has spec 119's row in its distillation log. The areas' index names spec 119; the specs index
+marks the spec frozen, its plan's retirement owed after the merge, and its supersessions of specs 089 and 111 in both
+directions. No ADR is proposed, and `CLAUDE.md`'s prices sentence already points to the area doc. No other plan was owed
+a retirement. The spec is frozen while its decisions 1 and 2 and decision 5's timing await the maintainer: a different
+ruling is applied to the spec and the area docs before the pull request.
