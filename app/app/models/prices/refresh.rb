@@ -14,9 +14,10 @@ class Prices::Refresh
   BATCH_SIZE = 1_000
 
   # The largest share of the source's candidate current prices a run may remove in one day (spec 089 decision 4, ruled
-  # by the maintainer on 2026-11-13). A GUESS until #366's run records measure the real daily share of prices that
-  # disappear: a file that loses a tenth of the market in a day is far more likely truncated or damaged than a market
-  # event. A real drop above it is refused, every day, until this constant moves.
+  # by the maintainer on 2026-11-13). Still a GUESS: a file that loses a tenth of the market in a day is far more likely
+  # truncated or damaged than a market event. A real drop above it is refused, every day, until this constant moves.
+  # The run records hold the real daily share of prices that disappear (`removed / removal_candidates`, spec 111
+  # decision 3), and #542 sets the constant from them.
   MAX_REMOVED_SHARE = Rational(1, 10)
 
   # The file can't be trusted to say prices are gone (decision 4, items 2 and 5); the run fails and nothing is removed.
@@ -24,10 +25,12 @@ class Prices::Refresh
 
   # @param source_key [String] a key of `Prices.sources`
   # @param job_id [String, nil] the Active Job id, so a re-run after a restart closes its own left-behind run
-  def initialize(source_key, job_id: nil)
+  # @param memory [#resident_bytes] the process's memory report
+  def initialize(source_key, job_id: nil, memory: Prices::ProcessMemory.new)
     @source_key = source_key
     @job_id = job_id
     @counts = Hash.new(0)
+    @measurements = Prices::RunMeasurements.new(memory:)
   end
 
   # Runs the refresh. The source is looked up and synced before any run exists (a run's source row is required), so an
@@ -47,33 +50,58 @@ class Prices::Refresh
     perform
     @run
   rescue StandardError => error
-    @run.fail!(error, @counts) if @run&.running?
+    @run.fail!(error, recorded) if @run&.running?
     raise
   end
 
   private
     def collectible_type = @source_class.collectible_type
 
+    # What every write of the run row carries: the counts and what has been measured so far, so measuring adds no write
+    # (spec 111 FR-1) and a run that ends any way keeps both.
+    def recorded = @counts.merge(@measurements.values)
+
     def perform
-      return @run.skip!("the catalog has no printing of the type #{collectible_type} yet") unless Catalog::Entry.exists?(collectible_type:)
+      return @run.skip!("the catalog has no printing of the type #{collectible_type} yet", values: recorded) unless Catalog::Entry.exists?(collectible_type:)
 
       catalog = Catalog.source_for(collectible_type)
       @languages = catalog.languages
       version = catalog.current_version(languages: @languages)
       @run.record_file!(version:, languages: @languages.join(","))
       applied = PriceRefreshRun.applied(@source, version, @run.languages).first
-      return @run.skip!("#{version} already applied", run_on: applied.run_on) if applied
+      return @run.skip!("#{version} already applied", run_on: applied.run_on, values: recorded) if applied
 
       catalog.progress = @run.method(:heartbeat) if catalog.respond_to?(:progress=)
-      path = catalog.download(version, dir: Rails.configuration.x.catalog_download_dir.join(collectible_type))
+      path = @measurements.time(:download_seconds) { catalog.download(version, dir: Rails.configuration.x.catalog_download_dir.join(collectible_type)) }
+      @measurements.file_size(path)
       reader = @source_class.new
       @run_on = reader.reported_on(path)
-      @run.update!(run_on: @run_on)
+      @run.update!(run_on: @run_on, **@measurements.values)
       latest = PriceRefreshRun.latest_run_on(@source)
-      return @run.skip!("a later file (#{latest}) was already read; this one is dated #{@run_on}") if latest && @run_on < latest
+      return @run.skip!("a later file (#{latest}) was already read; this one is dated #{@run_on}", values: recorded) if latest && @run_on < latest
 
-      apply(reader, path)
-      @run.finish!(@counts)
+      measured_apply(reader, path)
+      @run.finish!(recorded)
+    end
+
+    # Applies the file and keeps its figures however it ends: a file cut short still says how long it took and how far
+    # it was read (spec 111 AC-1.7). `@reader` and `@matched` are set first, so the `ensure` never reads them unset.
+    def measured_apply(reader, path)
+      @reader = reader
+      @matched = Set.new # the ids of the catalog's printings the file quoted
+      @measurements.time(:processing_seconds) do
+        @measurements.memory_at_start
+        apply(reader, path)
+      ensure
+        measure_reading
+      end
+    end
+
+    # How far the file has been read, what it matched and the memory in use, as of now.
+    def measure_reading
+      @measurements[:printings_matched] = @matched.size
+      @measurements.lines_read(@reader)
+      @measurements.sample_memory
     end
 
     # Reads the file once, flushing a batch of printings at a time (decision 6), then handles absences (decision 4).
@@ -134,6 +162,7 @@ class Prices::Refresh
         id = ids[key]
         next @unknown << key unless id
 
+        @matched << id # not from `ids`, which also holds the printings of unreadable records
         quotes.each do |quote|
           series_id = @series.fetch(quote.series).id
           judged << [ id, series_id, quote.cents ] if @seen.add?([ id, series_id ])
@@ -143,7 +172,8 @@ class Prices::Refresh
       @pending = {}
       @pending_malformed = []
       @counts[:unknown_printings] = @unknown.size
-      @run.progress!(@counts)
+      measure_reading
+      @run.progress!(recorded)
     end
 
     # What a Malformed holds back from removal (decision 4, items 3 and 4): no key, the whole run; a key and no series (or
@@ -200,6 +230,7 @@ class Prices::Refresh
         end
       end
       @counts[:removals_withheld] = absent_held
+      @measurements[:removal_candidates] = candidates # before the return: the share is 0 then, not unknown
       return if absent_clear.zero?
 
       if absent_clear > candidates * MAX_REMOVED_SHARE
@@ -231,7 +262,8 @@ class Prices::Refresh
         languages = Catalog::Entry.where(collectible_type:, id: ids).pluck(:id, :language).to_h
         rows = CurrentPrice.where(price_source_id: @source.id, catalog_entry_id: ids, price_series_id: declared).pluck(:catalog_entry_id, :price_series_id)
         yield rows.select { |entry_id, _series_id| @languages.include?(languages[entry_id]) }
-        @run.progress!(@counts)
+        @measurements.sample_memory
+        @run.progress!(recorded)
       end
     end
 

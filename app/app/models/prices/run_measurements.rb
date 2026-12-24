@@ -29,37 +29,64 @@ class Prices::RunMeasurements
   # @param name [Symbol]
   # @return [Object] the block's value
   def time(name)
-    raise NotImplementedError
+    started = clock
+    yield
+  ensure
+    @values[name] = clock - started
   end
 
   # Stores `file_bytes`: the size of the path when it is a regular file, else nil with no warning.
   #
   # @param path [Pathname, String]
   def file_size(path)
-    raise NotImplementedError
+    self[:file_bytes] = measure(:file_bytes) { File.file?(path) ? File.size(path) : nil }
   end
 
   # Stores `lines_read` from a source that reports it (`Prices::Sources`' optional `#lines_read`).
   #
   # @param reader [Object] the price source instance
   def lines_read(reader)
-    raise NotImplementedError
+    return unless reader.respond_to?(:lines_read)
+
+    self[:lines_read] = measure(:lines_read) { count!(reader.lines_read) }
   end
 
   # Samples memory as the figure applying starts from, and as the first candidate for the peak.
   def memory_at_start
-    raise NotImplementedError
+    self[:start_memory_bytes] = sample_memory
   end
 
   # Samples memory and keeps the largest.
   #
   # @return [Integer, nil] this sample
   def sample_memory
-    raise NotImplementedError
+    sample = measure(:memory) { @memory.resident_bytes }
+    self[:peak_memory_bytes] = [ @values[:peak_memory_bytes], sample ].compact.max
+    sample
   end
 
   # Stores the database's sizes, all or none.
   def database
     raise NotImplementedError
   end
+
+  private
+    # A clock that doesn't jump when the system's time is set (spec 111 FR-1).
+    def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    # The block's value, or nil when it raises. Only the first failure of a figure is logged: memory and the line count
+    # are read at every batch, and a report that can't be read would otherwise fill the log.
+    def measure(figure)
+      yield
+    rescue StandardError => error
+      Rails.logger.warn("prices.refresh could not measure #{figure}: #{error.class}: #{error.message}") if @warned.add?(figure)
+      nil
+    end
+
+    # A source's answer is its own code's, so it is checked before it can reach an integer column.
+    def count!(lines)
+      return lines if lines.nil? || (lines.is_a?(Integer) && lines >= 0)
+
+      raise TypeError, "#lines_read answered #{lines.inspect}, not an Integer of 0 or more"
+    end
 end
