@@ -151,6 +151,19 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect([ missing.wish_rows, wrong.wish_rows ]).to eq([ [], [] ])
   end
 
+  # A query of more than 999 bind values is run again with them quoted into the statement, where SQLite refuses U+0000.
+  it "reads a source id holding U+0000 as not in the catalog, among enough others to fill a query", :aggregate_failures do
+    entry = import_printing
+    [ [ import_wish(entry), "entry" ], [ import_wish(create(:catalog_identity)), "identity" ] ].each do |base, field|
+      wishes = Array.new(999) { |index| changed(base, field, source_id: index.zero? ? "gone\u0000" : "gone-#{index}") }
+
+      import = with(*wishes)
+
+      expect(problems(import).first).to eq([ [ "not_in_catalog", "/wishes/0/#{field}/source_id", "Not in this instance's catalog" ] ])
+      expect(import.wish_problem_rows.size).to eq(999)
+    end
+  end
+
   it "looks up in batches, not one statement per wish" do
     wishes = lambda do |count|
       Array.new(count) { |index| index.even? ? import_wish(import_printing) : import_wish(create(:catalog_identity)) }

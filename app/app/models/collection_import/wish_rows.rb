@@ -155,7 +155,7 @@ module CollectionImport::WishRows
 
     # The type's printings with these source ids, retired or not, a card or not: each source id to its card's id and its own.
     def wish_entry_ids(type, source_ids)
-      source_ids.uniq.each_slice(CollectionImport::BATCH_SIZE).flat_map do |slice|
+      wish_lookup_slices(source_ids).flat_map do |slice|
         Catalog::Entry.where(collectible_type: type, external_key: slice).pluck(:external_key, :catalog_identity_id, :id)
       end.to_h { |key, identity_id, id| [ key, [ identity_id, id ] ] }
     end
@@ -163,8 +163,12 @@ module CollectionImport::WishRows
     # The type's cards with these source ids, whether or not a printing of theirs can be searched: each source id to its
     # card's id and no printing's.
     def wish_card_ids(type, source_ids)
-      source_ids.uniq.each_slice(CollectionImport::BATCH_SIZE).flat_map do |slice|
+      wish_lookup_slices(source_ids).flat_map do |slice|
         Catalog::Identity.where(collectible_type: type, external_key: slice).pluck(:external_key, :id)
       end.to_h { |key, id| [ key, [ id, nil ] ] }
     end
+
+    # The source ids to look up, in slices of `BATCH_SIZE`. One holding U+0000 is left out, as it matches nothing: a query of
+    # that many values is run again with them quoted into the statement, where SQLite refuses U+0000.
+    def wish_lookup_slices(source_ids) = source_ids.uniq.reject { |id| id.include?("\0") }.each_slice(CollectionImport::BATCH_SIZE)
 end
