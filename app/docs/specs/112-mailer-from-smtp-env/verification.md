@@ -71,4 +71,4 @@ After the fixes: the parser, boot, image and no-encrypted-credentials specs, 97 
 
 Distilled into [release and deploy](../../architecture/release-and-deploy.md) ("The mail settings", Scope, Named
 constants, Sources, Distillation log) in `6ed729fa`; the spec is frozen by it. No ADR: the naming is ADR 0032's, applied.
-The Distillation log row reads "spec 112's pull request" until the number is filled in after the merge.
+The Distillation log row names the pull request, #547, filled in after the merge.
