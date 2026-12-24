@@ -99,8 +99,9 @@
 - [Hold worker asks before maintainer dialogs](hold-worker-asks-before-maintainer-dialogs.md) — reply to a worker's pending ask before an AskUserQuestion; a long dialog lets Orca tell the worker to decide alone (spec 100 self-ruled twice)
 - [One evidence push per PR](one-evidence-push-per-pr.md) — recording green CI moves the head and costs a full bin/ci slot; allow one push linking the previous head's run, never chase the newest head
 - [Ask-rule files only through Edit](ask-rule-files-only-through-edit.md) — Dockerfile, deploy*.yml, workflows, settings: Edit tool and the approved diff only, never a script or Bash (#508)
-- [Timing figures follow machine load](timing-figures-follow-machine-load.md) — refresh timing gave 25.2 s at load 12 and 15.3 s at load 6 with the same code; run `uptime` and rerun before reading a slowdown (spec 111)
+- [Timing figures follow machine load](timing-figures-follow-machine-load.md) — same code timed 25.2 s at load 12, 15.3 s at 6; the 1-minute load alone predicts badly (read the 5-minute too); run `uptime` and rerun before reading a slowdown (specs 111, 116; #553)
 - [Linux-only read on macOS](linux-only-read-on-macos.md) — point a `/proc` default path at a fake file for one spec run, then restore; give the default path an example that skips without it, path written out
 - [Run request specs after a markup change](run-request-specs-after-markup-change.md) — some match a literal opening tag; four broke on a modifier class the system specs never saw (#536)
 - [The app writes straight apostrophes](app-writes-straight-apostrophes.md) — copy uses ', with curly double quotes around names
 - [Subagent briefs carry the prompting commands](subagent-briefs-carry-the-prompting-commands.md) — a dispatch without the run's permission-prompt list let an implementer run a production-environment check and stall 49 minutes (spec 112)
+- [Merge one-line paragraphs by sentence](merge-one-line-paragraphs-by-sentence.md) — CLAUDE.md, index and area doc conflicts: split by sentence, `git merge-file --diff3`, rejoin, grep for markers mid-line

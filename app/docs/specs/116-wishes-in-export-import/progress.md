@@ -26,3 +26,4 @@ Ruling: T12 skipped — #492 is not on origin/main, so its pull request adds the
 Ruling: the implementation review is recorded in verification.md with no evidence.md or coverage figure — the maintainer's brief names that document and the project declares no coverage command — cost if wrong: an evidence file to write
 Ruling: the debug-level SQL log of an imported note is left — production logs no SQL and a saved wish logs it the same way — cost if wrong: a note in a debug log an operator turned on
 Finding: version 4 wording and a stale constant in comments and data-portability.md — deferred
+Handoff: none — done: T0-T11, review, fixes, main with spec 118 merged, full bin/ci at 547c2138, distillation — next: merge origin/main, push once, draft PR closing #490, CI, ready, assign, worker_done — open: maintainer rulings on Q1 Q2 Q3 Q5 and a push slot

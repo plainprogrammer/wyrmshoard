@@ -24,3 +24,10 @@ Build the recommended answer behind one class where it can change alone, and hol
 ## Signals to watch for
 
 A held part that owns an interface, a table's coverage or a rule that a guard spec reads.
+
+## Added by spec 116
+
+A commit of its own is not yet revertible on its own. Spec 116 built two recommendations pending a ruling in two commits, the
+price and then the times; the second edits the lines next to the first's, so reverting only the price conflicts. Before
+calling a ruling cheap, try the revert (`git revert --no-commit`, then `git revert --abort`), or put the part most likely to
+be ruled out last.
