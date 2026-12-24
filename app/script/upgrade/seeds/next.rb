@@ -79,8 +79,9 @@ entries.first(3).each_with_index do |entry, index|
   prices.execute("INSERT INTO price_changes (catalog_entry_id, price_source_id, price_series_id, recorded_on, cents) VALUES (#{entry.id}, #{source_id}, #{series_id}, '2026-11-12', #{100 + index})")
 end
 prices.execute("INSERT INTO price_changes (catalog_entry_id, price_source_id, price_series_id, recorded_on, cents) VALUES (#{entries.last.id}, #{source_id}, #{series_id}, '2026-11-12', NULL)")
-# Two of the run's measurements (spec 111) are filled, so the next release's upgrade proof carries the columns across.
-prices.execute("INSERT INTO price_refresh_runs (price_source_id, run_on, source_version, status, started_at, finished_at, created_at, updated_at, lines_read, database_bytes) VALUES (#{source_id}, '2026-11-12', 'upgrade-seed', 'finished', #{prices.quote(now)}, #{prices.quote(now)}, #{prices.quote(now)}, #{prices.quote(now)}, 3, 4096)")
+# Two of the run's measurements (spec 111) and its three history columns (spec 119) are filled, so the next release's
+# upgrade proof carries the columns across.
+prices.execute("INSERT INTO price_refresh_runs (price_source_id, run_on, source_version, status, started_at, finished_at, created_at, updated_at, lines_read, database_bytes, history_level, history_rows, tracked_printings) VALUES (#{source_id}, '2026-11-12', 'upgrade-seed', 'finished', #{prices.quote(now)}, #{prices.quote(now)}, #{prices.quote(now)}, #{prices.quote(now)}, 3, 4096, 'tracked', 4, 3)")
 
 facts = { release: "next", password:, marker:, locations: locations.map(&:name),
   users: [ { email: ada.email_address, lots: ada.account.lots.count, names: }, { email: grace.email_address, lots: 0, names: [] } ] }
