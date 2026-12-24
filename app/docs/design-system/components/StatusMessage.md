@@ -22,6 +22,7 @@ A one-line message under the header that confirms what just happened ("Added 1 �
 
 - There is one live region per page (`#status`), always present so screen readers register it before it changes; `c-status:empty` hides it when there is no message.
 - Messages are one plain sentence that says exactly what happened, with exact numbers: "Removed 3 × Opt (XLN · 65) from your collection.", "Saved.", never "Success!". An inline notice may add one more short sentence saying what to do about the state it describes.
+- A message breaks inside a word on every page (`.c-status__message { overflow-wrap:anywhere; }`, spec 113), so a card's, a deck's or a household's name with no space stays in its box. A page adds no rule of its own for it.
 - A redirect carries the message in the flash (`notice` or `alert`); an answer that leaves the page as it was updates `#status` with a Turbo Stream (`turbo_stream.update("status", …)`).
 - A link inside a message is a brand link: `brand` colour, semibold, underlined on hover, with the `focus` ring. The catalog notice (spec 015) gives admins the link and tells everyone else who to ask.
 - Use the inline notice only for a state the page is in; never put action results outside the live region, or they won't be announced.

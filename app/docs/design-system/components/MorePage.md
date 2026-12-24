@@ -11,6 +11,7 @@ The page behind the tab bar's "More" tab: who is signed in, the sections that do
     <li><span>Signed in as <strong>Sam</strong></span><span class="c-list__meta">sam@example.com</span></li>
     <li><a href="/locations">Locations</a></li>
     <li><a href="/wishlist">Wishlist</a></li>
+    <li><a href="/household">Household</a></li>
     <li><a href="/currency/edit">Currency</a></li>
     <li><a href="/collection/export" data-turbo="false" data-turbo-prefetch="false">Export collection</a></li>
     <li><a href="/collection/import_preview/new">Import collection</a></li>
@@ -27,11 +28,12 @@ The page behind the tab bar's "More" tab: who is signed in, the sections that do
 - No section is marked current in the header or tab bar on this page.
 - Locations comes right after "Signed in as" and opens the locations page (spec 029); it is a section, and it stays in More because the tab bar's fifth tab is More and its five tabs are full: Collection, Decks, Search, Scan, More (spec 057 decision 6).
 - Wishlist follows Locations and opens the Wishlist (`WishlistPage`). It is a section that starts in More, as Locations did, because the five tabs are full (spec 057 decision 6; spec 094 decision 10; spec 105 decision 9); on wide screens it is the sixth link of the header (`AppHeader`). The live More page gains the link with #489, which builds the page: until then the live page has no Wishlist row and the preview draws the page as it will be. On the Wishlist page no tab is current, as for Locations.
-- Currency follows Wishlist and opens the Currency page, where the collector chooses the currency their prices are shown in; the account menu holds it too, after Import collection (spec 038).
+- Household follows Wishlist and opens the household page (`HouseholdPage`, built by #381; spec 113, which supersedes spec 105 decision 9's order in part). The live More page and account menu gain it with #381; until then the preview draws them as they will be. When households show, More carries the collection bar, because its links act on the collection, and "Export collection" carries the kind it was drawn for (`CollectionSwitch`, #384).
+- Currency follows Household and opens the Currency page, where the collector chooses the currency their prices are shown in; the account menu holds it too, after Import collection (spec 038).
 - Export collection is a plain download link, outside Turbo and never prefetched; it is for every collector, so it comes before the admin links.
 - Import collection follows it and opens the import preview's upload page (spec 025).
 - Add by number follows Import collection and opens number entry (spec 026); the account menu doesn't hold it.
 - Sign out is a form (`button_to`, DELETE), never a link, and ends only this session.
 - Rows may wrap on narrow screens (`flex-wrap`), so a long email address never forces sideways scrolling.
 
-The preview is `previews/MorePage.html`: the page as an admin sees it, at phone width (open it in a 390px frame), with the six-link header and a five-tab tab bar, none current. At a 313px container (a 360px phone) every row reads without sideways scroll and a long email address wraps.
+The preview is `previews/MorePage.html`: the page as an admin sees it, at phone width (open it in a 390px frame), with the six-link header, "Household" first in its account menu, and a five-tab tab bar, none current. At a 313px container (a 360px phone) every row reads without sideways scroll and a long email address wraps.

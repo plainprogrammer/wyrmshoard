@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>transfer-options</title>
+<link rel="stylesheet" href="../../../design-system/previews/preview-fonts.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/additions.css">
+<style>html, body { margin:0; } body { background:var(--surface); }
+/* Mock-only: the rules the chosen option would add to additions.css. */
+.c-scope { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); padding:var(--space-2) var(--space-8); border-bottom:1px solid var(--line); background:var(--surface-raised); font-family:var(--font-sans); }
+.c-scope--house { background:var(--brand-tint); }
+.c-scope__seg button { gap:var(--space-1); white-space:nowrap; }
+.c-scope__note { margin:0; font:400 13px/18px var(--font-sans); color:var(--ink); }
+@media (max-width:639px) { .c-scope { padding:var(--space-2) var(--space-4); } .c-scope__seg { display:flex; width:100%; } .c-scope__seg button { flex:1; justify-content:center; min-height:44px; padding:0 var(--space-2); } .c-scope__note { display:none; } }
+.c-scopemenu > summary { white-space:nowrap; }
+.c-code { margin:0; font:600 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); }
+.c-members li { gap:var(--space-3); }
+.m-caption { margin:0; padding:var(--space-4) var(--space-4) var(--space-2); font:600 13px/18px var(--font-sans); color:var(--ink-muted); border-top:4px solid var(--line-strong); }
+.m-caption:first-child { border-top:0; }
+.m-menu-open .c-menu__list { position:static; display:inline-block; }
+.m-section { margin-top:var(--space-6); }
+.m-section h2 { margin:0 0 var(--space-2); font:600 18px/24px var(--font-sans); }
+.m-section p { margin:0 0 var(--space-3); }
+.m-parts { display:grid; gap:var(--space-6); grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); align-items:start; }
+.m-part { border:1px dashed var(--line-strong); border-radius:var(--radius-md); padding:var(--space-4); }
+.m-part > .m-caption { padding:0 0 var(--space-3); border:0; }
+.m-part .c-main { padding:0; }
+.m-part .c-confirm { border:0; padding:0; margin:0; }
+.m-part .c-pagehead__title { font-size:24px; line-height:30px; }
+</style></head>
+<body><div class="c-shell">
+<main class="c-main"><div class="m-parts"><div class="m-part"><p class="m-caption">Option A (recommended): a separate action on the copy’s row menu</p><details class="c-menu m-menu-open" open><summary class="c-btn c-btn--secondary c-btn--sm c-btn--icon" aria-label="Actions for NM, Blue binder"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><br><div class="c-menu__list"><a class="c-menu__item" href="#">Edit</a><a class="c-menu__item" href="#">Move copies</a><a class="c-menu__item" href="#">Move to household collection…</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove</a></div></details></div><div class="m-part"><p class="m-caption">Option A: its page. The picker lists only the destination’s places and decks</p><main class="c-main"><div class="c-pagehead"><div><h1 class="c-pagehead__title">Move copies of Sol Ring (C21 · 263) to the household collection</h1><p class="c-pagehead__stats">NM · Blue binder · ×3 · from your collection</p></div></div>
+<form class="c-form">
+  <div class="c-field"><label class="c-field__label" for="copies">Copies</label><label class="c-input"><input id="copies" type="number" value="2"></label></div>
+  <div class="c-field"><label class="c-field__label" for="place">Place in the household collection</label><select id="place"><option>No location</option><optgroup label="Places"><option selected>Shelf box</option><option>Trade binder</option></optgroup><optgroup label="Decks"><option>Family cube › Main</option><option>Family cube › Considering</option></optgroup></select><p class="c-field__hint">Everyone in the household can see, change and remove them there.</p></div>
+  <div class="c-form__actions"><button class="c-btn c-btn--primary" type="button">Move to household</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
+</form>
+</main></div><div class="m-part"><p class="m-caption">Option B: a collection choice inside Move copies (without script it needs a second button)</p><main class="c-main"><div class="c-pagehead"><div><h1 class="c-pagehead__title">Move copies of Sol Ring (C21 · 263)</h1><p class="c-pagehead__stats">NM · Blue binder · ×3</p></div></div>
+<form class="c-form">
+  <div class="c-field"><label class="c-field__label" for="copies2">Copies</label><label class="c-input"><input id="copies2" type="number" value="2"></label></div>
+  <fieldset class="c-choices"><legend class="c-field__label">Collection</legend><label class="c-check"><input type="radio" name="c">My collection</label><label class="c-check"><input type="radio" name="c" checked>Household collection</label></fieldset>
+  <div class="c-form__actions"><a class="c-btn c-btn--secondary" href="#">Show its places</a></div>
+  <div class="c-field"><label class="c-field__label" for="place">To</label><select id="place"><option>No location</option><optgroup label="Places"><option selected>Shelf box</option><option>Trade binder</option></optgroup><optgroup label="Decks"><option>Family cube › Main</option><option>Family cube › Considering</option></optgroup></select></div>
+  <div class="c-form__actions"><button class="c-btn c-btn--primary" type="button">Move</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
+</form>
+</main></div></div></main>
+</div></body></html>

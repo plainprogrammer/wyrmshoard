@@ -9,3 +9,4 @@ It is exactly the `CollectionPage` markup; only CSS changes below 640px:
 - The filter bar takes its narrow layout: full-width search, sideways-scrolling filters, and a "…" menu holding `Edit many`.
 - The grid falls to two columns on its own.
 - The viewport meta tag needs `viewport-fit=cover` for the safe-area padding to work on iOS.
+- **Households (spec 113).** When households show, the collection bar sits under the header, its two buttons sharing the width, with no household name or note (`CollectionSwitch`, #384). Bulk mode's "…" menu gains "Move to household…" (`MoveBetweenCollections`, #386).

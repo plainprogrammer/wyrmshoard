@@ -102,3 +102,4 @@
 - [Timing figures follow machine load](timing-figures-follow-machine-load.md) — refresh timing gave 25.2 s at load 12 and 15.3 s at load 6 with the same code; run `uptime` and rerun before reading a slowdown (spec 111)
 - [Linux-only read on macOS](linux-only-read-on-macos.md) — point a `/proc` default path at a fake file for one spec run, then restore; give the default path an example that skips without it, path written out
 - [Run request specs after a markup change](run-request-specs-after-markup-change.md) — some match a literal opening tag; four broke on a modifier class the system specs never saw (#536)
+- [The app writes straight apostrophes](app-writes-straight-apostrophes.md) — copy uses ', with curly double quotes around names

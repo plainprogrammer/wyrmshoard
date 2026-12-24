@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>household-confirms</title>
+<link rel="stylesheet" href="../../../design-system/previews/preview-fonts.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/additions.css">
+<style>html, body { margin:0; } body { background:var(--surface); }
+/* Mock-only: the rules the chosen option would add to additions.css. */
+.c-scope { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); padding:var(--space-2) var(--space-8); border-bottom:1px solid var(--line); background:var(--surface-raised); font-family:var(--font-sans); }
+.c-scope--house { background:var(--brand-tint); }
+.c-scope__seg button { gap:var(--space-1); white-space:nowrap; }
+.c-scope__note { margin:0; font:400 13px/18px var(--font-sans); color:var(--ink); }
+@media (max-width:639px) { .c-scope { padding:var(--space-2) var(--space-4); } .c-scope__seg { display:flex; width:100%; } .c-scope__seg button { flex:1; justify-content:center; min-height:44px; padding:0 var(--space-2); } .c-scope__note { display:none; } }
+.c-scopemenu > summary { white-space:nowrap; }
+.c-code { margin:0; font:600 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); }
+.c-members li { gap:var(--space-3); }
+.m-caption { margin:0; padding:var(--space-4) var(--space-4) var(--space-2); font:600 13px/18px var(--font-sans); color:var(--ink-muted); border-top:4px solid var(--line-strong); }
+.m-caption:first-child { border-top:0; }
+.m-menu-open .c-menu__list { position:static; display:inline-block; }
+.m-section { margin-top:var(--space-6); }
+.m-section h2 { margin:0 0 var(--space-2); font:600 18px/24px var(--font-sans); }
+.m-section p { margin:0 0 var(--space-3); }
+.m-parts { display:grid; gap:var(--space-6); grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); align-items:start; }
+.m-part { border:1px dashed var(--line-strong); border-radius:var(--radius-md); padding:var(--space-4); }
+.m-part > .m-caption { padding:0 0 var(--space-3); border:0; }
+.m-part .c-main { padding:0; }
+.m-part .c-confirm { border:0; padding:0; margin:0; }
+.m-part .c-pagehead__title { font-size:24px; line-height:30px; }
+</style></head>
+<body><div class="c-shell">
+<main class="c-main"><div class="m-parts"><div class="m-part"><p class="m-caption">Leave</p><section class="c-confirm"><h1 class="c-pagehead__title">Leave Ada’s household?</h1><p>You keep your own collection, 1,204 copies. You can no longer see or change the household collection, 312 copies, which stays with the household.</p><div class="c-form__actions"><button class="c-btn c-btn--danger" type="button">Leave household</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section></div><div class="m-part"><p class="m-caption">Remove a member</p><section class="c-confirm"><h1 class="c-pagehead__title">Remove Sam from Ada’s household?</h1><p>Sam keeps their own collection. They can no longer see or change the household collection. Nothing in it changes.</p><div class="c-form__actions"><button class="c-btn c-btn--danger" type="button">Remove Sam</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section></div><div class="m-part"><p class="m-caption">Hand over</p><section class="c-confirm"><h1 class="c-pagehead__title">Make Sam a manager?</h1><p>A manager can create invitation codes, remove members, make other members managers and rename the household. You stay a manager.</p><div class="c-form__actions"><button class="c-btn c-btn--primary" type="button">Make Sam a manager</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section></div><div class="m-part"><p class="m-caption">Step down</p><section class="c-confirm"><h1 class="c-pagehead__title">Stop being a manager?</h1><p>You stay in the household as a member. Sam can still manage it.</p><div class="c-form__actions"><button class="c-btn c-btn--primary" type="button">Stop being a manager</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section></div><div class="m-part"><p class="m-caption">Refusal: the only manager</p><section class="c-confirm"><h1 class="c-pagehead__title">You’re the only manager</h1><p>Make another member a manager before you leave.</p><div class="c-form__actions"><a class="c-btn c-btn--secondary" href="#">Back to the household</a></div></section></div><div class="m-part"><p class="m-caption">Refusal: the household collection isn’t empty</p><section class="c-confirm"><h1 class="c-pagehead__title">The household collection isn’t empty</h1><p>It holds 312 copies. Move them to your collection or remove them before you join another household.</p><div class="c-form__actions"><button class="c-btn c-btn--primary" type="button">Show the household collection</button><a class="c-btn c-btn--secondary" href="#">Back</a></div></section></div></div></main>
+</div></body></html>
