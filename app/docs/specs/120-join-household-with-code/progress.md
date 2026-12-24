@@ -17,3 +17,4 @@ Task T9: complete — commits 15320fd0..4f6f2d4b — tests: 45 examples, 0 failu
 Phase: execute — complete — 2026-12-24
 Ruling: spec MINOR v0.4.0: the confirmation's address answers a GET with a redirect (AC-2.15) — Back reached a routing error and a reload does not re-send the code — one route and one action if ruled otherwise
 Ruling: distill-feature's index and frozen-line steps wait for P1 to P7 — a ruling can still change the spec, and a frozen spec is not edited — the steps run once, just before the first push
+Handoff: execute — done: tasks T1 to T9, the implementation review and its fixes, session wrap; spec 0.4.0 accepted — next: apply P1 to P7 when ruled, then distill-feature's index steps, a slot, merge origin/main, one push, draft PR (name the releasing.md correction in its body) — open: P1 to P7
