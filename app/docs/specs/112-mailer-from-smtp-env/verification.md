@@ -66,3 +66,9 @@ After the fixes: the parser, boot, image and no-encrypted-credentials specs, 97 
 - The hosted-service design and the operator's own configuration use the bare `SMTP_*` and `MAILER_FROM_ADDRESS`; they
   must take the `WYRMS_HOARD_` names (decision 1).
 - The host of links in an email is still `example.com` in production; #395 needs the instance's public address.
+
+## Distillation
+
+Distilled into [release and deploy](../../architecture/release-and-deploy.md) ("The mail settings", Scope, Named
+constants, Sources, Distillation log) in `6ed729fa`; the spec is frozen by it. No ADR: the naming is ADR 0032's, applied.
+The Distillation log row reads "spec 112's pull request" until the number is filled in after the merge.
