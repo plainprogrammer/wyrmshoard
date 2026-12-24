@@ -9,4 +9,4 @@
 - ✓ Make imports idempotent and validating: preview/dry-run, per-row errors, all-or-nothing per batch, scoped to `Current.account`.
 - ✓ Ship upgrade notes; round-trip test export → import.
 - ✗ Don't hit external APIs during page render; the app must work fully from its local cache.
-- ✗ Don't store API secrets in code; use Rails credentials or documented ENV vars.
+- ✗ Don't store API secrets in code; use documented ENV vars (never Rails credentials: the image has no master key, and a spec fails a read of them, spec 103).

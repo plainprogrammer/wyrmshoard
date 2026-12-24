@@ -65,6 +65,41 @@ is safe and is how `latest` is restored if something else overwrote it.
 
 Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` runs `bin/rails db:prepare` on boot, so every migration listed here runs unattended.
 
+### Unreleased (after 0.4.0)
+
+- **No master key under Kamal (spec 103, #442).** No migration, and nothing changes for a Compose instance, which already
+  needs only `SECRET_KEY_BASE`. `config/deploy.yml` and `.kamal/secrets` now pass `SECRET_KEY_BASE`, read from your shell,
+  and no longer `RAILS_MASTER_KEY`; the image has never carried a key file and reads no encrypted credentials. A Kamal
+  instance that boots on `RAILS_MASTER_KEY` needs these steps once, in this order:
+  1. **Keep the secret you have.** An instance that passes no `SECRET_KEY_BASE` takes its `secret_key_base` from the
+     credentials file in the image, so a new, different `SECRET_KEY_BASE` signs everyone out. Set `SECRET_KEY_BASE` to the
+     value in use. Read it *before* the deploy that changes anything, from the running instance, with the command below (it
+     prints the secret to your terminal, once per app host, and prints the new one once the new container runs), or on
+     your own machine, with your key, with `bin/rails credentials:show`:
+
+     ```sh
+     bin/kamal app exec --reuse "bin/rails runner 'puts Rails.application.secret_key_base'"
+     ```
+
+     An
+     instance that already passes `SECRET_KEY_BASE` beside `RAILS_MASTER_KEY` already uses that value (the environment is
+     read first); keep it and change nothing in this step.
+  2. **Change both files that name the key.** In your deploy file (this repository's `config/deploy.yml`, or your private
+     copy) change `env: secret:` from `RAILS_MASTER_KEY` to `SECRET_KEY_BASE`, and in `.kamal/secrets` replace the
+     `RAILS_MASTER_KEY` line with `SECRET_KEY_BASE=$SECRET_KEY_BASE`. Export `SECRET_KEY_BASE` (and
+     `KAMAL_REGISTRY_PASSWORD`) in the shell you deploy from; with no value the new container stops at boot and Kamal keeps
+     the old one serving.
+  3. **Check after the deploy.** You should still be signed in. If you are not, the value was copied wrong (a stray quote
+     or a trailing newline makes a different secret) or you chose a new one.
+  - **What a different secret costs:** the signed-in sessions, the forms open in a browser (the form's token is in the
+    session) and what a session holds (a bulk selection in progress, and the Undo of a recent bulk removal), and nothing
+    else, because nothing in the database is encrypted with the secret. Rotating on purpose is therefore a choice that
+    costs one sign-in.
+  - **An old `RAILS_MASTER_KEY` still passed is harmless if it is the right key** (the environment's `SECRET_KEY_BASE` is
+    read first), but a stale or malformed one stops the boot, so remove it.
+  - **`config/credentials.yml.enc` stays in the image for now.** It is what keeps an instance that hasn't moved yet booting,
+    so it isn't deleted before operators have had this release.
+
 ### 0.4.0
 
 - **Every user gets a household (spec 090, ADR 0030, #380).** Three migrations run on boot, each without a transaction: `CreateHouseholdsAndMemberships` (two tables and two columns on `accounts`), `BackfillHouseholds` (a household of one for every user, named "<name>'s household", with the user as its manager) and `MakeAccountHouseholdRequired` (`accounts.household_id` becomes `NOT NULL`, which SQLite does by copying the `accounts` table with foreign keys switched off, inside one transaction of its own). Nothing visible changes: no page, no word, nobody is signed out, and no row of any old table is changed (the backfill sets `accounts.household_id` and nothing else). Nothing is required of a healthy instance. **Take a backup before this upgrade, as always, because going back is not an undo:**

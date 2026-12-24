@@ -3,7 +3,7 @@
 - ✓ Use `params.expect` / `require(...).permit(...)`; never allow `account_id`, `role`, or `admin` in mass assignment.
 - ✓ Use bind params in all SQL; allowlist sort columns. Never interpolate strings into `where`, `order`, `pluck`, `find_by_sql`, or `Arel.sql`.
 - ✓ Keep the CSP (`content_security_policy.rb`) with nonces for importmap/inline scripts; add sensitive fields to `filter_parameters`.
-- ✓ Secrets live in Rails credentials or `.kamal/secrets` (fetched from a vault) — never in `deploy.yml`, the Dockerfile, seeds, or the repo.
+- ✓ Secrets are environment variables (`SECRET_KEY_BASE` is the one the app needs; under Kamal they come through `.kamal/secrets` from the operator's shell or a vault) — never in `deploy.yml`, the Dockerfile, seeds, or the repo. The app reads no encrypted credentials and needs no master key; a spec fails a file that reaches for one (spec 103).
 - ✓ Validate Active Storage uploads (content type, size) and serve them tenant-scoped; no permanent public blob URLs.
 - ✓ Gate CI (`bin/ci`) on `bin/brakeman`, `bin/bundler-audit`, `bin/importmap audit`, and `bin/rubocop`; any Brakeman ignore needs a written justification.
 - ✗ No `html_safe`, `raw`, or `<%==` on user content; use `sanitize` with an allowlist.

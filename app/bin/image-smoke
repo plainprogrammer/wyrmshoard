@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke-tests a built Wyrm's Hoard image (spec 012, AC-6.1 to AC-6.4): boots it, checks the pages and files it must
 # serve, runs the operational rake tasks, then checks that /rails/vendor holds nothing unexpected and that
-# development-only paths and secrets are absent, that it reports its version and revision (spec 084), and that the
+# development-only paths and secrets are absent, that it needs and carries no master key (spec 103), that it reports its version and revision (spec 084), and that the
 # licence page (spec 087) renders before any user exists, lists the image's own bundle and engine with a gem's licence
 # file under its own name and no development gem, and is linked from the sign-in page's licence line.
 #
@@ -39,6 +39,23 @@ done
 echo "== first run"
 [ "$(status /registration/new)" = "200" ] || fail "first-run registration page did not render"
 [ "$(status /licences)" = "200" ] || fail "the licence page did not render before any user exists"
+
+# The image needs no master key (spec 103, issue #442): it was started with SECRET_KEY_BASE and nothing else secret, so
+# its environment holds no key, it carries no key file, its boot log says nothing about a key or credentials, and the
+# credentials file reads as empty. Each output is captured first and then tested, so no pipe can end early.
+echo "== boots without a master key (spec 103)"
+key_env="$("$cli" exec "$name" sh -c 'test -z "${RAILS_MASTER_KEY+set}" || echo RAILS_MASTER_KEY; test -z "${SECRET_KEY_BASE_DUMMY+set}" || echo SECRET_KEY_BASE_DUMMY; exit 0')" \
+  || fail "key check: reading the container's environment exited $?"
+[ -z "$key_env" ] || fail "the container's environment sets, and a production boot needs neither: ${key_env}"
+key_files="$("$cli" exec "$name" sh -c 'cd /rails; ls -d config/master.key config/credentials/*.key 2>/dev/null; exit 0')" \
+  || fail "key check: listing the key files exited $?"
+[ -z "$key_files" ] || fail "key files in the image:"$'\n'"$key_files"
+boot_log="$("$cli" logs "$name" 2>&1)" || fail "key check: reading the container's log exited $?"
+key_lines="$(grep -iE 'master[ _.]?key|credentials' <<<"$boot_log" || true)"
+[ -z "$key_lines" ] || fail "the boot log mentions a master key or credentials:"$'\n'"$key_lines"
+credentials_empty="$("$cli" exec "$name" bin/rails runner 'puts Rails.application.credentials.config.empty?' 2>&1)" \
+  || fail "key check: bin/rails runner exited $?:"$'\n'"$credentials_empty"
+grep -qxF true <<<"$credentials_empty" || fail "the credentials file isn't empty without a key; the runner printed:"$'\n'"$credentials_empty"
 
 echo "== operational tasks"
 # Each task's output is captured first, then tested, so no pipe can end early under pipefail. A fresh instance's
