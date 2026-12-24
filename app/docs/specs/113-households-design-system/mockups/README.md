@@ -1,4 +1,6 @@
-# Households mock-ups, for the maintainer's ruling
+# Households mock-ups
+
+**Ruled by the maintainer on 2026-12-24: all seven choices as recommended.** The [spec](../spec.md) records the rulings.
 
 Static pages over the app's real stylesheets, shot in headless Firefox. The HTML beside this file opens straight in a browser. Names are samples.
 
@@ -12,9 +14,9 @@ Static pages over the app's real stylesheets, shot in headless Firefox. The HTML
 | [2-household-page-wide.png](2-household-page-wide.png) | The manager's page at 1280px |
 | [3-transfer.png](3-transfer.png) | Moving copies (options A and B), the result line, bulk mode, and moving a deck |
 
-## Choices to rule on
+## The choices
 
-Each has a recommendation, marked (recommended).
+Each recommendation, marked (recommended), is the ruling.
 
 1. **The switch and how a page says which collection it shows.**
    - A (recommended): a bar under the header with a two-way control, "My collection" and "Household collection", tinted in the household's. The same at every width, on every page that reads or writes a collection, and it says which one is shown where it is changed.
