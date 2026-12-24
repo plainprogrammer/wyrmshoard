@@ -10,6 +10,7 @@
 **Issue:** [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489), build issue 2 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decisions 1, 2, 5, 7 and 10; Story 1) and [spec 105](../105-wish-list-design-system/spec.md), whose design is in the [design system](../../design-system/README.md): `WishlistPage`, `WishRow`, `AddToWishlist`, `ItemPage`, `AppHeader`, `MorePage`
 **ADR:** none. A wish is one more account-owned table; no choice here has an alternative with a cost beyond this feature. Decision 9's departure from "back every rule in the database" is recorded in the area doc.
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`catalog-core.md`](../../architecture/catalog-core.md), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`data-portability.md`](../../architecture/data-portability.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
