@@ -104,3 +104,4 @@
 - [Run request specs after a markup change](run-request-specs-after-markup-change.md) — some match a literal opening tag; four broke on a modifier class the system specs never saw (#536)
 - [The app writes straight apostrophes](app-writes-straight-apostrophes.md) — copy uses ', with curly double quotes around names
 - [Subagent briefs carry the prompting commands](subagent-briefs-carry-the-prompting-commands.md) — a dispatch without the run's permission-prompt list let an implementer run a production-environment check and stall 49 minutes (spec 112)
+- [A second sign_in_as only redirects](request-spec-second-sign-in-only-redirects.md) — a request spec looping over users tests only the first; sign out between them (spec 120)
