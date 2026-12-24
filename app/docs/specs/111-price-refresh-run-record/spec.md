@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24, after two read-only review rounds on Fable)
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `111-price-refresh-run-record`
@@ -150,7 +150,7 @@ All on `price_refresh_runs`, nullable, with no default.
 - **share of prices that changed with a file.** A run *read the whole file* when it is `finished`, or `failed` with `removal_candidates` (a ceiling breach, or a failure during the removals). The file's runs are those of one `source_version` and `languages`, `failed` and `finished`; the share is the sum of their `repriced`, divided by (`quotes_seen` of the latest of them that read the whole file, less the sum of their `added`). Summing matters: a run that failed partway leaves changes that its retry counts as `unchanged`. A failed run whose file was never read whole (a cut-short file, or a kill followed by another version or language set) is added to the file of the next run of the source, by `id`, that read the whole file, and that share covers both. A run killed partway can be one batch short. The share is against the previous file that was read, so after a missed day it covers more than a day (`run_on` says how many), and prices of a language read again after being dropped cover the whole time they were not read
 - **the two shares of disappearing prices** are read from one run, the latest of a file's runs that read the whole file:
   - share the ceiling compares: `removed / removal_candidates` of a `finished` run; a breach's `error` gives its own two numbers. For the file's share, when an earlier run removed some before failing, sum `removed` over the file's runs and divide by the `removal_candidates` of the earliest of them that read the whole file
-  - share of candidates absent from the file, trusted or not: `(removed + removals_withheld) / removal_candidates`. A price withheld is counted again by each later run that finds it absent
+  - share of candidates absent from the file, trusted or not: `(removed + removals_withheld) / removal_candidates`. A price withheld is counted again by each later run that finds it absent. For the file's share, when an earlier run removed some before failing, sum `removed` over the file's runs, add the latest whole-read run's `removals_withheld`, and divide by the `removal_candidates` of the earliest of them that read the whole file
 - neither share is defined when `removal_candidates` is nil or 0
 
 ### Interface Contracts
@@ -205,3 +205,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | Initial approved spec |
+| 1.0.1 | 2026-12-24 | PATCH (implementation review M6, the coordinator's direction): the share of candidates absent, trusted or not, says how to read a file whose earlier run removed some before failing |

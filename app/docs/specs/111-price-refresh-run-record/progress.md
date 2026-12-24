@@ -22,3 +22,8 @@ Finding: M4 no assertion on the default memory path on Linux — deferred
 Finding: M5 a defective source's lines_read can leave a run running — deferred
 Finding: M6 the absent-share formula undercounts after a partial removal — deferred
 Finding: M7 a raising closing read replaces a stored line count with nil — deferred
+Ruling: Spec 111 to 1.0.1 (PATCH) for review finding M6, after the frozen line on this unmerged branch — the coordinator directed the fix and the spec has not shipped — the changelog row names it
+Fix: M3 — the log file's size is tied to the database the connection opened — new example, failed with the wrong field, passed as written
+Fix: M4 — the default memory path is read where Linux has it — new example, failed with a typo on a stand-in path, skips on macOS
+Fix: M6 — the absent share says how to read a file whose earlier run removed some — document only
+Handoff: review — done: reviewed, fixed and distilled — next: merge origin/main, push in the coordinator's slot, draft PR, CI, ready, worker_done — open: none

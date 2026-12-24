@@ -1,6 +1,6 @@
 # Verification: spec 111 (each price refresh records what it cost and how large the database is)
 
-Spec: [`spec.md`](spec.md) v1.0.0. Issue [#366](https://github.com/plainprogrammer/wyrmshoard/issues/366).
+Spec: [`spec.md`](spec.md) v1.0.1. Issue [#366](https://github.com/plainprogrammer/wyrmshoard/issues/366).
 
 ## Criteria
 
@@ -70,6 +70,8 @@ In this worktree:
   the licence and old-name checks, the upgrade guard).
 - `bin/ci fast` at `2ffca8de`, after the review's fix: 5,253 examples (1,329, 1,212, 1,376 and 1,336 in four workers),
   0 failures, seed 53470.
+- `bin/ci checks` and `bin/ci fast` again after the deferrals' fixes: exit 0, and 5,255 examples (1,329, 1,213, 1,377 and
+  1,336), 0 failures, seed 46627.
 - System specs: not run here. They run in the full `bin/ci` at the push and in CI.
 
 ## Implementation review
@@ -82,17 +84,17 @@ A read-only review on Opus at high effort, of `8221b4c5..44a296b0`, by reading o
 `memory_at_start` that skipped the peak would have passed. A case was added (`2ffca8de`); it passed on arrival and failed
 with the peak skipped.
 
-**Minor.**
+**Minor.** The coordinator chose on 2026-12-24 to fix M3, M4 and M6 and to accept M5 and M7 as limits.
 
 | Finding | What | State |
 |---|---|---|
 | M1 | This record said `grep` found no `#366` in `CLAUDE.md` | The statement is corrected above |
 | M2 | The index row's Plan column says `none` although there is a plan | Fixed by the distillation step (below) |
-| M3 | No example ties `wal_bytes` to the connection's real database file | Deferred |
-| M4 | No example asserts a figure from the default memory path on Linux | Deferred |
-| M5 | A defective source's `#lines_read` (a `NotImplementedError`, or an Integer past 8 bytes) can still leave a run `running`. Scryfall's can do neither | Deferred |
-| M6 | The formula for the share of candidates absent, trusted or not, read from one run, undercounts when an earlier run of the file removed some and then failed. The spec and `prices.md` share the wording | Deferred: it changes an approved spec |
-| M7 | A `#lines_read` that raises on the closing read replaces a count already stored with nil. That is what AC-1.4 says, against decision 1's "once taken stays" | Deferred |
+| M3 | No example ties `wal_bytes` to the connection's real database file | Fixed after the review: an example ties the size to the database the connection opened. It failed with the wrong field |
+| M4 | No example asserts a figure from the default memory path on Linux | Fixed after the review: an example reads the default path where Linux has it (skipped on macOS). Run against a stand-in file, it failed with a typo in the path |
+| M5 | A defective source's `#lines_read` (a `NotImplementedError`, or an Integer past 8 bytes) can still leave a run `running`. Scryfall's can do neither | Accepted limit, written into `prices.md` |
+| M6 | The formula for the share of candidates absent, trusted or not, read from one run, undercounts when an earlier run of the file removed some and then failed. The spec and `prices.md` share the wording | Fixed after the review: spec 1.0.1 and `prices.md` say how to read such a file |
+| M7 | A `#lines_read` that raises on the closing read replaces a count already stored with nil. That is what AC-1.4 says, against decision 1's "once taken stays" | Accepted limit, written into `prices.md` |
 
 The reviewer enumerated the changed branches by hand (the project has no coverage tool) and found three with no example: the
 starting sample the largest (I1, now covered), a nil memory sample after a good one, and a database with no `main` entry,
