@@ -14,7 +14,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
     documented = Rails.root.glob("docs/export-format/v*.schema.json")
     copies = documented.map { |file| described_class::SCHEMA_DIRECTORY.join(file.basename) }
 
-    expect(documented.map(&:basename).map(&:to_s)).to include("v1.schema.json", "v2.schema.json", "v3.schema.json", "v4.schema.json")
+    expect(documented.map(&:basename).map(&:to_s)).to include("v1.schema.json", "v2.schema.json", "v3.schema.json", "v4.schema.json", "v5.schema.json")
     expect(copies.map { |copy| copy.exist? && copy.binread }).to eq(documented.map(&:binread))
   end
 
@@ -170,7 +170,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
       expect(described_class.schema_version(base)).to eq(1)
       expect(described_class.schema_version(v2)).to eq(2)
       expect(described_class.schema_version(v2.merge("format_version" => 2.0))).to eq(2)
-      expect(described_class.schema_version(v2.merge("format_version" => 5))).to eq(1) # a version it doesn't read: the oldest names the version
+      expect(described_class.schema_version(v2.merge("format_version" => 6))).to eq(1) # a version it doesn't read: the oldest names the version
       expect(described_class.schema_version(base.except("format_version"))).to eq(1)
       expect(described_class.schema_version(base.merge("format_version" => "1"))).to eq(1)
       expect(described_class.schema_version([ v2 ])).to eq(1) # not an object: the oldest judges it, as it always did
@@ -178,7 +178,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
       expect(problems_of(base.merge("format_version" => 2))).to eq([ %w[required /locations] ])
       expect(problems_of(base.except("format_version"))).to eq([ %w[required /format_version] ]) # the version 1 invalid examples keep their one problem
       expect(problems_of(base.merge("format_version" => "1"))).to eq([ %w[const /format_version] ])
-      expect(problems_of(v2.merge("format_version" => 5))).to eq([ %w[const /format_version] ])
+      expect(problems_of(v2.merge("format_version" => 6))).to eq([ %w[const /format_version] ])
       expect(problems_of(v2.merge("format_version" => 1))).to eq([]) # an unknown field is ignored by version 1
     end
 
@@ -247,9 +247,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
       data
     end
 
-    it "reads versions 1 to 4, the newest being the one written", :aggregate_failures do
-      expect(described_class::VERSIONS).to eq([ 1, 2, 3, 4 ])
-      expect(described_class::VERSION).to eq(4)
+    it "reads a version 3 file by its own schema", :aggregate_failures do
       expect(described_class.schema_version(v3)).to eq(3)
       expect(problems_of(v3)).to eq([])
     end
@@ -302,8 +300,8 @@ RSpec.describe ExportFormat::Rules, type: :model do
       expect(Location::Name).not_to have_received(:key).with("binder 500")
     end
 
-    it "judges a version 5 file by version 1's schema, which names the version" do
-      expect(problems_of(v3.merge("format_version" => 5))).to eq([ %w[const /format_version] ])
+    it "judges a version 6 file by version 1's schema, which names the version" do
+      expect(problems_of(v3.merge("format_version" => 6))).to eq([ %w[const /format_version] ])
     end
 
     it "keeps unknown_location among the rules" do
@@ -323,7 +321,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
 
     def lot_in(location) = v4["lots"][0].merge("location" => location)
 
-    it "reads versions 1 to 4 and checks a version 4 file by its own schema", :aggregate_failures do
+    it "checks a version 4 file by its own schema", :aggregate_failures do
       expect(described_class.schema_version(v4)).to eq(4)
       expect(described_class.schema_version(v4.merge("format_version" => 4.0))).to eq(4)
       expect(problems_of(v4)).to eq([])
@@ -590,6 +588,137 @@ RSpec.describe ExportFormat::Rules, type: :model do
       v3 = JSON.parse(ExportFormatRules.examples("valid").fetch("valid/collection-v3.json"))
 
       expect(described_class.problems_in(v3.merge("proxies" => [ 5 ]))).to be_empty
+    end
+  end
+
+  describe "version 5 (spec 116)" do
+    def v5 = JSON.parse(ExportFormatRules.examples("valid").fetch("valid/wishes-v5.json"))
+
+    def card(source_id = "00000000-0000-4000-8000-000000000001", name: "Serra Angel")
+      { "collectible_type" => "mtg", "source_id" => source_id, "name" => name }
+    end
+
+    def entry(source_id = "00000000-0000-4000-8000-000000000001")
+      { "collectible_type" => "mtg", "source_id" => source_id, "name" => "Serra Angel", "set_code" => "dmr", "collector_number" => "27", "language" => "en" }
+    end
+
+    def wish(**changes)
+      { "identity" => card, "entry" => entry, "finish" => "foil", "quantity" => 2, "note" => nil }.merge(changes.transform_keys(&:to_s))
+    end
+
+    def any_printing(**changes) = wish(entry: nil, finish: nil, **changes)
+
+    def with_wishes(*wishes) = v5.merge("wishes" => wishes)
+
+    it "reads versions 1 to 5, the newest being 5", :aggregate_failures do
+      expect(described_class::VERSIONS).to eq([ 1, 2, 3, 4, 5 ])
+      expect(described_class::VERSION).to eq(5)
+      expect(described_class.schema_version(v5)).to eq(5)
+      expect(described_class.schema_file(5).binread).to eq(Rails.root.join("docs/export-format/v5.schema.json").binread)
+      expect(problems_of(v5)).to eq([])
+    end
+
+    it "finds a missing or non-list wishes at the list", :aggregate_failures do
+      expect(problems_of(v5.except("wishes"))).to eq([ %w[required /wishes] ])
+      expect(problems_of(v5.merge("wishes" => {}))).to eq([ %w[type /wishes] ])
+    end
+
+    it "finds each listed variant of a malformed wish, one problem each", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- a table of variants
+      {
+        wish(quantity: 0) => %w[minimum /wishes/0/quantity],
+        wish(quantity: 10_000) => %w[maximum /wishes/0/quantity],
+        wish(quantity: 2.5) => %w[type /wishes/0/quantity],
+        wish(quantity: "2") => %w[type /wishes/0/quantity],
+        wish.except("quantity") => %w[required /wishes/0/quantity],
+        wish.except("finish") => %w[required /wishes/0/finish],
+        wish(finish: " ") => %w[pattern /wishes/0/finish],
+        wish.except("note") => %w[required /wishes/0/note],
+        wish(note: "") => %w[minLength /wishes/0/note],
+        wish(note: "   ") => %w[pattern /wishes/0/note],
+        wish(note: "\u2028") => %w[pattern /wishes/0/note],
+        wish(note: "for\u0000trade") => %w[pattern /wishes/0/note],
+        wish(note: "n" * 201) => %w[maxLength /wishes/0/note],
+        wish(note: 5) => %w[type /wishes/0/note],
+        wish.except("identity") => %w[required /wishes/0/identity],
+        wish(identity: card.except("source_id")) => %w[required /wishes/0/identity/source_id],
+        wish.except("entry") => %w[required /wishes/0/entry],
+        wish(entry: "x") => %w[type /wishes/0/entry],
+        wish(entry: entry.except("source_id")) => %w[required /wishes/0/entry/source_id],
+        5 => %w[type /wishes/0]
+      }.each do |bad, (rule, at)|
+        expect(problems_of(with_wishes(bad))).to eq([ [ rule, at ] ]), bad.inspect
+      end
+    end
+
+    it "accepts the values at the edges of a wish's rules", :aggregate_failures do
+      [ wish(quantity: 9_999), wish(note: "n" * 200), wish(note: "a"), wish(note: " padded \n lines\u2028"), wish(finish: "glossy") ].each do |good|
+        expect(problems_of(with_wishes(good))).to eq([]), good.inspect
+      end
+    end
+
+    it "finds a repeated wish", :aggregate_failures do
+      other_card = card("00000000-0000-4000-8000-000000000002", name: "Lightning Bolt")
+
+      expect(problems_of(with_wishes(wish, wish(identity: other_card, quantity: 1)))).to eq([ %w[duplicate_wish /wishes/1] ])
+      expect(problems_of(with_wishes(any_printing, any_printing(note: "again", identity: card(name: "Another name"))))).to eq([ %w[duplicate_wish /wishes/1] ])
+    end
+
+    it "accepts two kinds, two finishes and an unknown field" do
+      wishes = [ wish, any_printing(finish: "foil"), wish(finish: "nonfoil"), wish(finish: nil, shelf: "top") ]
+
+      expect(problems_of(with_wishes(*wishes))).to eq([])
+    end
+
+    it "reads each wish on its own, so a bad one is a problem under /wishes/N, listed before the root's own", :aggregate_failures do
+      data = with_wishes(wish, wish(quantity: 0, finish: "nonfoil"), wish.except("note"))
+      data.delete("currency")
+
+      expect(problems_of(data)).to eq([ %w[minimum /wishes/1/quantity], %w[required /wishes/2/note], %w[required /currency], %w[duplicate_wish /wishes/2] ])
+    end
+
+    it "compares no wish whose identity fields failed the schema" do
+      bad = wish(finish: " ")
+
+      expect(problems_of(with_wishes(bad, bad))).to eq([ %w[pattern /wishes/0/finish], %w[pattern /wishes/1/finish] ])
+    end
+
+    it "keeps versions 1 to 4 as they were" do
+      v4 = JSON.parse(Rails.root.join("docs/export-format/examples/comparison/v4-base.json").read)
+
+      expect(problems_of(v4.merge("wishes" => [ 5, { "quantity" => 0 } ]))).to eq([])
+    end
+
+    it "lists duplicate_wish among the rules a schema can't state" do
+      expect(described_class::RULES).to include("duplicate_wish")
+    end
+
+    it "checks one wish against $defs/wish", :aggregate_failures do
+      expect(described_class.wish_schemer.valid?(wish)).to be(true)
+      expect(described_class.wish_schemer(5).valid?(wish(quantity: 0))).to be(false)
+    end
+
+    describe ".wish_identity" do
+      it "names a printing wish by its entry and finish, and an any-printing one by its card", :aggregate_failures do
+        other = card("00000000-0000-4000-8000-000000000002")
+
+        expect(described_class.wish_identity(wish(identity: other))).to eq([ "entry", "mtg", "00000000-0000-4000-8000-000000000001", "foil" ])
+        expect(described_class.wish_identity(any_printing(identity: other))).to eq([ "identity", "mtg", "00000000-0000-4000-8000-000000000002", nil ])
+      end
+    end
+
+    describe ".wish_identity_readable?" do
+      def readable?(wish, *failed) = described_class.wish_identity_readable?(wish, "/wishes/0", failed.to_set)
+
+      it "is true when no identity field fails, whatever else does", :aggregate_failures do
+        expect(readable?(wish, "/wishes/0/quantity", "/wishes/0/note", "/wishes/0/identity", "/wishes/0/identity/source_id")).to be(true)
+        expect(readable?(any_printing, "/wishes/0/quantity")).to be(true)
+      end
+
+      it "is false when an identity field fails, or the wish isn't an object", :aggregate_failures do
+        %w[finish entry entry/collectible_type entry/source_id].each { |field| expect(readable?(wish, "/wishes/0/#{field}")).to be(false), field }
+        %w[finish entry identity identity/collectible_type identity/source_id].each { |field| expect(readable?(any_printing, "/wishes/0/#{field}")).to be(false), field }
+        expect(readable?(5, "/wishes/0")).to be(false)
+      end
     end
   end
 

@@ -393,5 +393,35 @@
     "why": "Two proxies have the same zone, entry and finish in decks that differ only in case, so they are one deck and one proxy.",
     "rule": "duplicate_proxy",
     "at": "/proxies/1"
+  },
+  "invalid/wishes-missing.json": {
+    "why": "A version 5 file has no wishes. The list is always present, empty when the collector has none.",
+    "rule": "required",
+    "at": "/wishes"
+  },
+  "invalid/wishes-not-a-list.json": {
+    "why": "The wishes are one object, not a list.",
+    "rule": "type",
+    "at": "/wishes"
+  },
+  "invalid/wish-not-an-object.json": {
+    "why": "A wish is a number, not an object.",
+    "rule": "type",
+    "at": "/wishes/0"
+  },
+  "invalid/wish-quantity-zero.json": {
+    "why": "A wish's quantity is 0.",
+    "rule": "minimum",
+    "at": "/wishes/0/quantity"
+  },
+  "invalid/wish-note-blank.json": {
+    "why": "A wish's note is only spaces; no note is written as null.",
+    "rule": "pattern",
+    "at": "/wishes/0/note"
+  },
+  "invalid/wish-duplicate.json": {
+    "why": "Two wishes name one printing and finish. They are one wish, though the cards they name differ.",
+    "rule": "duplicate_wish",
+    "at": "/wishes/1"
   }
 }

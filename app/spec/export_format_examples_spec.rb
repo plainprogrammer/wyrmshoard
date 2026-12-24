@@ -73,9 +73,9 @@ RSpec.describe "The export format's examples" do
     expect(valid.keys).to match_array(%w[valid/collection-v2.json valid/collection-v3.json valid/collection-v4.json valid/collection.json valid/deck-name-60.json
       valid/decks-500.json valid/decks-all-formats.json valid/empty-v2.json valid/empty-v3.json valid/empty-v4.json valid/empty.json
       valid/location-name-60.json valid/locations-500.json valid/locations-nfd.json valid/lot-in-zone.json valid/lot-location-60.json valid/lot-location-nfd.json
-      valid/proxies-v4.json])
-    expect(invalid.size).to eq(79)
-    expect(comparison.size).to eq(23)
+      valid/proxies-v4.json valid/empty-v5.json valid/wishes-v5.json])
+    expect(invalid.size).to eq(85)
+    expect(comparison.size).to eq(29)
   end
 
   it "finds nothing wrong with any valid or comparison example (AC-2.1)" do
@@ -104,9 +104,9 @@ RSpec.describe "The export format's examples" do
     end
   end
 
-  it "judges a file of a version this instance doesn't read (5) by version 1's schema, which names the version, and a version 2 file by its own (FR-8, AC-7.4, spec 032 AC-9.2)", :aggregate_failures do
+  it "judges a file of a version this instance doesn't read (6) by version 1's schema, which names the version, and a version 2 file by its own (FR-8, AC-7.4, spec 032 AC-9.2)", :aggregate_failures do
     expect(problems_of(changed(%w[format_version], 0))).to eq([ { "rule" => "const", "at" => "/format_version" } ])
-    expect(problems_of(changed(%w[format_version], 5))).to eq([ { "rule" => "const", "at" => "/format_version" } ])
+    expect(problems_of(changed(%w[format_version], 6))).to eq([ { "rule" => "const", "at" => "/format_version" } ])
     expect(problems_of(changed(%w[format_version], 2))).to eq([ { "rule" => "required", "at" => "/locations" } ])
   end
 
@@ -470,6 +470,49 @@ RSpec.describe "The export format's examples" do
         expect(ExportFormatRules.same_collection?(original, v4_with([ proxy("finish" => "foil") ]))).to be(false)
         expect(ExportFormatRules.same_collection?(JSON.parse(v4base), JSON.parse(comparison.fetch("comparison/v4-different-proxy-added.json")))).to be(false)
       end
+    end
+  end
+
+  describe "version 5 (spec 116)" do
+    def v5base = comparison.fetch("comparison/v5-base.json")
+
+    def v5changed
+      JSON.parse(v5base).tap { |data| yield data["wishes"] }
+    end
+
+    it "carries both kinds of wish, with and without a finish and a note, in the valid examples", :aggregate_failures do
+      wishes = JSON.parse(valid.fetch("valid/wishes-v5.json"))["wishes"]
+
+      expect(wishes.map { |wish| wish["entry"].class }.uniq).to contain_exactly(Hash, NilClass)
+      expect(wishes.map { |wish| wish["finish"].class }.uniq).to contain_exactly(String, NilClass)
+      expect(wishes.map { |wish| wish["note"].class }.uniq).to contain_exactly(String, NilClass)
+      expect(JSON.parse(valid.fetch("valid/empty-v5.json"))["wishes"]).to eq([])
+    end
+
+    it "holds the same collection for the same wishes in another order and what the rule ignores", :aggregate_failures do
+      original = JSON.parse(v5base)
+      same = JSON.parse(comparison.fetch("comparison/v5-same.json"))
+      identities = ->(file) { file["wishes"].map { |wish| ExportFormat::Rules.wish_identity(wish) } }
+
+      expect(identities.(same)).to eq(identities.(original).reverse)
+      expect(same["wishes"].map { |wish| wish["identity"] }).not_to eq(original["wishes"].map { |wish| wish["identity"] }.reverse)
+      expect(same.values_at("exported_at", "generator")).not_to include(*original.values_at("exported_at", "generator"))
+      expect(ExportFormatRules.same_collection?(original, same)).to be(true)
+    end
+
+    it "differs for a wish's quantity, finish or note, and for a wish removed", :aggregate_failures do
+      original = JSON.parse(v5base)
+      different = parsed(comparison).select { |name, _file| name.start_with?("comparison/v5-different-") }
+
+      expect(different.keys.map { |name| name[/v5-different-(.+)\.json/, 1] }).to eq(%w[wish-finish wish-note wish-quantity wish-removed])
+      different.each { |name, file| expect(ExportFormatRules.same_collection?(original, file)).to be(false), name }
+    end
+
+    it "takes a printing wish and an any-printing wish of one card for two wishes" do
+      any = v5changed { |wishes| wishes.replace([ wishes.last.merge("entry" => nil) ]) }
+      printing = v5changed { |wishes| wishes.replace([ wishes.last ]) }
+
+      expect(ExportFormatRules.same_collection?(any, printing)).to be(false)
     end
   end
 end

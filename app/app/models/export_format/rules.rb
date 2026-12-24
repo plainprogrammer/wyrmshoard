@@ -1,6 +1,6 @@
 require "json_schemer"
 
-# The export format's rules for a well-formed file, versions 1 to 4 (docs/export-format/README.md, specs 017, 029, 032 and 062),
+# The export format's rules for a well-formed file, versions 1 to 5 (docs/export-format/README.md, specs 017, 029, 032, 062 and 116),
 # as the app applies them when it reads a file (spec 025, ADR 0021). The v<N>.schema.json files beside this file are
 # byte-identical copies of those in docs/export-format/, which the published image leaves out;
 # spec/models/export_format/rules_spec.rb keeps them equal.
@@ -11,15 +11,16 @@ module ExportFormat
     FORMAT = "collector-export".freeze
     # The versions this instance reads, each against its own schema. VERSION is the newest: the one the export writes and
     # the highest a reader accepts (spec 029 decision 10).
-    VERSIONS = [ 1, 2, 3, 4 ].freeze
+    VERSIONS = [ 1, 2, 3, 4, 5 ].freeze
     VERSION = VERSIONS.max
     # The most places and decks together a file holds from version 4 (spec 062 decision 3), and the most places of a version 2
     # or 3 file. Keep in step with the schemas' maxItems for locations and decks (a spec checks it).
     MAX_LOCATIONS = Location::MAX_PER_ACCOUNT
     # The rules a schema can't state, and the two that apply before a schema can. too_many_locations is version 4's count of
     # places and decks together, which no maxItems of one list can state. duplicate_proxy is version 4's second proxy of one
-    # identity (spec 068).
-    RULES = %w[not_utf8 not_json not_a_time changed_before_added duplicate_lot duplicate_location duplicate_proxy unknown_location too_many_locations].freeze
+    # identity (spec 068); duplicate_wish is version 5's second wish of one identity (spec 116).
+    RULES = %w[not_utf8 not_json not_a_time changed_before_added duplicate_lot duplicate_location duplicate_proxy duplicate_wish unknown_location
+               too_many_locations].freeze
     SCHEMA_DIRECTORY = Pathname(__dir__)
     TIME = /\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z\z/
     JSON_TYPES = %w[array boolean integer null number object string].freeze
@@ -27,6 +28,10 @@ module ExportFormat
     IDENTITY_FIELDS = %w[entry entry/collectible_type entry/source_id finish condition price_paid location location/deck location/zone].freeze
     # The fields under a proxy that make its identity (spec 068): the deck, the zone, the entry's type and source id, the finish.
     PROXY_IDENTITY_FIELDS = %w[deck zone entry entry/collectible_type entry/source_id finish].freeze
+    # The fields under a wish that make its identity (spec 116 decision 3): a printing wish is judged by its entry alone, and
+    # an any-printing one (its entry is null) by its card too.
+    WISH_IDENTITY_FIELDS = %w[finish entry entry/collectible_type entry/source_id].freeze
+    WISH_CARD_FIELDS = %w[identity identity/collectible_type identity/source_id].freeze
 
     def self.schema_file(version = VERSION) = SCHEMA_DIRECTORY.join("v#{version}.schema.json")
 
@@ -39,6 +44,12 @@ module ExportFormat
 
     # The schema of one proxy, $defs/proxy (version 4), checked one at a time like a lot (spec 068 decision 18).
     def self.proxy_schemer(version = VERSION) = (@proxy_schemers ||= {})[version] ||= schemer(version).ref("#/$defs/proxy")
+
+    # The schema of one wish, `$defs/wish` (version 5), checked one at a time like a lot (spec 116 FR-3).
+    #
+    # @param version [Integer] a version that defines wishes, 5 or later
+    # @return [JSONSchemer::Schema] whose own `$ref`s resolve against the whole schema of the version
+    def self.wish_schemer(version = VERSION) = (@wish_schemers ||= {})[version] ||= schemer(version).ref("#/$defs/wish")
 
     # The version whose schema judges +data+: its own when this instance reads it, else the oldest. A file with a missing,
     # unreadable or unknown version is then judged as it always was: by version 1's schema, which names the version
@@ -107,23 +118,27 @@ module ExportFormat
 
     # The schema's problems, in the order a whole-file pass gives them. The lots are checked one at a time against
     # $defs/lot, each lot's errors mapped before the next lot's (spec 025 decision 13: json_schemer holds a result tree
-    # for everything it validates in one call), and from version 4 the proxies the same way against $defs/proxy, after the
-    # lots (spec 068 decision 18). The rest of the file, locations and decks included, is checked with no lots and no proxies;
-    # its errors at the root (a missing key) follow the lots' and the proxies', as json_schemer reports what "properties"
-    # finds before the root's own "required". Data that isn't an object, or whose lots aren't an array, is checked whole: no
-    # lot is checked then, so its tree is small. A `proxies` that isn't a list stays in the shell, where the schema names it.
+    # for everything it validates in one call), from version 4 the proxies the same way against $defs/proxy, after the
+    # lots (spec 068 decision 18), and from version 5 the wishes against $defs/wish, after the proxies (spec 116). The rest
+    # of the file, locations and decks included, is checked with no lots, proxies or wishes; its errors at the root (a missing
+    # key) follow those of the rows, as json_schemer reports what "properties" finds before the root's own "required". Data
+    # that isn't an object, or whose lots aren't an array, is checked whole: no lot is checked then, so its tree is small. A
+    # `proxies` or `wishes` that isn't a list stays in the shell, where the schema names it.
     def self.schema_problems(data, version)
       return problems_from(schemer(version).validate(data)) unless data.is_a?(Hash) && data["lots"].is_a?(Array)
 
       over = names_over_limit?(data, version)
       data = cut_names(data) if over
       proxies = data["proxies"] if version >= 4 && data["proxies"].is_a?(Array)
+      wishes = data["wishes"] if version >= 5 && data["wishes"].is_a?(Array)
       shell = data.merge("lots" => [])
       shell = shell.merge("proxies" => []) if proxies
+      shell = shell.merge("wishes" => []) if wishes
       root, header = schemer(version).validate(shell).partition { |error| error["data_pointer"].empty? }
       lots = data["lots"].each_with_index.flat_map { |lot, index| problems_from(lot_schemer(version).validate(lot), "/lots/#{index}") }
       rows = proxies ? proxies.each_with_index.flat_map { |proxy, index| problems_from(proxy_schemer(version).validate(proxy), "/proxies/#{index}") } : []
-      problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + lots + rows + problems_from(root)
+      wished = wishes ? wishes.each_with_index.flat_map { |wish, index| problems_from(wish_schemer(version).validate(wish), "/wishes/#{index}") } : []
+      problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + lots + rows + wished + problems_from(root)
     end
 
     # Whether the file lists more names than it may, so that only the first MAX_LOCATIONS of each list are checked and what
@@ -175,7 +190,7 @@ module ExportFormat
         .flat_map { |group| group.drop(1).map { |_lot, index| Problem.new("duplicate_lot", "/lots/#{index}") } }
       proxies = version >= 4 && data["proxies"].is_a?(Array) ? data["proxies"].each_with_index.select { |proxy, _index| proxy.is_a?(Hash) } : []
       long + not_times + backwards + repeats + unlisted_places(data, lots, failed, version) + (version >= 2 ? repeated_locations(data, failed, version) : []) +
-        repeated_proxies(proxies, failed) + unlisted_proxy_decks(data, proxies, failed)
+        repeated_proxies(proxies, failed) + unlisted_proxy_decks(data, proxies, failed) + repeated_wishes(data, failed, version)
     end
 
     # The decks whose well-formed name is over MAX_LENGTH code points once normalised (NFC): U+0344 and others decompose to
@@ -280,6 +295,41 @@ module ExportFormat
       !failed.include?(at) && PROXY_IDENTITY_FIELDS.none? { |field| failed.include?("#{at}/#{field}") }
     end
 
+    # The second and later wishes of one identity (spec 116, `duplicate_wish`). A wish whose identity fields failed the schema
+    # has nothing to compare, as a lot's doesn't.
+    def self.repeated_wishes(data, failed, version)
+      return [] unless version >= 5 && data["wishes"].is_a?(Array)
+
+      readable = data["wishes"].each_with_index.select { |wish, index| wish_identity_readable?(wish, "/wishes/#{index}", failed) }
+      readable.group_by { |wish, _index| wish_identity(wish) }.values
+        .flat_map { |group| group.drop(1).map { |_wish, index| Problem.new("duplicate_wish", "/wishes/#{index}") } }
+    end
+
+    # What identifies a wish (spec 116 decision 3): a printing wish by its printing and finish, whatever card it names; an
+    # any-printing wish by its card and finish. The first value keeps the two kinds from ever comparing equal.
+    #
+    # @param wish [Hash] a wish of the file whose identity fields passed the schema
+    # @return [Array(String, String, String, String)] "entry" or "identity", the collectible type, the source id, the finish
+    #   (nil for any finish)
+    def self.wish_identity(wish)
+      kind = wish["entry"].is_a?(Hash) ? "entry" : "identity"
+      [ kind, *wish[kind].values_at("collectible_type", "source_id"), wish["finish"] ]
+    end
+
+    # Whether the wish at +at+ has an identity to compare: it is an object, and none of its identity fields is among the
+    # +failed+ pointers. A printing wish's card is information only, so its failures don't count.
+    #
+    # @param wish [Object] an item of the file's `wishes`
+    # @param at [String] its JSON pointer
+    # @param failed [Set<String>] the pointers that failed the schema
+    # @return [Boolean]
+    def self.wish_identity_readable?(wish, at, failed)
+      return false unless wish.is_a?(Hash) && !failed.include?(at)
+
+      fields = wish["entry"].is_a?(Hash) ? WISH_IDENTITY_FIELDS : WISH_IDENTITY_FIELDS + WISH_CARD_FIELDS
+      fields.none? { |field| failed.include?("#{at}/#{field}") }
+    end
+
     def self.non_finite?(value)
       case value
       when Float then !value.finite?
@@ -299,6 +349,7 @@ module ExportFormat
     end
 
     private_class_method :non_finite?, :schema_problems, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
-                         :listed_keys, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :changed_before_added?, :moment?
+                         :listed_keys, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
+                         :changed_before_added?, :moment?
   end
 end

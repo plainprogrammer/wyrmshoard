@@ -62,7 +62,7 @@ RSpec.describe CollectionExport, type: :model do
   end
 
   it "writes the newest version, and the format still reads the older ones (spec 038 AC-5.3, spec 062 AC-6.1)", :aggregate_failures do
-    expect(ExportFormat::Rules::VERSIONS).to eq([ 1, 2, 3, 4 ])
+    expect(ExportFormat::Rules::VERSIONS).to eq([ 1, 2, 3, 4, 5 ])
     expect(described_class::FORMAT_VERSION).to eq(4)
   end
 
