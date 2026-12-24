@@ -57,7 +57,10 @@ Run on this machine, 2026-12-24, at the fix commits:
   (Linux-only).
 - `spec/system/households_spec.rb` and, at `4f6f2d4b`, `menu_tab_bar_clearance_spec.rb`, `number_entry_spec.rb`,
   `wishlist_spec.rb` and `narrow_pages_spec.rb`, by file: no failure.
-- Not run: the full `bin/ci` (every system spec), which needs a slot and waits for the rulings, and CI's image job.
+- After merging `origin/main` (`df05f8b8`, specs 117 and 118) and recording the rulings, at `490d5c43`: the backup, upgrade,
+  migration and household specs (805 examples, at the merge), `bin/ci checks`, and `bin/ci fast` with two workers: 2,768 and
+  2,951 examples, 0 failures, 1 pending (Linux-only).
+- Not run here yet: the full `bin/ci` (every system spec), which needs a slot, and CI's image job.
 
 ## Rulings
 
