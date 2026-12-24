@@ -21,11 +21,12 @@ module ImportPreviewsHelper
   # What a wish asks for, as the preview writes it: "Any printing · Foil" or "MH2 · 138 · EN · Any finish" (spec 116 AC-2.2,
   # AC-2.5). Takes the keywords a wish's `described` gives, a held wish's and a file row's alike.
   #
-  # @param printing [Boolean] whether the wish names a printing; without one the set, number and language are left out
+  # @param any_printing [Boolean] whether any printing will do; a file row with a malformed or missing entry has neither it
+  #   nor a set, number or language
   # @param any_finish [Boolean] whether it takes any finish; a file row whose finish isn't text has neither it nor a finish
   # @return [String]
-  def import_wish_line(set_code:, collector_number:, language:, finish:, any_finish:, printing:)
-    named = printing ? [ set_code&.upcase, collector_number, language&.upcase ].compact.join(" · ").presence : "Any printing"
+  def import_wish_line(set_code:, collector_number:, language:, finish:, any_finish:, any_printing:)
+    named = any_printing ? "Any printing" : [ set_code&.upcase, collector_number, language&.upcase ].compact.join(" · ").presence
     [ named, any_finish ? "Any finish" : finish&.humanize ].compact.join(" · ")
   end
 

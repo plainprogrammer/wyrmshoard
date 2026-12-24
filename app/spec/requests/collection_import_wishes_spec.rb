@@ -111,6 +111,14 @@ RSpec.describe "Importing wishes", type: :request do
     expect(account.reload.import_upload).to be_nil
   end
 
+  it "shows \"Any printing\" for a problem wish only when the file writes its entry as null", :aggregate_failures do
+    wish = import_wish(card, finish: "foil").merge("quantity" => 0)
+
+    preview(file(5, wish.merge("entry" => "abc"), wish.except("entry"), wish))
+
+    expect(html.css("#problem_wishes .c-list__meta").map(&:text)).to eq([ "", "Foil", "Foil", "Any printing · Foil" ])
+  end
+
   it "lists the first problem wishes and counts the rest" do
     stub_const("CollectionImport::LIST_LIMIT", 2)
 

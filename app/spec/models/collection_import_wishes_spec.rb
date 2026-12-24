@@ -33,9 +33,9 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
 
     expect([ printing.printing?, printing.name, printing.collectible_type, printing.quantity, printing.finish, printing.note ])
       .to eq([ true, "Lightning Bolt", "mtg", 3, "foil", nil ])
-    expect(printing.described).to eq(set_code: "2xm", collector_number: "117", language: "en", finish: "foil", any_finish: false, printing: true)
+    expect(printing.described).to eq(set_code: "2xm", collector_number: "117", language: "en", finish: "foil", any_finish: false, any_printing: false)
     expect([ any.printing?, any.name, any.entry, any.card["source_id"], any.note ]).to eq([ false, "Serra Angel", {}, card.external_key, "For the cube" ])
-    expect(any.described).to eq(set_code: nil, collector_number: nil, language: nil, finish: nil, any_finish: true, printing: false)
+    expect(any.described).to eq(set_code: nil, collector_number: nil, language: nil, finish: nil, any_finish: true, any_printing: true)
   end
 
   it "reads no wishes for a version 4 file", :aggregate_failures do

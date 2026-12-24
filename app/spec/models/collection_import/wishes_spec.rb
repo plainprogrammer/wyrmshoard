@@ -36,7 +36,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     expect(wishes.held_for(wishes.changed.first).id).to eq(edited.id)
     expect(wishes.quantity_to_write(wishes.changed.first)).to eq(3)
     expect(wishes.removed.map(&:id)).to eq([ any.id ])
-    expect(wishes.removed.first.described).to eq(set_code: nil, collector_number: nil, language: nil, finish: nil, any_finish: true, printing: false)
+    expect(wishes.removed.first.described).to eq(set_code: nil, collector_number: nil, language: nil, finish: nil, any_finish: true, any_printing: true)
   end
 
   it "counts a change of quantity or note", :aggregate_failures do
@@ -121,7 +121,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
     expect(removed.map(&:id)).to eq(expected.map(&:id))
     expect([ removed.first.name, removed.second.name ]).to eq([ "Aardvark", "Alpha" ])
-    expect(removed[5].described).to eq(set_code: "aaa", collector_number: "2", language: "en", finish: "foil", any_finish: false, printing: true)
+    expect(removed[5].described).to eq(set_code: "aaa", collector_number: "2", language: "en", finish: "foil", any_finish: false, any_printing: false)
   end
 
   it "lists the first 100 removed wishes and counts the rest", :aggregate_failures do

@@ -12,7 +12,7 @@ class CollectionImport::Wishes
   # printing wish, else the card's) and +updated_exact+ the time of the last change at full precision.
   Held = Data.define(:id, :identity, :quantity, :max_price, :note, :added_at, :changed_at, :name, :set_code, :collector_number, :language, :finish, :printing, :updated_exact) do
     # What a list shows of it, in the shape of `CollectionImport::WishRows::WishRow#described`.
-    def described = { set_code:, collector_number:, language:, finish:, any_finish: finish.nil?, printing: }
+    def described = { set_code:, collector_number:, language:, finish:, any_finish: finish.nil?, any_printing: !printing }
   end
 
   # @return [Array<CollectionImport::WishRows::WishRow>] the good rows no held wish has

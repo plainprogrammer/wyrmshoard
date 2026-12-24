@@ -55,14 +55,16 @@ module CollectionImport::WishRows
     # When the file says the wish was last changed, when it is text.
     def changed_at = text(field("changed_at"))
 
-    # What the file says the row is, for a list: `any_finish` only when the file writes the finish as null, so a finish that
-    # isn't text doesn't read as any finish.
+    # What the file says the row is, for a list: `any_finish` and `any_printing` only when the file writes the finish or the
+    # entry as null, so a malformed or missing one doesn't read as any.
     def described
       { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]), finish:,
-        any_finish: wish.is_a?(Hash) && wish.key?("finish") && wish["finish"].nil?, printing: printing? }
+        any_finish: null?("finish"), any_printing: null?("entry") }
     end
 
     private
+      def null?(name) = wish.is_a?(Hash) && wish.key?(name) && wish[name].nil?
+
       def judged = printing? ? entry : card
 
       def field(name) = (wish[name] if wish.is_a?(Hash))
