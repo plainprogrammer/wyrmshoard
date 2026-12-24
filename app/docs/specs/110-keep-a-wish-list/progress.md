@@ -9,3 +9,9 @@ Ruling: Held parts — the coordinator holds T1 Part Q1, T3 Part Q4, T6 and T9 u
 Phase: execute — started — 2026-12-24
 Ruling: Held parts narrowed — the coordinator ruled that Part Q4 is built now on exact match and the coverage row goes in now as Left out; held are only the release hold line, the decision-log entry, T6 and T9 — a later ruling changes one class or one row
 Ruling: Baseline and batches — the baseline is bin/ci fast, not the full suite, which needs a slot; batches T0-T2, T3-T4, T5 and T7, T8 run in place one at a time — a system failure would show only at the full run
+Wave 0: check — files disjoint: yes; deps earlier-wave: yes
+Wave 0: complete — contract tests committed
+Task T0: complete — commits 0d6bf578..0d6bf578 — tests: failing as intended until T1
+Task T1: complete — commits fa862f9b..fa862f9b — tests: bin/ci fast 5248 examples, 0 failures; bin/ci checks green (implementer run at 7af80529); release hold line and decision-log entry held
+Task T2: complete — commits 28411331..7af80529 — tests: bin/ci fast 5248 examples, 0 failures; bin/ci checks green
+Ruling: the form accepts a finish a printing or card lists even when it is outside the vocabulary's finish_order — decision 7 offers it, so refusing it would contradict the field — a source's new finish is accepted before the vocabulary names it
