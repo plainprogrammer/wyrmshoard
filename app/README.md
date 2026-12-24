@@ -190,6 +190,7 @@ the file and start it.
 | `WYRMS_HOARD_MTG_ART_MATCHING` | no       | off                   | `true` turns on art matching for the card scanner (see [Card catalog](#card-catalog))                                                 |
 | `WYRMS_HOARD_PUBLIC_CATALOG`  | no       | off                   | `true` lets people who aren't signed in search the catalog and open card pages (see [Open catalog](#open-catalog))                   |
 | `WYRMS_HOARD_HOSTED`          | no       | off                   | `true` marks the instance as a hosted service; leave it off to self-host (see [Hosted mode](#hosted-mode))                            |
+| `WYRMS_HOARD_PRICE_HISTORY`   | no       | `tracked`; `full` when hosted | How much price history the daily refresh records: `off`, `tracked` or `full` (see [Price history](#price-history)) |
 | `WYRMS_HOARD_CURRENCY`        | no       | `USD`                 | The currency a new account starts with for the price you paid: USD, CAD, AUD, NZD, EUR, GBP, CHF, SEK, NOK, DKK, PLN, CZK, JPY, CNY, KRW, SGD, HKD, BRL, MXN or ZAR |
 | `WYRMS_HOARD_HTTPS`           | no       | `false`               | Set to `true` when Wyrm's Hoard is served over HTTPS (secure cookies, redirect to HTTPS)                                                 |
 | `WYRMS_HOARD_TRUSTED_PROXIES` | no       | Rails' private ranges | Extra reverse proxies (IPs or CIDRs, comma-separated) whose `X-Forwarded-For` is trusted                                              |
@@ -376,6 +377,31 @@ A hosted service also opens the catalog, since Scryfall's terms ask that its dat
 - **Kamal:** uncomment `WYRMS_HOARD_HOSTED: true` under `env: clear:` in `config/deploy.yml`.
 
 The setting is read at boot, so restart the app after changing it.
+
+### Price history
+
+Wyrm's Hoard refreshes market prices daily, and `WYRMS_HOARD_PRICE_HISTORY` sets how much of their history it records.
+Today's prices are the same at every value. The value says which printings' prices are also recorded over time:
+
+- `off`: for no printing. Only the current price is kept.
+- `tracked`, the default: for the printings someone on the instance owns a copy of, in any account, and for an owned
+  card in another language also the English printing its price is read through.
+- `full`: for every printing that has a price.
+
+The value is read in any case, with surrounding spaces ignored; any other one stops the app at boot, naming the setting.
+A [hosted](#hosted-mode) instance always records `full`, and `off` or `tracked` stops its boot.
+
+- **Docker Compose:** set `WYRMS_HOARD_PRICE_HISTORY` (for example `full`) in the environment you start Compose with,
+  and use this release's `compose.yaml`: an older one doesn't pass it to the app.
+- **Kamal:** add `WYRMS_HOARD_PRICE_HISTORY: "full"`, or the value you want, under `env: clear:` in `config/deploy.yml`.
+  Keep the quotes: without them YAML reads `off` as `false`, and the app refuses to boot.
+
+The setting is read at boot, so restart the app after changing it. Lowering it deletes nothing: what is recorded stays.
+Price history can't be fetched again, so the days you didn't record stay empty. A card you add, or a value you raise,
+starts its history at the next price refresh that reads a new file, with the price of that day.
+
+With `tracked`, which cards have history says which cards someone on the instance owns. No page shows history yet; once
+one does, an [open catalog](#open-catalog) would show that to visitors who aren't signed in.
 
 ### Email
 

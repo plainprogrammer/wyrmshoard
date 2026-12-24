@@ -50,6 +50,14 @@ RSpec.describe PriceRefreshRun, type: :model do
 
       expect(elsewhere.reload.status).to eq("running")
     end
+
+    it "records the level on a run it opens and on one refused as already running", :aggregate_failures do
+      opened = described_class.start!(source, job_id: "job-2", history_level: "tracked", now:)
+      refused = described_class.start!(source, job_id: "job-3", history_level: "off", now:)
+
+      expect(opened.reload).to have_attributes(status: "running", history_level: "tracked")
+      expect(refused.reload).to have_attributes(status: "skipped", error: "already running", history_level: "off")
+    end
   end
 
   describe "#skip!, #finish!, #fail!" do
@@ -62,6 +70,17 @@ RSpec.describe PriceRefreshRun, type: :model do
       expect(b).to have_attributes(status: "finished", unchanged: 3, repriced: 1)
       expect(c).to have_attributes(status: "failed", error: "RuntimeError: boom", added: 2)
       expect([ a, b, c ].map(&:finished_at)).to all(be_present)
+    end
+  end
+
+  describe "the history figures (spec 119)" do
+    it "stores the history figures with every write", :aggregate_failures do
+      values = { history_rows: 3, tracked_printings: 2, bogus: 9 }
+      runs = [ run!.tap { it.finish!(values) }, run!(job_id: "a").tap { it.fail!(RuntimeError.new("boom"), values) },
+               run!(job_id: "b").tap { it.skip!("older", values:) }, run!(job_id: "c").tap { it.progress!(values) } ]
+
+      expect(described_class::HISTORY).to eq(%i[history_rows tracked_printings])
+      runs.each { expect(it.reload).to have_attributes(history_rows: 3, tracked_printings: 2) }
     end
   end
 

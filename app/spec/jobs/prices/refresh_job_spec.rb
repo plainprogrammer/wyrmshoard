@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Prices::RefreshJob, type: :job do
+RSpec.describe Prices::RefreshJob, price_history: :full, type: :job do
   it "allows one refresh per source key at a time, on the sync queue (AC-4.3)", :aggregate_failures do
     expect(described_class.queue_name).to eq("sync")
     expect(described_class.concurrency_limit).to eq(1)

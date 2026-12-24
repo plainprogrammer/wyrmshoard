@@ -113,7 +113,7 @@ Runs beside the main line, when the maintainer starts it (rulings 35–41; [desi
 - [#365](https://github.com/plainprogrammer/Collector/issues/365) Prices refresh once a day, and each change is recorded once. Done: [spec 089](../app/docs/specs/089-daily-price-refresh/spec.md).
 - [#366](https://github.com/plainprogrammer/Collector/issues/366) Each price refresh records what it did and how large the database is.
 - [#367](https://github.com/plainprogrammer/Collector/issues/367) An admin reads the price refresh log.
-- [#368](https://github.com/plainprogrammer/Collector/issues/368) An operator chooses how much price history the instance keeps (after #365).
+- [#368](https://github.com/plainprogrammer/Collector/issues/368) An operator chooses how much price history the instance keeps (after #365). Done: [spec 119](../app/docs/specs/119-price-history-level/spec.md).
 - [#369](https://github.com/plainprogrammer/Collector/issues/369) A card's market price on its page and in the collection (after #365).
 - [#370](https://github.com/plainprogrammer/Collector/issues/370) Operator documentation: what each price history level costs (after #366 and #368).
 

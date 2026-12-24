@@ -69,6 +69,15 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **Price history levels (spec 119, #368). An upgraded instance records less history unless you say otherwise.** 0.4.0
+  recorded the history of every priced printing. From its first price refresh, this release records it only for the
+  printings someone on the instance owns (and the English printing an owned card of another language is priced through),
+  unless `WYRMS_HOARD_PRICE_HISTORY=full` is set. What is recorded stays, and current prices are unchanged; the days not
+  recorded can't be fetched later. To keep 0.4.0's behaviour, set it to `full` before that first refresh: under Compose,
+  in the environment, with this release's `compose.yaml` (an older one doesn't pass it to the app); under Kamal, under
+  `env: clear:`. A hosted instance records `full`, and `off` or `tracked` stops its start. One migration,
+  `AddPriceRefreshRunHistory`, runs on boot; it adds three columns to the prices database's refresh runs and changes no
+  price. See the README's "Price history".
 - **Add by number to the wish list (spec 118, #494).** One migration, `AddDestinationToNumberEntryLines`, runs on boot; it
   adds two columns to `number_entry_lines`, `destination` and `wish_id`, and changes nothing else. Lines already in an open
   list stay collection lines. There is nothing for you to do.

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # What a run records about its cost (spec 111), over the widget sources.
-RSpec.describe Prices::Refresh, type: :model do
+RSpec.describe Prices::Refresh, price_history: :full, type: :model do
   # A memory report that answers the figures in turn and repeats the last one.
   def series_memory(*figures)
     Struct.new(:figures, :calls) do
@@ -231,7 +231,7 @@ RSpec.describe Prices::Refresh, type: :model do
       expect(writes.select { it.include?('"removal_candidates"') && !it.include?('"status"') }).not_to be_empty
     end
 
-    it "adds no write of the run row (FR-1)", :aggregate_failures do
+    it "adds no write of the run row (FR-1)", :aggregate_failures, price_history: :off do
       stub_const("Prices::Refresh::BATCH_SIZE", 2)
       seed_candidates(11)
       use_widget_sources(records: keep_quotes(10))
@@ -241,7 +241,7 @@ RSpec.describe Prices::Refresh, type: :model do
       run = ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { refresh.call }
 
       expect(run).to have_attributes(status: "finished", removed: 1)
-      expect(writes.size).to eq(20) # 5 flushes, 6 slices in each of the two walks, the file record, the date and the close
+      expect(writes.size).to eq(21) # 5 flushes, 6 slices in each of the two walks, the file record, the date, the history figures and the close
     end
   end
 
@@ -342,7 +342,7 @@ RSpec.describe Prices::Refresh, type: :model do
 
   describe "memory" do
     { "the start" => [ 1, 900 ], "a flush" => [ 3, 100 ], "a removal slice" => [ 5, 100 ] }.each do |place, (position, start)|
-      it "takes the start and the largest memory sample, here the one at #{place} (AC-3.1)", :aggregate_failures do
+      it "takes the start and the largest memory sample, here the one at #{place} (AC-3.1)", :aggregate_failures, price_history: :off do
         stub_const("Prices::Refresh::BATCH_SIZE", 1)
         seed_candidates(2)
         use_widget_sources(records: keep_quotes(2))
