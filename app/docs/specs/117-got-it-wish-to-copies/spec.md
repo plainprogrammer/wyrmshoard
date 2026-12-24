@@ -44,7 +44,7 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
 
 1. **The pages.** "Got it" is the first item of a wish row's menu. A printing wish opens the form at once; a wish for any printing opens the chooser first. Both, and the refusals, are `GotIt`'s pages. Every page keeps the Wishlist's filter, sort and page, and "Cancel" and the back arrow return there.
 2. **The chooser** lists the card's searchable printings (not retired, and a card, not a token) that come in the wish's finish when it names one, newest first, 12 to a page as the card's printings page, with a Set select of the sets those printings are in. A set that isn't one of them reads as "All sets".
-3. **A printing wish settles the printing**, retired or not: the collector got that card, and owned copies of a retired printing are kept. A non-English printing is written "SET · number · LANG" everywhere on these pages (the chooser's row, "Choose"'s accessible name and the form's Printing value), as `AddProxy` writes it, so two languages of one number can be told apart.
+3. **A printing wish settles the printing**, retired or not: the collector got that card, and owned copies of a retired printing are kept. In three places a non-English printing is written "SET · number · LANG", as `AddProxy` writes it, so two languages of one number can be told apart: the chooser's row, "Choose"'s accessible name and the form's Printing value. The "Wanted:" line is written as the wish's row writes it, and the messages' "(SET · number)" has no language, since the name beside it is already localized.
 
    **Names.** The form's heading uses the wish's card name. The messages after Got it and after Undo name the printing whose copies were added, as that printing is shown to the collector (localized for a non-English printing), with its set and number.
 4. **Finish.** A wish that names a finish the printing lists shows it, read-only; the copies get that finish and a finish sent with the form is ignored. Otherwise the form offers the printing's finishes: none, and there is no Finish field and the copies have no finish; one, and it is chosen; several, and "Choose…" is first. A printing that lists any finish needs one: a blank answers "Choose a finish.". This also covers a printing wish whose named finish a catalog refresh has taken off the printing: a lot can't record it, so the collector picks. Spec 094 decision 10 has finish "required here"; a printing with no finishes has none to require.
@@ -117,7 +117,7 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
 - [ ] **AC-3.8** Given a Got it When an import that writes a lot is applied to the account Then that Got it can no longer be undone (decision 10; pending Open Question 1).
 - [ ] **AC-3.9** Given two requests that each found the same usable record When both run its Undo Then the copies come out once and the quantity goes back once, and the second gets "This can no longer be undone."
 - [ ] **AC-3.10** Given the wish was edited after Got it (its quantity or finish) and is still on the list When "Undo" is used Then the added quantity goes back on that wish as edited, and the message gives its quantity now.
-- [ ] **AC-3.11** Given the wish was lowered by Got it and then merged away into another wish by an edit When "Undo" is used Then a wish is made again as it was, with only the Got it's quantity, beside the survivor, or added to one that matches it.
+- [ ] **AC-3.11** Given the wish was lowered by Got it and then merged away into another wish by an edit When "Undo" is used Then a wish is made again as it was, with only the Got it's quantity, beside the survivor.
 - [ ] **AC-3.12** Given a Got it's message When it renders Then its "Undo" button posts to the Got it's own Undo with the Wishlist page shown as `return_to`; a bulk removal's Undo button and address are as before.
 
 ### Story 4: Only my wish, only once
@@ -157,7 +157,7 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
 
 ### FR-3: Documents and guards
 
-**Must:** move `WishRow.md`, `WishlistPage.md`, `GotIt.md` (its "no hidden field" and its placeholder route included) and `StatusAction.md` to the page as built; change the layout and `shared/_status_message` so a Got it's Undo renders; update the `collection-and-lots` area doc (the wish list section), `tenancy-and-accounts` (the records' table among the tenant-owned ones), the export format document's Coverage table and the left-out list its guard holds (`spec/export_format_document_spec.rb`), `CLAUDE.md`'s status paragraph and the specs index; add a Got it record to `script/upgrade/seeds/next.rb`; extend the wish core guard to the new files; add the chooser and the form to the touch-floor audits.
+**Must:** move `WishRow.md`, `WishlistPage.md`, `GotIt.md` (its "no hidden field" and its placeholder route included) and `StatusAction.md` to the page as built; change the layout and `shared/_status_message` so a Got it's Undo renders; update the `collection-and-lots` area doc (the wish list section), `tenancy-and-accounts` (the records' table among the tenant-owned ones), `data-portability` (the lists an apply ends, if Open Question 1 is (a)), the export format document's Coverage table and the left-out list its guard holds (`spec/export_format_document_spec.rb`), `CLAUDE.md`'s status paragraph and the specs index; add a Got it record to `script/upgrade/seeds/next.rb`; extend the wish core guard to the new files; add the chooser and the form to the touch-floor audits.
 
 ## Design and Contracts
 
@@ -177,7 +177,7 @@ One new table, `wish_acquisitions` (the Got it record), in the primary database.
 
 - At most one usable record per session: a partial unique index on `session_id` where `wish_data` is not null.
 - Indexes on `session_id`, `account_id`, `lot_id` and `wish_id`.
-- The two cleared references: a deleted lot or wish leaves nothing pointing at it, and a record with no lot can't be undone. A record with no wish makes the wish again.
+- The two cleared references: a deleted lot or wish leaves nothing pointing at it, and a record with no lot can't be undone. A record with no wish puts the quantity on a wish that matches, or makes the wish again (decision 8).
 
 ### Interface Contracts
 
@@ -185,7 +185,7 @@ One new table, `wish_acquisitions` (the Got it record), in the primary database.
 |---|---|---|
 | `GET /wishlist/:wish_id/acquisition/new?set=&page=&return_to=` | The chooser (any-printing wish), or the form (printing wish) | 404 |
 | `GET /wishlist/:wish_id/acquisition/new?printing=&return_to=` | The form for a chosen printing, named by its external key; a printing wish ignores `printing` | 404 (AC-2.4) |
-| `POST /wishlist/:wish_id/acquisition?printing=&return_to=` | Got it; 303 to the Wishlist it came from. An any-printing wish sent no printing goes to the chooser | 404, 422 |
+| `POST /wishlist/:wish_id/acquisition?printing=&return_to=` | Got it; 303 to the Wishlist it came from. An unchanged any-printing wish sent no printing answers 303 to the chooser, with no alert | 404, 422 |
 | `POST /wishlist/acquisitions/:id/undo` (with `return_to`) | Undo; 303 to `return_to` when it is a Wishlist address on this instance, else to the Wishlist, with the notice or the alert | 404 |
 
 Form fields: `lot[quantity]`, `lot[finish]`, `lot[condition]`, `lot[price_paid]`, `lot[location_id]`, and decision 6's three `shown` fields. A return address is followed only when it is on this instance.
@@ -244,7 +244,7 @@ Source terms: no new source. Operator: no admin page shows Got it records. Colle
 
 - [Spec 110](../110-keep-a-wish-list/spec.md) FR-2's "let any route other than these lower or raise a wish": Got it and its Undo do too. FR-3's "Must not show … Got it", and decision 10 and AC-3.1 as far as the row's menu holds only Edit and Remove.
 - [Spec 094](../094-wish-list/spec.md) decision 10's finish "required here": a printing with no finishes has no Finish field (decision 4).
-- [Spec 105](../105-wish-list-design-system/spec.md) decision 15, as far as `GotIt` draws a read-only finish with no hidden field: the form sends the wish it showed (decision 6).
+- [Spec 105](../105-wish-list-design-system/spec.md) decision 15, as far as `GotIt` draws a read-only finish with no hidden field: the form sends the wish it showed (decision 6); and as far as it gives the messages the lot controller's sentence with the English name: they use the printing's name as shown (decision 3).
 - [Spec 028](../028-apply-import/spec.md) decision 7: the lists an apply ends gain the Got it record, if Open Question 1 is (a).
 
 ## Changelog
