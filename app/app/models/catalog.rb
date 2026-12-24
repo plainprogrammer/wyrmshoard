@@ -13,6 +13,9 @@ module Catalog
   # - `finishes_across(identity)`: the finishes the card's searchable printings come in, each once, in that order, empty when
   #   there are none. One statement that reads only the finishes, not whole printings: a card can have hundreds (spec 110
   #   decision 7).
+  # - `known_finishes`: every finish this instance knows for the collectible (spec 116 decision 5): its own (`finish_order`)
+  #   and every one any of its catalog's printings lists, retired or not, each once, its own first in their order. One
+  #   statement, no printing loaded: an import asks it once, whatever the file's size.
   #
   # It may also answer `category_name` and `formats` (`Catalog::Formats`), `deck_card` (`Catalog::DeckCards`), `deck_shape`
   # (`Catalog::DeckShape`) and `deck_rules` (`Catalog::DeckChecks`).

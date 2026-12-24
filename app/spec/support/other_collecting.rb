@@ -18,6 +18,9 @@ module OtherCollecting
   # No card of this vocabulary's collectible comes in a finish.
   def self.finishes_across(_identity) = []
 
+  # Nor does the catalog list one for it.
+  def self.known_finishes = []
+
   # Built on first use, not at load: this file loads before the examples, and the seam's constants are the application's.
   def self.formats
     @formats ||= [

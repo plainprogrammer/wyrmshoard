@@ -36,6 +36,13 @@ module MTG::Collecting
     in_order(MTG::Printing.joins(:entry).merge(searchable).pluck(:finishes).flatten.uniq)
   end
 
+  # The finishes this instance knows for Magic (spec 116 decision 5; the contract is `Catalog.collecting`'s). One statement
+  # over every printing, retired or not: a stored wish is never revalidated, so a finish a printing lost is still known while
+  # any printing lists it.
+  #
+  # @return [Array<String>] each once, {FINISH_ORDER} first, then any other by name
+  def self.known_finishes = in_order(FINISH_ORDER | MTG::Printing.distinct.pluck(:finishes).flatten.compact)
+
   # @api private
   def self.in_order(finishes) = finishes.sort_by { |finish| [ FINISH_ORDER.index(finish) || FINISH_ORDER.size, finish ] }
   private_class_method :in_order
