@@ -1,8 +1,8 @@
 # Feature 112: The Mailer Is Configured From the Environment
 
 **Type:** bounded
-**Status:** Approved (Gate A and B, by the coordinator, 2026-12-24; decision 1, the names, awaits the maintainer)
-**Version:** 1.0.0
+**Status:** Approved (Gate A and B, by the coordinator, 2026-12-24; decision 1 ruled by the maintainer, 2026-12-24)
+**Version:** 1.0.1
 **Created:** 2026-12-24
 **Branch:** `112-mailer-from-smtp-env`
 **Issue:** [#444](https://github.com/plainprogrammer/wyrmshoard/issues/444)
@@ -17,8 +17,9 @@ no mail must notice nothing.
 ## Decisions
 
 1. **The names carry the app's prefix: `WYRMS_HOARD_SMTP_*` and `WYRMS_HOARD_MAILER_FROM_ADDRESS`.**
-   *[Pending the maintainer's ruling at Gate A.]* The issue asks for `SMTP_*` and `MAILER_FROM_ADDRESS`, which it calls
-   the hosted-service design's names. ADR 0032 decision 2 spells the app's environment variables `WYRMS_HOARD_`, spec 102 decision 1
+   **Ruled by the maintainer, 2026-12-24.** The issue asks for `SMTP_*` and `MAILER_FROM_ADDRESS`, which it calls the
+   hosted-service design's names. The hosted-service design and the operator's own configuration used those bare names
+   and must follow; that is owed to the maintainer and named in the pull request. ADR 0032 decision 2 spells the app's environment variables `WYRMS_HOARD_`, spec 102 decision 1
    applied that to `COLLECTOR_HOSTED`, and a prefixed secret already exists (`WYRMS_HOARD_PASSWORD`). Every bare name the
    app's configuration reads is Rails' or a tool's (`SECRET_KEY_BASE`, `RAILS_LOG_LEVEL`). No bare alias is read
    (ADR 0032 decision 1).
@@ -172,3 +173,4 @@ Area doc changed: [release and deploy](../../architecture/release-and-deploy.md)
 | Version | Date | Change |
 |---|---|---|
 | 1.0.0 | 2026-12-24 | Written from issue #444, with the findings of the read-only Fable review (round 1) applied: the shape of the sender and address, unknown `WYRMS_HOARD_SMTP_*` names, no value in a message, the Kamal password, the supersession of spec 103, `cram_md5` dropped, port 25 for `none`, the settings' keys and the proofs; then round 2's two majors (no value through the error's cause, AC-3.3; AC-1.6's host-name clause) and its minors |
+| 1.0.1 | 2026-12-24 | Decision 1 ruled by the maintainer: the prefixed names; the design and the operator's configuration follow (owed) |

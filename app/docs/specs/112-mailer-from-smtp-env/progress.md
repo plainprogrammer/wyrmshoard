@@ -7,3 +7,4 @@ Phase: execute — started — 2026-12-24
 Task T1: complete — commits e7ac73ac..ff8fa4a2 — tests: parser and boot specs 38 examples, 0 failures (one example added in 90214b0f)
 Task T2: complete — commits ff8fa4a2..116ee176 — tests: parser and boot specs 38 examples, 0 failures
 Finding: the implementer ran one bin/rails runner check with the production environment and SECRET_KEY_BASE_DUMMY on the default storage paths before the coordinator's correction reached it; it printed ok and was not repeated — noted
+Ruling: the variables are WYRMS_HOARD_SMTP_* and WYRMS_HOARD_MAILER_FROM_ADDRESS — the maintainer, 2026-12-24 — the hosted-service design and the operator's configuration, which used the bare names, must follow
