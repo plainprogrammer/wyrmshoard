@@ -10,7 +10,7 @@ Spec: [`spec.md`](spec.md) v1.2.0. Issue [#442](https://github.com/plainprogramm
 | AC-1.2 | `spec/backup_boot_spec.rb`, "boots with a real SECRET_KEY_BASE and no key at all": a production boot in a subprocess prints `booted` and `true` (the credentials file reads as empty) and nothing matching the key pattern. Not seen failing first: the boot was already clean, so this example is a lock, not a fix. It raises on `GITHUB_ACTIONS` when a key exists and skips otherwise. This worktree has no `config/master.key`, so it ran here. | commit `a6f58a58`, `03d1da3e` |
 | AC-2.1 | `bin/image-smoke` ("boots without a master key (spec 103)") and its file-shape example in `spec/image_publishing_spec.rb`. The shape example was written with the script, not before it. The smoke ran in CI's image job on both architectures at `63e0b7d4` (run 51374797971, PR #535): "== boots without a master key (spec 103)" and "OK: … passed the smoke test" on linux/amd64 and linux/arm64. | commit `a6f58a58` |
 | AC-3.1 | `spec/image_publishing_spec.rb`: no deployment file names `RAILS_MASTER_KEY`, and `env.secret` is `["SECRET_KEY_BASE"]`. Seen failing first on `config/deploy.yml` and the `Dockerfile`. | commit `a9e8a9ce` |
-| AC-3.2 | **Owed to the maintainer.** See "Owed to the maintainer" below. | |
+| AC-3.2 | The maintainer made the edit and ran the two counts in the checkout on 2026-12-24: `1` and `0`. No agent read the file. See "Owed to the maintainer" below. | commit `dcd2b14b` |
 | AC-3.3 | Read: the `Dockerfile`'s header example passes `-e SECRET_KEY_BASE=<a secret, openssl rand -hex 64>`, and the precompile comment says `SECRET_KEY_BASE_DUMMY` stands in for it. Comments only; the `FROM` line (branch 104's) is untouched. | commit `a9e8a9ce` |
 | AC-3.4 | Read, and by AC-1.1's scan: `config/storage.yml` defines `test` and `local` and ends in a comment saying why there is no cloud service. | commit `a9e8a9ce` |
 | AC-4.1 to AC-4.4 | Read: README's Kamal steps and upgrade paragraph and its "What to keep outside the backup" paragraph, `docs/releasing.md`'s "Unreleased (after 0.4.0)" section, the area doc's bullets, Sources and the specs index (both directions for 001, 012 and 030). The area doc's distillation-log row is written by `distill-feature`. | commits `1609d0b5`, `03d1da3e` |
@@ -29,7 +29,8 @@ file that doesn't define it stops `bin/kamal` with "Secret 'SECRET_KEY_BASE' not
   `grep -c '^RAILS_MASTER_KEY=\|master\.key' .kamal/secrets` must print `0` (Kamal parses the whole file, so a leftover
   `cat config/master.key` line would still run).
 
-Counts: _not yet run; the maintainer pastes them here._
+Counts, as the maintainer reported them on 2026-12-24 after commit `dcd2b14b` (the coordinator wrote them here; no agent ran
+the commands or read the file): `1` for the first and `0` for the second.
 
 Also owed, as follow-ups outside this pull request (spec 103 decision 3): delete or re-key `config/credentials.yml.enc`, but
 only after operators have moved to `SECRET_KEY_BASE`, and stop the development setup from copying `config/master.key` into
