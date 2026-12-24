@@ -1,6 +1,7 @@
 # The account's list of number entry adds, open until Done (spec 026 decisions 4–6). An account has at most one: the
 # first add opens it, and Done deletes it with its lines, which are working state rather than collection data (left out
 # of the export). SQLite's IMMEDIATE transactions serialise writers, so two adds can't both open a list or reuse a key.
+# A line goes to the collection or to the wish list (spec 118), and one list holds both kinds (decision 8).
 class NumberEntry < ApplicationRecord
   KEY_FORMAT = /\A[0-9a-f]{32}\z/
   SHOWN = 10
@@ -22,21 +23,40 @@ class NumberEntry < ApplicationRecord
   # @return [String] {WISHLIST} or "collection"
   def self.destination(value) = value == WISHLIST ? WISHLIST : "collection"
 
-  # Adds quantity copies of entry, in location (one of the account's, or none), at most once per line key in the
-  # account's list (FR-3, AC-2.11; spec 034). The copies merge into their lot through Lot.add!, which raises RecordInvalid at the 9,999 cap (AC-4.4); nothing is recorded then.
+  # Adds quantity copies of entry to the collection, in location (one of the account's, or none), or wants that many on
+  # the wish list, at most once per line key in the account's list (FR-3, AC-2.11; spec 034; spec 118). Copies merge into
+  # their lot through Lot.add! and wanted ones into the matching wish through Wish.add!; either raises RecordInvalid past
+  # 9,999 (AC-4.4; spec 118 AC-2.8), and then nothing is recorded. A wish has no place, so a wish line leaves location
+  # unread (spec 118 decision 4).
+  #
+  # @param account [Account] whose list and collection or wishes it is
+  # @param entry [Catalog::Entry]
+  # @param quantity [Integer] from 1 to 9,999
+  # @param finish [String, nil] nil for an entry that lists none
+  # @param line_key [String] the form's key, as {new_line_key} makes it
+  # @param location [Location, nil]
+  # @param destination [String] read as {destination} reads it
+  # @return [NumberEntry::Added] `replayed` when the key was already listed, and then nothing is written
+  # @raise [ArgumentError] on a malformed line key
+  # @raise [ActiveRecord::RecordInvalid] on a sum over 9,999
   def self.add!(account:, entry:, quantity:, finish:, line_key:, location: nil, destination: "collection")
     raise ArgumentError, "malformed line key" unless KEY_FORMAT.match?(line_key.to_s)
 
+    to = self.destination(destination)
     transaction do
       list = find_or_create_by!(account:)
       existing = list.lines.find_by(line_key:)
       next Added.new(line: existing, replayed: true) if existing
 
-      lot = Lot.add!(account:, entry:, quantity:, finish:, location:)
-      Added.new(line: list.lines.create!(account:, entry:, lot:, quantity:, finish:, line_key:), replayed: false)
+      target = if to == WISHLIST
+        { wish: Wish.add!(account:, identity: entry.identity, entry:, finish:, quantity:) }
+      else
+        { lot: Lot.add!(account:, entry:, quantity:, finish:, location:) }
+      end
+      Added.new(line: list.lines.create!(account:, entry:, quantity:, finish:, line_key:, destination: to, **target), replayed: false)
     end
   end
 
   # Lines not undone, newest first, with what the page shows of each (AC-3.1).
-  def kept_lines = lines.kept.newest_first.includes(lot: { location: :parent }, entry: :set)
+  def kept_lines = lines.kept.newest_first.includes(:wish, lot: { location: :parent }, entry: :set)
 end
