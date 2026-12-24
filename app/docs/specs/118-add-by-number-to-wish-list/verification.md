@@ -63,3 +63,7 @@ A read-only review on Opus at high effort, of `59894c69..d8ba50d4`, by reading o
 The fixes were not reviewed again. After them, at `07750568`, `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` ran 2549 + 2972 = 5521 examples, 0 failures, 1 pending, and `bin/ci checks` passed. They change no view or stylesheet, so the system results above stand.
 
 Declined by the review: truly concurrent requests (SQLite's IMMEDIATE transactions and the line key's unique index cover them, untested with two threads), the rendered look beyond the system specs, the import and export behaviour (#490), and `bin/upgrade-smoke` (CI's).
+
+## Distillation
+
+2026-12-24: the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (number entry, the wish list, named constants, decisions, sources and its distillation log, written with the implementation in T5 and read again here); the design system's `NumberEntry.md` and `ViewSwitch.md` changed with it. The specs index shows spec 118 frozen with its plan's retirement owed, and the supersessions on the rows of 026, 034, 065, 094 and 110. No ADR. `data-portability.md` and `docs/export-format/` are #490's.
