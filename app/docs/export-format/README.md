@@ -520,6 +520,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `scanner_sitting_entries` | Left out | Working state of one sitting at the scanner. What a sitting adds is already in the lots. |
 | `scanner_sittings` | Left out | Working state of one sitting at the scanner. |
 | `sessions` | Left out | Sign-in state on one instance. |
+| `wish_acquisitions` | Left out | A short-lived way to undo Got it. What it added is in the lots, and what it lowered is in the wishes. |
 | `wishes` | Exported | The cards a collector wants, as `wishes`. |
 
 | Column | In the file | Why left out |

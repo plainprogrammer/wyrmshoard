@@ -21,6 +21,9 @@ module OtherCollecting
   # Nor does the catalog list one for it.
   def self.known_finishes = []
 
+  # Nor, then, does any printing come in one (spec 117 decision 2).
+  def self.searchable_entries_with(_identity, _finish) = Catalog::Entry.none
+
   # Built on first use, not at load: this file loads before the examples, and the seam's constants are the application's.
   def self.formats
     @formats ||= [

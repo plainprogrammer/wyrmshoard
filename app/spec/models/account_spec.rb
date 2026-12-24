@@ -37,6 +37,17 @@ RSpec.describe Account, type: :model do
     expect(Wish.pluck(:id)).to eq([ other.id ])
   end
 
+  it "deletes its Got it records and no other account's (spec 117 AC-5.2)", :aggregate_failures do
+    mine, other = create_pair(:user)
+    records = [ mine, other ].map do |user|
+      Wish::Acquisition.create!(session: user.sessions.create!, account: user.account, quantity: 1, wish_data: {})
+    end
+
+    mine.destroy!
+
+    expect(Wish::Acquisition.pluck(:id)).to eq([ records.last.id ])
+  end
+
   describe "currency (spec 038)" do
     def default_to(code) = allow(Rails.configuration.x).to receive(:default_currency).and_return(WyrmsHoard::Currency.fetch!(code))
 

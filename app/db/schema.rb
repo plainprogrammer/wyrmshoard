@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_140117) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -406,6 +406,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120001) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  create_table "wish_acquisitions", force: :cascade do |t|
+    t.integer "session_id", null: false
+    t.integer "account_id", null: false
+    t.integer "lot_id"
+    t.integer "wish_id"
+    t.integer "quantity", null: false
+    t.json "wish_data"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_wish_acquisitions_on_account_id"
+    t.index ["lot_id"], name: "index_wish_acquisitions_on_lot_id"
+    t.index ["session_id"], name: "index_wish_acquisitions_on_session_id"
+    t.index ["session_id"], name: "index_wish_acquisitions_usable_per_session", unique: true, where: "wish_data IS NOT NULL"
+    t.index ["wish_id"], name: "index_wish_acquisitions_on_wish_id"
+    t.check_constraint "quantity BETWEEN 1 AND 9999", name: "wish_acquisitions_quantity_range"
+  end
+
   create_table "wishes", force: :cascade do |t|
     t.integer "account_id", null: false
     t.integer "catalog_identity_id", null: false
@@ -469,6 +486,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120001) do
   add_foreign_key "scanner_sittings", "locations", on_delete: :nullify
   add_foreign_key "sessions", "users"
   add_foreign_key "users", "accounts"
+  add_foreign_key "wish_acquisitions", "accounts", on_delete: :cascade
+  add_foreign_key "wish_acquisitions", "lots", on_delete: :nullify
+  add_foreign_key "wish_acquisitions", "sessions", on_delete: :cascade
+  add_foreign_key "wish_acquisitions", "wishes", on_delete: :nullify
   add_foreign_key "wishes", "accounts", on_delete: :cascade
   add_foreign_key "wishes", "catalog_entries"
   add_foreign_key "wishes", "catalog_identities"

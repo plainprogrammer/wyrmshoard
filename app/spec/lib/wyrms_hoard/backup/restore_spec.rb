@@ -52,7 +52,7 @@ RSpec.describe WyrmsHoard::Backup::Restore, :backup, :committed do
       expect { [ primary, prices ].each { WyrmsHoard::Backup::Snapshot.new(it).verify! } }.not_to raise_error
       expect(result.report.lines(chomp: true)).to include("Restored #{path.basename} into #{volume}.")
       expect(result.report).to include("at schema version #{release_versions.max_by(&:to_i)} (prices #{prices_versions.max_by(&:to_i)}); it holds 1 account, 1 user and 3 lots; 0 current prices and 0 price changes.", "Everyone signs in again",
-        "pending bulk-removal Undos and selections are gone", "Start Wyrm's Hoard now", "Build art index")
+        "pending bulk-removal Undos, Got it Undos and selections are gone", "Start Wyrm's Hoard now", "Build art index")
     end
 
     it "restores an instance with no users and says who becomes its admin (AC-2.11)" do

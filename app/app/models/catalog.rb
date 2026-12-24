@@ -16,6 +16,9 @@ module Catalog
   # - `known_finishes`: every finish this instance knows for the collectible (spec 116 decision 5): its own (`finish_order`)
   #   and every one any of its catalog's printings lists, retired or not, each once, its own first in their order. One
   #   statement, no printing loaded: an import asks it once, whatever the file's size.
+  # - `searchable_entries_with(identity, finish)`: the card's searchable printings (`Catalog::Entry.searchable`) that come in
+  #   that finish, as a `Catalog::Entry` relation that the caller can still narrow by set (`in_set`), order (`newest_first`),
+  #   count and page in the database; empty when none does (spec 117 decision 2).
   #
   # It may also answer `category_name` and `formats` (`Catalog::Formats`), `deck_card` (`Catalog::DeckCards`), `deck_shape`
   # (`Catalog::DeckShape`) and `deck_rules` (`Catalog::DeckChecks`).

@@ -1,5 +1,6 @@
 # Ends the per-account lists that point at lots, which a replaced collection makes wrong (spec 028 decision 7): bulk
-# removals can no longer be undone, bulk selections go, and the number-entry list and scanner sitting are done. A replaced
+# removals and Got it can no longer be undone, bulk selections go, and the number-entry list and scanner sitting are done.
+# An Undo of a Got it after the apply would take copies out of the number the file set (spec 117 decision 10). A replaced
 # wish list ends only the lists that point at wishes (spec 116 decision 9).
 module CollectionImport::WorkingState
   # Ends every list that points at lots, those that also point at wishes among them.
@@ -11,6 +12,7 @@ module CollectionImport::WorkingState
     account.scanner_sitting&.destroy!
     account.bulk_selections.destroy_all
     account.bulk_removals.undoable.find_each { |removal| removal.update!(lots_data: nil) }
+    Wish::Acquisition.end_for!(account)
   end
 
   # Ends the lists that point at wishes, today the number-entry list: the one step an apply takes before it removes or

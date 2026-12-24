@@ -20,6 +20,7 @@
   <details class="c-menu c-wish__menu" data-controller="menu">
     <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="<%= wish_menu_label(wish, row.name) %>"><%= render "icons/more" %></summary>
     <div class="c-menu__list">
+      <%= link_to "Got it", new_wish_acquisition_path(wish, return_to:), class: "c-menu__item" %>
       <%= link_to "Edit", edit_wish_path(wish, printing: (wish.entry || (printing if printing&.wishable?))&.external_key, return_to:), class: "c-menu__item" %>
       <div class="c-menu__sep"></div>
       <%= link_to "Remove", new_wish_removal_path(wish, return_to:), class: "c-menu__item c-menu__item--danger" %>

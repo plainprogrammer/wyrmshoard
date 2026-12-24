@@ -43,6 +43,21 @@ module MTG::Collecting
   # @return [Array<String>] each once, {FINISH_ORDER} first, then any other by name
   def self.known_finishes = in_order(FINISH_ORDER | MTG::Printing.distinct.pluck(:finishes).flatten.compact)
 
+  # Whether a printing comes in the bound finish. Correlated on the entry, so only the rows the relation already narrowed to
+  # one card are visited.
+  HAS_FINISH = "EXISTS (SELECT 1 FROM mtg_printings, json_each(mtg_printings.finishes) AS printed " \
+    "WHERE mtg_printings.catalog_entry_id = catalog_entries.id AND printed.value = ?)"
+
+  # A card's searchable printings that come in a finish (spec 117 decision 2; the contract is `Catalog.collecting`'s). Runs
+  # no query until the relation is read.
+  #
+  # @param identity [Catalog::Identity]
+  # @param finish [String] a finish key
+  # @return [ActiveRecord::Relation<Catalog::Entry>]
+  def self.searchable_entries_with(identity, finish)
+    Catalog::Entry.searchable.where(catalog_identity_id: identity.id).where(HAS_FINISH, finish)
+  end
+
   # @api private
   def self.in_order(finishes) = finishes.sort_by { |finish| [ FINISH_ORDER.index(finish) || FINISH_ORDER.size, finish ] }
   private_class_method :in_order

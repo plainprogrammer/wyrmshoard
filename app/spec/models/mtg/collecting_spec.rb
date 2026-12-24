@@ -79,4 +79,41 @@ RSpec.describe MTG::Collecting, type: :model do
       expect(statements.first).to start_with('SELECT "mtg_printings"."finishes" FROM')
     end
   end
+
+  describe ".searchable_entries_with (spec 117 decision 2)" do
+    let(:identity) { create(:catalog_identity) }
+
+    def printing(finishes, of: identity, **attributes)
+      create(:mtg_printing, finishes:, entry: create(:catalog_entry, identity: of, **attributes)).entry
+    end
+
+    it "lists only the card's searchable printings in the finish" do
+      live = [ printing(%w[foil]), printing(%w[nonfoil foil]) ]
+      printing(%w[nonfoil])
+      printing(%w[foil], retired_at: 1.day.ago)
+      printing(%w[foil], kind: "token")
+      printing(%w[foil], of: create(:catalog_identity))
+
+      expect(described_class.searchable_entries_with(identity, "foil")).to match_array(live)
+    end
+
+    it "composes with set, order and count", :aggregate_failures do
+      older, newer = [ [ "old", 2000 ], [ "new", 2020 ] ].map do |code, year|
+        set = create(:catalog_set, code:, released_on: Date.new(year, 1, 1))
+        printing(%w[foil], set:, released_on: set.released_on)
+      end
+      choices = described_class.searchable_entries_with(identity, "foil")
+
+      expect(choices.newest_first.to_a).to eq([ newer, older ])
+      expect(choices.newest_first.offset(1).limit(1).to_a).to eq([ older ])
+      expect(choices.in_set("old").newest_first.to_a).to eq([ older ])
+      expect([ choices.count, choices.in_set("new").count ]).to eq([ 2, 1 ])
+    end
+
+    it "is empty for a finish no printing has" do
+      printing(%w[foil])
+
+      expect(described_class.searchable_entries_with(identity, "etched")).to be_empty
+    end
+  end
 end

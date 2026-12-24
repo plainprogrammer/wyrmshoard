@@ -2,7 +2,7 @@
 
 A `StatusMessage` that offers one follow-up action, such as the one-time Undo after a bulk removal.
 
-**Markup** — the `shared/status_message` partial renders it inside the `#status` live region when given an `undo`: the sentence in a `span`, then a `button_to` whose form carries `c-status__action`.
+**Markup** — the `shared/status_message` partial renders it inside the `#status` live region when given an `undo` (a bulk removal's id) or a `got_it` (a Got it record's id), each posting to its own Undo: the sentence in a `span`, then a `button_to` whose form carries `c-status__action`.
 
 ```html
 <div id="status" class="c-status" role="status" aria-live="polite">
@@ -18,5 +18,5 @@ A `StatusMessage` that offers one follow-up action, such as the one-time Undo af
 - The message and the button wrap onto two lines on narrow screens, with the button kept at the end.
 - Offer the action only where the spec says it has no other entry point; when it has expired, the button answers with an alert message ("This removal can no longer be undone.") rather than disappearing silently.
 - The layout shows an alert in preference to a notice, and never offers an Undo beside an alert, so a refusal is never hidden behind an older confirmation.
-- Got it's result with Undo is one sentence, as above (spec 105 decision 15): "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." (`GotIt`).
+- Got it's result with Undo is one sentence, as above (spec 105 decision 15): "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." (`GotIt`). Its button posts to `/wishlist/acquisitions/:id/undo` with the Wishlist page as `return_to`, and once it can't be used answers "This can no longer be undone." (spec 117 decision 8, AC-3.5, AC-3.12).
 - **Households (spec 113).** A move between collections is drawn with no Undo: #385 decides for one lot and #386 for many. If #385 adds it, the lot's result is one sentence, as `MoveBetweenCollections` writes it.
