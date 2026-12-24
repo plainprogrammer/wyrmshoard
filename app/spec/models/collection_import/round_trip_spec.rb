@@ -180,7 +180,7 @@ RSpec.describe "Export and import round trip", type: :model do
   def spelled(data, deck) = data["decks"].map { |entry| entry["name"] }.find { |name| Location::Name.key(name) == Location::Name.key(deck) }
 
   def as_current_version(data)
-    data = data.merge("lots" => data["lots"].map { |lot| lot["location"].is_a?(Hash) ? lot.merge("location" => lot["location"].merge("deck" => spelled(data, lot["location"]["deck"]))) : lot }) if data["format_version"] == 4
+    data = data.merge("lots" => data["lots"].map { |lot| lot["location"].is_a?(Hash) ? lot.merge("location" => lot["location"].merge("deck" => spelled(data, lot["location"]["deck"]))) : lot }) if data["format_version"] >= 4
     data = data.merge("locations" => []) if data["format_version"] == 1
     data = data.merge("lots" => data["lots"].map { |lot| lot.merge("location" => nil) }) if data["format_version"] < 3
     data = data.merge("format_version" => 5, "decks" => data.fetch("decks", []), "proxies" => data.fetch("proxies", []), "wishes" => data.fetch("wishes", []))
@@ -188,27 +188,35 @@ RSpec.describe "Export and import round trip", type: :model do
   end
 
   describe "every valid example of the format (AC-6.4, AC-9.15)" do
-    # One entry and printing per source id (the examples repeat ids across lots), with the finishes of its lots.
+    # One card per source id the wishes name, then one entry and printing per source id of the lots and the printing wishes
+    # (the examples repeat ids across them), with their finishes; a printing a wish names is of the wish's card.
     def build_catalog(data)
-      data["lots"].group_by { |lot| lot.dig("entry", "source_id") }.each_value do |lots|
-        entry = lots.first["entry"]
-        set = Catalog::Set.find_by(collectible_type: entry["collectible_type"], code: entry["set_code"]) || create(:catalog_set, code: entry["set_code"])
-        created = create(:catalog_entry, external_key: entry["source_id"], set:, number: entry["collector_number"], language: entry["language"], name: entry["name"])
-        create(:mtg_printing, entry: created, finishes: (%w[nonfoil foil etched] + lots.filter_map { |lot| lot["finish"] }).uniq)
+      wishes = data.fetch("wishes", [])
+      cards = wishes.map { |wish| wish["identity"] }.uniq { |card| card["source_id"] }
+        .to_h { |card| [ card["source_id"], create(:catalog_identity, external_key: card["source_id"], name: card["name"]) ] }
+      (data["lots"] + wishes.select { |wish| wish["entry"] }).group_by { |item| item.dig("entry", "source_id") }.each_value do |items|
+        build_printing(items, cards)
       end
+    end
+
+    def build_printing(items, cards)
+      entry = items.first["entry"]
+      set = Catalog::Set.find_by(collectible_type: entry["collectible_type"], code: entry["set_code"]) || create(:catalog_set, code: entry["set_code"])
+      card = items.filter_map { |item| cards[item.dig("identity", "source_id")] }.first
+      created = create(:catalog_entry, external_key: entry["source_id"], set:, number: entry["collector_number"], language: entry["language"],
+        name: entry["name"], **{ identity: card }.compact)
+      create(:mtg_printing, entry: created, finishes: (%w[nonfoil foil etched] + items.filter_map { |item| item["finish"] }).uniq)
     end
 
     ExportFormatRules.examples("valid").each_key do |name|
       next if name.end_with?("lot-location-nfd.json") # outside the round trip: it re-exports with the stored spelling (AC-9.4)
-      # Spec 116 T6 (applying writes the wishes) brings the version 5 examples into the round trip.
-      next if JSON.parse(ExportFormatRules.examples("valid").fetch(name))["format_version"] == 5
 
       it "applies #{name} to an empty account at the default currency and exports the same collection, currency included, or has nothing to change (spec 038 AC-6.10, AC-6.11)", :aggregate_failures do
         data = JSON.parse(ExportFormatRules.examples("valid").fetch(name))
         build_catalog(data)
         user = create(:user, name: data.dig("profile", "name"), email_address: data.dig("profile", "email_address"))
 
-        if data["lots"].empty? && data.fetch("locations", []).empty? && data["currency"] == user.account.currency
+        if data["lots"].empty? && data.fetch("locations", []).empty? && data.fetch("wishes", []).empty? && data["currency"] == user.account.currency
           import = CollectionImport.new(account: user.account, file: StringIO.new(JSON.generate(data)))
           expect([ import.refused?, import.plan.nothing_to_change? ]).to eq([ false, true ])
         else
@@ -217,6 +225,7 @@ RSpec.describe "Export and import round trip", type: :model do
           expect(export(user)["currency"]).to eq(data["currency"])
           expect(user.account.lots.count).to eq(data["lots"].size)
           expect(user.account.locations.places.count).to eq(data.fetch("locations", []).size)
+          expect(user.account.wishes.count).to eq(data.fetch("wishes", []).size)
           expect(user.account.decks.count).to eq(data.fetch("decks", []).size) # a deck is a location of its own kind, with its zones beside it
           expect(user.account.locations.zones_of_decks.count).to eq(data.fetch("decks", []).sum { |deck| Catalog::Formats.zones_for(deck["collectible_type"], deck["format"]).size })
           # Once applied, the same file has nothing to change, a currency-only file among them.

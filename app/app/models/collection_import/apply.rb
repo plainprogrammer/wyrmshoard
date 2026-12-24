@@ -1,6 +1,6 @@
 # Applies the account's stored upload (spec 028): reads, judges and prepares everything outside any transaction, then
 # decides and writes inside one short all-or-nothing transaction. It touches +account+ only: its lots, locations, decks, proxies,
-# view and currency (spec 038, spec 062, spec 068). Collectible-agnostic.
+# wishes, view and currency (spec 038, spec 062, spec 068, spec 116). Collectible-agnostic.
 class CollectionImport::Apply
   Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint)
 
@@ -23,11 +23,11 @@ class CollectionImport::Apply
     import = CollectionImport.new(account: @account, file: StringIO.new(bytes))
     return refuse(upload, import) unless import.applicable?
 
-    decide(upload, import, rows_to_write(import), proxy_attributes(import))
+    decide(upload, import, rows_to_write(import), proxy_attributes(import), wish_attributes(import))
   end
 
   private
-    def decide(upload, import, rows, proxies)
+    def decide(upload, import, rows, proxies, wishes)
       ImportUpload.transaction do
         current = ImportUpload.find_by(account_id: @account.id)
         next result(:missing) unless current&.id == upload.id
@@ -46,7 +46,7 @@ class CollectionImport::Apply
         next stale(current, import, plan, now) unless @fingerprint == now && current.fingerprint == now
         next result(:unconfirmed, import:, plan:, upload: current, fingerprint: now) if plan.removes? && !@confirmed
 
-        write!(plan, rows, proxies)
+        write!(plan, rows, proxies, wishes)
         remove(current, result(:applied, import:, plan:))
       end
     end
@@ -87,6 +87,18 @@ class CollectionImport::Apply
       end
     end
 
+    # Every wish row to write, by row number, built before the lock: the card's id, the printing's or nil for any printing,
+    # the finish and the note. The quantity is the replanned plan's (spec 116 decision 2). Empty for a file older than
+    # version 5.
+    def wish_attributes(import)
+      return {} unless import.wishes_counted?
+
+      import.wish_rows.reject(&:problem?).to_h do |row|
+        catalog_identity_id, catalog_entry_id = import.wish_target(row)
+        [ row.number, { catalog_identity_id:, catalog_entry_id:, finish: row.finish, note: row.note } ]
+      end
+    end
+
     def lot_attributes(row, import)
       lot = row.lot
       finish = lot["finish"].presence
@@ -105,8 +117,9 @@ class CollectionImport::Apply
     # Lot's callbacks and validations on purpose (spec 028 FR-3, ruled 2026-10-20; AC-2.4 checks the rows against Lot). Then
     # the view (spec 032 research R3). The currency goes first, so any later statement's failure rolls it back with the lots
     # (spec 038 decision 7, AC-6.9). A proxy-only change clears no working state: only a lot makes those lists wrong (spec 068
-    # AC-7.11).
-    def write!(plan, rows, proxies)
+    # AC-7.11). The wishes follow the proxies (see `write_wishes!`), so a change of wishes alone ends only the lists that
+    # point at wishes (spec 116 AC-3.8).
+    def write!(plan, rows, proxies, wishes)
       @account.update!(currency: plan.currency_change.to) if plan.currency_change
       plan.removed_lots.map(&:id).each_slice(CollectionImport::BATCH_SIZE) { |ids| @account.lots.where(id: ids).delete_all }
       plan.proxies.removed.map(&:id).each_slice(CollectionImport::BATCH_SIZE) { |ids| @account.deck_proxies.where(id: ids).delete_all } # Safe: scoped to the account, bound ids; before the zones and decks they sit in
@@ -118,6 +131,7 @@ class CollectionImport::Apply
       (plan.proxies.added + plan.proxies.changed).each_slice(CollectionImport::BATCH_SIZE) do |slice|
         upsert_proxies!(slice.map { |row| proxies.fetch(row.number) }, zones)
       end
+      write_wishes!(plan.wishes, wishes) if plan.writes_wishes?
       # Only a written lot makes the lists that point at lots wrong (spec 029 decision 11, AC-9.17).
       CollectionImport::WorkingState.clear!(@account) if plan.writes_lots?
       @account.user.update!(collection_view: plan.view_change) if plan.view_change
@@ -161,6 +175,38 @@ class CollectionImport::Apply
       sql = "INSERT INTO deck_proxies (#{PROXY_WRITE_COLUMNS.join(", ")}) VALUES #{Array.new(rows.size, PROXY_ROW_MARKS).join(", ")} " \
         "ON CONFLICT (location_id, catalog_entry_id, COALESCE(finish, '')) DO UPDATE SET quantity = excluded.quantity, updated_at = excluded.updated_at"
       Deck::Proxy.connection.execute(Deck::Proxy.sanitize_sql_array([ sql, *rows.flatten ]))
+    end
+
+    # End the lists that point at wishes, then delete the removed wishes, then upsert the added and changed ones, each kind by
+    # itself because each has its own unique index (spec 116 FR-4). Removals go first, as for lots.
+    def write_wishes!(planned, attributes)
+      CollectionImport::WorkingState.clear_wish_lists!(@account)
+      planned.removed.map(&:id).each_slice(CollectionImport::BATCH_SIZE) { |ids| @account.wishes.where(id: ids).delete_all } # Safe: scoped to the account, bound ids
+      (planned.added + planned.changed).partition(&:printing?).zip([ PRINTING_WISH_UPSERT, ANY_PRINTING_WISH_UPSERT ]) do |rows, conflict|
+        rows.each_slice(CollectionImport::BATCH_SIZE) do |slice|
+          upsert_wishes!(slice.map { |row| attributes.fetch(row.number).merge(quantity: planned.quantity_to_write(row)) }, conflict)
+        end
+      end
+    end
+
+    WISH_WRITE_COLUMNS = %i[account_id catalog_identity_id catalog_entry_id finish quantity note created_at updated_at].freeze
+    WISH_ROW_MARKS = "(#{Array.new(WISH_WRITE_COLUMNS.size, "?").join(", ")})".freeze
+    # What a conflicting wish takes, and each kind's conflict target: the expression and the predicate of its partial unique
+    # index, which also hold for a NULL finish. A printing wish takes its printing's present card too (spec 116 AC-3.10).
+    WISH_UPDATE = "quantity = excluded.quantity, note = excluded.note, updated_at = excluded.updated_at".freeze
+    PRINTING_WISH_UPSERT = "(account_id, catalog_entry_id, COALESCE(finish, '')) WHERE catalog_entry_id IS NOT NULL " \
+      "DO UPDATE SET catalog_identity_id = excluded.catalog_identity_id, #{WISH_UPDATE}".freeze
+    ANY_PRINTING_WISH_UPSERT = "(account_id, catalog_identity_id, COALESCE(finish, '')) WHERE catalog_entry_id IS NULL DO UPDATE SET #{WISH_UPDATE}".freeze
+
+    # One multi-row INSERT .. ON CONFLICT per batch on the wish's identity, so a changed wish keeps its id: the quantity is
+    # set, never summed as `Wish.add!` does (spec 116 decision 2). Through placeholders like the lots'; the rows were
+    # validated by the reader, so Wish's callbacks and validations are skipped on purpose (spec 028 FR-3; a spec checks the
+    # written rows against `Wish`).
+    def upsert_wishes!(attributes, conflict)
+      now = Time.current
+      rows = attributes.map { |row| row.merge(account_id: @account.id, created_at: now, updated_at: now).values_at(*WISH_WRITE_COLUMNS) }
+      sql = "INSERT INTO wishes (#{WISH_WRITE_COLUMNS.join(", ")}) VALUES #{Array.new(rows.size, WISH_ROW_MARKS).join(", ")} ON CONFLICT #{conflict}"
+      Wish.connection.execute(Wish.sanitize_sql_array([ sql, *rows.flatten ]))
     end
 
     # One pass over the built attributes: the place's or zone's id and the key that carries it (`Location::Placement`).
