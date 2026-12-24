@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Prices::Refresh, type: :model do
+RSpec.describe Prices::Refresh, price_history: :full, type: :model do
   def refresh(job_id: "job-1") = described_class.new("fake_source", job_id:)
   def last_run = PriceRefreshRun.order(:id).last
 

@@ -3,7 +3,7 @@ require "rails_helper"
 # A day's file at realistic size (spec 089 AC-5.6): 110,000 cards, about 300,000 quotes, entries in the test database.
 # A measurement, not a gate: it prints what each run recorded about itself (spec 111), and the lines are kept in
 # verification.md.
-RSpec.describe "the daily price refresh's time", :timing, type: :model do
+RSpec.describe "the daily price refresh's time", :timing, price_history: :full, type: :model do
   let(:count) { 110_000 }
   let(:stamp) { "20261113100623" }
 

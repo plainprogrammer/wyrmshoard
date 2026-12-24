@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # What a run records about its cost (spec 111), over the widget sources.
-RSpec.describe Prices::Refresh, type: :model do
+RSpec.describe Prices::Refresh, price_history: :full, type: :model do
   # A memory report that answers the figures in turn and repeats the last one.
   def series_memory(*figures)
     Struct.new(:figures, :calls) do
