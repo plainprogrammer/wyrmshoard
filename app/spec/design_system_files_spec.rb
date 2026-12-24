@@ -189,5 +189,11 @@ RSpec.describe "Design system files" do
     it "gives the wish block no rule that fades, filters or blends anything (AC-2.4)" do
       expect(uncommented.call(block("Wish row"))).not_to match(/opacity|filter|mix-blend-mode/)
     end
+
+    # Spec 110 FR-4: below 640px the export hides a page head's actions, and the printings page's head holds "Add to wishlist".
+    it "keeps the printings page head actions on a phone", :aggregate_failures do
+      expect(uncommented.call(block("Wish row"))).to include("@media (max-width: 639px) { .c-wishes .c-pagehead__actions { display:flex; } }")
+      expect(root.join("app/views/catalog/identities/show.html.erb").read).to include(%(<main class="c-main c-wishes">))
+    end
   end
 end

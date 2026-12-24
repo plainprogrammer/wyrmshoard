@@ -297,6 +297,30 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       end
     end
 
+    # Spec 110 FR-4: the printings page's "More actions" menu, kept on a phone, and its one item. Neither is a small control, so
+    # they take their floor from the export's coarse rules for a button, an icon button and a menu item, and are lower than it
+    # on a fine pointer, so the measure can fail.
+    def printings_menu_sizes
+      page.evaluate_script(<<~JS)
+        [ ".c-pagehead__actions summary", ".c-pagehead__actions .c-menu__item" ].map((selector) => {
+          const box = document.querySelector(selector).getBoundingClientRect()
+          return [ box.width, box.height ]
+        })
+      JS
+    end
+
+    it "draws the printings page's wishlist menu at the floor on a coarse pointer (spec 110)", :aggregate_failures do
+      [ 1280, 360 ].each do |width|
+        in_page("printings page", width:) do
+          find("summary[aria-label='More actions']").click
+          expect(printings_menu_sizes.map(&:last)).to all(be < 44), "#{width}px: already at the floor with a fine pointer"
+          inject_coarse(needs: [ ".c-btn, .c-input", ".c-btn--icon", ".c-menu__item" ])
+          expect(printings_menu_sizes.map(&:last)).to all(be >= 44), "#{width}px: #{printings_menu_sizes}"
+          expect(printings_menu_sizes.first.first).to be >= 44, "#{width}px: the menu's button is narrow"
+        end
+      end
+    end
+
     # The pages whose pager draws Previous: the second page of each (every route above is page 1, which has no Previous). The admin
     # jobs' failed list has two jobs (make_fixtures) and the printings page two entries in the set (English and Japanese).
     def second_pages

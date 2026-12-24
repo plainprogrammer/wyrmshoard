@@ -1087,6 +1087,9 @@ span.c-wish__name, span.c-wish__name:hover { color:var(--ink); text-decoration:n
 body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 /* A radio's row is 20px high and the label is the whole tap target, so the Printing choices take the floor on a touch screen. */
 @media (pointer: coarse) { .c-wishes .c-pick .c-check { min-height:var(--touch-floor); } }
+/* The export hides a page head's actions below 640px. The printings page's head holds the menu with "Add to wishlist" and
+   nothing else offers it there, so a wish page keeps its head's actions on a phone, as the Decks list does (spec 110 FR-4). */
+@media (max-width: 639px) { .c-wishes .c-pagehead__actions { display:flex; } }
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal

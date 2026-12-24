@@ -57,6 +57,7 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
       "measurement mode" => scanner_measurement_path,
       "wishlist" => wishes_path, # spec 110
       "add to wishlist" => new_catalog_entry_wish_addition_path(entry),
+      "add to wishlist from printings" => new_catalog_identity_wish_addition_path(entry.identity),
       "edit wish" => edit_wish_path(user.account.wishes.sole) }
   end
 

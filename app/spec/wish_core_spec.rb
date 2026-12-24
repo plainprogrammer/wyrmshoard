@@ -1,8 +1,8 @@
 require "rails_helper"
 require "tempfile"
 
-# Spec 110 AC-1.5 (FR-4): the wish list is core code. Its model, controllers, views, helper and the card page's menu item and
-# line never name a collectible, a source, a deck format or a zone: the finishes and their words come from a collectible's
+# Spec 110 AC-1.5 (FR-4): the wish list is core code. Its model, controllers, views, helper, the card page's menu item and line
+# and the printings page's menu never name a collectible, a source, a deck format or a zone: the finishes and their words come from a collectible's
 # vocabulary, and a card page's own view can't be listed, since its source link names the source. A name is matched anywhere in
 # a word, comments included (issue #209), and the format and zone keys as words of their own, as `spec/deck_core_spec.rb`
 # matches them; no wish file has a use for a zone, so `considering` is among them. `main` is a common word in views and is
@@ -18,6 +18,7 @@ RSpec.describe "The wish list code", type: :config do
       app/controllers/wishes_controller.rb app/controllers/wishes/*.rb app/controllers/wish_additions_controller.rb
       app/views/wishes/**/*.erb app/views/wish_additions/*.erb
       app/views/catalog/entries/_wish_menu_item.html.erb app/views/catalog/entries/_wish_line.html.erb
+      app/views/catalog/identities/_wish_menu.html.erb
     ]
   end
 
@@ -27,9 +28,9 @@ RSpec.describe "The wish list code", type: :config do
 
   def relative(files) = files.map { |file| file.relative_path_from(Rails.root).to_s }
 
-  # The model and its four classes, the helper, three controllers, the five wish views, the add form and the two partials.
+  # The model and its four classes, the helper, three controllers, the five wish views, the add form and the three partials.
   it "covers every file of the feature" do
-    expect(files.size).to eq(5 + 1 + 3 + 5 + 1 + 2)
+    expect(files.size).to eq(5 + 1 + 3 + 5 + 1 + 3)
   end
 
   it "names every file it lists, each of which exists" do

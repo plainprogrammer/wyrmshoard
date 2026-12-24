@@ -108,6 +108,9 @@ Rails.application.routes.draw do
     resources :deck_additions, only: %i[new create] # "Add to deck" (spec 071)
     resources :wish_additions, path: "wishes", only: %i[new create] # "Add to wishlist" (spec 110)
   end
+  scope "catalog/identities/:identity_external_key", as: :catalog_identity do
+    resources :wish_additions, path: "wishes", only: %i[new create] # the printings page's "Add to wishlist" (spec 110)
+  end
   resources :lots, only: %i[edit update destroy] do
     resource :removal, only: :new, module: :lots
     resource :move, only: %i[new create], module: :lots

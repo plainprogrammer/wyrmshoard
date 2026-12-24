@@ -1,5 +1,6 @@
-<%# locals: (form:, url:, method:, submit:, cancel:) %>
-<%# `AddToWishlist`'s form over a `Wish::Form`. With no printing to name, "Any printing" is shown and there is no choice. %>
+<%# locals: (form:, url:, method:, submit:, cancel:, printing_hint: nil) %>
+<%# `AddToWishlist`'s form over a `Wish::Form`. With no printing to name, "Any printing" is shown and there is no choice;
+    `printing_hint` is what the printings page's form says under it, for a collector who wants one printing. %>
 <% errors = %i[finish quantity price note].index_with { |field| form.errors.where(field).map(&:message) } %>
 <% describedby = errors.to_h { |field, messages| [ field, field_error_describedby("wish_#{field}-error", messages) ] } %>
 <%= form_with model: form, scope: :wish, url:, method:, class: "c-form" do |fields| %>
@@ -13,6 +14,7 @@
     <div class="c-field">
       <p class="c-field__label">Printing</p>
       <p class="c-field__value">Any printing</p>
+      <% if printing_hint %><p class="c-field__hint"><%= printing_hint %></p><% end %>
     </div>
   <% end %>
   <div class="c-field<%= " c-field--invalid" if errors[:finish].any? %>">

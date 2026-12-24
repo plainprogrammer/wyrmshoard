@@ -1,7 +1,7 @@
 <% content_for :title, "#{@identity.name} printings · Wyrm's Hoard" %>
 <%= render "catalog/visitor_head" %>
 <%= render "layouts/appbar", section: :search %>
-<main class="c-main">
+<main class="c-main c-wishes">
   <ol class="c-crumbs"><li><%= link_to "Search", catalog_entries_path(q: @identity.name) %></li><li><%= @identity.name %></li></ol>
   <div class="c-pagehead">
     <div>
@@ -9,6 +9,9 @@
       <p class="c-pagehead__stats"><%= pluralize(@pagination.total_count, "printing") %></p>
       <% if @set_code %><%= link_to "Show all sets", catalog_identity_path(@identity), class: "c-btn c-btn--ghost c-btn--sm" %><% end %>
     </div>
+    <% if collector? && @identity.wishable? %>
+      <%= render "catalog/identities/wish_menu", url: new_catalog_identity_wish_addition_path(@identity, return_to: request.fullpath) %>
+    <% end %>
   </div>
   <div class="c-collection">
     <div class="c-grid">

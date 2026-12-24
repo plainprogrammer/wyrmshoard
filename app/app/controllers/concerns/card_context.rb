@@ -17,6 +17,6 @@ module CardContext
     # AC-2.6), or the card page.
     def lot_return_path(entry) = safe_return_to(catalog_entry_path(entry, **card_params))
 
-    # The return path, for a lot page's forms to carry on, when it's one to follow.
+    # The return path, for a lot page's forms or the wish form to carry on, when it's one to follow.
     def lot_return_params = url_from(params[:return_to]) ? { return_to: params[:return_to] } : {}
 end
