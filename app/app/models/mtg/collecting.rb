@@ -16,6 +16,11 @@ module MTG::Collecting
   def self.finish_order = FINISH_ORDER
   def self.finish_label(finish) = finish.to_s.humanize
 
+  # The finishes one printing comes in (the contract is `Catalog.collecting`'s). Loads the printing's extension record when
+  # the entry has none yet, one query.
+  #
+  # @param entry [Catalog::Entry]
+  # @return [Array<String>] in {FINISH_ORDER}; empty when the printing lists none
   def self.finishes_for(entry)
     Catalog::Entry.preload_extensions([ entry ]) if entry.extension.nil?
     in_order(Array(entry.extension&.finishes))

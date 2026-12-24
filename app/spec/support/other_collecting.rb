@@ -10,9 +10,13 @@ module OtherCollecting
   def self.conditions = CONDITIONS
   def self.special_finishes = []
   def self.finishes_for(_entry) = []
-  def self.finish_order = []
-  def self.finishes_across(_identity) = []
   def self.finish_label(finish) = finish.to_s.humanize
+
+  # No finishes in any order: this vocabulary's collectible has none.
+  def self.finish_order = []
+
+  # No card of this vocabulary's collectible comes in a finish.
+  def self.finishes_across(_identity) = []
 
   # Built on first use, not at load: this file loads before the examples, and the seam's constants are the application's.
   def self.formats
