@@ -11,3 +11,7 @@ Task T3: complete — commits e67a3a8e..63b2b220 — tests: bin/ci fast, the one
 Task T4: complete — commits 2a07f617..d8bd3c43 — tests: bin/ci fast 5251 examples, 0 failures (implementer's run)
 Task T5: complete — commits d8bd3c43..703ddc08 — tests: bin/ci fast 5251 examples, 0 failures (implementer's run)
 Ruling: Correct the stale comment in app/models/prices_record.rb (it says #366 adds models), outside the plan's file list — a stale comment is a bug by the code documentation rule — a one-line comment edit to revert
+Task T6: complete — commits 2780db7e..9b23927a — tests: bin/ci checks exit 0, bin/ci fast 5252 examples, 0 failures
+Phase: execute — complete — 2026-12-24
+Ruling: The review is recorded in verification.md with no evidence.md, and branch coverage is enumerated by hand — the project has no coverage command, the run brief names the verification document, and no app spec since 099 has an evidence.md — an evidence.md can be written from the same report
+Phase: review — started — 2026-12-24
