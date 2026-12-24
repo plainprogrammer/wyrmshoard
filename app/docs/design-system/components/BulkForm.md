@@ -27,7 +27,7 @@ The table in bulk mode as one form, so every tick reaches the server with whatev
     <input type="hidden" name="_method" value="patch">
     <input type="hidden" name="rendered_q" value=""><input type="hidden" name="page" value="1"><input type="hidden" name="all_rendered" value="0">
     <input type="hidden" name="header_toggled" value="0">
-    <table class="c-table">
+    <table class="c-table c-table--collection">
       <thead><tr>
         <th class="c-table__select"><input type="checkbox" name="all" value="1" aria-label="Select all"></th>
         <th aria-sort="ascending"><button type="submit" name="go" value="/collection?bulk=1&amp;dir=desc&amp;sort=name" class="c-table__sort">Name</button></th>
