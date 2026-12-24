@@ -1,7 +1,8 @@
 # Feature 110: Keep a Wish List
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
+**Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24. Open Questions 1 to 4 are pending the maintainer; the spec is built on their recommendations.
 **Version:** 1.0.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
