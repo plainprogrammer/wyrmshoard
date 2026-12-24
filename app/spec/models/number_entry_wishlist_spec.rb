@@ -90,6 +90,18 @@ RSpec.describe NumberEntry, type: :model do
       expect(NumberEntry::Line.count).to eq(0)
     end
 
+    # The trigger makes the line's insert fail after Wish.add! has run; the example's transaction rolls it back.
+    it "writes the wish and its line together or not at all (FR-2)", :aggregate_failures do
+      existing = noted_wish
+      ActiveRecord::Base.connection.execute("CREATE TRIGGER fail_line_insert BEFORE INSERT ON number_entry_lines BEGIN SELECT RAISE(ABORT, 'forced'); END")
+
+      expect { add }.to raise_error(ActiveRecord::StatementInvalid, /forced/)
+      expect(existing.reload.quantity).to eq(2)
+      expect { add(finish: "foil") }.to raise_error(ActiveRecord::StatementInvalid, /forced/)
+      expect(account.wishes).to contain_exactly(existing)
+      expect(NumberEntry::Line.count).to eq(0)
+    end
+
     it "adds once per line key (AC-2.9)", :aggregate_failures do
       first = described_class.add!(account:, entry:, quantity: 2, finish: "nonfoil", line_key: "a" * 32, destination: "wishlist")
       again = described_class.add!(account:, entry:, quantity: 2, finish: "nonfoil", line_key: "a" * 32, destination: "wishlist")
@@ -172,6 +184,12 @@ RSpec.describe NumberEntry, type: :model do
 
       it "when it now names another finish", :aggregate_failures do
         revise(line.wish, finish: "foil")
+        expect_refused
+      end
+
+      it "when it now names another printing", :aggregate_failures do
+        other = create(:mtg_printing, finishes: %w[nonfoil foil], entry: create(:catalog_entry, identity: entry.identity)).entry
+        revise(line.wish, entry: other)
         expect_refused
       end
 

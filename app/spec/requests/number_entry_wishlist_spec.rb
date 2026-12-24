@@ -27,6 +27,7 @@ RSpec.describe "Number entry to the wish list", type: :request do
   def written = [ Lot.count, Wish.count, NumberEntry::Line.count ]
 
   def html = response.parsed_body
+  def field_errors = html.css(".c-field__error").map { it.text.strip }
   def choices = html.css(".c-numentry__destination [role=group] button").map { [ it.text, it["aria-pressed"] ] }
   def collection_chosen = [ [ "Collection", "true" ], [ "Wishlist", "false" ] ]
   def wishlist_chosen = [ [ "Collection", "false" ], [ "Wishlist", "true" ] ]
@@ -118,6 +119,14 @@ RSpec.describe "Number entry to the wish list", type: :request do
       expect(hidden(html.at_css("form.c-form"))).to eq("to" => "wishlist")
       get collection_number_entry_path(set: "MH3", to: "wishlist")
       expect(response).to redirect_to(collection_number_entry_path(**page_params, to: "wishlist"))
+    end
+
+    it "keeps the wish list on the set form after an unmatched set name (AC-1.3)", :aggregate_failures do
+      printing("47")
+      get collection_number_entry_path(set: "zzz", to: "wishlist")
+      expect(field_errors).to eq([ "No set matches “zzz”. Type a set code or choose a set from the list." ])
+      expect(hidden(html.at_css("form.c-form"))).to eq("to" => "wishlist")
+      expect(choices).to eq(wishlist_chosen)
     end
 
     it "adds nothing to the page for the collection (decision 2)", :aggregate_failures do
@@ -231,10 +240,24 @@ RSpec.describe "Number entry to the wish list", type: :request do
 
     it "refuses what a collection line refuses (AC-2.7)", :aggregate_failures do
       printing("50", finishes: %w[nonfoil])
-      [ { number: "999" }, { number: "50", quantity: "0" }, { number: "50", finish: "foil" }, { number: "  " } ].each do |line|
+      quantity = "Quantity must be a whole number from 1 to 9,999"
+      { { number: "999" } => "No card numbered 999 in Modern Horizons 3 (EN).",
+        { number: "50", quantity: "0" } => quantity,
+        { number: "50", quantity: "10000" } => quantity,
+        { number: "50", finish: "foil" } => "Finish isn't available for this printing" }.each do |line, message|
         add(line.fetch(:number), **line.except(:number))
         expect(response).to have_http_status(:unprocessable_content), line.inspect
+        expect(field_errors).to eq([ message ]), line.inspect
       end
+      expect(written).to eq([ 0, 0, 0 ])
+    end
+
+    it "adds nothing for an empty number and says nothing (AC-2.7)", :aggregate_failures do
+      printing("50")
+      add("  ")
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(field_errors).to be_empty
+      expect(html.at_css("#status").text.strip).to be_empty
       expect(written).to eq([ 0, 0, 0 ])
     end
 

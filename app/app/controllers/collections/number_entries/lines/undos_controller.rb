@@ -1,6 +1,6 @@
 # Undoes one line of number entry: its copies leave the lot they went into (spec 026 decision 5, Story 3), or for a wish
-# line its quantity leaves the wish (spec 118 decision 6). An undone
-# line has left the list; it, another account's line, or one of a list that Done cleared, is not found (AC-3.8).
+# line its quantity leaves the wish (spec 118 decision 6). An undone line has left the list; it, another account's line,
+# or one of a list that Done cleared, is not found (AC-3.8).
 class Collections::NumberEntries::Lines::UndosController < ApplicationController
   include NumberEntryPage
 
