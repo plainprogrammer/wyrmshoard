@@ -1,8 +1,9 @@
 # Feature 117: Got It, a Wish into Owned Copies
 
 **Type:** architectural
-**Status:** Draft
-**Version:** 1.0.0
+**Status:** Approved
+**Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24, with Open Questions 1 and 2 ruled as recommended; question 2's answer is open to the maintainer's veto before the merge.
+**Version:** 1.1.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `117-got-it-wish-to-copies`
@@ -61,8 +62,10 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
    - else on the wish made again with its card, printing, finish, price, note and the time it was made, so the Newest order is as before.
 
    A sum over 9,999 refuses the whole Undo. The message gives the wish's quantity after the Undo.
-9. **The Got it record is working state, left out of the export**, as a bulk removal's Undo is (the export format's Coverage table says so). What it added is in the lots and what it lowered is in the wishes. A backup holds it with the rest of the database. It goes when its session or account goes. When #490 makes an import write wishes, an apply that writes wishes and no lot does not end an Undo: it is one more edit, and decision 8 already says what follows an edit.
-10. **An import that replaces lots ends the chance to undo**, as it does for bulk removals (spec 028 decision 7): the apply keeps a lot's id and overwrites its quantity, so an Undo afterwards would take copies out of the number the file set. [NEEDS CLARIFICATION: see Open Question 1]
+9. **The Got it record is working state, left out of the export**, as a bulk removal's Undo is (the export format's Coverage table says so). What it added is in the lots and what it lowered is in the wishes. A backup holds it with the rest of the database. It goes when its session or account goes. 
+10. **An import that replaces lots ends the chance to undo**, as it does for bulk removals (spec 028 decision 7): the apply keeps a lot's id and overwrites its quantity, so an Undo afterwards would take copies out of the number the file set. (Open Question 1, ruled 2026-12-24.) Likewise an apply that replaces the wish list: an Undo afterwards would add to, or make again, a wish on a list the file has just set.
+
+    **Owed across this spec and spec 116 (#490).** This pull request ends the chance to undo from `CollectionImport::WorkingState.clear!`, which runs when an apply writes a lot. Spec 116 adds `WorkingState.clear_wish_lists!`, which runs when an apply writes or removes a wish, a lot or none; that method must end it too, by the same call. Whichever of the two pull requests merges second adds the line.
 
 ## User Stories
 
@@ -114,7 +117,8 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
 - [ ] **AC-3.5** Given a Got it that was undone, or followed by a later Got it in the session When its Undo is sent again Then the alert is "This can no longer be undone." and nothing changes; an Undo of another session or account answers 404.
 - [ ] **AC-3.6** Given a wish that went at zero and a matching wish added since with its own price When "Undo" is used Then the quantity is added to that wish, which keeps its price, and no second wish is made.
 - [ ] **AC-3.7** Given the wish to put back on holds so many that the sum passes 9,999 When "Undo" is used Then the alert is "A wish can hold at most 9,999. You already want N." and the copies stay.
-- [ ] **AC-3.8** Given a Got it When an import that writes a lot is applied to the account Then that Got it can no longer be undone (decision 10; pending Open Question 1).
+- [ ] **AC-3.8** Given a Got it When an import that writes a lot is applied to the account Then that Got it can no longer be undone (decision 10).
+- [ ] **AC-3.13** (owed with spec 116) Given a Got it When an import that writes or removes a wish is applied, with no lot written Then that Got it can no longer be undone. It is proved by whichever pull request merges second.
 - [ ] **AC-3.9** Given two requests that each found the same usable record When both run its Undo Then the copies come out once and the quantity goes back once, and the second gets "This can no longer be undone."
 - [ ] **AC-3.10** Given the wish was edited after Got it (its quantity or finish) and is still on the list When "Undo" is used Then the added quantity goes back on that wish as edited, and the message gives its quantity now.
 - [ ] **AC-3.11** Given the wish was lowered by Got it and then merged away into another wish by an edit When "Undo" is used Then a wish is made again as it was, with only the Got it's quantity, beside the survivor.
@@ -157,7 +161,7 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
 
 ### FR-3: Documents and guards
 
-**Must:** move `WishRow.md`, `WishlistPage.md`, `GotIt.md` (its "no hidden field" and its placeholder route included) and `StatusAction.md` to the page as built; change the layout and `shared/_status_message` so a Got it's Undo renders; update the `collection-and-lots` area doc (the wish list section), `tenancy-and-accounts` (the records' table among the tenant-owned ones), `data-portability` (the lists an apply ends, if Open Question 1 is (a)), the export format document's Coverage table and the left-out list its guard holds (`spec/export_format_document_spec.rb`), `CLAUDE.md`'s status paragraph and the specs index; add a Got it record to `script/upgrade/seeds/next.rb`; extend the wish core guard to the new files; add the chooser and the form to the touch-floor audits.
+**Must:** move `WishRow.md`, `WishlistPage.md`, `GotIt.md` (its "no hidden field" and its placeholder route included) and `StatusAction.md` to the page as built; change the layout and `shared/_status_message` so a Got it's Undo renders; update the `collection-and-lots` area doc (the wish list section), `tenancy-and-accounts` (the records' table among the tenant-owned ones), `data-portability` (the lists an apply ends), the export format document's Coverage table and the left-out list its guard holds (`spec/export_format_document_spec.rb`), `CLAUDE.md`'s status paragraph and the specs index; add a Got it record to `script/upgrade/seeds/next.rb`; extend the wish core guard to the new files; add the chooser and the form to the touch-floor audits.
 
 ## Design and Contracts
 
@@ -177,7 +181,7 @@ One new table, `wish_acquisitions` (the Got it record), in the primary database.
 
 - At most one usable record per session: a partial unique index on `session_id` where `wish_data` is not null.
 - Indexes on `session_id`, `account_id`, `lot_id` and `wish_id`.
-- The two cleared references: a deleted lot or wish leaves nothing pointing at it, and a record with no lot can't be undone. A record with no wish puts the quantity on a wish that matches, or makes the wish again (decision 8).
+- The two cleared references: a deleted lot or wish leaves nothing pointing at it, and a record with no lot can't be undone. A usable record with no wish puts the quantity on a wish that matches, or makes the wish again (decision 8). A wish row that is gone is never an error: the Undo acts so, or refuses because the record is spent.
 
 ### Interface Contracts
 
@@ -232,8 +236,10 @@ Source terms: no new source. Operator: no admin page shows Got it records. Colle
 
 ## Open Questions
 
-1. [NEEDS CLARIFICATION: Ending a Got it's Undo when an import is applied (decision 10, AC-3.8) is one line in `CollectionImport::WorkingState`, an import file that this run assigns to #490. Choices: (a) add that one line in this pull request (recommended); (b) leave the import alone, so a stale tab's Undo after an apply would take copies out of the quantity the file set; (c) #490 adds the line, AC-3.8 moves to it and both specs record it.]
-2. [NEEDS CLARIFICATION: A wish edited to another printing or finish after the Got it: does Undo put the quantity back on that wish (decision 8, recommended: it is the row the collector sees), or leave it and restore the old wish beside it?]
+None open. Both were ruled on 2026-12-24 by the coordinator, each as recommended:
+
+1. **Does an applied import end a Got it's Undo?** Yes, by one line in `CollectionImport::WorkingState` in this pull request, though the file is the import's; the coordinator tells #490.
+2. **A wish edited to another printing or finish after the Got it:** Undo puts the quantity back on that same wish (decision 8). The maintainer may veto this before the merge, so the rule is kept in one method.
 
 ## Out of Scope (Future Considerations)
 
@@ -245,10 +251,11 @@ Source terms: no new source. Operator: no admin page shows Got it records. Colle
 - [Spec 110](../110-keep-a-wish-list/spec.md) FR-2's "let any route other than these lower or raise a wish": Got it and its Undo do too. FR-3's "Must not show … Got it", and decision 10 and AC-3.1 as far as the row's menu holds only Edit and Remove.
 - [Spec 094](../094-wish-list/spec.md) decision 10's finish "required here": a printing with no finishes has no Finish field (decision 4).
 - [Spec 105](../105-wish-list-design-system/spec.md) decision 15, as far as `GotIt` draws a read-only finish with no hidden field: the form sends the wish it showed (decision 6); and as far as it gives the messages the lot controller's sentence with the English name: they use the printing's name as shown (decision 3).
-- [Spec 028](../028-apply-import/spec.md) decision 7: the lists an apply ends gain the Got it record, if Open Question 1 is (a).
+- [Spec 028](../028-apply-import/spec.md) decision 7: the lists an apply ends gain the Got it record.
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.0.0 | 2026-12-24 | First draft from #492, spec 094 and spec 105's `GotIt` |
+| 1.0.0 | 2026-12-24 | First draft from #492, spec 094 and spec 105's `GotIt`; two review rounds folded in; approved |
+| 1.1.0 | 2026-12-24 | From the #490 worker: an apply that replaces the wish list ends the chance to undo (decision 10, AC-3.13), owed across specs 116 and 117; drops 1.0.0's statement that such an apply does not end it |
