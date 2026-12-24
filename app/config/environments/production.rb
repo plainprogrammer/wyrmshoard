@@ -1,4 +1,5 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/wyrms_hoard/mail_settings"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -57,15 +58,9 @@ Rails.application.configure do
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "example.com" }
 
-  # Specify outgoing SMTP server. Read its secrets from environment variables: the image has no master key and
-  # reads no encrypted credentials (spec 103, and a spec fails a read of them).
-  # config.action_mailer.smtp_settings = {
-  #   user_name: ENV["SMTP_USER_NAME"],
-  #   password: ENV["SMTP_PASSWORD"],
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  # The operator's SMTP server and sender, from the environment (spec 112); with none set, nothing changes. A mistake
+  # stops the boot here, naming the variable.
+  WyrmsHoard::MailSettings.from_env(ENV).apply(config.action_mailer)
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

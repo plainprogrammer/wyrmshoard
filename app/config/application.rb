@@ -67,6 +67,10 @@ module WyrmsHoard
     # The open catalog (spec 023): off until config/initializers/public_catalog.rb reads the environment.
     config.x.public_catalog = false
 
+    # The sender until an operator sets one (spec 112 decision 7). Here and not in ApplicationMailer, because a sender
+    # written in the class would override the configured one.
+    config.action_mailer.default_options = { from: "from@example.com" }
+
     # Fields render unwrapped when a record has errors; the views draw them (spec 044, ADR 0026).
     config.action_view.field_error_proc = ->(html_tag, _instance) { html_tag }
   end
