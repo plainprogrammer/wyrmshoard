@@ -10,3 +10,4 @@ Task T2: complete — commits 6f964d63..e67a3a8e — tests: bin/ci fast, the one
 Task T3: complete — commits e67a3a8e..63b2b220 — tests: bin/ci fast, the one failure the planned T0 example (implementer's run)
 Task T4: complete — commits 2a07f617..d8bd3c43 — tests: bin/ci fast 5251 examples, 0 failures (implementer's run)
 Task T5: complete — commits d8bd3c43..703ddc08 — tests: bin/ci fast 5251 examples, 0 failures (implementer's run)
+Ruling: Correct the stale comment in app/models/prices_record.rb (it says #366 adds models), outside the plan's file list — a stale comment is a bug by the code documentation rule — a one-line comment edit to revert
