@@ -1,6 +1,6 @@
 # An export file read against one account's collection and this instance's catalog (spec 025; spec 029 reads version 2;
 # spec 032 reads version 3, whose lots say where they are; spec 062 reads version 4, whose decks and zones are read here; spec 068
-# reads version 4's proxies): either
+# reads version 4's proxies; spec 116 reads version 5's wishes, see `CollectionImport::WishRows`): either
 # a refusal of the whole file (decision 10), or each row's problems and what applying the file would do (decisions 1, 2, 4, 9,
 # 11). It writes nothing. Collectible-agnostic: a type's entries and vocabulary and a deck's formats and zones are reached
 # through the catalog registry.
@@ -11,6 +11,7 @@
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
+  include WishRows
 
   MAX_BYTES = 32_000_000
   LIST_LIMIT = 100
@@ -88,16 +89,18 @@ class CollectionImport
       def text(value) = (value if value.is_a?(String))
   end
 
-  attr_reader :refusal, :rows, :proxy_rows
+  attr_reader :refusal, :rows, :proxy_rows, :wish_rows
 
   # +file+ is the upload: anything that answers #read and #size. Anything else is no file.
   def initialize(account:, file:)
     @account = account
     @entry_ids = {}
     @proxy_entry_ids = {}
+    @wish_targets = {}
     @refusal = read(file)
     @rows = refused? ? [] : read_rows
     @proxy_rows = refused? || @version < 4 ? [] : read_proxy_rows
+    @wish_rows = refused? || @version < 5 ? [] : read_wish_rows
   end
 
   def refused? = !refusal.nil?
@@ -110,6 +113,9 @@ class CollectionImport
 
   # Whether the file lists proxies (version 4); an older one leaves the collector's alone, and the page says so.
   def proxies_counted? = @version >= 4
+
+  # Whether the file lists wishes (version 5); an older one leaves the collector's wish list alone.
+  def wishes_counted? = @version >= 5
 
   # The catalog entry a row that isn't a problem row resolved to (for applying, spec 028).
   def entry_id(row) = @entry_ids.fetch(row.number)
@@ -180,6 +186,25 @@ class CollectionImport
   # The catalog entry a proxy row that isn't a problem row resolved to (for applying).
   def proxy_entry_id(row) = @proxy_entry_ids.fetch(row.number)
 
+  # The ids a wish row that isn't a problem row resolved to (for applying): the card's, and the printing's or nil for any
+  # printing. A printing wish's card is the printing's present one, whatever the file's `identity` says (spec 116 decision 6).
+  #
+  # @param row [WishRows::WishRow]
+  # @return [Array(Integer, Integer)] the card's id and the printing's, the second nil for an any-printing wish
+  def wish_target(row) = @wish_targets.fetch(row.number)
+
+  # The wish rows that can't be applied, as `proxy_problem_rows` are for proxies (spec 116 FR-3).
+  def wish_problem_rows = @wish_problem_rows ||= wish_rows.select(&:problem?)
+
+  # The first `LIST_LIMIT` wish rows that can't be applied, for the page.
+  def listed_wish_problem_rows = wish_problem_rows.first(LIST_LIMIT)
+
+  # How many wish problem rows the page doesn't list.
+  def more_wish_problem_rows = wish_problem_rows.size - listed_wish_problem_rows.size
+
+  # How many wish rows have each kind of problem, in the order the kinds first appear.
+  def wish_problem_counts = wish_problem_rows.flat_map { |row| row.problems.map(&:summary).uniq }.tally
+
   def added = outcomes.fetch(:added)
   def changed = outcomes.fetch(:changed)
   def unchanged = outcomes.fetch(:unchanged)
@@ -214,9 +239,10 @@ class CollectionImport
 
   def other_email_address = differing("email_address")
 
-  # The titles of the catalogs the file's lots and proxies name that this instance hasn't loaded yet.
+  # The titles of the catalogs the file's lots, proxies and wishes name that this instance hasn't loaded yet.
   def unloaded_catalog_titles
-    Catalog.unloaded_titles((rows.filter_map { it.entry["collectible_type"] } + proxy_rows.filter_map { it.entry["collectible_type"] }).grep(String).uniq)
+    named = rows.filter_map { it.entry["collectible_type"] } + proxy_rows.filter_map { it.entry["collectible_type"] } + wish_rows.filter_map(&:collectible_type)
+    Catalog.unloaded_titles(named.grep(String).uniq)
   end
 
   private
@@ -252,7 +278,8 @@ class CollectionImport
       return refuse("newer_version", "/format_version", newer(@version)) if @version > ExportFormat::Rules::VERSION
 
       @problems = ExportFormat::Rules.problems_in(@data)
-      outside = @problems.reject { |problem| ROW.match?(problem.at) || ProxyRows::PROXY_ROW.match?(problem.at) }
+      row_patterns = [ ROW, ProxyRows::PROXY_ROW, WishRows::WISH_ROW ]
+      outside = @problems.reject { |problem| row_patterns.any? { |pattern| pattern.match?(problem.at) } }
       first = outside.min_by { |problem| [ position(problem.at), outside.index(problem) ] }
       return refuse(first.rule, first.at, "This file isn't a well-formed export: #{field_reason(first.rule, field_name(first.at))}.") if first
 

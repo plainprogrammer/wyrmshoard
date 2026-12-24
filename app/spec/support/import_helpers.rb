@@ -7,11 +7,23 @@ module ImportHelpers
 
   # +location+ adds the version 3 field (a name, or nil for none) only when given: a version 1 or 2 row has none.
   def import_row(entry, quantity: 1, finish: nil, condition: nil, price_paid: nil, added_at: "2026-10-01T10:00:00Z", changed_at: added_at, location: :none)
-    row = { "entry" => { "collectible_type" => entry.collectible_type, "source_id" => entry.external_key, "name" => entry.name,
-                         "set_code" => entry.set.code, "collector_number" => entry.number, "language" => entry.language },
-            "quantity" => quantity, "finish" => finish, "condition" => condition, "price_paid" => price_paid,
+    row = { "entry" => import_entry(entry), "quantity" => quantity, "finish" => finish, "condition" => condition, "price_paid" => price_paid,
             "added_at" => added_at, "changed_at" => changed_at }
     location == :none ? row : row.merge("location" => location)
+  end
+
+  # The `entry` object a file writes for a printing, as a lot's and a wish's.
+  def import_entry(entry)
+    { "collectible_type" => entry.collectible_type, "source_id" => entry.external_key, "name" => entry.name,
+      "set_code" => entry.set.code, "collector_number" => entry.number, "language" => entry.language }
+  end
+
+  # A wish of a version 5 file (spec 116): a catalog entry makes a printing wish, a catalog identity an any-printing one.
+  def import_wish(target, finish: nil, quantity: 1, note: nil)
+    entry = (target if target.is_a?(Catalog::Entry))
+    card = entry ? entry.identity : target
+    { "identity" => { "collectible_type" => card.collectible_type, "source_id" => card.external_key, "name" => card.name },
+      "entry" => entry && import_entry(entry), "finish" => finish, "quantity" => quantity, "note" => note }
   end
 
   def import_file(user, lots, **fields)
@@ -36,6 +48,11 @@ module ImportHelpers
   def import_file_v4(user, lots, locations: [], decks: [], proxies: [], **fields)
     decks = decks.map { |deck| deck.is_a?(Hash) ? deck.stringify_keys : { "name" => deck, "collectible_type" => "mtg", "format" => "modern" } }
     import_file(user, lots, format_version: 4, locations: locations.map { |name| { "name" => name } }, decks:, proxies:, **fields)
+  end
+
+  # A version 5 file (spec 116): the same, with its wishes (see import_wish), none by default: version 5 requires the list.
+  def import_file_v5(user, lots, wishes: [], locations: [], decks: [], proxies: [], **fields)
+    import_file_v4(user, lots, locations:, decks:, proxies:).merge("format_version" => 5, "wishes" => wishes, **fields.stringify_keys)
   end
 
   def import_io(data) = StringIO.new(data.is_a?(String) ? data : JSON.generate(data))

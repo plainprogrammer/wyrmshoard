@@ -8,7 +8,8 @@ require "rails_helper"
 RSpec.describe "The import preview's code" do
   let(:files) do
     %w[app/models/collection_import.rb app/models/collection_import/decks.rb app/models/collection_import/proxies.rb
-       app/models/collection_import/proxy_rows.rb app/views/collections/import_previews/_proxies.html.erb app/models/export_format/rules.rb app/controllers/collections/import_previews_controller.rb
+       app/models/collection_import/proxy_rows.rb
+       app/models/collection_import/wish_rows.rb app/views/collections/import_previews/_proxies.html.erb app/models/export_format/rules.rb app/controllers/collections/import_previews_controller.rb
        app/views/collections/import_previews/new.html.erb app/views/collections/import_previews/show.html.erb
        app/helpers/import_previews_helper.rb].map { |path| Rails.root.join(path) }
   end

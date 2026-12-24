@@ -111,7 +111,7 @@ RSpec.describe CollectionImport, type: :model do
     end
 
     it "reports the rule and place problems.json names for each example refused as a whole (AC-2.7)" do
-      named = JSON.parse(Rails.root.join("docs/export-format/examples/problems.json").read).reject { |_name, entry| entry["at"].start_with?("/lots/") || entry["at"].match?(%r{\A/proxies/\d}) }
+      named = JSON.parse(Rails.root.join("docs/export-format/examples/problems.json").read).reject { |_name, entry| entry["at"].start_with?("/lots/") || entry["at"].match?(%r{\A/(proxies|wishes)/\d}) }
       found = named.to_h do |name, _entry|
         refusal = import(Rails.root.join("docs/export-format/examples", name).binread).refusal
         [ name, refusal && { "rule" => refusal.rule, "at" => refusal.at } ]
