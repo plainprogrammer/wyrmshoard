@@ -70,25 +70,23 @@ RSpec.describe "Card page", type: :system do
     JS
   end
 
-  # AC-1.5: one line, every control inside the row, the primary not clipped, no overflow, with the menu present and absent, at 360px
-  # and 390px, and then with every coarse-pointer rule applied (`apply_coarse_rules`: a fine pointer doesn't apply components.css'
-  # `.c-btn { min-height:44px }` and `.c-btn--icon { min-width:44px }`, which makes the menu 8px wider), when every control is also 44px high.
+  # AC-1.5: one line, every control inside the row, the primary not clipped, no overflow, at 360px and 390px, and then with every
+  # coarse-pointer rule applied (`apply_coarse_rules`: a fine pointer doesn't apply components.css' `.c-btn { min-height:44px }`
+  # and `.c-btn--icon { min-width:44px }`, which makes the menu 8px wider), when every control is also 44px high. A card that
+  # offers "Add to deck" always has the … menu, which holds "Add to wishlist" (spec 110 supersedes spec 071 AC-1.5's
+  # menu-less case).
   [ 360, 390 ].each do |width|
-    { "with" => true, "without" => false }.each do |label, menu|
-      it "keeps the head's controls on one line at #{width}px #{label} the … menu, also with the coarse pointer's sizes (AC-1.5)", :aggregate_failures do
-        system_sign_in_as(create(:user))
-        # `scryfall_uri` is required, so the menu-less card has a link no source vouches for: `catalog_url` returns nil for its host
-        uri = menu ? "https://scryfall.com/card/x/1" : "https://example.com/card/x/1"
-        printing = create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), scryfall_uri: uri).entry
-        visit catalog_entry_path(printing)
-        open_in_narrow_frame(catalog_entry_path(printing), width:, height: 800, ready: ".c-item__title")
-        within_narrow_frame do
-          expect(page).to have_link("Add to deck")
-          expect(page.all(".c-item__actions summary[aria-label='More actions']").size).to eq(menu ? 1 : 0)
-          expect(head_row_fits.except("tall")).to eq("oneLine" => true, "inside" => true, "unclipped" => true, "overflow" => false)
-          apply_coarse_rules(needs: [ ".c-btn, .c-input", ".c-btn--icon" ])
-          expect(head_row_fits).to eq("oneLine" => true, "tall" => true, "inside" => true, "unclipped" => true, "overflow" => false)
-        end
+    it "keeps the head's controls on one line at #{width}px with the … menu, also with the coarse pointer's sizes (AC-1.5)", :aggregate_failures do
+      system_sign_in_as(create(:user))
+      printing = create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt")).entry
+      visit catalog_entry_path(printing)
+      open_in_narrow_frame(catalog_entry_path(printing), width:, height: 800, ready: ".c-item__title")
+      within_narrow_frame do
+        expect(page).to have_link("Add to deck")
+        expect(page).to have_css(".c-item__actions summary[aria-label='More actions']", count: 1)
+        expect(head_row_fits.except("tall")).to eq("oneLine" => true, "inside" => true, "unclipped" => true, "overflow" => false)
+        apply_coarse_rules(needs: [ ".c-btn, .c-input", ".c-btn--icon" ])
+        expect(head_row_fits).to eq("oneLine" => true, "tall" => true, "inside" => true, "unclipped" => true, "overflow" => false)
       end
     end
   end

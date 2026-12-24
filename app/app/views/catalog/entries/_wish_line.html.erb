@@ -1,0 +1,5 @@
+<%# locals: (quantity:) %>
+<%# The card page's "On your wishlist: want N" (`ItemPage`, spec 110 AC-5.1). A card on no wishlist has no line at all. %>
+<% if quantity.positive? %>
+  <p class="c-wish__onlist">On <%= link_to "your wishlist", wishes_path %>: want <%= number_with_delimiter(quantity) %></p>
+<% end %>

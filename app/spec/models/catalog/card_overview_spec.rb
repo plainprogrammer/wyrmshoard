@@ -30,6 +30,25 @@ RSpec.describe Catalog::CardOverview, type: :model do
     expect(described_class.new(account:, entry: old).total_printings).to eq(13)
   end
 
+  describe "#wished_quantity (spec 110 AC-5.1)" do
+    it "sums the account's wishes for the card, whatever printing and finish they name", :aggregate_failures do
+      a, b = printing(Date.new(2020, 1, 1)), printing(Date.new(2021, 1, 1))
+      create(:wish, account:, identity:, quantity: 1)
+      create(:wish, account:, entry: b, finish: "foil", quantity: 2)
+      create(:wish, identity:, quantity: 9) # another account
+      create(:wish, account:, quantity: 4) # another card
+
+      expect(described_class.new(account:, entry: a).wished_quantity).to eq(3)
+    end
+
+    it "is 0 for a visitor, with no query", :aggregate_failures do
+      overview = described_class.new(account: nil, entry: printing(Date.new(2020, 1, 1)))
+      overview.identity # loaded by the page before this is asked
+
+      expect(count_queries { expect(overview.wished_quantity).to eq(0) }).to eq(0)
+    end
+  end
+
   context "with printings of the card in one set (#204)" do
     let(:set) { create(:catalog_set, code: "znr") }
     let(:shown) { printing(set.released_on, set:, number: "1") }

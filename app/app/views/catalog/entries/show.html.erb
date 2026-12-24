@@ -37,15 +37,23 @@
           <% if collector? %>
             <%= link_to new_catalog_entry_lot_path(@entry, **card_params), class: "c-btn c-btn--primary" do %><%= render "icons/plus" %>Add a copy<% end %>
           <% end %>
-          <% if (scryfall = catalog_url(@entry.extension&.scryfall_uri)) %>
+          <% wishable = collector? && @entry.wishable? %>
+          <% scryfall = catalog_url(@entry.extension&.scryfall_uri) %>
+          <% if wishable || scryfall %>
             <details class="c-menu" data-controller="menu">
               <summary class="c-btn c-btn--secondary c-btn--icon" aria-label="More actions"><%= render "icons/more" %></summary>
-              <div class="c-menu__list"><%= link_to "View on Scryfall", scryfall, class: "c-menu__item", rel: "noopener" %></div>
+              <div class="c-menu__list">
+                <%= render "catalog/entries/wish_menu_item", url: new_catalog_entry_wish_addition_path(@entry, **card_params) if wishable %>
+                <%= link_to "View on Scryfall", scryfall, class: "c-menu__item", rel: "noopener" if scryfall %>
+              </div>
             </details>
           <% end %>
         </div>
       </div>
+      <%# The head places the wishlist line under its first type line; a printing with no record of its own has it here. %>
+      <% content_for :wish_line, render("catalog/entries/wish_line", quantity: @overview.wished_quantity) %>
       <%= render_catalog_extension @entry, :head %>
+      <%= content_for(:wish_line) if @entry.extension.nil? %>
       <%= render_catalog_extension @entry, :details %>
       <%= render "catalog/entries/price", entry: @entry, prices: @prices, finishes: @price_finishes %>
       <% if collector? %>

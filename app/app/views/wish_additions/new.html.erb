@@ -1,0 +1,11 @@
+<% content_for :title, "Add #{@identity.name} to your wishlist · Wyrm's Hoard" %>
+<% back_path = catalog_entry_path(@entry, **card_params) %>
+<%= render "layouts/appbar", section: nil, detail: true, back_path: %>
+<main class="c-main c-page c-wishes">
+  <div class="c-pagehead">
+    <div><h1 class="c-pagehead__title">Add <%= @identity.name %> to your wishlist</h1></div>
+  </div>
+  <%= render "wishes/form", form: @form, url: catalog_entry_wish_additions_path(@entry, **card_params), method: :post,
+        submit: "Add to wishlist", cancel: back_path %>
+</main>
+<%= render "layouts/tabbar", section: nil %>

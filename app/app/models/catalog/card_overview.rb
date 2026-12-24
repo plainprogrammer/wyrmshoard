@@ -29,6 +29,13 @@ class Catalog::CardOverview
   def printings_owned = lots.map(&:catalog_entry_id).uniq.size
   def total_printings = @total_printings ||= identity.entries.searchable.count
 
+  # How many more of the card the account wants, over all its wishes for it, whatever printing and finish they name (spec 110
+  # AC-5.1). A printing wish whose card a source has moved isn't counted until it is next written (spec 110 Error Scenarios).
+  # One query, once.
+  #
+  # @return [Integer] 0 for a visitor, with no query
+  def wished_quantity = @wished_quantity ||= Wish.wanted_quantity(@account, identity)
+
   # The copies of the card the account can put in a deck: `Lot.free` read through `Lot::FreeCopies`, the one definition of
   # "free" (specs 070, 071 and 073). Built on first use; a visitor never builds it.
   #

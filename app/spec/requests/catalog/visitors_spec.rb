@@ -193,22 +193,22 @@ RSpec.describe "The catalog for visitors", type: :request do
 
     it "shows a visitor no collection part and no tenant data (AC-4.1)", :aggregate_failures do
       absent = [ ".c-avatar", ".c-tile__qty", ".c-tile__add", "form[action*='quick_add']", "a[href*='/lots/new']",
-                 "a[href*='/deck_additions/new']", "#copies", "#in-decks", ".c-stat", ".c-tile--owned-none", "li.is-unowned" ]
+                 "a[href*='/deck_additions/new']", "a[href*='/wishes/new']", ".c-wish__onlist", "#copies", "#in-decks", ".c-stat", ".c-tile--owned-none", "li.is-unowned" ]
 
       pages.each do |path|
         get path
         expect(response).to have_http_status(:ok), path
         absent.each { |selector| expect(html.css(selector)).to be_empty, "#{path}: #{selector}" }
-        [ "Not owned", "Your copies", "Add a copy", "Add to deck", " owned", "In decks", "Free to use" ].each { expect(html.text).not_to include(it), "#{path}: #{it}" }
+        [ "Not owned", "Your copies", "Add a copy", "Add to deck", " owned", "In decks", "Free to use", "Add to wishlist", "your wishlist" ].each { expect(html.text).not_to include(it), "#{path}: #{it}" }
         [ "Morgan Owner", "morgan@example.com" ].each { expect(response.body).not_to include(it), "#{path}: #{it}" }
       end
     end
 
-    it "runs no query against lots, locations, decks or deck proxies for a visitor (AC-4.2; spec 073 AC-3.1)", :aggregate_failures do
+    it "runs no query against lots, locations, decks, deck proxies or wishes for a visitor (AC-4.2; spec 073 AC-3.1; spec 110 AC-2.7)", :aggregate_failures do
       pages.each do |path|
         statements = statements_during { get path }
         expect(response).to have_http_status(:ok), path
-        expect(statements.grep(/"(lots|locations|decks|deck_proxies)"/)).to be_empty, path
+        expect(statements.grep(/"(lots|locations|decks|deck_proxies|wishes)"/)).to be_empty, path
       end
     end
 
@@ -219,7 +219,7 @@ RSpec.describe "The catalog for visitors", type: :request do
       sign_in_as(collector)
       statements = statements_during { get catalog_entry_path(printing) }
 
-      %w[lots locations decks deck_proxies].each { |table| expect(statements.grep(/"#{table}"/)).not_to be_empty, table }
+      %w[lots locations decks deck_proxies wishes].each { |table| expect(statements.grep(/"#{table}"/)).not_to be_empty, table }
     end
 
     it "sends a visitor's request for the Add to deck page to sign in (spec 071 AC-1.2)", :aggregate_failures do

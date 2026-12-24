@@ -1072,6 +1072,8 @@ span.c-wish__name, span.c-wish__name:hover { color:var(--ink); text-decoration:n
 .c-wish__onlist a { color:var(--brand); text-decoration:none; }
 .c-wish__onlist a:hover { text-decoration:underline; }
 .c-wish__onlist a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+/* Inside a face section the line sits in the section's own gap, so it pulls up nothing (spec 110 AC-5.1). */
+.c-face .c-wish__onlist { margin:0; }
 /* The wish pages' class, on main beside c-main and c-page: what the Decks pages carry, for the same reasons. The page's title and
    the Remove heading name a card of up to 141 characters, and a page head's block would keep the unbroken word at its full
    width (min-width:0 lets it shrink), so they break inside a word. The read-only values of Got it are paragraphs under a
