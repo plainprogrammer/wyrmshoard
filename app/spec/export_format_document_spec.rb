@@ -76,7 +76,7 @@ RSpec.describe "The export format's document" do
 
       expect(status).to include("lots" => "Exported", "users" => "Exported", "locations" => "Exported", "accounts" => "Exported", "deck_proxies" => "Exported")
       expect(status.select { |_table, mark| mark == "Left out" }.keys)
-        .to match_array(%w[bulk_removals bulk_selection_marks bulk_selections import_uploads memberships number_entries number_entry_lines scanner_sitting_entries scanner_sittings sessions wishes])
+        .to match_array(%w[bulk_removals bulk_selection_marks bulk_selections import_uploads memberships number_entries number_entry_lines scanner_sitting_entries scanner_sittings sessions wish_acquisitions wishes])
       expect(covered_tables.map { |row| row["Why"] }).to all(match(/\S/))
     end
 

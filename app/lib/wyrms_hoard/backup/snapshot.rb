@@ -69,8 +69,9 @@ module WyrmsHoard
         with(readonly: true) { |database| database.execute("SELECT version FROM schema_migrations").flatten }
       end
 
-      # Ends every session with foreign keys on, so the database cascades to bulk_removals, bulk_selections and, through
-      # them, bulk_selection_marks (decision 3, FR-3). journal_mode is set first so the delete can't make a WAL file.
+      # Ends every session with foreign keys on, so the database cascades to bulk_removals, wish_acquisitions (spec 117
+      # "Supersedes"), bulk_selections and, through the selections, bulk_selection_marks (decision 3, FR-3). journal_mode is
+      # set first so the delete can't make a WAL file.
       def end_sessions!
         with do |database|
           database.execute("PRAGMA journal_mode = DELETE")

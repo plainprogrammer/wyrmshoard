@@ -43,6 +43,30 @@ RSpec.describe WishesHelper, type: :helper do
     end
   end
 
+  describe "#wish_got_printing" do
+    it "writes the set and number, the language when not English, and tags a retired printing", :aggregate_failures do
+      expect(helper.wish_got_printing(entry)).to eq('<span class="is-data">C21 · 263</span>')
+      entry.update!(language: "ja", retired_at: 1.day.ago)
+      expect(helper.wish_got_printing(entry)).to eq('<span class="is-data">C21 · 263 · JA</span> · <span class="c-tag">Retired</span>')
+    end
+  end
+
+  describe "#wish_choices_count" do
+    it "counts in the wish's finish, or in printings", :aggregate_failures do # spec 117 AC-2.1
+      expect(helper.wish_choices_count(wish(finish: "foil"), 14)).to eq("14 in Foil")
+      expect(helper.wish_choices_count(wish, 1)).to eq("1 printing")
+      expect(helper.wish_choices_count(wish, 1_200)).to eq("1,200 printings")
+    end
+  end
+
+  describe "#wish_no_printing_sentence" do
+    it "names the finish only when the wish does", :aggregate_failures do # spec 117 AC-2.5
+      expect(helper.wish_no_printing_sentence(wish)).to eq("No printing of this card can be added.")
+      expect(helper.wish_no_printing_sentence(wish(finish: "foil")))
+        .to eq("No printing of this card can be added in Foil. Edit the wish to change its finish.")
+    end
+  end
+
   describe "#wish_price" do
     it "writes cents in the account's currency", :aggregate_failures do
       expect(helper.wish_price(400)).to eq("$4.00")

@@ -74,6 +74,9 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 - **Household invitation codes (spec 120, #381).** One migration, `CreateHouseholdInvitations`, runs on boot; it creates
   one new, empty table, `household_invitations`, and changes nothing else. Nothing is required of the operator. A backup
   holds the codes and a restore ends them.
+- **Add by number to the wish list (spec 118, #494).** One migration, `AddDestinationToNumberEntryLines`, runs on boot; it
+  adds two columns to `number_entry_lines`, `destination` and `wish_id`, and changes nothing else. Lines already in an open
+  list stay collection lines. There is nothing for you to do.
 - **Wish list (spec 110).** One migration, `CreateWishes`, runs on boot; it creates the `wishes` table and changes nothing
   else. It holds the cards a collector wants. An export doesn't carry them yet (#490); a backup holds them.
 - **Outbound mail settings (spec 112, #444).** No migration, and nothing changes unless you set one. The app sends no

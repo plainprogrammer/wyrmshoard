@@ -65,8 +65,9 @@ RSpec.describe Upgrade::ExpectedChanges, :upgrade do
     expect(load_yaml("- 1\n").errors.first).to include("mapping")
   end
 
+  # `wish_acquisitions` is the Got it records' table, which cascades from sessions (spec 117 "Supersedes").
   it "lists the tables a restore empties as rows_removed entries (P4; spec 120 AC-4.5)", :aggregate_failures do
-    expect(described_class::RESTORE_ENDS_SESSIONS).to eq(%w[sessions bulk_removals bulk_selections bulk_selection_marks])
+    expect(described_class::RESTORE_ENDS_SESSIONS).to eq(%w[sessions bulk_removals bulk_selections bulk_selection_marks wish_acquisitions])
     expect(described_class::RESTORE_ENDS_INVITATIONS).to eq(%w[household_invitations])
     expect(described_class.restore_empties).to eq(described_class::RESTORE_ENDS_SESSIONS + %w[household_invitations])
     expect(described_class.restore_effects.map(&:table)).to eq(described_class.restore_empties)

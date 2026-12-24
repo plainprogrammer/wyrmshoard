@@ -32,7 +32,7 @@ module WyrmsHoard
           counts = manifest.counts
           lines = [ "Restored #{File.basename(file)} into #{volume}.", "Taken #{manifest.taken_at} #{held_phrase} Compare these with what you expect before you start Wyrm's Hoard." ]
           lines << "The backup holds no users: the first person to reach the restored instance becomes its admin." if counts.fetch("users").zero?
-          lines << "Everyone signs in again, and pending bulk-removal Undos and selections are gone; no collection is lost."
+          lines << "Everyone signs in again, and pending bulk-removal Undos, Got it Undos and selections are gone; no collection is lost."
           lines << "Household invitation codes are gone too."
           lines << "Start Wyrm's Hoard now. With art matching on, press Build art index on the admin catalog page to rebuild the scanner's art index."
           lines.join("\n")

@@ -10,8 +10,9 @@ module Upgrade
     Loaded = Struct.new(:live, :retired, :errors, keyword_init: true)
 
     # The tables spec 030 requires `backup:restore` to empty: it ends every session, and the foreign keys cascade. Spec 031
-    # 1.1.2 (decision 7, FR-4, AC-6.2) names them; expected_changes_spec checks the list against the schema's `on_delete: :cascade` keys.
-    RESTORE_ENDS_SESSIONS = %w[sessions bulk_removals bulk_selections bulk_selection_marks].freeze
+    # 1.1.2 (decision 7, FR-4, AC-6.2) names them, and spec 117 ("Supersedes") adds the Got it records' `wish_acquisitions`;
+    # expected_changes_spec checks the list against the schema's `on_delete: :cascade` keys.
+    RESTORE_ENDS_SESSIONS = %w[sessions bulk_removals bulk_selections bulk_selection_marks wish_acquisitions].freeze
 
     # The tables a restore empties besides the sessions': every invitation code ends (spec 120 decision 15). A list of its
     # own, because no cascade from `sessions` reaches it, which the guard on the list above relies on.
@@ -25,7 +26,7 @@ module Upgrade
       restore_empties.map do |table|
         reason =
           if RESTORE_ENDS_SESSIONS.include?(table)
-            "backup:restore ends every session, which cascades to the bulk removals and selections (spec 030, docs/backup-restore.md)"
+            "backup:restore ends every session, which cascades to the bulk removals, selections and Got it records (spec 030, spec 117, docs/backup-restore.md)"
           else
             "backup:restore ends every invitation code (spec 120 decision 15, docs/backup-restore.md)"
           end

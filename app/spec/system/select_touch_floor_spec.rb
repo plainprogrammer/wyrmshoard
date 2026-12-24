@@ -28,11 +28,14 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
     create(:mtg_printing, finishes: %w[nonfoil foil],
       entry: create(:catalog_entry, identity: entry.identity, name: entry.name, set: entry.set, number: entry.number, language: "ja"))
     create(:wish, account: user.account, entry:) # spec 110: the Wishlist draws its Sort select, and there is a wish to edit
+    create(:wish, account: user.account, identity: entry.identity) # spec 117: a wish for any printing has Got it's chooser
     page.driver.browser.manage.window.resize_to(1280, 900)
     system_sign_in_as(user)
   end
 
   def entry = lot.entry # a method, not a `let`: the cop counts memoized helpers
+  def printing_wish = user.account.wishes.where.not(catalog_entry_id: nil).sole
+  def any_wish = user.account.wishes.where(catalog_entry_id: nil).sole
 
   # The two rules of the spec's block, as the browser serialises their selectors.
   def select_rule = ".c-field select, .c-select select"
@@ -58,7 +61,9 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
       "wishlist" => wishes_path, # spec 110
       "add to wishlist" => new_catalog_entry_wish_addition_path(entry),
       "add to wishlist from printings" => new_catalog_identity_wish_addition_path(entry.identity),
-      "edit wish" => edit_wish_path(user.account.wishes.sole) }
+      "edit wish" => edit_wish_path(printing_wish),
+      "got it chooser" => new_wish_acquisition_path(any_wish), # spec 117: its Set select
+      "got it form" => new_wish_acquisition_path(printing_wish) } # spec 117: Finish, Condition and Location
   end
 
   # Bulk Move to… needs a selection, which lives in the session: tick everything in bulk mode and press Move to… once.
@@ -226,8 +231,9 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
     end
   end
 
-  # The filter bars: the collection (grid view and bulk mode), the card search, the add-a-proxy chooser and the Wishlist.
-  def filter_pages = [ "collection", "collection in bulk mode", "card search", "proxy chooser", "wishlist" ]
+  # The filter bars: the collection (grid view and bulk mode), the card search, the add-a-proxy chooser, the Wishlist and
+  # Got it's chooser.
+  def filter_pages = [ "collection", "collection in bulk mode", "card search", "proxy chooser", "wishlist", "got it chooser" ]
 
   [ 1280, 360 ].each do |width|
     it "centres the filter row's button on its select at #{width}px (AC-1.5)", :aggregate_failures do

@@ -143,6 +143,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       stub_const("NumberEntry::SHOWN", 1)
       stub_const("Scanner::Sitting::SHOWN", 1)
       stub_const("BackgroundJobs::List::PER_PAGE", 1)
+      stub_const("Wish::PrintingChoices::PER_PAGE", 1)
       make_fixtures
       page.driver.browser.manage.window.resize_to(1280, 900)
       system_sign_in_as(user)
@@ -174,9 +175,12 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
     def second_printing = Catalog::Entry.find_by!(identity: entry.identity, number: "139")
     def deck = user.account.locations.find_by!(kind: "deck") # a Location; `Deck#to_param` is its id, so the paths work
     def zone_key = "main"
+    def printing_wish = user.account.wishes.where.not(catalog_entry_id: nil).sole
+    def any_wish = user.account.wishes.where(catalog_entry_id: nil).sole
 
     # The audit table of spec 075: page name → its route, and the small controls the table lists for it at each width, as
-    # [css, text] (text nil = any). Row numbers are the spec's.
+    # [css, text] (text nil = any). Row numbers are the spec's; a row without one is a page a later spec added. `no_small`
+    # marks a page whose buttons are all full size, so that one which gains a small control is listed here.
     def pages
       { "card search" => { path: catalog_entries_path(q: "Lightning"), # row 2
           wide: [ [ ".c-filterbar__filters .c-btn--sm", "Search" ], [ ".c-section__actions .c-btn--sm", "Show all" ], [ ".c-pager .c-btn--sm", "Next" ],
@@ -197,8 +201,10 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
           narrow: [ [ ".c-bulkbar__more summary", nil ], [ ".c-bulkbar .c-btn--sm", "Done" ], [ ".c-filterbar__filters .c-btn--sm", "Filter" ],
                     [ ".c-seg button", nil ], [ ".c-pager .c-btn--sm", "Next" ] ] },
         "number entry" => { path: collection_number_entry_path(type: "mtg", set: entry.set.code, language: "en"), # rows 8, 8b
-          wide: [ [ ".c-numentry__language .c-btn--sm", "Change language" ], [ ".c-btn--sm", "Change set" ], [ ".c-numentry__list .c-btn--sm", "Done" ],
-                  [ ".c-numentry__list .c-btn--sm", "Undo" ], [ ".c-numentry__list summary.c-btn--sm", "Show all" ] ] },
+          wide: [ [ ".c-numentry__destination .c-seg button", nil ], [ ".c-numentry__language .c-btn--sm", "Change language" ], [ ".c-btn--sm", "Change set" ],
+                  [ ".c-numentry__list .c-btn--sm", "Done" ], [ ".c-numentry__list .c-btn--sm", "Undo" ], [ ".c-numentry__list summary.c-btn--sm", "Show all" ] ] },
+        "number entry, wishlist" => { path: collection_number_entry_path(type: "mtg", set: entry.set.code, language: "en", to: "wishlist"), # spec 118 AC-1.7
+          wide: [ [ ".c-numentry__destination .c-seg button", "Wishlist" ], [ ".c-numentry__language .c-btn--sm", "Change language" ] ] },
         "decks" => { path: decks_path, wide: [ [ ".c-decks__actions .c-btn--sm", "Rename" ], [ ".c-decks__actions .c-btn--sm", "Change format" ], [ ".c-decks__actions .c-btn--sm", "Remove" ] ] }, # row 9
         "deck page" => { path: deck_path(deck), # rows 9, 9b
           wide: [ [ ".c-zone .c-section__actions .c-btn--sm", "Add a proxy" ], [ ".c-zone summary.c-btn--sm.c-btn--icon", nil ] ] },
@@ -213,7 +219,10 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
                   [ "#scanner_sitting summary.c-btn--sm", "Show all" ], [ "#scanner_picker .c-btn--sm", "Set" ] ] },
         "measurement mode" => { path: scanner_measurement_path, wide: [ [ ".c-btn--sm", "Skip" ] ] }, # row 15
         "wishlist" => { path: wishes_path, # spec 110: its filter row and its rows' "…" triggers
-          wide: [ [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-wishlist summary.c-btn--sm.c-btn--icon", nil ] ] } }
+          wide: [ [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-wishlist summary.c-btn--sm.c-btn--icon", nil ] ] },
+        "got it chooser" => { path: new_wish_acquisition_path(any_wish), # spec 117: its filter row, its rows' "Choose" and its pager
+          wide: [ [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-list__end .c-btn--sm", "Choose" ], [ ".c-pager .c-btn--sm", "Next" ] ] },
+        "got it form" => { path: new_wish_acquisition_path(printing_wish), no_small: true } } # spec 117
     end
 
     # Runs the block on the page: in the window at 1280px, or in a frame `width` px wide (the frame is the document the block
@@ -289,7 +298,11 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
             inject_coarse(needs: block_rules)
             expected_at(definition, width).each { |css, text| expect(drawn?(css, text)).to be(true), "#{name}: no #{css} #{text} is drawn" }
             found = small_controls
-            expect(found).not_to be_empty, "#{name}: no small control is drawn"
+            if definition[:no_small]
+              expect(found).to be_empty, "#{name}: draws a small control, so list it"
+            else
+              expect(found).not_to be_empty, "#{name}: no small control is drawn"
+            end
             expect(found.select { it["height"] < 44 }.map { it["name"] }).to be_empty, "#{name}: under 44px high"
             expect(found.select { it["icon"] && it["width"] < 44 }.map { it["name"] }).to be_empty, "#{name}: icon-only under 44px wide"
           end
@@ -372,8 +385,9 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       end
     end
 
-    # The filter bars: the collection (grid view and bulk mode), the card search, the add-a-proxy chooser and the Wishlist.
-    def filter_pages = [ "collection grid", "bulk mode", "card search", "proxy chooser", "wishlist" ]
+    # The filter bars: the collection (grid view and bulk mode), the card search, the add-a-proxy chooser, the Wishlist and
+    # Got it's chooser.
+    def filter_pages = [ "collection grid", "bulk mode", "card search", "proxy chooser", "wishlist", "got it chooser" ]
 
     [ 1280, 360 ].each do |width|
       it "levels the filter row's small button with its select, both at least 44px, at #{width}px (AC-1.6)", :aggregate_failures do

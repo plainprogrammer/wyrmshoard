@@ -58,7 +58,7 @@ RSpec.describe "Wishes", type: :request do
         expect(rows.map { lines(it) }).to eq([
           [ "Lightning Bolt", "Any printing · Any finish", "Want 2 · You own 1" ],
           [ "Sol Ring", "C21 · 263 · Foil", "Want 1 · You own 0", "Note: for the cube", "You'd pay $4.00" ] ])
-        expect(html.at_css(".c-wish__market, .c-badge, main a[href*=got]")).to be_nil # decision 10's interim row
+        expect(html.at_css(".c-wish__market, .c-badge")).to be_nil # spec 110 decision 10's interim row
       end
 
       it "links each thumbnail and name to the shown printing, and names the menu for the row", :aggregate_failures do
@@ -74,6 +74,7 @@ RSpec.describe "Wishes", type: :request do
         expect(row.at_css("details.c-wish__menu summary")["aria-label"]).to eq("Actions for Sol Ring, C21 · 263 · Foil")
         back = wishes_path(sort: "newest")
         expect(row.css(".c-menu__list a").map { [ it.text, it["href"] ] }).to eq([
+          [ "Got it", new_wish_acquisition_path(account.wishes.first, return_to: back) ], # spec 117 AC-1.10
           [ "Edit", edit_wish_path(account.wishes.first, printing: sol.external_key, return_to: back) ],
           [ "Remove", new_wish_removal_path(account.wishes.first, return_to: back) ] ])
         expect(row.at_css(".c-menu__item--danger").text).to eq("Remove")
@@ -124,7 +125,7 @@ RSpec.describe "Wishes", type: :request do
         expect(rows.first.at_css("span.c-wish__image[aria-hidden=true]").children).to be_empty
         expect(rows.first.at_css("span.c-wish__name").text).to eq("Nothing Printed")
         expect(rows.first.at_css("a.c-wish__name, a.c-wish__image")).to be_nil
-        expect(rows.first.css(".c-menu__list a").first["href"]).to eq(edit_wish_path(record, return_to: wishes_path))
+        expect(rows.first.css(".c-menu__list a")[1]["href"]).to eq(edit_wish_path(record, return_to: wishes_path))
 
         get edit_wish_path(record)
         expect(html.css("input[name='wish[printing]']")).to be_empty
@@ -149,7 +150,7 @@ RSpec.describe "Wishes", type: :request do
         get wishes_path
         expect(rows.first.at_css("a.c-wish__name")["href"]).to eq(catalog_entry_path(gone))
         expect(rows.first.text).not_to include("Retired")
-        expect(rows.first.css(".c-menu__list a").first["href"]).to eq(edit_wish_path(record, return_to: wishes_path))
+        expect(rows.first.css(".c-menu__list a")[1]["href"]).to eq(edit_wish_path(record, return_to: wishes_path))
 
         get edit_wish_path(record)
         expect(html.css("input[name='wish[printing]']")).to be_empty
