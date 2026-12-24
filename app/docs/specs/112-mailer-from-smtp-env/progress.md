@@ -10,3 +10,6 @@ Finding: the implementer ran one bin/rails runner check with the production envi
 Ruling: the variables are WYRMS_HOARD_SMTP_* and WYRMS_HOARD_MAILER_FROM_ADDRESS — the maintainer, 2026-12-24 — the hosted-service design and the operator's configuration, which used the bare names, must follow
 Task T3: complete — commits c71c61af..dc188bdd — tests: image_publishing_spec 55 examples, 0 failures; bin/ci fast 5243 examples, 0 failures
 Task T4: complete — commits dc188bdd..af108b1b — tests: bin/ci fast 5243 examples, 0 failures; bin/yard doc passes
+Phase: execute — complete — 2026-12-24
+Phase: review — started — 2026-12-24
+Phase: review — complete — 2026-12-24 — evidence PASS
