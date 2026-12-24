@@ -31,3 +31,4 @@ Fix: M4 — each AC-2.7 refusal is asserted — bin/ci fast 5521 examples, 0 fai
 Fix: M5 — class comment rewrapped — bin/ci checks green
 Ruling: The review is recorded in verification.md with no evidence.md or coverage figure — the project rule names that file, earlier specs do the same and no coverage command is declared — an uncovered branch goes unmeasured
 Phase: review — complete — 2026-12-24
+Handoff: review — done: spec 118 built, reviewed, distilled — next: merge origin/main, push, draft PR — open: #490 to end the number entry list on an apply that writes or removes a wish
