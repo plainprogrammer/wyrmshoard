@@ -60,7 +60,9 @@ Run on this machine, 2026-12-24, at the fix commits:
 - After merging `origin/main` (`df05f8b8`, specs 117 and 118) and recording the rulings, at `490d5c43`: the backup, upgrade,
   migration and household specs (805 examples, at the merge), `bin/ci checks`, and `bin/ci fast` with two workers: 2,768 and
   2,951 examples, 0 failures, 1 pending (Linux-only).
-- Not run here yet: the full `bin/ci` (every system spec), which needs a slot, and CI's image job.
+- After merging `origin/main` (`4e794fbd`, spec 119), at `43d2d472`: `bin/ci checks`, and the backup, upgrade, migration,
+  household and price specs: 1,114 examples, 0 failures, 1 pending.
+- The full `bin/ci` runs in the pre-push hook at the push; CI's image job runs on the pull request.
 
 ## Rulings
 
