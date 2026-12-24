@@ -3,7 +3,7 @@
 **Type:** architectural
 **Status:** Approved
 **Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24, with Open Questions 1 and 2 ruled as recommended; question 2's answer is open to the maintainer's veto before the merge.
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `117-got-it-wish-to-copies`
@@ -252,10 +252,12 @@ None open. Both were ruled on 2026-12-24 by the coordinator, each as recommended
 - [Spec 094](../094-wish-list/spec.md) decision 10's finish "required here": a printing with no finishes has no Finish field (decision 4).
 - [Spec 105](../105-wish-list-design-system/spec.md) decision 15, as far as `GotIt` draws a read-only finish with no hidden field: the form sends the wish it showed (decision 6); and as far as it gives the messages the lot controller's sentence with the English name: they use the printing's name as shown (decision 3).
 - [Spec 028](../028-apply-import/spec.md) decision 7: the lists an apply ends gain the Got it record.
+- [Spec 030](../030-backup-restore/spec.md) decision 3 and [spec 031](../031-upgrade-from-previous-release/spec.md) decision 7, FR-4 and AC-6.2, as far as they list the tables a restore empties: the Got it records' table cascades from `sessions`, so a restore empties it too.
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | First draft from #492, spec 094 and spec 105's `GotIt`; two review rounds folded in; approved |
+| 1.1.1 | 2026-12-24 | From the plan's review: a restore empties the records' table with the sessions, so specs 030 and 031 are superseded as far as they list those tables |
 | 1.1.0 | 2026-12-24 | From the #490 worker: an apply that replaces the wish list ends the chance to undo (decision 10, AC-3.13), owed across specs 116 and 117; drops 1.0.0's statement that such an apply does not end it |
