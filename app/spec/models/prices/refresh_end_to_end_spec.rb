@@ -51,4 +51,14 @@ RSpec.describe "the daily price refresh over the real sources", type: :model do
     expect(a_request(:get, /data\.scryfall\.io/)).to have_been_made.once # the file is not downloaded again
     expect([ CurrentPrice.pluck(:cents, :changed_on), PriceChange.pluck(:cents, :recorded_on) ]).to eq(before)
   end
+
+  it "records every measurement on a finished run (spec 111 AC-1.1, AC-2.1)" do
+    create(:catalog_entry, collectible_type: "mtg", external_key: "card-1")
+    stub_scryfall(cards: cards("card-1" => { "usd" => "1.42" }), stamp:)
+    memory = Struct.new(:resident_bytes).new(50 * 1024 * 1024)
+
+    run = Prices::Refresh.new("scryfall", memory:).call
+
+    expect(PriceRefreshRun::MEASUREMENTS.reject { |name| run.has_attribute?(name) && !run[name].nil? }).to be_empty
+  end
 end

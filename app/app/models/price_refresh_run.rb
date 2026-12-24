@@ -8,6 +8,10 @@
 class PriceRefreshRun < PricesRecord
   # What a run counts (spec 089 decision 2); the columns have these names and default to 0.
   COUNTS = %i[quotes_seen unchanged repriced added removed removals_withheld unknown_printings malformed].freeze
+  # What a run measures (spec 111): nullable columns with these names, nil meaning "not measured", never 0.
+  MEASUREMENTS = %i[download_seconds processing_seconds file_bytes lines_read printings_matched removal_candidates
+                    start_memory_bytes peak_memory_bytes database_bytes page_size wal_bytes free_pages current_price_rows
+                    price_change_rows].freeze
   # A running run with no progress for this long is left behind. The catalog refresh's own threshold (spec 089 decision 7).
   STALL_AFTER = 15.minutes
   # The most often the run row is touched while a download reports progress, so a long download never reads as stalled.
