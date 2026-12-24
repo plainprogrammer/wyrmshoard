@@ -1,7 +1,7 @@
 # Feature 120: Join a Household with an Invitation Code
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); P1 to P7 pending the maintainer's ruling
 **Version:** 0.3.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
