@@ -12,6 +12,12 @@ RSpec.describe "The household page", type: :request do
   def household = manager.membership.household
   def invitation = Household::Invitation.find_by(household:)
 
+  # Signing in while signed in only redirects, so whoever was signed in signs out first.
+  def switch_to(user)
+    delete session_path
+    sign_in_as(user)
+  end
+
   describe "a household of one" do
     before { sign_in_as(manager) }
 
@@ -163,7 +169,7 @@ RSpec.describe "The household page", type: :request do
       noor = join_household(create(:admin, name: "Noor"), of: manager)
 
       [ sam, noor ].each do |member|
-        sign_in_as(member)
+        switch_to(member)
         post household_invitation_path
         expect(response).to have_http_status(:not_found)
         expect(invitation).to be_nil
@@ -171,7 +177,7 @@ RSpec.describe "The household page", type: :request do
 
       code = invitation_code_for(manager)
       [ sam, noor ].each do |member|
-        sign_in_as(member)
+        switch_to(member)
         delete household_invitation_path
         expect(response).to have_http_status(:not_found)
       end

@@ -1,7 +1,6 @@
 <%# Spec 120 decision 11 (HouseholdPage.md): a household of one is titled "Household" and shows no name, role or member. %>
 <% heading = @alone ? "Household" : @household.name %>
 <% content_for :title, "#{heading} · Wyrm's Hoard" %>
-<%# The join's steps answer with this page too, so its partials are named by their full path. %>
 <%# A withdrawn or used code must not come back on Back (spec 120 decision 5). %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <%= render "layouts/appbar", section: nil %>
@@ -15,6 +14,7 @@
   <% if @alone %>
     <p>Your collection is private. In a household, each person keeps their own.</p>
   <% else %>
+    <%# The join's steps answer with this page too, so its partials are named by their full path. %>
     <%= render "households/members", memberships: @memberships, own: @membership %>
   <% end %>
   <% if @membership.manager? %>
