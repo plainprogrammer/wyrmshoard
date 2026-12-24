@@ -160,17 +160,20 @@ RSpec.describe Prices::Refresh, type: :model do
     expect(last_run).to have_attributes(status: "failed", history_rows: 0)
   end
 
-  it "writes no row beyond the quotes it wrote when the file is cut short", :aggregate_failures, price_history: :full do
-    stub_const("Prices::Refresh::BATCH_SIZE", 1)
-    unrecorded("unquoted")
-    fresh = widget_entry("w-1")
-    widget_entry("w-2")
-    use_file([ widget_quote("w-1", 1), widget_quote("w-2", 2), -> { raise Zlib::GzipFile::Error, "unexpected end of file" } ], 0)
+  # At tracked and full alike: nothing catches up after a cut, so each row here is one a change wrote itself.
+  %w[tracked full].each do |level|
+    it "writes no row beyond the quotes it wrote when the file is cut short at #{level}", :aggregate_failures, price_history: level.to_sym do
+      stub_const("Prices::Refresh::BATCH_SIZE", 1)
+      owned(unrecorded("unquoted"))
+      fresh = owned(widget_entry("w-1"))
+      owned(widget_entry("w-2"))
+      use_file([ widget_quote("w-1", 1), widget_quote("w-2", 2), -> { raise Zlib::GzipFile::Error, "unexpected end of file" } ], 0)
 
-    expect { refresh.call }.to raise_error(Zlib::Error)
+      expect { refresh.call }.to raise_error(Zlib::Error)
 
-    expect(history).to eq([ [ fresh.id, series_row.id, day, 1 ] ])
-    expect(last_run).to have_attributes(status: "failed", history_rows: 1)
+      expect(history).to eq([ [ fresh.id, series_row.id, day, 1 ] ])
+      expect(last_run).to have_attributes(status: "failed", history_rows: 1)
+    end
   end
 
   it "leaves one blank row for a newly covered price the file removes", :aggregate_failures, price_history: :full do
@@ -197,6 +200,62 @@ RSpec.describe Prices::Refresh, type: :model do
     refresh.call
 
     expect(history_of(entry)).to eq([ [ day + 1, 100 ] ])
+  end
+
+  it "catches up every series the source declares", :aggregate_failures, price_history: :full do
+    foil = Prices::Sources::Series.new(finish: "foil", currency: "USD", kind: "market")
+    series = [ PriceRefreshHelpers::PLAIN, foil ]
+    entry = unrecorded("w-1")
+    seed_current(entry.id, 300, series: foil)
+    use_widget_sources(series:, records: [ widget_quote("w-1", 100), widget_quote("w-1", 300, series: foil) ])
+
+    run = refresh.call
+
+    expect(history).to contain_exactly([ entry.id, series_row.id, day, 100 ], [ entry.id, series_row(foil).id, day, 300 ])
+    expect(run).to have_attributes(status: "finished", unchanged: 2, history_rows: 2)
+  end
+
+  it "finishes the catch-up of a run that failed partway, writing no row twice", :aggregate_failures, price_history: :full do
+    stub_const("Prices::Refresh::BATCH_SIZE", 1)
+    first, second = %w[w-1 w-2].map { unrecorded(it) }
+    use_file([ widget_quote("w-1", 100), widget_quote("w-2", 100) ], 0)
+    PricesRecord.lease_connection.execute("CREATE TRIGGER no_second BEFORE INSERT ON price_changes WHEN NEW.catalog_entry_id = #{second.id.to_i} BEGIN SELECT RAISE(ABORT, 'injected'); END")
+
+    expect { refresh.call }.to raise_error(ActiveRecord::StatementInvalid, /injected/)
+
+    expect([ history_of(first), history_of(second) ]).to eq([ [ [ day, 100 ] ], [] ])
+    expect(last_run).to have_attributes(status: "failed", history_rows: 1)
+
+    PricesRecord.lease_connection.execute("DROP TRIGGER no_second")
+    retried = refresh.call
+
+    expect([ history_of(first), history_of(second) ]).to eq([ [ [ day, 100 ] ], [ [ day, 100 ] ] ])
+    expect(retried).to have_attributes(status: "finished", history_rows: 1)
+  end
+
+  it "runs the retry of a failed run at the level in force then", :aggregate_failures, price_history: :off do
+    entry = unrecorded("w-1")
+    use_file([ widget_quote("w-1", 100), -> { raise Zlib::GzipFile::Error, "unexpected end of file" } ], 0)
+    expect { refresh.call }.to raise_error(Zlib::Error)
+    failed = last_run
+    change_price_history(:full)
+    use_file([ widget_quote("w-1", 100) ], 0)
+
+    retried = refresh.call
+
+    expect([ failed, retried ].map(&:history_level)).to eq(%w[off full])
+    expect(history_of(entry)).to eq([ [ day, 100 ] ])
+  end
+
+  it "fails a run whose read of the tracked set finds the primary busy, with no price written and no history figure", :aggregate_failures, price_history: :tracked do
+    widget_entry("w-1")
+    stub_const("Prices::TrackedPrintings::PARTS", { busy: ->(_) { raise ActiveRecord::StatementTimeout, "busy" } })
+    use_file([ widget_quote("w-1", 100) ], 0)
+
+    expect { refresh.call }.to raise_error(ActiveRecord::StatementTimeout)
+
+    expect([ CurrentPrice.count, PriceChange.count ]).to eq([ 0, 0 ])
+    expect(last_run).to have_attributes(status: "failed", history_level: "tracked", history_rows: nil, tracked_printings: nil)
   end
 
   # A thousand tracked ids, the size of a slice: with few, SQLite picks the primary key whatever the statement says.

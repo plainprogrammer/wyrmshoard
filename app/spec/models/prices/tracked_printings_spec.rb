@@ -97,7 +97,7 @@ RSpec.describe Prices::TrackedPrintings, type: :model do
 
   it "only the refresh refers to the tracked set", :aggregate_failures do
     own, refresh = %w[app/models/prices/tracked_printings.rb app/models/prices/refresh.rb]
-    referring = Dir[Rails.root.join("app/**/*.rb").to_s].select { File.read(it).include?("TrackedPrintings") }
+    referring = Dir[Rails.root.join("app/**/*.{rb,erb}").to_s].select { File.read(it).include?("TrackedPrintings") }
       .map { Pathname(it).relative_path_from(Rails.root).to_s }
 
     expect(referring).to include(own)
