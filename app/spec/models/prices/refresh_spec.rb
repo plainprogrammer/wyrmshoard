@@ -539,7 +539,7 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
       expect(PriceRefreshRun.where(status: "skipped")).to be_empty
     end
 
-    it "touches the run for each slice of the removal walk (AC-4.7)" do
+    it "touches the run for each slice of the removal walk (AC-4.7)", price_history: :off do
       stub_const("Prices::Refresh::BATCH_SIZE", 2)
       seed_candidates(10)
       widget_entry("gone").tap { seed_price(it, 100) }

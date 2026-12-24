@@ -6,7 +6,8 @@
 # Current prices are written for every printing at every history level; history rows only for the printings the level
 # covers (spec 119 decision 5): none at off, the tracked set (`Prices::TrackedPrintings`, which reads what is owned
 # across accounts) at tracked, every printing at full. The level is read once, when the refresh is built, so one run
-# has one level.
+# has one level. A price that changes or goes away writes its row with it. Every other row a covered printing is owed is
+# written by catching up (`Prices::HistoryCatchUp`), once the file has been read to its end and before the removals.
 #
 # Side effects: rows of `current_prices`, `price_changes`, `price_sources`, `price_series` and `price_refresh_runs`;
 # the catalog source's download directory. It needs no `Current.account` (prices are global). Safe to run twice on one
@@ -139,7 +140,10 @@ class Prices::Refresh
       @measurements.sample_memory
     end
 
-    # Reads the file once, flushing a batch of printings at a time (decision 6), then handles absences (decision 4).
+    # Reads the file once, flushing a batch of printings at a time (spec 089 decision 6). A file that yielded no quote
+    # stops here; otherwise history catches up and then absences are handled (spec 089 decision 4). Catching up comes
+    # before the removals so that a run that breaches the removal ceiling has still caught up (spec 119 decision 5); a
+    # reader's error leaves before both.
     def apply(reader, path)
       @seen = Set.new # [entry id, series id] judged this run: a duplicate quote is ignored, an unseen candidate is absent
       @unknown = Set.new
@@ -157,7 +161,43 @@ class Prices::Refresh
         end
       end
       flush
+      raise GuardError, "the file yielded no valid quotes (#{@counts[:malformed]} malformed), so nothing was written or removed" if @quotes_yielded.zero?
+
+      catch_up unless @level == "off"
       remove_absent
+    end
+
+    # Writes the history rows the covered printings are owed (`Prices::HistoryCatchUp`), a slice at a time: each slice
+    # writes in its own transaction and touches the run as progress.
+    def catch_up
+      writer = Prices::HistoryCatchUp.new(source: @source, series_ids: @series.values.map(&:id), on: @run_on)
+      each_covered_slice do |entry_ids|
+        @history[:history_rows] += writer.write!(entry_ids)
+        @measurements.sample_memory
+        @run.progress!(recorded)
+      end
+    end
+
+    # Yields the ids of the covered printings the run speaks for, BATCH_SIZE at a time: catalog entries of this type in a
+    # language it read, retired or not, all of them at full and the tracked set's at tracked. The primary is read outside
+    # any transaction.
+    #
+    # `NOT INDEXED` leaves SQLite only the primary key. Left to itself it takes the index on the type and reads every
+    # printing of it for each slice, so a full walk would grow with the square of the catalog.
+    def each_covered_slice
+      read = Catalog::Entry.from("catalog_entries NOT INDEXED").where(collectible_type:, language: @languages)
+      if @level == "tracked"
+        @tracked.sort.each_slice(BATCH_SIZE) { |ids| yield read.where(id: ids).pluck(:id) }
+      else
+        last = 0
+        loop do
+          ids = read.where("catalog_entries.id > ?", last).order(:id).limit(BATCH_SIZE).pluck(:id)
+          break if ids.empty?
+
+          last = ids.last
+          yield ids
+        end
+      end
     end
 
     def queue_quote(quote)
@@ -250,12 +290,11 @@ class Prices::Refresh
       @history[:history_rows] += changes.size
     end
 
-    # Absence is trusted only as far as the file is (spec 089 decision 4). The file has been read to the end here (a
-    # reader's error would have left `#apply` already). Two walks over the source's candidate current prices by printing
-    # id: the first counts the candidates and the absences, so the ceiling is judged on the whole; the second removes.
+    # Absence is trusted only as far as the file is (spec 089 decision 4). The file has been read to the end here and
+    # yielded a quote (a reader's error, or a file with none, would have left `#apply` already). Two walks over the
+    # source's candidate current prices by printing id: the first counts the candidates and the absences, so the ceiling
+    # is judged on the whole; the second removes.
     def remove_absent
-      raise GuardError, "the file yielded no valid quotes (#{@counts[:malformed]} malformed), so nothing was written or removed" if @quotes_yielded.zero?
-
       candidates = absent_clear = absent_held = 0
       each_candidate_slice do |rows|
         rows.each do |entry_id, series_id|

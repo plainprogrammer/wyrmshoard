@@ -342,7 +342,7 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
 
   describe "memory" do
     { "the start" => [ 1, 900 ], "a flush" => [ 3, 100 ], "a removal slice" => [ 5, 100 ] }.each do |place, (position, start)|
-      it "takes the start and the largest memory sample, here the one at #{place} (AC-3.1)", :aggregate_failures do
+      it "takes the start and the largest memory sample, here the one at #{place} (AC-3.1)", :aggregate_failures, price_history: :off do
         stub_const("Prices::Refresh::BATCH_SIZE", 1)
         seed_candidates(2)
         use_widget_sources(records: keep_quotes(2))
