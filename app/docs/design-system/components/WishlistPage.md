@@ -48,12 +48,14 @@ The cards you want: the page head, a filter and a sort, one row per wish and the
 **What a change says.** A `StatusMessage` in the live region under the header says what a change did, one sentence with exact numbers:
 
 - After the add form merges into a wish already on the list, the card page says "You now want 3." (`AddToWishlist`);
-- After Edit, "Saved your wish for Sol Ring."; after Remove, "Removed Sol Ring from your wishlist.";
+- After Edit, "Saved your wish for Sol Ring.", or "You now want 3." when the edit merged two wishes into one; after Remove, "Removed Sol Ring from your wishlist.";
 - After Got it, a `StatusAction` with Undo, for example "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." (`GotIt`).
 
 A location name with no space stays inside the message at 313px (`c-wishes` reaches the status line).
 
-**Until the later issues land (spec 105 decision 17, documents only).** #489 ships the page before prices (#491) and Got it (#492). Until then:
+**The filter, the order and the pages (spec 110 decision 11).** The filter matches the card's name, or the wished printing's name or localized name, trimmed and cut as the collection's is. Name orders by the card name, Newest by when the wish was made; the full order is in [collection and lots](../../architecture/collection-and-lots.md). A page holds 120 wishes. The filter and sort are in the address, the pager keeps them, and Edit and Remove come back to the same filter, sort and page. Back fetches the page again (`turbo-cache-control: no-cache`), so it never shows a stale filter.
+
+**The page as built today (spec 105 decision 17; spec 110 decision 10).** It is built (#489) before prices (#491) and Got it (#492). Until those land:
 
 - a row's prices block holds only "You'd pay $X" when there is one, with no "Market" line, no "No market price" and no tag (`WishRow`);
 - a row's menu holds Edit and Remove, Got it joining it with #492;

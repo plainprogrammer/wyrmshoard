@@ -1,6 +1,6 @@
 # Collection and lots
 
-What a collector owns and where it is kept: lots and their identity, the ways copies are added, edited, moved and removed, the collection's grid and table, bulk mode, number entry, and locations. This is the current truth; the specs it distils record what each feature promised when it shipped (see Sources and the [specs index](../specs/README.md)). How each page looks is the [design system](../design-system/README.md)'s; this doc names the patterns and does not restate them.
+What a collector owns and where it is kept: lots and their identity, the ways copies are added, edited, moved and removed, the collection's grid and table, bulk mode, number entry, locations, and the wish list. This is the current truth; the specs it distils record what each feature promised when it shipped (see Sources and the [specs index](../specs/README.md)). How each page looks is the [design system](../design-system/README.md)'s; this doc names the patterns and does not restate them.
 
 ## Scope
 
@@ -18,16 +18,17 @@ What a collector owns and where it is kept: lots and their identity, the ways co
 - Locations: `Location`, `Location::Name`, `Location::Holdings`, `/locations` (`LocationsController`, `Locations::RemovalsController`, `Locations::SelectionsController`), which knows places only since decks exist (spec 029, all but its format, export, preview and apply parts; spec 032 Stories 4, 5; spec 059; spec 062 AC-3.8, AC-4.8).
 - Decks as locations and the Decks pages: the kinds of `Location` (`place`, `deck`, `deck_zone`), `Deck`, `Deck::Creation`, `Deck::FormatChange`, `Deck::Listing`, `Deck::Page`, `Deck::Proxy`, `Deck::Proxy::Addition`, `Deck::Proxy::UseCopies`, `Deck::Proxy::AddCopy`, `Lot.free`, `Lot::MoveIntoZone`, `Location::Placement`, the format seam `Catalog::Formats` (MTG's registration is `MTG::Collecting::FORMATS`) and the deck page's seams `Catalog::DeckCards` (MTG's answer is `MTG::Collecting.deck_card`) and `Catalog::DeckShape` (MTG's is `MTG::Collecting.deck_shape`, with `MTG::DeckShape`), the deck checks' seam `Catalog::DeckChecks` (MTG's answer is `MTG::Collecting.deck_rules`, with `MTG::DeckRules`) and `Decks::ChecksController`, `DecksController`, `Decks::RemovalsController`, `Decks::FormatsController`, `Decks::ProxiesController`, `Decks::Proxies::RemovalsController`, `Decks::Proxies::ReplacementsController`, `Decks::Proxies::CopiesController`, `/decks`, and the one label "Deck › Zone" wherever a lot's place is shown (spec 062 decisions 1–3, 5–7, Stories 1–5, FR-1, FR-2, FR-4, AC-9.1–AC-9.6, AC-9.11; spec 064; spec 066; spec 068; spec 069; spec 070; spec 079; ADR 0028). How an export, a preview and an apply cover decks and zones is data portability's.
 - Adding a card to a deck from its card page: `DeckAdditionsController`, `Deck::Addition`, `Lot::FreeCopies`, `DeckAdditionsHelper`, the free-copies rule and the take (spec 071), and the card page's Free to use and In decks (spec 073).
+- The wish list: `Wish`, `Wish::Form`, `Wish::List`, `Wish::ShownPrintings`, `Wish::OwnedCounts`, `WishesController`, `Wishes::RemovalsController`, `WishesHelper` and `/wishlist` (the list, editing a wish and removing one) (spec 110; spec 094 decisions 5, 7; issue [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489)).
 - Tenant isolation for all of these (spec 004 AC-12.1–AC-12.3, AC-12.5; spec 006 Story 8; spec 029 Story 4; spec 032 Story 6). That every collection table carries `account_id` with a foreign key and an index (spec 004 AC-12.4) is [tenancy and accounts](tenancy-and-accounts.md)'.
 
 **Neighbours:**
 
-- How lots and locations leave and enter an instance (the export, format version 4, the import preview and the apply), and that the number-entry list, the scanner sitting, bulk selections and bulk removals' undo are working state left out of the export and cleared by an apply that writes a lot: **[data portability](data-portability.md)**. This doc uses only that an apply replaces lots and locations in one transaction and keeps the lot identity and the location rules stated here.
+- How lots and locations leave and enter an instance (the export, format version 4, the import preview and the apply), and that the number-entry list, the scanner sitting, bulk selections and bulk removals' undo are working state left out of the export and cleared by an apply that writes a lot, and that wishes are left out of the export until [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) (spec 110 decision 12): **[data portability](data-portability.md)**. This doc uses only that an apply replaces lots and locations in one transaction and keeps the lot identity and the location rules stated here.
 - Catalog entries, sets, search, the card page's catalog content (details, legality, the printings list's catalog rows) and each collectible's vocabulary (`Catalog.collecting_for`: finishes, `finish_order`, special finishes, conditions): **[catalog core](catalog-core.md)**. This doc uses the vocabulary as given.
 - The scanner's sitting adds copies through `Lot.add!` with the sitting's condition and into the sitting's place or zone, unspecified and unplaced while it has none, and has its own Undo (spec 009; spec 040 decisions 2, 4; spec 042 decisions 2, 4): **[scanner](scanner.md)**.
 - `Current.account`, users, sessions, sign-up, the admin users page (which shows each account's copy count) and deleting a user with their account: **[tenancy and accounts](tenancy-and-accounts.md)**. This doc uses that every collection query goes through `Current.account` and that a session ending discards its bulk selection and Undo.
 - The market price: `Prices::Reader`, which price a row shows, the currency and the English-printing rules, as-of and what is no price: **[prices](prices.md)** (spec 101). This doc says where the table shows it and how the table's page is built around it.
-- The patterns these pages are built from (`ItemTile`, `TileAdd`, `UnownedTile`, `CollectionPage`, `CollectionTable`, `ViewSwitchForm`, `SortHeader`, `BulkForm`, `BulkConfirmPage`, `ChoicePage`, `StatusAction`, `ItemPage`, `NumberEntry`, `Locations`, `DecksIndex`): **[design system](../design-system/README.md)**.
+- The patterns these pages are built from (`ItemTile`, `TileAdd`, `UnownedTile`, `CollectionPage`, `CollectionTable`, `ViewSwitchForm`, `SortHeader`, `BulkForm`, `BulkConfirmPage`, `ChoicePage`, `StatusAction`, `ItemPage`, `NumberEntry`, `Locations`, `DecksIndex`, `WishlistPage`, `WishRow`, `AddToWishlist`): **[design system](../design-system/README.md)**.
 
 ## Glossary
 
@@ -58,6 +59,8 @@ What a collector owns and where it is kept: lots and their identity, the ways co
 - **Holdings:** what an account's lots hold in one location: lots and copies; a deck holds what its zones hold together (spec 032 P1, P2; spec 062 AC-3.3).
 - **Collection mark:** `from=collection` on a card page URL, which makes its breadcrumb and current section Collection (spec 004 AC-8.9).
 - **Check / finding / pass:** a check is one question Check deck puts to a deck (its size, its copy limits, its owned-plus-proxy cards); a finding is a check's answer that something is wrong; a check that finds nothing passes. A rule's zones are the zone keys the extension names for it; a zone no rule names is unnamed (spec 079 Terms).
+- **Wish:** one row of the wish list, a card the collector wants with how many more they want (`Wish`). **Any printing:** a wish that names the card and no printing. **Printing wish:** one that names a printing (spec 110 Terms).
+- **Shown printing / card name (of a wish):** the printing whose image and card page a wish's row uses, and the name the row and every sentence about the wish use (spec 110 Terms, decision 5).
 
 ## Invariants
 
@@ -267,11 +270,64 @@ The card page's head has an **Add to deck** link, a secondary button with the de
 
 Search and the printings page show each owned printing's quantity ("×3") on its tile, counted from the account's lots in a bounded number of queries (spec 004 FR-14); an unowned tile shows its image at full opacity with a "Not owned" tag on its own meta row, which ends the link's accessible name, and its add control sits at the foot of its cell so a row's add buttons are level (spec 004 AC-6.3, AC-6.6; spec 021 decisions 1–7). Search tiles show no place (spec 033 Non-Goals).
 
+### The wish list
+
+A wish is a card the collector wants and how many more they want (`Wish`, table `wishes`; spec 110 Terms; spec 094 decision 7; [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489)). It is not a lot: nothing counts it as owned, and adding, moving, removing or importing copies changes no wish, because only the collector's own actions on the list do (spec 110 FR-1, FR-2, Users and Context, AC-6.2). Each account has its own list ([tenancy and accounts](tenancy-and-accounts.md); spec 094 decision 5).
+
+**The model.**
+
+- A wish names a card (`Catalog::Identity`) and may name one of its printings (`Catalog::Entry`) and a finish. Its quantity is 1 to 9,999; the price the collector would pay is optional, 0 to 99,999,999.99 in the account's currency, and nothing is converted when the currency changes; the note is optional, at most 200 characters. A blank finish or note is stored as null (spec 110 Data Model).
+- Every write to a printing wish sets its card to the printing's present card, because a source may move a printing to another card (spec 110 decision 1).
+- **Two wishes match** when they name the same printing and finish (whatever card the stored wish names), or, for any printing, the same card and finish; "no finish" matches "no finish". Two partial unique indexes hold exactly that (spec 110 decisions 1, 9).
+- **Adding a matching wish merges** (`Wish.add!`): the quantities are added, a price or a note that is given replaces the wish's and a blank one keeps it, and a sum over 9,999 is refused with "A wish can hold at most 9,999. You already want N.", changing nothing. The given values are validated before the merge. A request that loses a race on a unique index retries once and merges (spec 110 decision 1, AC-2.4, AC-2.5, AC-2.10, AC-2.11).
+- The model holds no finish rule, so `Wish.add!` judges none: the printing and finish rules are the form's (spec 110 decision 8).
+
+**What can be wished.** A printing can be when it is not retired, is a card (not a token or another kind) and its collectible is registered, the rule "Add to deck" follows (`Catalog::Entry#wishable?`); a card can be in any printing when its collectible type has a vocabulary and a source and it has a searchable printing (`Catalog::Identity#wishable?`) (spec 110 decision 4).
+
+**The form** (`Wish::Form`, which parses a wish's fields for a new wish or an edit and writes nothing).
+
+- It reads printing ("this" for the printing the page names, anything else for any), finish, quantity, price and note. A field that isn't sent takes the wish's stored value, or for a new wish any printing, any finish, 1, no price and no note; a blank field was sent and clears (spec 110 FR-2).
+- **Finishes offered:** "Any finish", then every finish the card's searchable printings come in, in the collectible's order, and the wish's own even when none of them lists it. A named printing takes only its own finishes; any printing takes only one that a searchable printing comes in. A finish a printing or card lists is accepted even when the vocabulary's `finish_order` doesn't name it. The finishes are read through the collectible's vocabulary (`finishes_for`, `finishes_across`, [catalog core](catalog-core.md)) without loading each printing (spec 110 decision 7, Interface Contracts).
+- **A stored wish is not revalidated:** its own printing and finish can always be kept, retired or not, so a catalog refresh never makes a wish uneditable (spec 110 decision 8, AC-6.3).
+- **Refusals,** each on its field: "That printing doesn't come in <Finish>.", "No printing of this card comes in <Finish>.", "Choose one of the listed finishes." (a key the collectible doesn't know), "Enter a number from 1 to 9,999.", "Price must be a non-negative amount with at most two decimal places." (the lot form's pattern), "Price can be at most 99,999,999.99.", "Note must be at most 200 characters." and the merge cap's sentence under Quantity (spec 110 Error Scenarios).
+
+**What a wish shows.**
+
+- **Shown printing** (`Wish::ShownPrintings`): a printing wish shows its printing. An any-printing wish shows the first that exists of the newest English searchable printing, the newest searchable one and the newest of any, "newest" being the catalog's newest-first order; a card with no printing has none. The pick is made in SQL, so one printing per card is loaded (spec 110 decision 5, AC-3.7).
+- **Card name** (`Wish#card_name`): the printing's name for a printing wish, localized for a non-English printing, and the card's for any printing (spec 110 decision 5).
+- **"You own"** (`Wish::OwnedCounts`) is an exact match: the account's copies of the card, or of the named printing, narrowed to the finish when the wish names one. A copy with no recorded finish counts only towards "any finish"; copies in decks count; a proxy is not a lot, so it never does (spec 110 decision 6, AC-3.2).
+- **The printing line** (`WishesHelper#wish_printing_line`) reads "Any printing" or "SET · number", then the finish or "Any finish", with a "Retired" tag after the set and number of a retired printing. An any-printing wish never reads "Retired" (spec 110 decision 5, AC-6.3).
+
+**The page** (`GET /wishlist?q=&sort=&page=`, `WishesController#index`, `Wish::List`; signed out goes to sign in).
+
+- The head reads "Wishlist" and "N cards" ("1 card"), counting all the account's wishes, not the filtered ones; a wish for 4 is one (spec 110 decision 11, AC-3.1).
+- One row per wish (`WishRow`): the thumbnail and name link to the shown printing's card page; a card with no printing has an empty image slot and its name as plain text. Then the printing line, "Want N · You own M" and the note. The only price is "You'd pay" in the account's currency, when the wish has one: no market price or tag until [#491](https://github.com/plainprogrammer/wyrmshoard/issues/491). The row's "…" menu holds Edit and Remove (spec 110 decisions 5, 6, 10).
+- The name filter, trimmed and cut as the collection's is, matches the card's name or the wished printing's name or localized name. The sort is Name (the default, and what any other value reads as) or Newest. Both are in the address (spec 110 decision 11, AC-3.4).
+- **Name order:** the card name ignoring the case of ASCII letters; then any-printing wishes before printing wishes; then set code, collector number (by value, then text) and language; then finish ("Any finish" first, then by key); then oldest first, then id. **Newest:** latest first, then by id, latest first (spec 110 decision 11).
+- A page holds 120 wishes, and the pager keeps the filter and sort. The page runs the same number of queries however many rows it has, and Back fetches it again (`turbo-cache-control: no-cache`), as the collection's does (spec 110 decision 11, AC-3.5, AC-3.6, NFR Performance).
+- With no wish the page has no filter bar, says what the list is and links to search; a filter that matches nothing keeps the bar and says so (spec 110 AC-3.3).
+- It is reached from "Wishlist" in the header after "Locations" and the row after "Locations" in More; no tab bar section is current on it (spec 110 AC-5.2, AC-5.3).
+
+**Edit and remove.** Every wish is loaded through `Current.account`, so another account's or a missing one is 404; the card is never named by a request (spec 110 AC-1.4, FR-2).
+
+| Action | Result |
+|---|---|
+| Edit (`GET /wishlist/:id/edit?printing=`) | "Edit your wish for <card name>" with the wish's values. "This printing" names the wish's printing, or for an any-printing wish the shown printing when it can be wished; with neither there is no printing choice. A `printing=` key that is neither the wish's own printing nor a printing of its card that can be wished is 404 (spec 110 AC-4.1, FR-2) |
+| Save (`PATCH /wishlist/:id?printing=`) | 303 to the Wishlist it came from, its filter, sort and page kept, "Saved your wish for <card name>."; with nothing to merge into, a blank price or note clears it. A refusal is a 422 that keeps what was typed and writes nothing (spec 110 decision 2, AC-4.1, AC-4.4, AC-4.5) |
+| Save that makes two wishes match | They merge (`Wish#revise!`), as adding does: the other wish stays and keeps its age, takes the summed quantity and this edit's price and note when given, and the edited one is removed; "You now want N.". A sum over 9,999 is refused and both stay. A printing wish turned to "Any printing" names the printing's present card (spec 110 decision 2, AC-4.2, AC-4.6) |
+| Remove (`GET /wishlist/:id/removal/new`, then `DELETE /wishlist/:id`) | A confirmation names the card, printing, finish and quantity and says the collection isn't changed; "Remove" answers 303 with "Removed <card name> from your wishlist.", "Cancel" changes nothing (spec 110 AC-4.3) |
+
+A return address is followed only when it is on this instance (spec 110 Interface Contracts).
+
 ## Named constants
 
 | Name | Value | Defined in | Why this value | Source |
 |---|---|---|---|---|
 | `Lot::MAX_QUANTITY` | 9,999 | `app/models/lot.rb`; the `lots_quantity_range` check constraint | Copies in one lot; per place since places are in the identity | spec 004 FR-6; spec 032 decision 1 |
+| `Wish::MAX_QUANTITY` | 9,999 | `app/models/wish.rb`; the `wishes_quantity_range` check constraint | How many more one wish can ask for, the same figure as a lot's cap | spec 110 decision 1, Data Model |
+| `Wish::MAX_PRICE_CENTS` | 9,999,999,999 (99,999,999.99) | `app/models/wish.rb`; the `wishes_max_price_cents_range` check constraint | The largest price the field takes | spec 110 Data Model, AC-2.3 |
+| `Wish::NOTE_LIMIT` | 200 characters | `app/models/wish.rb`; the `wishes_note_length` check constraint | A short note, one line or a few on a row | spec 110 Data Model |
+| `Wish::List::PER_PAGE` | 120 | `app/models/wish/list.rb` | As the collection's pages | spec 110 decision 11 |
 | `MTG::DeckGroups::NAMES` | Creatures, Planeswalkers, Battles, Instants, Sorceries, Artifacts, Enchantments, Lands, Other | `app/models/mtg/deck_groups.rb` | The order of the deck page's type groups; Creature first and Land next decide a card's group | spec 066 decision 6 |
 | `MTG::Collecting::LEGALITY_FORMATS` | standard, pioneer, modern, legacy, vintage, pauper, commander | `app/models/mtg/collecting.rb` | The deck formats whose own key reads the printing's stored legalities; Casual has none | spec 066 decision 8, AC-6.5 |
 | `MTG::DeckShape::COUNTED_ZONES` | `commander`, `main` | `app/models/mtg/deck_shape.rb` | The zone keys the shape panel counts, in the deck's zone order; Sideboard and Considering are left out (the issue design's decision 4) | spec 069 decision 2; #256 |
@@ -347,6 +403,9 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 - **A count takes free lots in a stated order** (the shown printing first, then newer printings, then the card page's order); the alternatives, the lowest condition first and the collector's own pick of lots, were not chosen: the first needs a ranking of conditions the core doesn't own, the second is #257's page (spec 071 decision 5).
 - **A proxy of a printing with several finishes is one option per finish** (spec 071 decision 9; supersedes spec 060 decision 14's single option for such printings).
 - **A deck is checked on demand, the check is advice and stored nowhere, and a format's rules are code in its collectible's extension** (the maintainer chose the Check deck button and size and copy limits only, 2026-11-12; spec 079 decisions 1, 7, 9). A table of formats in the core was rejected: the core would name formats, which `spec/deck_core_spec.rb` forbids (decision 1). A card that states a number is held to it in every format, Commander included (the maintainer's ruling, 2026-11-12; decision 3).
+- **The wish list's unique rule is two partial indexes,** one for printing wishes that leaves the card out and one for any-printing wishes, so the database holds exactly the model's match: with one index that included the card, a refresh that moved a printing could leave two wishes naming one printing and finish. This departs from spec 094 decision 7's single unique line (spec 110 decision 9).
+- **"The printing belongs to the card" and "the finish is one of the printing's" are not in the database,** an exception to backing every rule there: a source may move a printing to another card and the stored wish must survive it (spec 110 decision 9).
+- **"You own" is an exact match,** so a collector whose copies of a foil have no recorded finish reads "You own 0" on a wish for the foil; the rule is in `Wish::OwnedCounts` alone (spec 110 decision 6, Open Question 4, pending the maintainer).
 
 **Accepted limits and open issues:**
 
@@ -363,6 +422,9 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 - A form opened before its location was removed answers 404 when submitted (spec 032 decision 6).
 - Whether the "×N" badge on a card image counts as a stamp under Scryfall's image guidelines is not ruled on (spec 021 Open Questions). `ItemTile.md` points to `UnownedTile` for the marker (spec 021; spec 057 decision 12).
 - Spec 034 was self-reviewed only; the maintainer's review is owed, and AC-3.2 (a moved or merged line) and AC-5.1 (the select in a browser) have no example of their own (spec 034 `verification.md`).
+- A source that moves a wished printing to another card leaves the printing wish counting, showing and naming that printing; the wish takes the new card at its next add or edit (spec 110 Error Scenarios).
+- No limit is set on the wishes an account holds; the catalog bounds it, at one per card or printing and finish (spec 110 Non-Goals).
+
 
 ## Sources
 
@@ -397,6 +459,7 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 - [Spec 078](../specs/078-mana-bar-label-fit/spec.md) (issue [#330](https://github.com/plainprogrammer/Collector/issues/330)): the mana bar's fit rule (a label is drawn on one line inside its segment or clipped, `additions.css`). It supersedes in part spec 077 decision 2's documented limit, its Goal 1 qualification, Open Questions, Error Scenarios row, AC-5.1 and AC-5.3 and the 060 AC-2.4 exception (neither spec is edited).
 - [Spec 079](../specs/079-deck-checks/spec.md) (issue [#258](https://github.com/plainprogrammer/Collector/issues/258)): decisions 1–10, Stories 1–6, FR-1–FR-3 and the NFRs (Check deck and its page, `Decks::ChecksController`, the seam `Catalog::DeckChecks` and Magic's answer `MTG::Collecting.deck_rules` over `MTG::DeckRules`, what is counted, owned plus proxy for every deck, the words and the order, the statement count, nothing stored); the check route's 404 rule (AC-1.6) follows the deck page's in [tenancy and accounts](tenancy-and-accounts.md); the `DeckCheck` markup is the design system's. It does in part spec 069's non-goal "deck rules" and supersedes nothing.
 - [Spec 057](../specs/057-deck-design-rules/spec.md): decision 12 (the design system is the project's own, so the notes that said an override waits for a re-export are retired).
+- [Spec 110](../specs/110-keep-a-wish-list/spec.md) (issue [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489)): decisions 1, 2 and 4 to 11, FR-1 to FR-3 and Stories 2 to 6 as far as the model, the form, the list, edit, remove and the navigation (the wish list); its tenancy is [tenancy and accounts](tenancy-and-accounts.md)'. It builds on [spec 094](../specs/094-wish-list/spec.md) decisions 5 and 7.
 - Cited for a neighbour's fact only: [spec 009](../specs/009-card-scanner-confirm-flow/spec.md) AC-8.2 (the collection page's "Scan cards"), [spec 023](../specs/023-signed-out-catalog-browsing/spec.md) FR-3 (a visitor holds nothing), [spec 028](../specs/028-apply-import/spec.md) decision 7 (an apply clears working state).
 - ADRs [0019](../adr/0019-lot-as-the-unit-of-ownership.md), [0025](../adr/0025-a-lots-location-is-part-of-its-identity.md), [0028](../adr/0028-decks-are-locations-with-zones.md); [0023](../adr/0023-locations-make-export-format-version-2.md) as far as locations and their names use it; [0017](../adr/0017-row-level-tenancy-one-user-per-account.md) and [0018](../adr/0018-collectible-agnostic-catalog-core.md) as far as lots use them; [0015](../adr/0015-admin-progress-by-polling.md) for number entry's refresh.
 - Reference: [design system](../design-system/README.md).

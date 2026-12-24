@@ -58,12 +58,16 @@ The page answers `422` and keeps what was typed. Each refusal is a `c-field__err
 
 | Field | Refusal |
 |---|---|
-| Finish | That printing doesn't come in Foil. |
+| Finish | That printing doesn't come in Foil. (a printing is named) |
+| Finish | No printing of this card comes in Foil. (any printing) |
+| Finish | Choose one of the listed finishes. (a finish key the collectible doesn't know) |
 | Quantity | Enter a number from 1 to 9,999. |
+| Quantity | A wish can hold at most 9,999. You already want 9,000. (a merge over 9,999) |
 | Price you'd pay | Price must be a non-negative amount with at most two decimal places. |
+| Price you'd pay | Price can be at most 99,999,999.99. |
 | Note | Note must be at most 200 characters. |
 
-The Finish sentence names the finish asked for (spec 094 AC-1.3); `AddProxy`'s "That finish isn't available for this printing." is its own page's. The Price sentence is `Lot::Form`'s form with the field named for this form. A field with a hint and an error lists both in `aria-describedby`, the hint first.
+The first two Finish sentences name the finish asked for (spec 094 AC-1.3; spec 110 Error Scenarios); `AddProxy`'s "That finish isn't available for this printing." is its own page's. The Price sentence is `Lot::Form`'s form with the field named for this form. A field with a hint and an error lists both in `aria-describedby`, the hint first.
 
 ```html
 <div class="c-field c-field--invalid">
@@ -75,7 +79,22 @@ The Finish sentence names the finish asked for (spec 094 AC-1.3); `AddProxy`'s "
 
 ## Edit
 
-It is the add form with the wish's values chosen: the heading "Edit your wish for Sol Ring", the Printing, Finish, Quantity, Price you'd pay and Note of the wish in their fields, "Save" for "Add to wishlist", and the back arrow and "Cancel" going to the Wishlist (spec 105 decision 16). The printing and the finish stay changeable. "This printing" names the printing the page was opened for: for a wish that names one, that printing; for an any-printing wish, the card's printing the form lists, with "Any printing" staying chosen. The refusals are the add form's. After "Save" the Wishlist shows "Saved your wish for Sol Ring." (a `StatusMessage`, 303).
+`GET /wishlist/:id/edit` (spec 110 AC-4.1). It is the add form with the wish's values chosen: the heading "Edit your wish for Sol Ring", the Printing, Finish, Quantity, Price you'd pay and Note of the wish in their fields (a stored price reads "4.00"), "Save" for "Add to wishlist", and the back arrow and "Cancel" going to the Wishlist the collector came from, with its filter, sort and page (spec 105 decision 16). The printing and the finish stay changeable.
+
+- **Printing.** "This printing" names the wish's printing; for an any-printing wish it names the card's shown printing (`WishRow`) when that can be wished, with "Any printing" staying chosen. With neither there is no choice to make, and the field reads "Any printing":
+
+```html
+<div class="c-field">
+  <p class="c-field__label">Printing</p>
+  <p class="c-field__value">Any printing</p>
+</div>
+```
+
+- The named printing travels in the address (`printing=<external_key>`), never in a field.
+- **Finish** offers the card's finishes and the wish's own, even when no searchable printing lists it now. The stored printing and finish can always be kept, retired or not (spec 110 decisions 7 and 8).
+- The refusals are the add form's. A refused edit answers `422`, keeps what was typed and writes nothing.
+- After "Save" the Wishlist shows "Saved your wish for Sol Ring." (a `StatusMessage`, 303). A blank price or note clears the stored one.
+- **An edit that makes two wishes the same** (one printing, or any printing of one card, in one finish) merges them: the other wish takes the summed quantity, and the price and note typed when given, the edited one is removed, and the Wishlist shows "You now want 3." (spec 110 decision 2). A sum over 9,999 is refused under Quantity and both stay.
 
 ## Remove
 
@@ -92,11 +111,11 @@ A `ConfirmPage`, so the "…" menu links to it and never deletes directly: a `c-
 </section>
 ```
 
-The paragraph is the wish as the row says it (`SET · number · finish`, or "Any printing" and "Any finish", then "want N") and the consequence in one sentence that says the collection is untouched. "Remove" is the only danger-coloured control and a button that sends DELETE, so it works without scripting; the back arrow and "Cancel" go to the Wishlist. After it the Wishlist shows "Removed Sol Ring from your wishlist."
+The paragraph is the wish as the row says it (`SET · number · finish`, or "Any printing" and "Any finish", then "want N") and the consequence in one sentence that says the collection is untouched. "Remove" is the only danger-coloured control and a button that sends DELETE, so it works without scripting; the back arrow and "Cancel" go to the Wishlist the collector came from. It is `GET /wishlist/:id/removal/new`, and `DELETE /wishlist/:id` answers `303`. A retired printing carries its "Retired" tag in the paragraph, as its row does. After it the Wishlist shows "Removed Sol Ring from your wishlist."
 
 ## What the pages say afterwards
 
-A `StatusMessage` under the header, one sentence with exact numbers: "Added Lightning Bolt to your wishlist." and "You now want 3." on the card page; "Saved your wish for Sol Ring." and "Removed Sol Ring from your wishlist." on the Wishlist. After Got it the Wishlist's line carries Undo (`GotIt`, `StatusAction`).
+A `StatusMessage` under the header, one sentence with exact numbers: "Added Lightning Bolt to your wishlist." and "You now want 3." on the card page; "Saved your wish for Sol Ring." (or "You now want 3." after an edit that merges) and "Removed Sol Ring from your wishlist." on the Wishlist. After Got it the Wishlist's line carries Undo (`GotIt`, `StatusAction`).
 
 ## The preview
 
