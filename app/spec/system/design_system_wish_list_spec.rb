@@ -1,8 +1,7 @@
 require "rails_helper"
 
 # Spec 105: the wish list's design, proved in headless Firefox on the app's own pages. The six-link header is the live
-# header with a sixth link cloned in (the app has five until the wish list's navigation is built, #489), measured in a
-# narrow frame at the widths of AC-4.2.
+# header (spec 110 added Wishlist), measured in a narrow frame at the widths of AC-4.2.
 RSpec.describe "Design system: the wish list", type: :system do
   include DesignSystemProbe
 
@@ -13,8 +12,8 @@ RSpec.describe "Design system: the wish list", type: :system do
   # Spec 105 decision 10: six links first fit beside the text wordmark at F = 770px (the frame's width, scrollbar included,
   # which is what the header's media queries answer); the text returns from W = F + 25px.
   describe "a header with six links (AC-4.2, AC-4.3)" do
-    # Opens the live header in a frame `width` px wide with the extra links cloned in, and yields its fit and its logo.
-    def six_link_header(width, extra: [ "Wishlist" ])
+    # Opens the live header in a frame `width` px wide with any extra links cloned in, and yields its fit and its logo.
+    def six_link_header(width, extra: [])
       open_in_narrow_frame(collection_path, width:, ready: ".c-appbar__nav", height: 1200)
       within_narrow_frame do
         add_nav_links(*extra)
@@ -38,6 +37,7 @@ RSpec.describe "Design system: the wish list", type: :system do
       it "five links keep their padding and fit as before at #{width}px", :aggregate_failures do
         open_in_narrow_frame(collection_path, width:, ready: ".c-appbar__nav", height: 1200)
         within_narrow_frame do
+          page.execute_script("document.querySelector('.c-appbar__nav a[href=\"#{wishes_path}\"]').remove()") # five links, as before spec 110
           expect(header_fit["links"]).to eq(5)
           expect(header_fits?(header_fit)).to be(true)
           expect(computed(".c-appbar__nav a", "padding-left", "padding-right")).to eq(%w[12px 12px])
@@ -53,7 +53,7 @@ RSpec.describe "Design system: the wish list", type: :system do
     end
 
     it "a seventh link does not fit at 640px (the measure can fail)", :aggregate_failures do
-      six_link_header(640, extra: [ "Wishlist", "Trade binder" ]) do |found, _shown|
+      six_link_header(640, extra: [ "Trade binder" ]) do |found, _shown|
         expect(found["links"]).to eq(7)
         expect(header_fits?(found)).to be(false)
       end
@@ -149,6 +149,13 @@ RSpec.describe "Design system: the wish list", type: :system do
       expect(page.evaluate_script("window.innerWidth")).to be >= 640
       place(639)
       expect(laid_out["prices"]["top"]).to be >= box(".c-wish__body")["bottom"] - 0.5
+    end
+
+    it "draws a name with no card page as text, not in a link's colour (spec 110 decision 5)", :aggregate_failures do
+      place(640, wish_row(name: "Linked") + wish_row.sub(%(<a class="c-wish__name" href="#">Sol Ring</a>), %(<span class="c-wish__name">Sol Ring</span>)))
+      ink = computed("li.c-wish", "color")
+      expect(computed("span.c-wish__name", "color")).to eq(ink)
+      expect(computed("a.c-wish__name", "color")).not_to eq(ink)
     end
 
     it "keeps a 141-character name and a 200-character note with no space inside a 313px row", :aggregate_failures do

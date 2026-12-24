@@ -1051,6 +1051,8 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-wish__name { display:block; box-sizing:border-box; width:fit-content; max-width:100%; min-width:0; overflow-wrap:anywhere;
   font:600 14px/20px var(--font-sans); color:var(--brand); text-decoration:none; }
 .c-wish__name:hover { text-decoration:underline; }
+/* A card with no printing has no card page, so its name is text and doesn't look like a link (spec 110 decision 5). */
+span.c-wish__name, span.c-wish__name:hover { color:var(--ink); text-decoration:none; }
 .c-wish__name:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
 .c-wish__printing, .c-wish__counts, .c-wish__note { display:block; min-width:0; overflow-wrap:anywhere; font:400 13px/18px var(--font-sans);
   color:var(--ink-muted); }

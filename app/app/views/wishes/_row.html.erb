@@ -1,0 +1,28 @@
+<%# locals: (row:, return_to:) %>
+<%# One wish (`WishRow`), with spec 110 decision 10's interim prices: what you'd pay and nothing else. The image is decorative:
+    the name is the link. A card with no printing has an empty slot and no link. %>
+<% wish, printing = row.wish, row.printing %>
+<li class="c-wish">
+  <% if printing && (image = catalog_url(printing.image_url)) %>
+    <%= link_to catalog_entry_path(printing), class: "c-wish__image", tabindex: "-1", "aria-hidden": "true" do %><%= image_tag image, alt: "", loading: "lazy", width: 56, height: 78 %><% end %>
+  <% else %>
+    <span class="c-wish__image" aria-hidden="true"></span>
+  <% end %>
+  <div class="c-wish__body">
+    <% if printing %><%= link_to row.name, catalog_entry_path(printing), class: "c-wish__name" %><% else %><span class="c-wish__name"><%= row.name %></span><% end %>
+    <span class="c-wish__printing"><%= wish_printing_line(wish) %></span>
+    <span class="c-wish__counts">Want <span class="is-data"><%= number_with_delimiter(wish.quantity) %></span> · You own <span class="is-data"><%= number_with_delimiter(row.owned) %></span></span>
+    <% if wish.note %><span class="c-wish__note">Note: <%= wish.note %></span><% end %>
+  </div>
+  <% if wish.max_price_cents %>
+    <div class="c-wish__prices"><span class="c-wish__pay">You'd pay <span class="is-data"><%= wish_price(wish.max_price_cents) %></span></span></div>
+  <% end %>
+  <details class="c-menu c-wish__menu" data-controller="menu">
+    <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="<%= wish_menu_label(wish, row.name) %>"><%= render "icons/more" %></summary>
+    <div class="c-menu__list">
+      <%= link_to "Edit", edit_wish_path(wish, printing: (wish.entry || (printing if printing&.wishable?))&.external_key, return_to:), class: "c-menu__item" %>
+      <div class="c-menu__sep"></div>
+      <%= link_to "Remove", new_wish_removal_path(wish, return_to:), class: "c-menu__item c-menu__item--danger" %>
+    </div>
+  </details>
+</li>

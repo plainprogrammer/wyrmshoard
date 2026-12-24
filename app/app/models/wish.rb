@@ -57,6 +57,13 @@ class Wish < ApplicationRecord
     end
   end
 
+  # The name a row and every sentence about the wish use (spec 110 decision 5): the printing's name for a printing wish,
+  # localized for a non-English printing, and the card's for any printing. Reads `entry` and `identity`, so preload them for a
+  # list.
+  #
+  # @return [String]
+  def card_name = entry ? entry.display_name : identity.name
+
   # How many more of a card an account wants, over all its wishes for it. One query.
   #
   # @param account [Account, nil]

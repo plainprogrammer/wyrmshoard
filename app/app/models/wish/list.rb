@@ -82,6 +82,6 @@ class Wish::List
 
     def row(wish, shown, owned)
       printing = wish.entry || shown[wish.catalog_identity_id]
-      Row.new(wish:, printing:, name: (wish.entry&.display_name || wish.identity.name), owned: owned.fetch(wish.id))
+      Row.new(wish:, printing:, name: wish.card_name, owned: owned.fetch(wish.id))
     end
 end

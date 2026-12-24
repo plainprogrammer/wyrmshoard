@@ -36,6 +36,11 @@ Rails.application.routes.draw do
     end
   end
   resource :more, only: :show
+
+  # The wish list (spec 110): the list, editing a wish and removing one.
+  resources :wishes, path: "wishlist", only: %i[index edit update destroy] do
+    resource :removal, only: :new, module: :wishes
+  end
   resource :licences, only: :show # spec 087: the third-party licences, for everyone
   resource :currency, only: %i[edit update] # spec 038: the signed-in account's currency
 

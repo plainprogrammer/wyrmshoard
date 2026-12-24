@@ -137,7 +137,7 @@ RSpec.describe "Decks", type: :request do
 
         nav = html.css(".c-appbar__nav a")
         tabs = html.css(".c-tabbar a")
-        expect(nav.map { it.text.squish }).to eq(%w[Collection Decks Search Scan Locations])
+        expect(nav.map { it.text.squish }).to eq(%w[Collection Decks Search Scan Locations Wishlist])
         expect(nav.select { it["aria-current"] }.map(&:text)).to eq([ "Decks" ])
         expect(tabs.map { it.text.squish }).to eq(%w[Collection Decks Search Scan More])
         expect(tabs.select { it["aria-current"] }.map { it.text.squish }).to eq([ "Decks" ])
