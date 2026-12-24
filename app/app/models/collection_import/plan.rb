@@ -55,8 +55,8 @@ class CollectionImport::Plan
 
   # A digest of the stored file and of the plan: the added and changed rows and their outcome, every changed and removed
   # lot's id, quantity and times at full precision, the view change, the locations' part for a file that counts them, the
-  # decks' part for a file that counts them (version 4 only, so a version 1 to 3 plan keeps the fingerprint it had, spec 062
-  # AC-7.10), the proxies' part for a file that counts them (version 4 only, spec 068 AC-7.8), the wishes' part for a file that
+  # decks' part for a file that counts them (version 4 and later, so a version 1 to 3 plan keeps the fingerprint it had, spec 062
+  # AC-7.10), the proxies' part for a file that counts them (version 4 and later, spec 068 AC-7.8), the wishes' part for a file that
   # counts them (version 5, spec 116 AC-3.5, AC-3.7) and, last and only when there is one, the currency change's two codes, so a
   # plan without one keeps the fingerprint it had (spec 038 decision 7).
   def fingerprint(file_checksum)
