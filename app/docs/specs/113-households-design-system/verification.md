@@ -1,8 +1,8 @@
 # Verification: 113 Design System: Households
 
-**Spec:** [spec.md](spec.md) (v0.4.3) · **Date:** 2026-12-24
+**Spec:** [spec.md](spec.md) (v0.5.0) · **Date:** 2026-12-24
 
-**Not finished.** Four product questions (Q1 to Q4) are with the maintainer. Until they are ruled, the screenshots of AC-5.1 are not taken, the full `bin/ci` has not run and nothing is pushed. The passages that depend on them are marked "(pending Qn)".
+The maintainer ruled Q1 to Q4 on 2026-12-24, each as the documents already read; the pending marks are cleared. The full `bin/ci` runs at the push, with a slot.
 
 ## Runs
 
@@ -12,7 +12,7 @@
 | `bin/rspec` of the households and design-system-files specs, after it | 59 examples, 0 failures |
 | `bin/ci checks` (RuboCop, YARD, comment ratchet, Brakeman, audits, licences, old name) | passed |
 
-Draft screenshots of the previews at 1280px and in a 390px frame, both themes, were looked at from the scratchpad: no preview scrolls sideways.
+The [screenshots](screenshots/) are the previews of AC-5.1 in headless Firefox, light and dark, at 1280px and in a 390px frame, 16 images, each looked at: none scrolls sideways (measured by the script) and none is clipped.
 
 ## Acceptance criteria
 
@@ -31,7 +31,7 @@ The verdicts of the implementation review, with the fixes it led to.
 | AC-4.1 | Met | README |
 | AC-4.2 | Met | A search of the three documents and five previews for every word of decision 9's third column: none names its thing. The hits mean something else: `value="shared"` and `role="group"`, "gives", "admin pages" (the account holders' pages), the contract's "user id" and "signed-in user", the ADR's file name, and "everyone shares one more" |
 | AC-4.3 | Met | The twelve documents |
-| AC-5.1 | **Pending** | Screenshots wait for Q1 to Q4 |
+| AC-5.1 | Met | [screenshots](screenshots/) |
 | AC-5.2 | Met | `spec/design_system_files_spec.rb`, "the households block (spec 113)" |
 | AC-5.3 | Met | The diff against the merge base under `app config db lib` lists only `additions.css` |
 
@@ -56,7 +56,8 @@ The accessibility requirement's coarse-pointer reading is measured, not only rea
 - CSS beyond the plan, each found by looking at the previews or by review, each with an example: the member menu's colours, the sections' spacing, `c-menu__note`, the plain paragraphs, the code at the mono face's only weight (400).
 - The plan asked for curly apostrophes; the app writes them straight, so the documents do too.
 
+Changes after the review: its fix pass, and the rulings' text (spec 0.5.0: the pending marks removed from the spec, documents and two preview comments). No rule, word or CSS changed with the rulings.
+
 ## Owed
 
-- Q1 to Q4, then: apply the rulings, take AC-5.1's screenshots into `screenshots/`, a full `bin/ci` with a slot, session-wrap, distil, push and the pull request.
 - After the merge, the issue changes of the spec's "Issues the rulings change" table.
