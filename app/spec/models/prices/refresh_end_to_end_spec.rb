@@ -52,6 +52,25 @@ RSpec.describe "the daily price refresh over the real sources", type: :model do
     expect([ CurrentPrice.pluck(:cents, :changed_on), PriceChange.pluck(:cents, :recorded_on) ]).to eq(before)
   end
 
+  it "counts the lines of a real file and sizes it (spec 111 AC-1.1, AC-1.3)", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- one scenario
+    create(:catalog_entry, collectible_type: "mtg", external_key: "card-1")
+    lines = [
+      scryfall_card("id" => "card-1", "prices" => { "usd" => "1.42" }),
+      "",
+      "not json",
+      scryfall_card("id" => "card-2", "lang" => "ja", "prices" => { "usd" => "2.00" }), # a language not read
+      scryfall_card("id" => "card-3", "prices" => { "usd" => nil })
+    ]
+    stub_scryfall(cards: lines, stamp:)
+
+    run = Prices::Refresh.new("scryfall").call
+
+    downloaded = Rails.configuration.x.catalog_download_dir.join("mtg", "default-cards-#{stamp}.jsonl.gz")
+    expect(run).to have_attributes(status: "finished", lines_read: lines.size, file_bytes: downloaded.size)
+    expect(run.download_seconds).to be >= 0
+    expect(run.processing_seconds).to be > 0
+  end
+
   it "records every measurement on a finished run (spec 111 AC-1.1, AC-2.1)" do
     create(:catalog_entry, collectible_type: "mtg", external_key: "card-1")
     stub_scryfall(cards: cards("card-1" => { "usd" => "1.42" }), stamp:)
