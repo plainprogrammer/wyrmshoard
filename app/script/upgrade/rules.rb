@@ -13,11 +13,23 @@ module Upgrade
     # 1.1.2 (decision 7, FR-4, AC-6.2) names them; expected_changes_spec checks the list against the schema's `on_delete: :cascade` keys.
     RESTORE_ENDS_SESSIONS = %w[sessions bulk_removals bulk_selections bulk_selection_marks].freeze
 
+    # The tables a restore empties besides the sessions': every invitation code ends (spec 120 decision 15). A list of its
+    # own, because no cascade from `sessions` reaches it, which the guard on the list above relies on.
+    RESTORE_ENDS_INVITATIONS = %w[household_invitations].freeze
+
+    # Every table `backup:restore` leaves empty: what the backup leg expects gone, and holds the restored database to.
+    def self.restore_empties = RESTORE_ENDS_SESSIONS + RESTORE_ENDS_INVITATIONS
+
     # Not a migration's change, so not in expected_changes.yml: the allowance of the backup leg only (plan P4).
     def self.restore_effects
-      RESTORE_ENDS_SESSIONS.map do |table|
-        Entry.new(table:, kind: "rows_removed",
-          reason: "backup:restore ends every session, which cascades to the bulk removals and selections (spec 030, docs/backup-restore.md)")
+      restore_empties.map do |table|
+        reason =
+          if RESTORE_ENDS_SESSIONS.include?(table)
+            "backup:restore ends every session, which cascades to the bulk removals and selections (spec 030, docs/backup-restore.md)"
+          else
+            "backup:restore ends every invitation code (spec 120 decision 15, docs/backup-restore.md)"
+          end
+        Entry.new(table:, kind: "rows_removed", reason:)
       end
     end
 

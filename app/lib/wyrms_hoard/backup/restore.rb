@@ -33,6 +33,7 @@ module WyrmsHoard
           lines = [ "Restored #{File.basename(file)} into #{volume}.", "Taken #{manifest.taken_at} #{held_phrase} Compare these with what you expect before you start Wyrm's Hoard." ]
           lines << "The backup holds no users: the first person to reach the restored instance becomes its admin." if counts.fetch("users").zero?
           lines << "Everyone signs in again, and pending bulk-removal Undos and selections are gone; no collection is lost."
+          lines << "Household invitation codes are gone too."
           lines << "Start Wyrm's Hoard now. With art matching on, press Build art index on the admin catalog page to rebuild the scanner's art index."
           lines.join("\n")
         end
@@ -172,12 +173,14 @@ module WyrmsHoard
           ios&.each_value(&:close)
         end
 
-        # FR-2's checks in order, then ending sessions, rollback-journal mode, and agreement with the manifest.
+        # FR-2's checks in order, then ending sessions and invitation codes (spec 120 decision 15), rollback-journal mode, and
+        # agreement with the manifest.
         def prepare(temporary, manifest)
           snapshot = Snapshot.new(temporary)
           snapshot.verify!
           check_schema(snapshot)
           snapshot.end_sessions!
+          snapshot.end_invitations!
           snapshot.rollback_journal!
           snapshot.verify! # the clearing leaves no foreign-key violation (AC-2.1)
           raise Refusal.new("The restored database doesn't match the backup's counts.", "Use another copy of the backup.") unless snapshot.counts == manifest.counts

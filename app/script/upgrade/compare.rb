@@ -155,7 +155,7 @@ module Upgrade
       end
 
       def not_emptied(table)
-        difference(table, nil, :not_emptied, nil, "#{self.class.count(@new, table)} rows after the restore, which ends every session and so empties this table (spec 031 decision 7)")
+        difference(table, nil, :not_emptied, nil, "#{self.class.count(@new, table)} rows after the restore, but a restore empties this table (spec 031 decision 7, spec 120 decision 15)")
       end
 
       def difference(table, column, kind, key, detail) = Difference.new(table:, column:, kind:, key:, detail:)

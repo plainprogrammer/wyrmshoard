@@ -65,10 +65,13 @@ RSpec.describe Upgrade::ExpectedChanges, :upgrade do
     expect(load_yaml("- 1\n").errors.first).to include("mapping")
   end
 
-  it "lists the tables a restore empties as rows_removed entries (P4)", :aggregate_failures do
+  it "lists the tables a restore empties as rows_removed entries (P4; spec 120 AC-4.5)", :aggregate_failures do
     expect(described_class::RESTORE_ENDS_SESSIONS).to eq(%w[sessions bulk_removals bulk_selections bulk_selection_marks])
-    expect(described_class.restore_effects.map(&:table)).to eq(described_class::RESTORE_ENDS_SESSIONS)
+    expect(described_class::RESTORE_ENDS_INVITATIONS).to eq(%w[household_invitations])
+    expect(described_class.restore_empties).to eq(described_class::RESTORE_ENDS_SESSIONS + %w[household_invitations])
+    expect(described_class.restore_effects.map(&:table)).to eq(described_class.restore_empties)
     expect(described_class.restore_effects.map(&:kind).uniq).to eq([ "rows_removed" ])
+    expect(described_class.restore_effects.last.reason).to include("invitation code", "spec 120")
   end
 
   it "names every table the schema cascades from sessions, so the allowance can't go stale (P4, review m8)" do
