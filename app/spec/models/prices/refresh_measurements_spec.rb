@@ -341,7 +341,7 @@ RSpec.describe Prices::Refresh, type: :model do
   end
 
   describe "memory" do
-    { "a flush" => 3, "a removal slice" => 5 }.each do |place, position|
+    { "the start" => [ 1, 900 ], "a flush" => [ 3, 100 ], "a removal slice" => [ 5, 100 ] }.each do |place, (position, start)|
       it "takes the start and the largest memory sample, here the one at #{place} (AC-3.1)", :aggregate_failures do
         stub_const("Prices::Refresh::BATCH_SIZE", 1)
         seed_candidates(2)
@@ -350,7 +350,7 @@ RSpec.describe Prices::Refresh, type: :model do
 
         run = refresh(memory:).call
 
-        expect(run).to have_attributes(status: "finished", start_memory_bytes: 100, peak_memory_bytes: 900)
+        expect(run).to have_attributes(status: "finished", start_memory_bytes: start, peak_memory_bytes: 900)
         expect(memory.calls).to eq(6) # the start, two flushes, two walk slices and the end
       end
     end
