@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>transfer-more</title>
+<link rel="stylesheet" href="../../../design-system/previews/preview-fonts.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../../app/assets/stylesheets/wyrms_hoard/additions.css">
+<style>html, body { margin:0; } body { background:var(--surface); }
+/* Mock-only: the rules the chosen option would add to additions.css. */
+.c-scope { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); padding:var(--space-2) var(--space-8); border-bottom:1px solid var(--line); background:var(--surface-raised); font-family:var(--font-sans); }
+.c-scope--house { background:var(--brand-tint); }
+.c-scope__seg button { gap:var(--space-1); white-space:nowrap; }
+.c-scope__note { margin:0; font:400 13px/18px var(--font-sans); color:var(--ink); }
+@media (max-width:639px) { .c-scope { padding:var(--space-2) var(--space-4); } .c-scope__seg { display:flex; width:100%; } .c-scope__seg button { flex:1; justify-content:center; min-height:44px; padding:0 var(--space-2); } .c-scope__note { display:none; } }
+.c-scopemenu > summary { white-space:nowrap; }
+.c-code { margin:0; font:600 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); }
+.c-members li { gap:var(--space-3); }
+.m-caption { margin:0; padding:var(--space-4) var(--space-4) var(--space-2); font:600 13px/18px var(--font-sans); color:var(--ink-muted); border-top:4px solid var(--line-strong); }
+.m-caption:first-child { border-top:0; }
+.m-menu-open .c-menu__list { position:static; display:inline-block; }
+.m-section { margin-top:var(--space-6); }
+.m-section h2 { margin:0 0 var(--space-2); font:600 18px/24px var(--font-sans); }
+.m-section p { margin:0 0 var(--space-3); }
+.m-parts { display:grid; gap:var(--space-6); grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); align-items:start; }
+.m-part { border:1px dashed var(--line-strong); border-radius:var(--radius-md); padding:var(--space-4); }
+.m-part > .m-caption { padding:0 0 var(--space-3); border:0; }
+.m-part .c-main { padding:0; }
+.m-part .c-confirm { border:0; padding:0; margin:0; }
+.m-part .c-pagehead__title { font-size:24px; line-height:30px; }
+</style></head>
+<body><div class="c-shell">
+<main class="c-main"><div class="m-parts"><div class="m-part"><p class="m-caption">After a move</p><div class="c-status__message"><span>Moved 2 × Sol Ring (C21 · 263) to the household collection, Shelf box. 1 still in your collection.</span></div></div><div class="m-part"><p class="m-caption">Bulk bar (from my collection)</p><div class="c-bulkbar"><div class="c-bulkbar__count"><span>12</span> of 1,204 selected</div><div class="c-bulkbar__extra"><button class="c-btn c-btn--secondary c-btn--sm">Set condition…</button><button class="c-btn c-btn--secondary c-btn--sm">Move to…</button><button class="c-btn c-btn--secondary c-btn--sm">Move to household…</button><button class="c-btn c-btn--danger c-btn--sm">Remove</button></div><button class="c-btn c-btn--primary c-btn--sm">Done</button></div></div><div class="m-part"><p class="m-caption">Deck page “…” menu</p><details class="c-menu m-menu-open" open><summary class="c-btn c-btn--secondary c-btn--icon" aria-label="More actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="16" height="16"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><br><div class="c-menu__list"><a class="c-menu__item" href="#">Change format</a><a class="c-menu__item" href="#">Move to household collection…</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove deck</a></div></details></div><div class="m-part"><p class="m-caption">Move a deck: confirm</p><section class="c-confirm"><h1 class="c-pagehead__title">Move Goblins to the household collection?</h1><p>It moves whole: 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there.</p><div class="c-form__actions"><button class="c-btn c-btn--primary" type="button">Move deck</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div></section></div><div class="m-part"><p class="m-caption">Move a deck: name taken</p><section class="c-confirm"><h1 class="c-pagehead__title">Goblins can’t move yet</h1><p>The household collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck.</p><div class="c-form__actions"><a class="c-btn c-btn--secondary" href="#">Back to Goblins</a></div></section></div></div></main>
+</div></body></html>
