@@ -1,6 +1,6 @@
 # An export file read against one account's collection and this instance's catalog (spec 025; spec 029 reads version 2;
 # spec 032 reads version 3, whose lots say where they are; spec 062 reads version 4, whose decks and zones are read here; spec 068
-# reads version 4's proxies): either
+# reads version 4's proxies; spec 116 reads version 5's wishes, see `CollectionImport::WishRows`): either
 # a refusal of the whole file (decision 10), or each row's problems and what applying the file would do (decisions 1, 2, 4, 9,
 # 11). It writes nothing. Collectible-agnostic: a type's entries and vocabulary and a deck's formats and zones are reached
 # through the catalog registry.
@@ -11,6 +11,7 @@
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
+  include WishRows
 
   MAX_BYTES = 32_000_000
   LIST_LIMIT = 100
@@ -20,6 +21,11 @@ class CollectionImport
   LOT_COLUMNS = [ "lots.id", "catalog_entries.collectible_type", "catalog_entries.external_key", "lots.finish", "lots.condition",
     "lots.price_paid_cents", "lots.quantity", "lots.created_at", "lots.updated_at", "catalog_entries.name",
     "catalog_sets.code", "catalog_entries.number", "catalog_entries.language" ].freeze
+  # What a held wish is read from: its card, then its printing and set (all nil for any printing), then its own fields.
+  WISH_COLUMNS = [ "wishes.id", "catalog_identities.collectible_type", "catalog_identities.external_key", "catalog_identities.name",
+    "catalog_entries.collectible_type", "catalog_entries.external_key", Catalog::Entry::DISPLAY_NAME_SQL, "catalog_sets.code",
+    "catalog_entries.number", "catalog_entries.language", "wishes.finish", "wishes.quantity", "wishes.max_price_cents", "wishes.note",
+    "wishes.created_at", "wishes.updated_at" ].freeze
 
   NO_FILE = "Choose an export file to preview.".freeze
   TOO_LARGE = "This file is larger than 32 MB, so it can't be an export Wyrm's Hoard reads.".freeze
@@ -88,16 +94,18 @@ class CollectionImport
       def text(value) = (value if value.is_a?(String))
   end
 
-  attr_reader :refusal, :rows, :proxy_rows
+  attr_reader :refusal, :rows, :proxy_rows, :wish_rows
 
   # +file+ is the upload: anything that answers #read and #size. Anything else is no file.
   def initialize(account:, file:)
     @account = account
     @entry_ids = {}
     @proxy_entry_ids = {}
+    @wish_targets = {}
     @refusal = read(file)
     @rows = refused? ? [] : read_rows
     @proxy_rows = refused? || @version < 4 ? [] : read_proxy_rows
+    @wish_rows = refused? || @version < 5 ? [] : read_wish_rows
   end
 
   def refused? = !refusal.nil?
@@ -111,15 +119,18 @@ class CollectionImport
   # Whether the file lists proxies (version 4); an older one leaves the collector's alone, and the page says so.
   def proxies_counted? = @version >= 4
 
+  # Whether the file lists wishes (version 5); an older one leaves the collector's wish list alone.
+  def wishes_counted? = @version >= 5
+
   # The catalog entry a row that isn't a problem row resolved to (for applying, spec 028).
   def entry_id(row) = @entry_ids.fetch(row.number)
 
   # What applying would do to the collection as it was when this was first asked (the preview's view, spec 028).
-  def plan = @plan ||= Plan.new(outcomes, view_change, locations, decks, proxies, currency_change)
+  def plan = @plan ||= Plan.new(outcomes, view_change, locations, decks, proxies, wishes, currency_change)
 
   # The same, against the collection as it is now: one read of the lots, of the locations, of the decks, of the account (its
-  # currency, spec 038 decision 7) and of the user, no parsing (spec 028 FR-2, spec 029 decision 11). It replaces the
-  # memoized plan, outcomes, locations and decks, so that the page an apply renders afterwards shows what the apply decided.
+  # currency, spec 038 decision 7), of the user and, for a version 5 file, of the wishes, no parsing (spec 028 FR-2, spec 029
+  # decision 11). It replaces the memoized plan, outcomes, locations, decks, proxies and wishes, so that the page an apply renders afterwards shows what the apply decided.
   # It also judges again the two refusals of an older file that depend on the collector's decks (`deck_name_taken`,
   # `too_many_with_decks`, spec 062 AC-7.4d): the apply asks {#refused?} right after, so a deck made after the preview never
   # reaches the unique name index.
@@ -132,9 +143,10 @@ class CollectionImport
     @decks = nil
     @held_proxies = nil
     @proxies = nil
+    @wishes = nil
     @refusal = held_decks_refusal if @refusal.nil? # a file refused when it was read has no rows to replan (the apply never gets here for one)
     @outcomes = outcomes_for(held_lots)
-    @plan = Plan.new(@outcomes, view_change, locations, decks, proxies, currency_change)
+    @plan = Plan.new(@outcomes, view_change, locations, decks, proxies, wishes, currency_change)
   end
 
   # What applying would do with the collector's locations: nothing counted for a version 1 file (spec 029 decision 10).
@@ -146,8 +158,14 @@ class CollectionImport
   # What applying would do with the collector's proxies: nothing counted for a file older than version 4 (spec 068 decision 15).
   def proxies = @proxies ||= Proxies.new(held_proxies, proxies_counted? ? proxy_rows : nil)
 
-  # Whether the file can be applied: it isn't refused and no lot row or proxy row has a problem.
-  def applicable? = !refused? && problem_rows.empty? && proxy_problem_rows.empty?
+  # What applying would do with the collector's wish list: nothing counted, and no wish read, for a file older than version 5
+  # (spec 116 FR-3).
+  #
+  # @return [CollectionImport::Wishes] one statement for a version 5 file, memoized until {#replan}
+  def wishes = @wishes ||= wishes_counted? ? Wishes.new(held_wishes, wish_rows) : Wishes.new([], nil)
+
+  # Whether the file can be applied: it isn't refused and no lot row, proxy row or wish row has a problem.
+  def applicable? = !refused? && problem_rows.empty? && proxy_problem_rows.empty? && wish_problem_rows.empty?
 
   def exported_at = Time.iso8601(@data["exported_at"])
 
@@ -179,6 +197,25 @@ class CollectionImport
 
   # The catalog entry a proxy row that isn't a problem row resolved to (for applying).
   def proxy_entry_id(row) = @proxy_entry_ids.fetch(row.number)
+
+  # The ids a wish row that isn't a problem row resolved to (for applying): the card's, and the printing's or nil for any
+  # printing. A printing wish's card is the printing's present one, whatever the file's `identity` says (spec 116 decision 6).
+  #
+  # @param row [WishRows::WishRow]
+  # @return [Array(Integer, Integer)] the card's id and the printing's, the second nil for an any-printing wish
+  def wish_target(row) = @wish_targets.fetch(row.number)
+
+  # The wish rows that can't be applied, as `proxy_problem_rows` are for proxies (spec 116 FR-3).
+  def wish_problem_rows = @wish_problem_rows ||= wish_rows.select(&:problem?)
+
+  # The first `LIST_LIMIT` wish rows that can't be applied, for the page.
+  def listed_wish_problem_rows = wish_problem_rows.first(LIST_LIMIT)
+
+  # How many wish problem rows the page doesn't list.
+  def more_wish_problem_rows = wish_problem_rows.size - listed_wish_problem_rows.size
+
+  # How many wish rows have each kind of problem, in the order the kinds first appear.
+  def wish_problem_counts = wish_problem_rows.flat_map { |row| row.problems.map(&:summary).uniq }.tally
 
   def added = outcomes.fetch(:added)
   def changed = outcomes.fetch(:changed)
@@ -214,9 +251,10 @@ class CollectionImport
 
   def other_email_address = differing("email_address")
 
-  # The titles of the catalogs the file's lots and proxies name that this instance hasn't loaded yet.
+  # The titles of the catalogs the file's lots, proxies and wishes name that this instance hasn't loaded yet.
   def unloaded_catalog_titles
-    Catalog.unloaded_titles((rows.filter_map { it.entry["collectible_type"] } + proxy_rows.filter_map { it.entry["collectible_type"] }).grep(String).uniq)
+    named = rows.filter_map { it.entry["collectible_type"] } + proxy_rows.filter_map { it.entry["collectible_type"] } + wish_rows.filter_map(&:collectible_type)
+    Catalog.unloaded_titles(named.grep(String).uniq)
   end
 
   private
@@ -252,7 +290,8 @@ class CollectionImport
       return refuse("newer_version", "/format_version", newer(@version)) if @version > ExportFormat::Rules::VERSION
 
       @problems = ExportFormat::Rules.problems_in(@data)
-      outside = @problems.reject { |problem| ROW.match?(problem.at) || ProxyRows::PROXY_ROW.match?(problem.at) }
+      row_patterns = [ ROW, ProxyRows::PROXY_ROW, WishRows::WISH_ROW ]
+      outside = @problems.reject { |problem| row_patterns.any? { |pattern| pattern.match?(problem.at) } }
       first = outside.min_by { |problem| [ position(problem.at), outside.index(problem) ] }
       return refuse(first.rule, first.at, "This file isn't a well-formed export: #{field_reason(first.rule, field_name(first.at))}.") if first
 
@@ -360,6 +399,19 @@ class CollectionImport
           Proxies::Held.new(id:, identity: [ deck_key, zone, type, source_id, finish ], quantity:, name:, set_code:, collector_number: number, language:, finish:,
             place: Location::Placement.label(zone_name, deck_name))
         end
+    end
+
+    # The account's wishes, in one statement, each as the file would write it. A printing wish's name is its printing's, as
+    # the wish list shows it (spec 110 decision 5).
+    def held_wishes
+      @account.wishes.joins(:identity).left_joins(entry: :set).pluck(*WISH_COLUMNS).map do |row|
+        id, card_type, card_id, card_name, type, source_id, printed_name, set_code, number, language, finish, quantity, cents, note, added, updated = row
+        # The four values of `ExportFormat::Rules.wish_identity`, so a held wish and a file's wish of it compare equal.
+        identity = source_id ? [ "entry", type, source_id, finish ] : [ "identity", card_type, card_id, finish ]
+        Wishes::Held.new(id:, identity:, quantity:, max_price: cents && format("%.2f", cents / 100r), note: ExportFormat::Rules.written_note(note),
+          added_at: added.getutc.iso8601, changed_at: ExportFormat::Rules.written_changed_at(added, updated).getutc.iso8601, name: source_id ? printed_name : card_name,
+          set_code:, collector_number: number, language:, finish:, printing: !source_id.nil?, updated_exact: updated.getutc.iso8601(6))
+      end
     end
 
     def read_rows

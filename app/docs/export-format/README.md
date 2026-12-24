@@ -1,15 +1,15 @@
 # Wyrm's Hoard export format
 
 **Format name:** `collector-export`
-**Format version:** 4
+**Format version:** 5
 
-An export is one file that holds one collector's data: their profile, the currency their prices are in, the locations they keep their collection in, from version 4 their decks and the proxies in them, and every lot in their collection.
+An export is one file that holds one collector's data: their profile, the currency their prices are in, the locations they keep their collection in, from version 4 their decks and the proxies in them, every lot in their collection, and from version 5 their wishes.
 
 - **It is personal.** The file contains your name and your email address. It never contains your password.
 - **It is complete.** The file contains everything needed to rebuild your collection on another Wyrm's Hoard instance.
 - **It is yours.** It is plain JSON, and it names every item so that a person can read it without Wyrm's Hoard.
 
-This document defines the format. Export and import are built against it, and so is the check that a restored collection matches the one exported. The decision and the alternatives it rejected are in [ADR 0020](../adr/0020-export-format.md). [`v1.schema.json`](v1.schema.json), [`v2.schema.json`](v2.schema.json), [`v3.schema.json`](v3.schema.json) and [`v4.schema.json`](v4.schema.json) state the same rules for a program, one for each version, and [`examples/`](examples/) holds files that the test suite checks against all four. Locations and the version 2 are the decision of [ADR 0023](../adr/0023-locations-make-export-format-version-2.md); a lot's location and the version 3 are the decision of [ADR 0025](../adr/0025-a-lots-location-is-part-of-its-identity.md); decks, zones and the version 4 are the decision of [ADR 0028](../adr/0028-decks-are-locations-with-zones.md).
+This document defines the format. Export and import are built against it, and so is the check that a restored collection matches the one exported. The decision and the alternatives it rejected are in [ADR 0020](../adr/0020-export-format.md). [`v1.schema.json`](v1.schema.json), [`v2.schema.json`](v2.schema.json), [`v3.schema.json`](v3.schema.json), [`v4.schema.json`](v4.schema.json) and [`v5.schema.json`](v5.schema.json) state the same rules for a program, one for each version, and [`examples/`](examples/) holds files that the test suite checks against all five. Locations and the version 2 are the decision of [ADR 0023](../adr/0023-locations-make-export-format-version-2.md); a lot's location and the version 3 are the decision of [ADR 0025](../adr/0025-a-lots-location-is-part-of-its-identity.md); decks, zones and the version 4 are the decision of [ADR 0028](../adr/0028-decks-are-locations-with-zones.md); wishes and the version 5 are the decision of [ADR 0035](../adr/0035-wishes-make-export-format-version-5.md).
 
 Two words are used throughout. A **writer** is any program that produces a file, and a **reader** is any program that consumes one.
 
@@ -22,7 +22,7 @@ A file describes exactly one account's collection at one moment. It needs no oth
 | Field | Value | Meaning |
 |---|---|---|
 | `format` | The string `collector-export` | Says that the file is a Wyrm's Hoard export. A reader refuses a file with any other value. |
-| `format_version` | A whole number | The version of this format that the file follows: 1, 2, 3 or 4. See [Versions](#versions). |
+| `format_version` | A whole number | The version of this format that the file follows: 1, 2, 3, 4 or 5. See [Versions](#versions). |
 | `exported_at` | A [time](#times) | When the file was written. Information only. |
 | `generator` | A string; may be left out | The program that wrote the file, and its version (`Wyrm's Hoard 0.4.0`). Information only. |
 | `profile` | An object | The collector. See [Profile](#profile). |
@@ -31,6 +31,7 @@ A file describes exactly one account's collection at one moment. It needs no oth
 | `decks` | A list | From version 4: the collector's decks. See [Decks](#decks). It may be empty, and its order has no meaning. A file of version 1 to 3 has no `decks`. |
 | `proxies` | A list | From version 4: the cards the collector's decks need and they don't own. See [Proxies](#proxies). It may be empty, and its order has no meaning. A file of version 1 to 3 has no `proxies`. |
 | `lots` | A list | The collection. See [Lots](#lots). It may be empty, and its order has no meaning. |
+| `wishes` | A list | From version 5: the cards the collector wants. See [Wishes](#wishes). It may be empty, and its order has no meaning. A file of version 1 to 4 has no `wishes`. |
 
 A reader never behaves differently because of `exported_at` or `generator`.
 
@@ -41,7 +42,7 @@ A collection with nothing in it is a complete file:
 ```json
 {
   "format": "collector-export",
-  "format_version": 4,
+  "format_version": 5,
   "exported_at": "2026-10-11T12:34:56Z",
   "profile": {
     "name": "Grace Example",
@@ -52,7 +53,8 @@ A collection with nothing in it is a complete file:
   "locations": [],
   "decks": [],
   "proxies": [],
-  "lots": []
+  "lots": [],
+  "wishes": []
 }
 ```
 
@@ -86,7 +88,7 @@ A file never carries a password in any form, a role on the instance, sign-in ses
 
 ## Currency
 
-`currency` is one [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code of three upper-case letters. Every `price_paid` in the file is in that currency; there is no currency per lot.
+`currency` is one [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code of three upper-case letters. Every `price_paid` in the file, and from version 5 every wish's `max_price`, is in that currency; there is no currency per lot or per wish.
 
 A file is well-formed with any three upper-case letters. A file written by Wyrm's Hoard carries one of these:
 
@@ -211,6 +213,32 @@ A **proxy** is a card that a deck's zone needs and that the collector doesn't ow
 
 The object has these fields and no others. A proxy is identified by five values: the deck's comparison key, the zone key, the entry's collectible type and source id, and the finish. A file never holds two proxies of one identity. A proxy carries no time and no price. A zone, a deck and a collectible type are the ones the [Decks](#decks) section describes; a proxy's printing need not be of its deck's collectible type, because a deck whose type changed keeps the proxies it had.
 
+## Wishes
+
+A **wish** is a card that the collector wants, with how many more copies they want. From version 5 a file carries the collector's wishes as the required top-level list `wishes`; a file of version 1 to 4 has none and says nothing about them. A wish is never a lot: it isn't in `lots`, and no count of copies the collector owns includes it.
+
+| Field | Value | Meaning |
+|---|---|---|
+| `identity` | An object `{ "collectible_type": …, "source_id": …, "name": … }`, each a string that isn't blank | The card, whatever its printing. `collectible_type` and `source_id` name it, `source_id` being the catalog source's own id for the card; `name` is information only. Always present; for a wish that names a printing, it is that printing's present card. |
+| `entry` | An [entry](#entry), or `null` | The printing that is wanted; `null` when any printing will do. |
+| `finish` | A string that isn't blank, or `null` | The finish that is wanted, as the collectible type names it; `null` when any finish will do. |
+| `quantity` | A whole number from 1 to 9,999 | How many copies are wanted. |
+| `max_price` | A string in the form of [price paid](#price-paid), or `null` | The most the collector would pay for **one copy**, in the file's currency; `null` when not recorded. |
+| `note` | A string of 1 to 200 Unicode code points that isn't only white space and holds no U+0000, or `null` | What the collector wrote about the wish. An empty string never stands for `null`. |
+| `added_at` | A [time](#times) | When the wish was added to the list. |
+| `changed_at` | A [time](#times) | When the wish was last changed. Never earlier than `added_at`. |
+
+Every field in the table is required. A field that this document doesn't define is ignored, as for a lot.
+
+### Wish identity
+
+A wish is of one of two kinds, and two wishes of different kinds never have the same identity:
+
+- A **printing wish**, whose `entry` is an object, is identified by its entry's `collectible_type` and `source_id`, and its `finish`. Its `identity` is information only.
+- An **any-printing wish**, whose `entry` is `null`, is identified by its `identity`'s `collectible_type` and `source_id`, and its `finish`.
+
+Each value is compared character for character, and a `null` finish matches only `null`. A file never holds two wishes of one identity.
+
 ## Lot identity
 
 A lot is identified by six values:
@@ -232,11 +260,11 @@ A file never holds two lots with the same identity. Copies that share all six va
 
 A file can be wrong in two different ways, and the format keeps them apart.
 
-**Well-formed** is a property of the file alone. It never depends on a catalog or on an instance. A file is well-formed when it passes the schema of its own version ([`v1.schema.json`](v1.schema.json), [`v2.schema.json`](v2.schema.json), [`v3.schema.json`](v3.schema.json) or [`v4.schema.json`](v4.schema.json)) and the rules that a schema can't state:
+**Well-formed** is a property of the file alone. It never depends on a catalog or on an instance. A file is well-formed when it passes the schema of its own version ([`v1.schema.json`](v1.schema.json), [`v2.schema.json`](v2.schema.json), [`v3.schema.json`](v3.schema.json), [`v4.schema.json`](v4.schema.json) or [`v5.schema.json`](v5.schema.json)) and the rules that a schema can't state:
 
 - it is UTF-8 JSON, and no object holds the same key twice
 - every time is a real moment
-- no lot's `changed_at` is earlier than its `added_at`
+- no lot's `changed_at`, and from version 5 no wish's, is earlier than its `added_at`
 - no two lots have the same [identity](#lot-identity)
 - from version 2, no two locations have the same [identity](#location-identity)
 - from version 3, every lot's `location` that is a name is one of the file's locations, compared by comparison key (`unknown_location`)
@@ -246,8 +274,9 @@ A file can be wrong in two different ways, and the format keeps them apart.
 - from version 4, every lot's `location` that is a deck and zone names one of the file's decks, compared by comparison key (`unknown_location`)
 - from version 4, no two proxies have the same [identity](#proxies) (`duplicate_proxy`)
 - from version 4, every proxy's `deck` is one of the file's decks, compared by comparison key (`unknown_location`)
+- from version 5, no two wishes have the same [identity](#wish-identity) (`duplicate_wish`)
 
-Each version has its own schema; the rules are the same for all four, with the rule about locations from version 2, the rule about a lot's location from version 3, the rules about decks from version 4 and the rules about proxies from version 4. A reader looks at `format_version` first: a file whose version is higher than it knows is refused as newer than it can read, not as malformed. A file whose version this document doesn't define (a version above the newest, or a version that is missing or isn't a whole number) is judged by the schema of version 1, which names the version as the problem.
+Each version has its own schema; the rules are the same for all five, with the rule about locations from version 2, the rule about a lot's location from version 3, the rules about decks from version 4, the rules about proxies from version 4 and the rule about wishes from version 5. A reader looks at `format_version` first: a file whose version is higher than it knows is refused as newer than it can read, not as malformed. A file whose version this document doesn't define (a version above the newest, or a version that is missing or isn't a whole number) is judged by the schema of version 1, which names the version as the problem.
 
 A field that this document doesn't define doesn't make a file malformed. A reader ignores it.
 
@@ -261,6 +290,14 @@ A field that this document doesn't define doesn't make a file malformed. A reade
 and for every deck, its `collectible_type` and `format` are a format that the instance has registered for that type.
 
 and for every proxy: its entry is in that catalog, retired or not; its `finish` is `null` or one that the catalog lists for that entry; and its `zone` is one of the zones of its deck's format on that instance.
+
+and for every wish:
+
+- a printing wish's entry is in that catalog, retired or not, and of a collectible type the instance has. The entry alone is judged: the wish's `identity` is information only, and the card is the one that catalog has for the printing now
+- an any-printing wish's card, its `identity`, is in that catalog, and of a collectible type the instance has
+- its `finish` is `null` or a finish the instance knows for the collectible type: one of the type's own finishes ([Collectible types](#collectible-types)), or one that the catalog lists for any entry of that type, retired or not. It isn't judged against the wish's own printing or card, because a wish a collector has kept stays wanted when a source stops listing a finish for its printing
+
+A wish for a retired entry, for an entry that the catalog no longer counts as a card, or for a card with no entry a search would offer is still resolvable: the file is the collector's own list, not a new wish.
 
 | A well-formed file where | Is |
 |---|---|
@@ -276,6 +313,12 @@ and for every proxy: its entry is in that catalog, retired or not; its `finish` 
 | a proxy's entry isn't in the instance's catalog | not resolvable there |
 | a proxy's finish isn't one the catalog lists for that entry | not resolvable there |
 | a proxy's zone isn't one of the zones of its deck's format on the instance (`unknown_zone`) | not resolvable there |
+| a wish's collectible type (its entry's, or for any printing its `identity`'s) isn't one the instance has | not resolvable there |
+| a printing wish's entry isn't in the instance's catalog | not resolvable there |
+| an any-printing wish's card isn't in the instance's catalog | not resolvable there |
+| a wish's finish isn't one the instance knows for the collectible type (`unknown_finish`) | not resolvable there |
+| a wish's finish is one the instance knows, though the catalog doesn't list it for the wish's printing or card | resolvable |
+| a wish's entry is retired, or its `identity` disagrees with the card of its printing | resolvable; the entry wins |
 
 The same file may be resolvable on one instance and not on another. What a reader does with a file that isn't well-formed or isn't resolvable is the reader's decision. A reader never guesses at a lot it can't resolve, and never drops it without saying so.
 
@@ -289,12 +332,13 @@ Two well-formed files of the same version hold the same collection when all of t
 - From version 2, their locations are equal as sets of names, compared exactly, character for character, as written in the files, without normalising either. "box" and "Box" are different locations here, although a reader treats them as one when it matches locations (see [Location identity](#location-identity)); the order of the locations never counts.
 - From version 4, their decks are equal as sets of `name`, `collectible_type` and `format`, each compared exactly as written. A deck's name "izzet" and "Izzet" are different decks here, and so are two decks that differ only in their format; the order of the decks never counts.
 - From version 4, their proxies are equal as sets of deck name (as written), zone key, entry identity, finish and quantity, each compared exactly. The order of the proxies doesn't matter.
+- From version 5, their wishes are equal as sets. Each wish in one file has exactly one wish in the other with the same [wish identity](#wish-identity), and those two have the same `quantity`, `max_price`, `note`, `added_at` and `changed_at`, compared exactly, as written. The `identity` of a printing wish, every `name` and an entry's descriptive fields never count, and neither does the order of the wishes.
 
 Every comparison is exact, character for character. A writer writes each value as the instance stores it: the email address in lower case, the name and the email address without spaces around them, the currency in upper case.
 
 These never count: `exported_at`, `generator`, the order of the lots, the descriptive fields, fields this document doesn't define, and how the JSON is laid out.
 
-This is what "matched" means when an export is restored into another instance and exported again. It follows that a reader which restores a collection keeps each lot's `added_at` and `changed_at` as the file gives them.
+This is what "matched" means when an export is restored into another instance and exported again. It follows that a reader which restores a collection keeps each lot's `added_at` and `changed_at`, and each wish's, as the file gives them.
 
 ## Versions
 
@@ -322,6 +366,8 @@ A reader:
 
 A file of version 1, 2 or 3 says nothing about decks, and a lot of such a file is in a location or in none. A reader of version 4 reads it as the whole collection it describes: the collector's decks are left in place, because a deck is not a place that the file names, and so are their proxies, because such a file can name none, but the copies that are in their zones are not in the file and so applying it removes them. Wyrm's Hoard says so before it applies the file.
 
+In the same way, a file of version 1 to 4 says nothing about wishes, and a reader doesn't take it as an empty wish list: the collector's wishes are left as they are.
+
 The meaning of a version never changes once it has been released.
 
 | Version | Date | Change |
@@ -330,6 +376,9 @@ The meaning of a version never changes once it has been released.
 | 2 | 2026-10-21 | Locations: the required top-level list `locations`, with the rule `duplicate_location`. Lots are unchanged. |
 | 3 | 2026-10-23 | Lots in locations: each lot gains the required `location`, the rule `unknown_location`, and lot identity has six values. |
 | 4 | 2026-11-10 | Decks and proxies: the required top-level lists `decks` and `proxies`, and a lot's `location` may be an object `{ deck, zone }`. The rules `duplicate_location` and `unknown_location` cover decks (and `unknown_location` a proxy's deck), `duplicate_proxy` covers proxies, and `too_many_locations` counts places and decks together. |
+| 5 | 2026-12-24 | Wishes: the required top-level list `wishes`, with the rule `duplicate_wish`. Lots are unchanged. |
+
+Version 5 adds the wishes and changes nothing of versions 1 to 4, whose files are read as before. A reader that knows no version above 4 refuses a version 5 file as newer than it can read.
 
 Version 4 gained `proxies` before any release wrote a version 4 file, so it is one version (the maintainer's ruling of 2026-11-11); a version 4 file written by a development build before that has no `proxies` and isn't a well-formed version 4 file.
 
@@ -361,6 +410,8 @@ Everything in the format that depends on one kind of collectible is in this sect
 | `collector_number` | The collector number printed on the card, as Scryfall gives it. |
 | `language` | Scryfall's language code (`en`, `ja`). |
 
+A wish's `identity` names a card and not a printing, so its `source_id` is a different id: Scryfall's oracle id, which every printing of one card shares. A card whose printing Scryfall gives no oracle id of its own, such as a reversible card, has its first face's.
+
 `condition` is `null` or one of these:
 
 | Condition | Meaning |
@@ -371,7 +422,7 @@ Everything in the format that depends on one kind of collectible is in this sect
 | `heavily_played` | Heavily played |
 | `damaged` | Damaged |
 
-`finish` is `null` or one of the finishes that Scryfall lists for that printing. It is an open set: `nonfoil`, `foil` and `etched` are the usual values, and Scryfall may list others. Whether a finish is allowed is a question about one printing in one catalog, so it is part of resolvable and never of well-formed.
+`finish` is `null` or one of the finishes that Scryfall lists for that printing. It is an open set: `nonfoil`, `foil` and `etched` are the usual values, and Scryfall may list others. Whether a finish is allowed is a question about one printing in one catalog, so it is part of resolvable and never of well-formed. The type's own finishes, which a wish may name whatever the catalog lists, are `nonfoil`, `foil` and `etched`.
 
 A lot of four foil copies, bought for 12.50 each and kept in the Blue binder:
 
@@ -464,13 +515,13 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `bulk_selections` | Left out | Working state that lasts for one bulk edit. |
 | `import_uploads` | Left out | Transient working state: the previewed file, kept for an hour so it can be applied. The file is the collector's own export, already restored into the lots by applying it. |
 | `memberships` | Left out | A household's membership of a user: a fact about a group, not about the collection. A household of one is made with every user, so a person who imports their file is given one by the same rule (spec 090 decision 4). |
-| `number_entries` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots. |
-| `number_entry_lines` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots. |
+| `number_entries` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots or on the wish list. |
+| `number_entry_lines` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots or on the wish list. |
 | `scanner_sitting_entries` | Left out | Working state of one sitting at the scanner. What a sitting adds is already in the lots. |
 | `scanner_sittings` | Left out | Working state of one sitting at the scanner. |
 | `sessions` | Left out | Sign-in state on one instance. |
 | `wish_acquisitions` | Left out | A short-lived way to undo Got it. What it added is in the lots, and what it lowered is in the wishes. |
-| `wishes` | Left out | The cards a collector wants. They are not in the format yet: format version 5 adds them (issue #490). A backup of the instance holds them. |
+| `wishes` | Exported | The cards a collector wants, as `wishes`. |
 
 | Column | In the file | Why left out |
 |---|---|---|
@@ -515,6 +566,16 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `deck_proxies.quantity` | `quantity` | |
 | `deck_proxies.created_at` | Left out | A fact about the instance, not about the collection. |
 | `deck_proxies.updated_at` | Left out | A fact about the instance, not about the collection. |
+| `wishes.id` | Left out | An internal id. |
+| `wishes.account_id` | Left out | An internal id. A file is one account's collection. |
+| `wishes.catalog_identity_id` | `identity` | |
+| `wishes.catalog_entry_id` | `entry` | |
+| `wishes.finish` | `finish` | |
+| `wishes.quantity` | `quantity` | |
+| `wishes.max_price_cents` | `max_price` | |
+| `wishes.note` | `note` | |
+| `wishes.created_at` | `added_at` | |
+| `wishes.updated_at` | `changed_at` | Written as `added_at` when the stored time is the earlier. |
 | `users.id` | Left out | An internal id. |
 | `users.account_id` | Left out | An internal id. |
 | `users.name` | `name` | |
@@ -535,15 +596,17 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 
 | Folder | Holds |
 |---|---|
-| [`examples/valid/`](examples/valid/) | Well-formed files: a collection that shows every shape a lot can take, and an empty one, for each version; version 3's shows a printing in two locations, a lot in none and an empty location; version 4's adds decks of several formats, a printing in a place and in zones, and proxies of two finishes, of none and in two zones. |
+| [`examples/valid/`](examples/valid/) | Well-formed files: a collection that shows every shape a lot can take, and an empty one, for each version; version 3's shows a printing in two locations, a lot in none and an empty location; version 4's adds decks of several formats, a printing in a place and in zones, and proxies of two finishes, of none and in two zones; version 5's adds wishes of both kinds, with and without a finish and a note. |
 | [`examples/invalid/`](examples/invalid/) | Files that aren't well-formed, each with one thing wrong. |
 | [`examples/comparison/`](examples/comparison/) | A base file, a file that holds the same collection, and files that each differ from the base in one thing that counts. |
 
-The folders hold files of all four versions; the examples of versions 1 to 3 are unchanged. Version 3 adds lot-location variants: `valid/lot-location-nfd.json` writes a lot's location in NFD for a listed name, and "box" for a listed "Box" (well-formed, and re-exported with the stored spelling, so outside the round trip), `valid/lot-location-60.json` is the 60-code-point edge, `invalid/lot-location-*.json` are the forms a location can break, `invalid/duplicate-lot-location-case.json` is the duplicate rule on six values, and `comparison/v3-*.json` differ in a lot's location. A location named in NFD (`Cafe` and a combining acute accent) is in `valid/locations-nfd.json`: well-formed, because a reader normalises names on read. Wyrm's Hoard exports it as `Café` in NFC, so a collection restored from this file exports a file whose name is the NFC spelling, not this one's.
+The folders hold files of all five versions; the examples of versions 1 to 4 are unchanged. Version 3 adds lot-location variants: `valid/lot-location-nfd.json` writes a lot's location in NFD for a listed name, and "box" for a listed "Box" (well-formed, and re-exported with the stored spelling, so outside the round trip), `valid/lot-location-60.json` is the 60-code-point edge, `invalid/lot-location-*.json` are the forms a location can break, `invalid/duplicate-lot-location-case.json` is the duplicate rule on six values, and `comparison/v3-*.json` differ in a lot's location. A location named in NFD (`Cafe` and a combining acute accent) is in `valid/locations-nfd.json`: well-formed, because a reader normalises names on read. Wyrm's Hoard exports it as `Café` in NFC, so a collection restored from this file exports a file whose name is the NFC spelling, not this one's.
 
 Version 4 adds `valid/decks-all-formats.json` (one deck of each format of the collectible type with a lot in each of its zones), `valid/decks-500.json` (the limit), `valid/deck-name-60.json` (the longest name), `valid/lot-in-zone.json` (a lot in zones, one deck named in another case) and `valid/collection-v4.json`; `invalid/deck-*.json` and `invalid/decks-*.json` are the forms a deck and the list of decks can break (`invalid/deck-name-60-nfc.json` a name that is 60 code points or fewer as written and more once normalised, `invalid/locations-and-decks-501.json` the limit on places and decks together), `invalid/lot-location-object-*.json` and `invalid/lot-location-zone-*.json` the forms a deck and zone can break, and `comparison/v4-*.json` differ in a deck's name, a deck's format, a lot's zone and a proxy added.
 
 Version 4's proxies add `valid/proxies-v4.json` (proxies of two finishes of one printing, one with no finish and one in a second zone), `invalid/proxies-*.json` (a list that is missing or isn't a list) and `invalid/proxy-*.json` (the forms a proxy can break: not an object, a quantity of 0 or over 9,999, another key, a blank finish, no entry, a deck the file doesn't list, and the same identity twice, once with the deck in another case), and `comparison/v4-different-proxy-added.json`. Every other version 4 file carries `"proxies": []`.
+
+Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, a time that isn't real, a change before the addition, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price, note or time of change, or leave one wish out.
 
 [`examples/problems.json`](examples/problems.json) names, for each invalid file, why it isn't well-formed (`why`), the rule it breaks (`rule`) and where (`at`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the file, empty for the whole file).
 
@@ -554,10 +617,11 @@ A `rule` is the schema keyword that fails (`required`, `const`, `pattern`, `mini
 | `not_utf8` | The file isn't UTF-8. |
 | `not_json` | The file isn't JSON, starts with a byte order mark, or has an object that holds the same key twice. |
 | `not_a_time` | A time has the right form but isn't a real moment. |
-| `changed_before_added` | A lot's `changed_at` is earlier than its `added_at`. |
+| `changed_before_added` | A lot's, or a wish's (version 5), `changed_at` is earlier than its `added_at`. |
 | `duplicate_lot` | A lot has the same identity as an earlier lot in the file. |
 | `duplicate_location` | A location, or from version 4 a deck, has the same comparison key as an earlier location or deck in the file; the locations are judged before the decks. |
 | `duplicate_proxy` | A proxy (version 4) has the same identity as an earlier proxy in the file: the same deck by comparison key, zone, entry and finish. |
+| `duplicate_wish` | A wish (version 5) has the same [identity](#wish-identity) as an earlier wish in the file. |
 | `unknown_location` | A lot's `location` is a name whose comparison key no location in the file has, or (version 4) a deck and zone whose deck's comparison key no deck in the file has; or a proxy's `deck` is a name whose comparison key no deck in the file has, at the proxy's `deck`. |
 | `too_many_locations` | The locations and the decks together are more than 500 (version 4), at the pointer `/decks`. |
 | `schema` | A key that the schema doesn't allow: a lot's `location` object or a proxy has a key besides the ones this document defines for it, at that key. |

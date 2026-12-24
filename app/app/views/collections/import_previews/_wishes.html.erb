@@ -1,0 +1,26 @@
+<%# locals: (import:) %>
+<% wishes = import.plan.wishes %>
+<% if wishes.counted? %>
+  <section id="wishes">
+    <div class="c-section__head"><h2 class="c-section__title">Wishes</h2></div>
+    <dl class="c-stats">
+      <div class="c-stat"><dt>Wishes added</dt><dd><%= number_with_delimiter(wishes.added.size) %></dd></div>
+      <div class="c-stat"><dt>Wishes changed</dt><dd><%= number_with_delimiter(wishes.changed.size) %></dd></div>
+      <div class="c-stat"><dt>Wishes unchanged</dt><dd><%= number_with_delimiter(wishes.unchanged) %></dd></div>
+      <div class="c-stat"><dt>Wishes removed</dt><dd><%= number_with_delimiter(wishes.removed.size) %></dd></div>
+    </dl>
+    <% if wishes.removed.any? %>
+      <ul class="c-list c-import__list" id="removed_wishes">
+        <% wishes.listed_removed.each do |wish| %>
+          <li>
+            <span><%= wish.name %> <span class="c-list__meta"><%= import_wish_line(**wish.described) %></span></span>
+            <span class="c-list__end">×<%= number_with_delimiter(wish.quantity) %></span>
+          </li>
+        <% end %>
+      </ul>
+      <% if wishes.more_removed.positive? %><p class="c-import__more">and <%= number_with_delimiter(wishes.more_removed) %> more</p><% end %>
+    <% end %>
+  </section>
+<% else %>
+  <p class="c-import__note" id="wishes_note">This file was written before wishes were part of an export, so your wishes would stay.</p>
+<% end %>

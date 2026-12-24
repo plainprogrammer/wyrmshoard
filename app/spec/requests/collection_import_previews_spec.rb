@@ -405,7 +405,7 @@ RSpec.describe "Import preview", type: :request do
       {
         nil => "Choose an export file to preview.",
         "{" => "This file isn't a Wyrm's Hoard export: it isn't readable JSON.",
-        file([], format_version: 5) => "This file was written by a newer version of Wyrm's Hoard (format version 5). This instance reads version 4.",
+        file([], format_version: 6) => "This file was written by a newer version of Wyrm's Hoard (format version 6). This instance reads version 5.",
         file([], currency: "XYZ") => "Wyrm's Hoard can't show prices in XYZ."
       }.each do |data, reason|
         data.nil? ? post(collection_import_preview_path, params: { export_file: "a pasted file" }) : preview(data)

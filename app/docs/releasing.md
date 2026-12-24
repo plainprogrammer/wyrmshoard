@@ -28,8 +28,6 @@ version is `pr-N`, passed by the workflow itself because `docker/metadata-action
 
 ## Cutting a release
 
-**Hold: no release is cut until [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) has merged** (spec 110 decision 12, roadmap decision log 49). The wish list is collector-owned data that an export doesn't carry yet. #490 adds it to the export and removes this paragraph.
-
 **Hold: no release is cut with joining a household until leaving and removal, [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382), has merged** (spec 120, the maintainer's ruling of 2026-12-24). A manager can't remove a wrong joiner until then, so a wrong join can't be undone: the one way back is for an admin to delete that user, with their collection. #382 removes this paragraph.
 
 1. Make sure `main` is green and contains everything the release needs.
@@ -87,7 +85,11 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
   adds two columns to `number_entry_lines`, `destination` and `wish_id`, and changes nothing else. Lines already in an open
   list stay collection lines. There is nothing for you to do.
 - **Wish list (spec 110).** One migration, `CreateWishes`, runs on boot; it creates the `wishes` table and changes nothing
-  else. It holds the cards a collector wants. An export doesn't carry them yet (#490); a backup holds them.
+  else. It holds the cards a collector wants, which an export carries (the next note) and a backup holds.
+- **The wish list in the export (spec 116, #490).** No migration, nothing required of the operator to upgrade. An export
+  is now format version 5, which carries the wish list, and this release reads files of versions 1 to 5. An instance on
+  an older release can't read a version 5 file and refuses it as written by a newer version, even for a collector with no
+  wishes, so upgrade every instance an export is restored on before restoring.
 - **Outbound mail settings (spec 112, #444).** No migration, and nothing changes unless you set one. The app sends no
   email yet. To set them under Compose, download this release's `compose.yaml`: an older one passes none of them to the
   app. Under Kamal the settings go under `env: clear:` and the password under `env: secret:`. See the README's "Email".

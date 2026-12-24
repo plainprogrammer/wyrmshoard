@@ -13,6 +13,9 @@ module Catalog
   # - `finishes_across(identity)`: the finishes the card's searchable printings come in, each once, in that order, empty when
   #   there are none. One statement that reads only the finishes, not whole printings: a card can have hundreds (spec 110
   #   decision 7).
+  # - `known_finishes`: every finish this instance knows for the collectible (spec 116 decision 5): its own (`finish_order`)
+  #   and every one any of its catalog's printings lists, retired or not, each once, its own first in their order. One
+  #   statement, no printing loaded: an import asks it once, whatever the file's size.
   # - `searchable_entries_with(identity, finish)`: the card's searchable printings (`Catalog::Entry.searchable`) that come in
   #   that finish, as a `Catalog::Entry` relation that the caller can still narrow by set (`in_set`), order (`newest_first`),
   #   count and page in the database; empty when none does (spec 117 decision 2).

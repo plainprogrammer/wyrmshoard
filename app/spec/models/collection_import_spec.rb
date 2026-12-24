@@ -77,9 +77,9 @@ RSpec.describe CollectionImport, type: :model do
     end
 
     it "refuses a newer version as newer, before the schema (AC-3.2)", :aggregate_failures do
-      expect(refusal_of(file([], format_version: 5).except("lots", "profile"))).to eq(
-        [ "newer_version", "/format_version", "This file was written by a newer version of Wyrm's Hoard (format version 5). This instance reads version 4." ])
-      expect(refusal_of(file([], format_version: 5.0)).first).to eq("newer_version")
+      expect(refusal_of(file([], format_version: 6).except("lots", "profile"))).to eq(
+        [ "newer_version", "/format_version", "This file was written by a newer version of Wyrm's Hoard (format version 6). This instance reads version 5." ])
+      expect(refusal_of(file([], format_version: 6.0)).first).to eq("newer_version")
       expect(import(file([], format_version: 1.0))).not_to be_refused
     end
 
@@ -111,7 +111,7 @@ RSpec.describe CollectionImport, type: :model do
     end
 
     it "reports the rule and place problems.json names for each example refused as a whole (AC-2.7)" do
-      named = JSON.parse(Rails.root.join("docs/export-format/examples/problems.json").read).reject { |_name, entry| entry["at"].start_with?("/lots/") || entry["at"].match?(%r{\A/proxies/\d}) }
+      named = JSON.parse(Rails.root.join("docs/export-format/examples/problems.json").read).reject { |_name, entry| entry["at"].start_with?("/lots/") || entry["at"].match?(%r{\A/(proxies|wishes)/\d}) }
       found = named.to_h do |name, _entry|
         refusal = import(Rails.root.join("docs/export-format/examples", name).binread).refusal
         [ name, refusal && { "rule" => refusal.rule, "at" => refusal.at } ]

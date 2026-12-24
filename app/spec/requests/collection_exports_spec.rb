@@ -37,7 +37,7 @@ RSpec.describe "Collection export", type: :request do
       expect(response.headers["Content-Disposition"]).to start_with('attachment; filename="collector-export-2026-10-14.json"')
       expect(response.headers["Cache-Control"]).to include("no-store")
       expect(ExportFormatRules.problems(response.body)).to eq([])
-      expect(JSON.parse(response.body)["exported_at"]).to eq("2026-10-14T23:59:59Z")
+      expect(JSON.parse(response.body).values_at("format_version", "exported_at")).to eq([ 5, "2026-10-14T23:59:59Z" ])
     end
 
     it "sends only the signed-in collector's account", :aggregate_failures do
@@ -56,16 +56,18 @@ RSpec.describe "Collection export", type: :request do
       expect(response.body).not_to include("Zebulon Otherperson", "zebulon.otherperson@example.test")
     end
 
-    it "holds no price from the prices database, and stays at format version 4 (spec 081 AC-3.2)", :aggregate_failures do
+    it "holds no price from the prices database, at format version 5 (spec 081 AC-3.2)", :aggregate_failures do
       entry = printing
       create(:lot, account: user.account, entry:, price_paid_cents: 1250)
       record_a_price_of(entry)
+      create(:wish, account: user.account, entry:, max_price_cents: 300)
 
       get collection_export_path
       file = JSON.parse(response.body)
 
-      expect(file["format_version"]).to eq(4)
-      expect(keys_of(file).grep(/price(?!_paid)/)).to be_empty
+      expect(file["format_version"]).to eq(5)
+      # The only prices are the collector's own: what they paid, and what they would pay for a wish (spec 116).
+      expect(keys_of(file).grep(/price/).uniq).to contain_exactly("price_paid", "max_price")
     end
 
     it "answers no format suffix" do

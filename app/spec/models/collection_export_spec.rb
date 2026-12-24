@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 022: the collection export writes one account's collection as a format-v4 file (docs/export-format/README.md).
+# Spec 022: the collection export writes one account's collection as a format-v5 file (docs/export-format/README.md).
 RSpec.describe CollectionExport, type: :model do
   let(:user) { create(:user, name: "Grace Example", email_address: "grace@example.test") }
   let(:account) { user.account }
@@ -38,16 +38,16 @@ RSpec.describe CollectionExport, type: :model do
 
   it "writes the header, the profile and the currency", :aggregate_failures do
     file = parsed
-    expect(file.except("lots", "locations", "decks", "proxies")).to eq(
-      "format" => "collector-export", "format_version" => 4, "exported_at" => "2026-10-14T12:34:56Z",
+    expect(file.except("lots", "locations", "decks", "proxies", "wishes")).to eq(
+      "format" => "collector-export", "format_version" => 5, "exported_at" => "2026-10-14T12:34:56Z",
       "profile" => { "name" => "Grace Example", "email_address" => "grace@example.test", "collection_view" => "grid" },
       "currency" => "USD")
     expect(file).not_to have_key("generator")
   end
 
-  it "writes the account's own currency, at version 4 (spec 038 AC-5.1)", :aggregate_failures do
+  it "writes the account's own currency, at version 5 (spec 038 AC-5.1)", :aggregate_failures do
     account.update!(currency: "EUR")
-    expect(parsed.values_at("currency", "format_version")).to eq([ "EUR", 4 ])
+    expect(parsed.values_at("currency", "format_version")).to eq([ "EUR", 5 ])
     expect(ExportFormatRules.problems(export.to_json)).to eq([])
   end
 
@@ -62,8 +62,8 @@ RSpec.describe CollectionExport, type: :model do
   end
 
   it "writes the newest version, and the format still reads the older ones (spec 038 AC-5.3, spec 062 AC-6.1)", :aggregate_failures do
-    expect(ExportFormat::Rules::VERSIONS).to eq([ 1, 2, 3, 4 ])
-    expect(described_class::FORMAT_VERSION).to eq(4)
+    expect(ExportFormat::Rules::VERSIONS).to eq([ 1, 2, 3, 4, 5 ])
+    expect(described_class::FORMAT_VERSION).to eq(5)
   end
 
   it "writes an empty collection as an empty list of lots", :aggregate_failures do
@@ -127,9 +127,14 @@ RSpec.describe CollectionExport, type: :model do
     fixture_collection
     create_lot_in_zone(create(:deck, account:), "main")
 
-    reference = JSON.parse(ExportFormatRules.directory.join("examples/valid/collection-v4.json").read)
+    create(:wish, account:, entry: printing, finish: "foil", note: "For the cube")
 
-    expect(ExportFormatRules.field_names(parsed)).to match_array(ExportFormatRules.field_names(reference) - [ "generator" ])
+    # The wishes' version's example, and the older one for the fields of lots, proxies and decks that it leaves empty.
+    reference = %w[wishes-v5 collection-v4].flat_map do |name|
+      ExportFormatRules.field_names(JSON.parse(ExportFormatRules.directory.join("examples/valid/#{name}.json").read))
+    end
+
+    expect(ExportFormatRules.field_names(parsed)).to match_array(reference.uniq - [ "generator" ])
   end
 
   it "reads the lots in one statement, whatever their number", :aggregate_failures do
@@ -178,7 +183,7 @@ RSpec.describe CollectionExport, type: :model do
       fixture_collection
       file = parsed
 
-      expect(file["format_version"]).to eq(4)
+      expect(file["format_version"]).to eq(5)
       expect(file["locations"]).to eq([ { "name" => "Blue binder" }, { "name" => "Trade binder" } ])
       expect(file["locations"].flat_map(&:keys).uniq).to eq([ "name" ])
       expect(file["lots"].size).to eq(7)
@@ -186,7 +191,7 @@ RSpec.describe CollectionExport, type: :model do
     end
 
     it "writes an empty list for an account with none (AC-6.2)", :aggregate_failures do
-      expect(parsed["format_version"]).to eq(4)
+      expect(parsed["format_version"]).to eq(5)
       expect(parsed["locations"]).to eq([])
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
     end
@@ -361,8 +366,8 @@ RSpec.describe CollectionExport, type: :model do
       reads.size
     end
 
-    it "writes version 4 with an empty list of decks for an account with none (AC-6.1)", :aggregate_failures do
-      expect(parsed.values_at("format_version", "decks")).to eq([ 4, [] ])
+    it "writes version 5 with an empty list of decks for an account with none (AC-6.1)", :aggregate_failures do
+      expect(parsed.values_at("format_version", "decks")).to eq([ 5, [] ])
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
     end
 
@@ -404,14 +409,14 @@ RSpec.describe CollectionExport, type: :model do
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
     end
 
-    it "validates against version 4's schema and the rules, every shape of lot and place together (AC-6.1 to AC-6.3)", :aggregate_failures do
+    it "validates against version 5's schema and the rules, every shape of lot and place together (AC-6.1 to AC-6.3)", :aggregate_failures do
       fixture_collection
       create(:location, account:, name: "Blue binder")
       create_lot_in_zone(deck("Izzet Tempo"), "sideboard")
       deck("Empty deck", format: "commander")
 
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
-      expect(ExportFormat::Rules.schemer(4).valid?(parsed)).to be(true)
+      expect(ExportFormat::Rules.schemer(5).valid?(parsed)).to be(true)
     end
 
     it "reads the decks and lots in as many statements for 30 decks and lots as for 1 (AC-6.4)", :aggregate_failures do
@@ -580,6 +585,135 @@ RSpec.describe CollectionExport, type: :model do
       allow(Catalog).to receive(:collecting).and_return({})
 
       expect(exported["proxies"].size).to eq(1)
+    end
+  end
+
+  # Spec 116 Story 1: the wish list, format version 5.
+  describe "wishes (spec 116 Story 1)" do
+    def wished = parsed["wishes"]
+
+    def card(external_key, name: "Serra Angel", **attributes) = create(:catalog_identity, external_key:, name:, **attributes)
+
+    def card_of(identity) = { "collectible_type" => identity.collectible_type, "source_id" => identity.external_key, "name" => identity.name }
+
+    it "writes each wish's card, printing, finish, quantity and note (AC-1.1)", :aggregate_failures do
+      serra = card("card-serra")
+      bolt = card("card-bolt", name: "Lightning Bolt")
+      entry = printing(identity: bolt, external_key: "print-bolt", number: "117", set: create(:catalog_set, code: "2xm"))
+      create(:wish, account:, identity: serra, note: "For the Izzet deck", created_at: Time.utc(2026, 9, 30, 18, 2, 11), updated_at: Time.utc(2026, 10, 2, 9, 15))
+      create(:wish, account:, entry:, finish: "foil", quantity: 3, max_price_cents: 450, created_at: Time.utc(2026, 10, 3, 20, 11, 2), updated_at: Time.utc(2026, 10, 3, 20, 11, 2))
+
+      expect(wished).to eq([
+        { "identity" => card_of(bolt),
+          "entry" => { "collectible_type" => "mtg", "source_id" => "print-bolt", "name" => "Lightning Bolt", "set_code" => "2xm",
+                       "collector_number" => "117", "language" => "en" },
+          "finish" => "foil", "quantity" => 3, "max_price" => "4.50", "note" => nil,
+          "added_at" => "2026-10-03T20:11:02Z", "changed_at" => "2026-10-03T20:11:02Z" },
+        { "identity" => card_of(serra), "entry" => nil, "finish" => nil, "quantity" => 1, "max_price" => nil, "note" => "For the Izzet deck",
+          "added_at" => "2026-09-30T18:02:11Z", "changed_at" => "2026-10-02T09:15:00Z" }
+      ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes max_price as a price with two places, or null (AC-1.1)", :aggregate_failures do
+      [ nil, 0, 5, 100, Wish::MAX_PRICE_CENTS ].each_with_index do |cents, index|
+        create(:wish, account:, identity: card("card-#{index}"), max_price_cents: cents)
+      end
+
+      expect(wished.map { it["max_price"] }).to eq([ nil, "0.00", "0.05", "1.00", "99999999.99" ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes both times to the second, in UTC (AC-1.1)", :aggregate_failures do
+      create(:wish, account:, identity: card("card-timed"), created_at: Time.new(2026, 9, 30, 13, 2, 11.999r, "-05:00"),
+        updated_at: Time.utc(2026, 10, 2, 9, 15, 0.5r))
+
+      expect(wished.sole.values_at("added_at", "changed_at")).to eq([ "2026-09-30T18:02:11Z", "2026-10-02T09:15:00Z" ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes an empty list for no wishes (AC-1.2)", :aggregate_failures do
+      expect(wished).to eq([])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes the printing's present card for a moved printing (AC-1.3)" do
+      entry = printing
+      create(:wish, account:, entry:)
+      moved = card("card-moved", name: "Moved Card")
+      entry.update!(identity: moved)
+
+      expect(wished.sole["identity"]).to eq(card_of(moved))
+    end
+
+    it "writes a wish on a retired printing and one of an unregistered type (AC-1.4)", :aggregate_failures do
+      retired = create(:catalog_entry, :retired)
+      comic = create(:catalog_entry, collectible_type: "comics", identity: card("comic-card", collectible_type: "comics"),
+        set: create(:catalog_set, collectible_type: "comics"))
+      create(:wish, account:, entry: retired)
+      create(:wish, account:, entry: comic)
+
+      expect(wished.map { [ it["identity"]["collectible_type"], it["entry"]["source_id"] ] })
+        .to eq([ [ "comics", comic.external_key ], [ "mtg", retired.external_key ] ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes the same file twice apart from exported_at, in card, printing and finish order (AC-1.5)", :aggregate_failures do
+      alpha = card("card-a")
+      beta = card("card-b")
+      second = printing(identity: alpha, external_key: "print-2")
+      first = printing(identity: alpha, external_key: "print-1")
+      create(:wish, account:, identity: beta)
+      create(:wish, account:, entry: second)
+      create(:wish, account:, entry: first, finish: "foil")
+      create(:wish, account:, identity: alpha, finish: "nonfoil")
+      create(:wish, account:, entry: first)
+      create(:wish, account:, identity: alpha)
+
+      expect(wished.map { [ it["identity"]["source_id"], it.dig("entry", "source_id"), it["finish"] ] }).to eq([
+        [ "card-a", nil, nil ], [ "card-a", nil, "nonfoil" ], [ "card-a", "print-1", nil ], [ "card-a", "print-1", "foil" ],
+        [ "card-a", "print-2", nil ], [ "card-b", nil, nil ]
+      ])
+      expect(JSON.parse(described_class.new(account:, at: at + 1.hour).to_json).except("exported_at")).to eq(parsed.except("exported_at"))
+    end
+
+    it "writes only this account's wishes (AC-1.6)", :aggregate_failures do
+      entry = printing
+      create(:wish, account: create(:user).account, entry:, quantity: 8_888, note: "Zebulon's note")
+      create(:wish, account:, entry:, quantity: 2)
+
+      expect(wished.map { it["quantity"] }).to eq([ 2 ])
+      expect(export.to_json).not_to include("Zebulon")
+    end
+
+    it "writes a note the format accepts for U+0000, blank and Unicode-space notes (AC-1.7)", :aggregate_failures do
+      notes = [ "a\u0000b", "\u0000", "\u00A0\u3000", "\uFEFF", "\u2028" ]
+      wishes = notes.each_with_index.map do |note, index|
+        # A bound statement: the model's normalization would turn a blank note into nil before it was stored.
+        create(:wish, account:, identity: card("card-#{index}")).tap { Wish.lease_connection.exec_update("UPDATE wishes SET note = ? WHERE id = ?", "SQL", [ note, it.id ]) }
+      end
+
+      expect(wishes.map { Wish.where(id: it.id).pick(:note) }).to eq(notes)
+      expect(wished.map { it["note"] }).to eq([ "ab", nil, nil, nil, nil ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "reads the wishes in one statement, whatever their number (FR-2)", :aggregate_failures do
+      statements = lambda do
+        sql = []
+        counter = ->(*, payload) { sql << payload[:sql] unless payload[:cached] || %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+        fresh = account.reload
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { described_class.new(account: fresh, at:).to_json }
+        sql
+      end
+      create(:wish, account:, entry: printing)
+      create(:wish, account:)
+      few = statements.call
+      28.times { create(:wish, account:, entry: printing) }
+      many = statements.call
+
+      expect(many.size).to eq(few.size)
+      expect(many.grep(/FROM "wishes"/).size).to eq(1)
     end
   end
 end

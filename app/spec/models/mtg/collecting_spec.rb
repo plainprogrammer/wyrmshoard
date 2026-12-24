@@ -22,6 +22,29 @@ RSpec.describe MTG::Collecting, type: :model do
     expect(described_class.finish_order).to eq(%w[nonfoil foil etched])
   end
 
+  describe ".known_finishes (spec 116 decision 5)" do
+    it "answers its own finishes with an empty catalog" do
+      expect(described_class.known_finishes).to eq(%w[nonfoil foil etched])
+    end
+
+    it "adds a finish some printing lists, retired or not" do
+      create(:mtg_printing, finishes: %w[glossy foil], entry: create(:catalog_entry, :retired))
+
+      expect(described_class.known_finishes).to eq(%w[nonfoil foil etched glossy])
+    end
+
+    it "reads in one statement whatever the printings", :aggregate_failures do
+      3.times { create(:mtg_printing, finishes: %w[nonfoil foil]) }
+      statements = []
+      counter = ->(*, payload) { statements << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { described_class.known_finishes }
+
+      expect(statements.size).to eq(1)
+      expect(statements.first).to start_with('SELECT DISTINCT "mtg_printings"."finishes" FROM')
+    end
+  end
+
   describe ".finishes_across (spec 110 decision 7)" do
     let(:identity) { create(:catalog_identity) }
 

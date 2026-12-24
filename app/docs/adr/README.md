@@ -10,7 +10,7 @@ Each ADR has these sections, in this order:
 - **Decision**: what we will do
 - **Consequences**: what follows, good and bad
 
-This folder holds the **app's** decisions. The repository's own decisions (its layout, the root files, shared CI) are in the root `docs/adr/` (spec 095, ADR 0034), with their own index: [the repository-level index](../../../docs/adr/README.md). **One counter serves both folders**: a number is used once, whichever folder holds the ADR, so check both folders, `origin/main` and open branches before numbering. The next free number is 0035.
+This folder holds the **app's** decisions. The repository's own decisions (its layout, the root files, shared CI) are in the root `docs/adr/` (spec 095, ADR 0034), with their own index: [the repository-level index](../../../docs/adr/README.md). **One counter serves both folders**: a number is used once, whichever folder holds the ADR, so check both folders, `origin/main` and open branches before numbering. The next free number is 0036.
 
 Specs and plans link the ADRs they rely on. To change a decision, write a new ADR that supersedes the old one.
 
@@ -69,6 +69,7 @@ Add a line here with each new ADR. All are Accepted unless the line says otherwi
 - [0028](0028-decks-are-locations-with-zones.md): A deck is a location whose zones are child locations; formats come from the collectible extension; the export format is version 4
 - [0029](0029-prices-database-held-by-the-backup.md): Prices live in a fifth database with `WITHOUT ROWID` history, and the backup holds it (backup format version 2)
 - [0026](0026-forms-show-field-errors-through-the-design-system.md): Forms show field errors through the design system, not Rails' wrapper
+- [0035](0035-wishes-make-export-format-version-5.md): Wishes make the export format version 5 (Accepted)
 
 ### Dependencies and licensing
 

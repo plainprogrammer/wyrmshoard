@@ -393,5 +393,50 @@
     "why": "Two proxies have the same zone, entry and finish in decks that differ only in case, so they are one deck and one proxy.",
     "rule": "duplicate_proxy",
     "at": "/proxies/1"
+  },
+  "invalid/wishes-missing.json": {
+    "why": "A version 5 file has no wishes. The list is always present, empty when the collector has none.",
+    "rule": "required",
+    "at": "/wishes"
+  },
+  "invalid/wishes-not-a-list.json": {
+    "why": "The wishes are one object, not a list.",
+    "rule": "type",
+    "at": "/wishes"
+  },
+  "invalid/wish-not-an-object.json": {
+    "why": "A wish is a number, not an object.",
+    "rule": "type",
+    "at": "/wishes/0"
+  },
+  "invalid/wish-quantity-zero.json": {
+    "why": "A wish's quantity is 0.",
+    "rule": "minimum",
+    "at": "/wishes/0/quantity"
+  },
+  "invalid/wish-price-malformed.json": {
+    "why": "A wish's price is written with a comma for the point.",
+    "rule": "pattern",
+    "at": "/wishes/0/max_price"
+  },
+  "invalid/wish-time-not-real.json": {
+    "why": "A wish was added on 30 February, which is not a real moment.",
+    "rule": "not_a_time",
+    "at": "/wishes/0/added_at"
+  },
+  "invalid/wish-changed-before-added.json": {
+    "why": "A wish was changed a second before it was added.",
+    "rule": "changed_before_added",
+    "at": "/wishes/0/changed_at"
+  },
+  "invalid/wish-note-blank.json": {
+    "why": "A wish's note is only spaces; no note is written as null.",
+    "rule": "pattern",
+    "at": "/wishes/0/note"
+  },
+  "invalid/wish-duplicate.json": {
+    "why": "Two wishes name one printing and finish. They are one wish, though the cards they name differ.",
+    "rule": "duplicate_wish",
+    "at": "/wishes/1"
   }
 }
