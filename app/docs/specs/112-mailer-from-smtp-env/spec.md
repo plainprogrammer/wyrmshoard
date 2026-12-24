@@ -1,7 +1,7 @@
 # Feature 112: The Mailer Is Configured From the Environment
 
 **Type:** bounded
-**Status:** Draft
+**Status:** Approved (Gate A and B, by the coordinator, 2026-12-24; decision 1, the names, awaits the maintainer)
 **Version:** 1.0.0
 **Created:** 2026-12-24
 **Branch:** `112-mailer-from-smtp-env`
