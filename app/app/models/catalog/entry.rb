@@ -43,6 +43,11 @@ class Catalog::Entry < ApplicationRecord
   # @return [Boolean]
   def deck_addable? = !retired? && kind == PRIMARY_KIND && Catalog.collecting.key?(collectible_type) && Catalog.sources.key?(collectible_type)
 
+  # Whether a collector can put this printing on their wish list (spec 110 decision 4): the rule "Add to deck" follows.
+  #
+  # @return [Boolean]
+  def wishable? = deck_addable?
+
   def to_param = external_key
 
   # The printed name for non-English printings; English printed names can be

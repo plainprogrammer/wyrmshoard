@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_110001) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -402,6 +402,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100001) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
+  create_table "wishes", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.integer "catalog_identity_id", null: false
+    t.integer "catalog_entry_id"
+    t.string "finish"
+    t.integer "quantity", null: false
+    t.integer "max_price_cents"
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "account_id, catalog_entry_id, COALESCE(finish, '')", name: "index_wishes_on_account_entry_and_finish", unique: true, where: "catalog_entry_id IS NOT NULL"
+    t.index "account_id, catalog_identity_id, COALESCE(finish, '')", name: "index_wishes_on_account_identity_and_finish", unique: true, where: "catalog_entry_id IS NULL"
+    t.index ["account_id"], name: "index_wishes_on_account_id"
+    t.index ["catalog_entry_id"], name: "index_wishes_on_catalog_entry_id"
+    t.index ["catalog_identity_id"], name: "index_wishes_on_catalog_identity_id"
+    t.check_constraint "length(note) <= 200", name: "wishes_note_length"
+    t.check_constraint "max_price_cents BETWEEN 0 AND 9999999999", name: "wishes_max_price_cents_range"
+    t.check_constraint "quantity BETWEEN 1 AND 9999", name: "wishes_quantity_range"
+  end
+
   add_foreign_key "accounts", "households"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -444,6 +464,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100001) do
   add_foreign_key "scanner_sittings", "locations", on_delete: :nullify
   add_foreign_key "sessions", "users"
   add_foreign_key "users", "accounts"
+  add_foreign_key "wishes", "accounts", on_delete: :cascade
+  add_foreign_key "wishes", "catalog_entries"
+  add_foreign_key "wishes", "catalog_identities"
 
   # Virtual tables defined in this database.
   # Note that virtual tables may not work with other database engines. Be careful if changing database.

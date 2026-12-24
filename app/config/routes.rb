@@ -36,6 +36,11 @@ Rails.application.routes.draw do
     end
   end
   resource :more, only: :show
+
+  # The wish list (spec 110): the list, editing a wish and removing one.
+  resources :wishes, path: "wishlist", only: %i[index edit update destroy] do
+    resource :removal, only: :new, module: :wishes
+  end
   resource :licences, only: :show # spec 087: the third-party licences, for everyone
   resource :currency, only: %i[edit update] # spec 038: the signed-in account's currency
 
@@ -101,6 +106,10 @@ Rails.application.routes.draw do
   scope "catalog/entries/:entry_external_key", as: :catalog_entry do
     resources :lots, only: %i[new create]
     resources :deck_additions, only: %i[new create] # "Add to deck" (spec 071)
+    resources :wish_additions, path: "wishes", only: %i[new create] # "Add to wishlist" (spec 110)
+  end
+  scope "catalog/identities/:identity_external_key", as: :catalog_identity do
+    resources :wish_additions, path: "wishes", only: %i[new create] # the printings page's "Add to wishlist" (spec 110)
   end
   resources :lots, only: %i[edit update destroy] do
     resource :removal, only: :new, module: :lots

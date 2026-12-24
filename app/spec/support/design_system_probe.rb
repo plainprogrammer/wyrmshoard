@@ -69,8 +69,9 @@ module DesignSystemProbe
     JS
   end
 
-  # Clones the header's first link once per name, after it: sections the app does not have yet. It builds the six-link header
-  # the wish list's rule is measured on, and the seven-link one that shows the measure can fail. Changes the page in place.
+  # Clones the header's first link once per name, after it: sections the app does not have. It builds the seven-link and
+  # nine-link headers that show a fit measure can fail; a case that needs fewer than the live six removes links instead.
+  # Changes the page in place.
   #
   # @param names [Array<String>] the text of each added link, in order
   # @return [void]

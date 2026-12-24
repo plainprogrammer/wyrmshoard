@@ -2,7 +2,20 @@
 # adapters registered per collectible type in config/initializers/catalog.rb.
 module Catalog
   mattr_accessor :sources, default: {}
-  # Collecting vocabulary per collectible type (finishes, conditions); see config/initializers/catalog.rb.
+  # Collecting vocabulary per collectible type: the name of a module registered in config/initializers/catalog.rb and asked
+  # through `collecting_for`. A vocabulary must answer:
+  #
+  # - `conditions`: `{ key => [label, short label] }`, best first
+  # - `finish_order`: every finish key it knows, in its order
+  # - `finish_label(finish)`: a finish's name for people
+  # - `special_finishes`: the finishes a list marks out
+  # - `finishes_for(entry)`: the finishes of one printing, in that order
+  # - `finishes_across(identity)`: the finishes the card's searchable printings come in, each once, in that order, empty when
+  #   there are none. One statement that reads only the finishes, not whole printings: a card can have hundreds (spec 110
+  #   decision 7).
+  #
+  # It may also answer `category_name` and `formats` (`Catalog::Formats`), `deck_card` (`Catalog::DeckCards`), `deck_shape`
+  # (`Catalog::DeckShape`) and `deck_rules` (`Catalog::DeckChecks`).
   mattr_accessor :collecting, default: {}
 
   # Spec 023: the operator's choice to open catalog search and card pages to visitors. Off unless

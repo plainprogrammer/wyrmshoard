@@ -165,10 +165,16 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
       JS
     end
 
+    # The five-link rule's header: the live one has six since spec 110, so these take links away.
+    def remove_nav_links(*paths)
+      paths.each { page.execute_script("document.querySelector('.c-appbar__nav a[href=\"#{it}\"]').remove()") }
+    end
+
     [ 640, 761 ].each do |width|
       it "fits five links before the account menu, with the mark for the wordmark, at #{width}px (AC-1.3)", :aggregate_failures do
         open_in_narrow_frame(collection_path, width:, ready: ".c-appbar__nav", height: 1200)
         within_narrow_frame do
+          remove_nav_links(wishes_path)
           found = header_fit
           expect(found["links"]).to eq(5)
           expect(header_fits?(found)).to be(true)
@@ -180,6 +186,7 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
     it "fits five links with the text wordmark at 762px, where the swap ends (AC-1.5)", :aggregate_failures do
       open_in_narrow_frame(collection_path, width: 762, ready: ".c-appbar__nav", height: 1200)
       within_narrow_frame do
+        remove_nav_links(wishes_path)
         found = header_fit
         expect(found["links"]).to eq(5)
         expect(header_fits?(found)).to be(true)
@@ -188,11 +195,11 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
     end
 
     # Spec 092 decision 14: the swap no longer depends on the number of links. With the text wordmark even four links don't fit at
-    # 640px, so the mark stands alone from 640px whatever the nav holds; this takes one real link away to prove it.
+    # 640px, so the mark stands alone from 640px whatever the nav holds; this takes two real links away to prove it.
     it "shows the mark alone for four links at 640px (AC-1.6, superseded by spec 092 AC-6.3)", :aggregate_failures do
       open_in_narrow_frame(collection_path, width: 640, ready: ".c-appbar__nav", height: 1200)
       within_narrow_frame do
-        page.execute_script("document.querySelector('.c-appbar__nav a[href=\"#{locations_path}\"]').remove()")
+        remove_nav_links(wishes_path, locations_path)
         expect(header_fit["links"]).to eq(4)
         expect(logo).to eq("wordmark" => false, "mark" => true)
       end
@@ -204,11 +211,11 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
       expect(page).to have_no_css('img[src*="wordmark"]')
     end
 
-    it "shows the app's five links in the order of AC-4.1 and leaves the page without a sideways scroll at 360px and 1280px", :aggregate_failures do
+    it "shows the app's six links in the order of AC-4.1 and spec 110 AC-5.2 and leaves the page without a sideways scroll at 360px and 1280px", :aggregate_failures do
       [ 360, 1280 ].each do |width|
         open_in_narrow_frame(collection_path, width:, ready: "main", height: 1200)
         within_narrow_frame do
-          expect(evaluate("return [...document.querySelectorAll('.c-appbar__nav a')].map((el) => el.textContent.trim())")).to eq(%w[Collection Decks Search Scan Locations])
+          expect(evaluate("return [...document.querySelectorAll('.c-appbar__nav a')].map((el) => el.textContent.trim())")).to eq(%w[Collection Decks Search Scan Locations Wishlist])
           expect(page_fits_sideways?).to be(true)
         end
       end
@@ -217,7 +224,7 @@ RSpec.describe "Design system: deck rules, navigation and pickers", type: :syste
     it "reports a header with four more links as not fitting (the measure can fail)", :aggregate_failures do
       open_in_narrow_frame(collection_path, width: 640, ready: ".c-appbar__nav", height: 1200)
       within_narrow_frame do
-        add_nav_links("Wishlist", "Recently viewed", "Price alerts", "Trade binder")
+        add_nav_links("Recently viewed", "Price alerts", "Trade binder")
         expect(header_fit["links"]).to eq(9)
         expect(header_fits?(header_fit)).to be(false)
       end

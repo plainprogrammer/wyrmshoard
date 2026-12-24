@@ -1,0 +1,46 @@
+<%# locals: (form:, url:, method:, submit:, cancel:, printing_hint: nil) %>
+<%# `AddToWishlist`'s form over a `Wish::Form`. With no printing to name, "Any printing" is shown and there is no choice;
+    `printing_hint` is what the printings page's form says under it, for a collector who wants one printing. %>
+<% errors = %i[finish quantity price note].index_with { |field| form.errors.where(field).map(&:message) } %>
+<% describedby = errors.to_h { |field, messages| [ field, field_error_describedby("wish_#{field}-error", messages) ] } %>
+<%= form_with model: form, scope: :wish, url:, method:, class: "c-form" do |fields| %>
+  <% if form.named_entry %>
+    <fieldset class="c-choices c-pick">
+      <legend class="c-field__label">Printing</legend>
+      <label class="c-check"><%= fields.radio_button :printing, Wish::Form::ANY %>Any printing</label>
+      <label class="c-check"><%= fields.radio_button :printing, Wish::Form::NAMED %>This printing, <span class="is-data"><%= set_number(form.named_entry) %></span></label>
+    </fieldset>
+  <% else %>
+    <div class="c-field">
+      <p class="c-field__label">Printing</p>
+      <p class="c-field__value">Any printing</p>
+      <% if printing_hint %><p class="c-field__hint"><%= printing_hint %></p><% end %>
+    </div>
+  <% end %>
+  <div class="c-field<%= " c-field--invalid" if errors[:finish].any? %>">
+    <%= fields.label :finish, "Finish", class: "c-field__label" %>
+    <%= fields.select :finish, form.finish_choices.map(&:reverse), { include_blank: "Any finish" }, { "aria-describedby": describedby[:finish] } %>
+    <%= render "shared/field_errors", messages: errors[:finish], id: "wish_finish-error" %>
+  </div>
+  <div class="c-field<%= " c-field--invalid" if errors[:quantity].any? %>">
+    <%= fields.label :quantity, "Quantity", class: "c-field__label" %>
+    <label class="c-input"><%= fields.number_field :quantity, min: 1, max: Wish::MAX_QUANTITY, step: 1, inputmode: "numeric", required: true, "aria-describedby": describedby[:quantity] %></label>
+    <%= render "shared/field_errors", messages: errors[:quantity], id: "wish_quantity-error" %>
+  </div>
+  <div class="c-field<%= " c-field--invalid" if errors[:price].any? %>">
+    <%= fields.label :price, "Price you'd pay (#{Current.account.currency_unit.code})", class: "c-field__label" %>
+    <label class="c-input"><span aria-hidden="true"><%= Current.account.currency_unit.symbol %></span><%= fields.text_field :price, inputmode: "decimal", placeholder: "1.25", "aria-describedby": [ "wish_price-hint", describedby[:price] ].compact.join(" ") %></label>
+    <p class="c-field__hint" id="wish_price-hint">The most you would pay for one copy. Optional.</p>
+    <%= render "shared/field_errors", messages: errors[:price], id: "wish_price-error" %>
+  </div>
+  <div class="c-field<%= " c-field--invalid" if errors[:note].any? %>">
+    <%= fields.label :note, "Note", class: "c-field__label" %>
+    <label class="c-input"><%= fields.text_field :note, maxlength: Wish::NOTE_LIMIT, "aria-describedby": [ "wish_note-hint", describedby[:note] ].compact.join(" ") %></label>
+    <p class="c-field__hint" id="wish_note-hint">Optional. Up to 200 characters.</p>
+    <%= render "shared/field_errors", messages: errors[:note], id: "wish_note-error" %>
+  </div>
+  <div class="c-form__actions">
+    <%= fields.submit submit, class: "c-btn c-btn--primary" %>
+    <%= link_to "Cancel", cancel, class: "c-btn c-btn--secondary" %>
+  </div>
+<% end %>

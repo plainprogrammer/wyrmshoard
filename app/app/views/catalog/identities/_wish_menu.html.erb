@@ -1,0 +1,11 @@
+<%# locals: (url:) %>
+<%# The printings page head's "More actions" menu (spec 110 decision 3, `AddToWishlist`): its one item adds the card in any
+    printing. The head's actions are hidden on a phone, so the wish block of the stylesheet keeps these. %>
+<div class="c-pagehead__actions">
+  <details class="c-menu" data-controller="menu">
+    <summary class="c-btn c-btn--secondary c-btn--icon" aria-label="More actions"><%= render "icons/more" %></summary>
+    <div class="c-menu__list">
+      <%= render "catalog/entries/wish_menu_item", url: %>
+    </div>
+  </details>
+</div>

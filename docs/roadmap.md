@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last ruled on:** 2026-11-13. Goal, 1.0 test and rules: [north-star.md](north-star.md).
+**Last ruled on:** 2026-12-24. Goal, 1.0 test and rules: [north-star.md](north-star.md).
 
 The roadmap has one main line, built in order, with a research lane and a housekeeping lane beside it. Each numbered item is a **candidate spec** sized to the north star's one-outcome rule. Candidates are refined, split or dropped when their turn comes; they are not specified ahead.
 
@@ -51,7 +51,7 @@ The design system's "where is it" ([docs/design-system/README.md](../app/docs/de
 15. [#50](https://github.com/plainprogrammer/Collector/issues/50) "Free to use" and "In decks" on the card page (after 14e and 14i). **Done 2026-11-12 ([#333](https://github.com/plainprogrammer/Collector/pull/333), merged):** [spec 073](../app/docs/specs/073-card-page-deck-stats/spec.md): the card page's stats (Owned, In decks, Free to use) and an "In decks" table of the decks and zones that hold the card's copies and proxies.
 16. [#51](https://github.com/plainprogrammer/Collector/issues/51) Choose a location during typed entry. **Built 2026-10-26, done when its pull request merges:** [spec 034](../app/docs/specs/034-location-in-typed-entry/spec.md).
 
-The deck builder follows on the [2.0 milestone](https://github.com/plainprogrammer/Collector/milestone/2) (maintainer, 2026-11-12; [design](../app/docs/superpowers/specs/2026-11-12-deck-builder-design.md)), design system before features. It rewrites #260 as build mode. Build mode and its views need no data change; planned cards raise the export format to version 5.
+The deck builder follows on the [2.0 milestone](https://github.com/plainprogrammer/Collector/milestone/2) (maintainer, 2026-11-12; [design](../app/docs/superpowers/specs/2026-11-12-deck-builder-design.md)), design system before features. It rewrites #260 as build mode. Build mode and its views need no data change; planned cards raise the export format again, after the version 5 that [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) takes.
 
 - [#347](https://github.com/plainprogrammer/Collector/issues/347) Design system: the deck builder.
 - [#260](https://github.com/plainprogrammer/Collector/issues/260) Build mode: whittle a deck on its page (after #347).
@@ -65,7 +65,7 @@ The deck builder follows on the [2.0 milestone](https://github.com/plainprogramm
 - [#355](https://github.com/plainprogrammer/Collector/issues/355) Start a deck from a pasted list (after #348).
 - [#356](https://github.com/plainprogrammer/Collector/issues/356) Start a Commander deck from its commander (after #353).
 
-Not yet placed: [#357](https://github.com/plainprogrammer/Collector/issues/357) a wish list section and [#358](https://github.com/plainprogrammer/Collector/issues/358) suggested cards in build mode, recorded on 2026-11-12 from the deck builder design. The maintainer places them.
+Not yet placed: [#358](https://github.com/plainprogrammer/Collector/issues/358) suggested cards in build mode, recorded on 2026-11-12 from the deck builder design. The maintainer places it.
 
 ### Theme D: Scanner bulk entry
 
@@ -153,6 +153,18 @@ Runs beside the main line, after #380 (rulings 42 and 45; the same [design](../a
 
 The source offer on every page is [#374](https://github.com/plainprogrammer/Collector/issues/374).
 
+## Wish list lane
+
+Runs beside the main line. Wishlists were parked until after 1.0 by ruling 14; the maintainer moved them into 1.0 on 2026-12-24. Lending outside the household stays after 1.0. [Spec 094](../app/docs/specs/094-wish-list/spec.md) splits [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357), the wish list section, into these candidates:
+
+- [#488](https://github.com/plainprogrammer/wyrmshoard/issues/488) Design system: the wish list. Done: [spec 105](../app/docs/specs/105-wish-list-design-system/spec.md).
+- [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489) Keep a wish list (after #488). **Built 2026-12-24, done when its pull request merges:** [spec 110](../app/docs/specs/110-keep-a-wish-list/spec.md).
+- [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) Wishes in the export and import (after #489). It raises the export format to version 5, and no release is cut before it merges (ruling 49).
+- [#491](https://github.com/plainprogrammer/wyrmshoard/issues/491) Prices on the wish list (after #489 and #369).
+- [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492) Got it: a wished card moves into the collection (after #489).
+- [#493](https://github.com/plainprogrammer/wyrmshoard/issues/493) Tracked price history covers wishes (after #489 and #368).
+- [#494](https://github.com/plainprogrammer/wyrmshoard/issues/494) Add by number to the wish list (after #489).
+
 ## Housekeeping lane
 
 Taken between specs.
@@ -202,7 +214,6 @@ Taken between specs.
 | Item | Deferred by |
 |---|---|
 | Estimated value, price charts, value over time, price alerts, "Update prices" | Specs 002, 004, 006; ruling 2026-10-11. Market prices themselves moved into 1.0 on 2026-11-13 (rulings 35–40, the prices lane) |
-| Wishlists | Spec 004; ruling 2026-10-11 |
 | Lending outside the household | Spec 006; ruling 2026-10-11. Borrowing within a household is in 1.0 (ruling 47, [#388](https://github.com/plainprogrammer/Collector/issues/388)) |
 | Importing files from other tools | Ruling 2026-10-11 |
 | Art matching on the photo path | Spec 011; ruling 2026-10-11 |
@@ -299,3 +310,10 @@ Rulings by the maintainer. Later planning builds on these and doesn't ask them a
 | 45 | Do hosted-service features stay after 1.0 (ruling 14)? | No. Hosted mode, plans, limits, billing, email, public sign-up and operator backups move into 1.0 as the hosted lane, to take a hosted service to market sooner. The 1.0 test is unchanged. |
 | 46 | Does ruling 27's "no paid plan is built until Wizards' position is settled" hold the billing code back? | No. Ruling 27 is narrowed from "built" to "offered": the plan and billing code is built behind hosted mode while the position is being settled ([#390](https://github.com/plainprogrammer/Collector/issues/390)), and no paid plan is offered at a hosted instance before it is. The rest of ruling 27 stands. |
 | 47 | Is borrowing from the household's collection in 1.0? | Yes ([#388](https://github.com/plainprogrammer/Collector/issues/388)). Borrowing and lending are needed for a household to work well, so the scope is accepted. |
+
+### 2026-12-24: the wish list (spec 110)
+
+| # | Question | Ruling |
+|---|---|---|
+| 48 | Are wishlists in 1.0? Ruling 14 puts them after it, while the 1.0 milestone holds [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357). | Yes. Wishlists move into 1.0. This supersedes ruling 14 for wishlists only: lending outside the household stays after 1.0. |
+| 49 | May the wish list be built before the export carries it, although "export covers it" (ruling 19) puts both in one pull request? | Yes, as a dated exception for the wish list alone ([spec 110](../app/docs/specs/110-keep-a-wish-list/spec.md) decision 12). Spec 110 lists wishes as left out of the export, [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) adds them as format version 5, and no release is cut until #490 has merged ([releasing](../app/docs/releasing.md)). `edge` images built between the two hold wishes that can't be exported; a backup holds them. The rule stands for every other spec. |

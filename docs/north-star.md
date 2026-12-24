@@ -1,6 +1,6 @@
 # North Star
 
-**Decided:** 2026-10-11, by the maintainer, in a planning interview. **Amended:** 2026-11-13 (rulings 42 to 47: households and the hosted-service features move into 1.0). The rulings behind each line are in the [roadmap's decision log](roadmap.md#decision-log).
+**Decided:** 2026-10-11, by the maintainer, in a planning interview. **Amended:** 2026-11-13 (rulings 42 to 47: households and the hosted-service features move into 1.0); 2026-12-24 (ruling 48: wishlists move into 1.0). The rulings behind each line are in the [roadmap's decision log](roadmap.md#decision-log).
 
 This document says what Wyrm's Hoard is being built towards and the rules every future spec is checked against. It builds on the [foundation](../app/.claude/memory/foundation.md) (mission and principles) and doesn't replace it. The [roadmap](roadmap.md) says what is built in which order.
 
@@ -50,7 +50,7 @@ Notes on applying them:
 ## Not before 1.0
 
 - Market prices and estimated value. Price paid stays the only money field.
-- Wishlists and lending.
+- Lending outside the household.
 - Importing files from other tools.
 - Art matching on the scanner's photo path, and native apps.
 

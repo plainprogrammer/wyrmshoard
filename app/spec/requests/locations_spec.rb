@@ -329,7 +329,7 @@ RSpec.describe "Locations", type: :request do
     describe "the ways in (Story 5)" do
       it "adds Locations after Scan in the header, current on its pages, and no tab is marked (AC-5.1, AC-5.3)", :aggregate_failures do
         get collection_path
-        expect(html.css(".c-appbar__nav a").map(&:text)).to eq(%w[Collection Decks Search Scan Locations]) # Decks joined in spec 062
+        expect(html.css(".c-appbar__nav a").map(&:text)).to eq(%w[Collection Decks Search Scan Locations Wishlist]) # Decks joined in spec 062, Wishlist in 110
         expect(html.css(".c-tabbar a").map { |link| link.text.strip }).to eq(%w[Collection Decks Search Scan More])
 
         create(:location, account:)
@@ -346,7 +346,7 @@ RSpec.describe "Locations", type: :request do
 
         rows = html.css(".c-more li").map { |row| row.text.squish }
         expect(rows.first).to start_with("Signed in as")
-        expect(html.css(".c-more li a").map(&:text).first(5)).to eq([ "Locations", "Currency", "Export collection", "Import collection", "Add by number" ]) # Currency: spec 038 AC-1.1
+        expect(html.css(".c-more li a").map(&:text).first(6)).to eq([ "Locations", "Wishlist", "Currency", "Export collection", "Import collection", "Add by number" ]) # Currency: spec 038 AC-1.1; Wishlist: spec 110 AC-5.3
         expect(html.at_css(".c-more a[href='#{locations_path}']")).to be_present
         expect(html.css(".c-appbar .c-menu__list a").map(&:text)).not_to include("Locations")
       end

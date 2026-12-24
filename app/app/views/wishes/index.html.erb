@@ -1,0 +1,32 @@
+<% content_for :title, "Wishlist · Wyrm's Hoard" %>
+<%# Back refetches this page instead of restoring a snapshot, so it never shows a stale filter (as the collection). %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%= render "layouts/appbar", section: :wishes %>
+<main class="c-main c-page c-wishes">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Wishlist</h1>
+      <p class="c-pagehead__stats"><%= number_with_delimiter(@listing.total_count) %> <%= "card".pluralize(@listing.total_count) %></p>
+    </div>
+  </div>
+  <% if @listing.total_count.zero? %>
+    <p class="c-empty">Your wishlist lists the cards you want. Search for a card and choose Add to wishlist. <%= link_to "Search cards", catalog_entries_path %></p>
+  <% else %>
+    <div class="c-collection">
+      <%= form_with url: wishes_path, method: :get, class: "c-filterbar", role: "search" do |form| %>
+        <label class="c-input"><%= render "icons/search" %><%= form.search_field :q, value: @listing.query, placeholder: "Filter by name", "aria-label": "Filter by name" %></label>
+        <div class="c-filterbar__filters">
+          <label class="c-select"><span class="c-field__label">Sort</span><%= form.select :sort, [ [ "Name", "name" ], [ "Newest", "newest" ] ], { selected: @listing.sort } %></label>
+          <%= form.submit "Filter", name: nil, class: "c-btn c-btn--secondary c-btn--sm" %>
+        </div>
+      <% end %>
+      <% if @listing.matching_count.zero? %>
+        <p class="c-empty">No cards match "<%= @listing.query %>". Check the spelling or try part of the name.</p>
+      <% else %>
+        <ul class="c-wishlist"><%= render partial: "wishes/row", collection: @listing.rows, as: :row, locals: { return_to: request.fullpath } %></ul>
+        <%= render "catalog/pagination", pagination: @listing.pagination, link_params: { q: @listing.query.presence, sort: (@listing.sort if @listing.sort == "newest") } %>
+      <% end %>
+    </div>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: nil %>

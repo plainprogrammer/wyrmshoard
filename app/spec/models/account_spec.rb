@@ -26,6 +26,17 @@ RSpec.describe Account, type: :model do
     expect(order).to eq(%i[lots locations decks deck_proxies])
   end
 
+  it "deletes its wishes and no other account's (spec 110 AC-6.1)", :aggregate_failures do
+    user = create(:user)
+    identity = create(:catalog_identity)
+    create(:wish, account: user.account, identity:)
+    other = create(:wish, identity:)
+
+    user.destroy!
+
+    expect(Wish.pluck(:id)).to eq([ other.id ])
+  end
+
   describe "currency (spec 038)" do
     def default_to(code) = allow(Rails.configuration.x).to receive(:default_currency).and_return(WyrmsHoard::Currency.fetch!(code))
 

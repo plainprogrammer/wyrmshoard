@@ -34,6 +34,8 @@ The parts that come and go (spec 105 decisions 3, 4 and 5). A part that is absen
 ```html
 <!-- a card with no image: an empty, decorative slot of the thumbnail's size (no link, no img) -->
 <span class="c-wish__image" aria-hidden="true"></span>
+<!-- a card with no printing at all has no card page: the empty slot, and the name as text, not a link -->
+<span class="c-wish__name">Sol Ring</span>
 <!-- a retired printing: the tag after the set and number, before the finish, the line reading "2XM · 270 · Retired · Foil" -->
 <span class="c-wish__printing">2XM · 270 · <span class="c-tag">Retired</span> · Foil</span>
 <!-- no market price, and a price from the printings when no printing is named -->
@@ -76,10 +78,13 @@ The menu names of the same rows (see "The menu" below):
 - The row answers its container (`@container collection`), never the window, so the same row at 639px has the prices below in a window wider than 640px. The app shell answers the viewport; the row doesn't.
 - Every figure is `is-data` (mono). The export gives `is-data` its mono face only inside a table, so the row sets it itself (`.c-wish .is-data`).
 - The thumbnail is 56px wide in a slot at 63:88, shown whole (`ImageFit`: `object-fit: contain`), on the slot's `surface-sunken` ground, never cropped, faded, tinted, filtered or blended. The image is decorative (`alt=""`): the name is the link, so the thumbnail's own link is `aria-hidden` and out of the tab order (`tabindex="-1"`).
-- A card with no image shows an empty, `aria-hidden` sunken slot at the same 56px by 63:88, not the tile's name-in-a-box fallback, which would not fit 56px (the table's precedent, `CollectionTable`).
+- A card with no image shows an empty, `aria-hidden` sunken slot at the same 56px by 63:88, not the tile's name-in-a-box fallback, which would not fit 56px (the table's precedent, `CollectionTable`). Its name is still the link to its card page.
+- A card with no printing at all has no card page: the slot is empty and the name is plain text in `ink`, with no link and no underline on hover (`span.c-wish__name`; spec 110 decision 5, AC-3.7).
 
 **The rules (spec 105 decisions 4, 5 and 6).**
 
+- The name is the printing's for a wish that names one (localized for a non-English printing) and the card's for any printing. A wish for any printing is drawn with the newest English searchable printing, else the newest searchable one, else the newest of any; it never reads "Retired", since it names no printing (spec 110 decision 5).
+- "You own" is an exact match: the copies of the card, or of the printing the wish names, narrowed to the finish when it names one. A copy with no recorded finish counts only towards "any finish"; copies in decks count; proxies never do (spec 110 decision 6).
 - A named printing always shows its finish, "Nonfoil" included: "ALL · 28 · Nonfoil", "C21 · 263 · Foil". A wish for any printing says "Any printing", and a wish for any finish says "Any finish".
 - "Retired" is a `c-tag` after the printing's set and number, this spec's choice (the printings page writes it as muted text). A wish on a printing the catalog retires stays, tagged "Retired", as owned copies do (spec 094).
 - The tag is a success badge: `c-badge c-badge--success` with the check icon `Badge` draws, the words "At or under your price" and no class of its own. It shows only when both prices are present and in one currency. A row in two currencies shows both and no tag; a row with no market price shows no tag. The words and the icon carry the meaning, never the colour alone. Its label is longer than `Badge`'s one or two words, an exception `Badge` records: it is never cut or wrapped inside, about 165px wide, so it fits a 313px row on its own line.
@@ -89,7 +94,7 @@ The menu names of the same rows (see "The menu" below):
 
 **The menu (spec 105 decision 6).** The row's "…" is `TableActions`' `Menu`: Got it, Edit, then after a separator Remove (`c-menu__item--danger`, last, to a confirm page; `ConfirmPage`). The trigger's name carries the card, the printing and the finish, because one card can be wished twice: "Actions for Sol Ring, C21 · 263 · Foil" for a named printing and finish; "any printing" and "any finish" in lower case when the wish doesn't name one ("Actions for Lightning Bolt, any printing, any finish", "Actions for Swords to Plowshares, any printing, Foil", "Actions for Counterspell, MH2 · 267 · any finish"). A named printing is written as the printing line writes it, `SET · number`, and "Retired" is left out of the name. The trigger is `TableActions`' small icon button, 28px square with a mouse and at least 44px square on a touch screen (README, Touch rule, spec 075); a row near the bottom of a phone opens its menu clear of the tab bar (`Menu`, spec 074). Got it, Edit and Remove are `GotIt` and `AddToWishlist`.
 
-**Until the later issues land (spec 105 decision 17, documents only).** #489 ships the page before prices (#491) and Got it (#492). Until then a row is:
+**The row as built today (spec 105 decision 17; spec 110 decision 10).** The page is built (#489) before prices (#491) and Got it (#492). Until those land a row is:
 
 - the prices block holds only "You'd pay $X" when there is one: no "Market" line, no "No market price" and no tag; a row with no "You'd pay" has no prices block at all;
 - the menu holds Edit and Remove only, Got it joining it with #492.
@@ -104,12 +109,12 @@ The states in the table above are the finished page's.
 
 **Focus and touch.** The name link and the menu trigger show the 2px `focus` ring on keyboard focus. Text takes only token colours (`ink`, `ink-muted`, `brand`, `success`). On a touch screen the "…" trigger takes the 44px floor from the existing Touch rule; nothing in the row sets a height of its own.
 
-**The card page's line (spec 105 decision 12).** `ItemPage` says when a card is on the list, in a muted paragraph between the head and the stats:
+**The card page's line (spec 105 decision 12).** `ItemPage` says when a card is on the list, in a muted paragraph after the type line and before the rules text and the stats:
 
 ```html
 <p class="c-wish__onlist">On <a href="#">your wishlist</a>: want 2</p>
 ```
 
-The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted` and sits close under the head: the card body's flex gap (`space-6`) supplies the room, and the line pulls up by `space-4` (a top margin of minus `space-4`, so 8px under the head and the gap below), its link in the app's link colour with the `focus` ring.
+The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted`, its link in the app's link colour with the `focus` ring. Directly in the card body it sits close under the head: the body's flex gap (`space-6`) supplies the room, and the line pulls up by `space-4` (a top margin of minus `space-4`, so 8px under the head and the gap below). Inside a face section (`c-face`) it takes no margin (`ItemPage`).
 
 Used by `WishlistPage`. The preview is `previews/WishRow.html`: the eight sample rows in a 640px and a 313px container, then a retired printing with no image and an image of another proportion.

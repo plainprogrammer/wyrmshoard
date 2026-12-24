@@ -238,8 +238,7 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
 }
 
 /* ---------- Header room for six links (spec 105): the links' padding steps down, and the logo mark stands in for the text wordmark from 640px to 794px ---------- */
-/* The wish list's Wishlist link will be the header's sixth (#489); this block is inert until then, because the live header has five
-   links and `:nth-child(6)` matches nothing. A sixth link adds about 80px, which does not fit at 640px even beside the mark, so for a
+/* The wish list's Wishlist link is the header's sixth (spec 110), which is what `:nth-child(6)` matches. A sixth link adds about 80px, which does not fit at 640px even beside the mark, so for a
    header whose nav holds six links the links' padding goes from `space-3` to `space-2` (8px a link, 48px over six), from 640px where
    the nav first shows. Measured in a narrow frame (the frame's width, scrollbar included, which the media query answers) with the
    live header and a sixth link cloned in: six links first fit beside the text wordmark at 770px (F), so the text returns from 795px
@@ -1051,6 +1050,8 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-wish__name { display:block; box-sizing:border-box; width:fit-content; max-width:100%; min-width:0; overflow-wrap:anywhere;
   font:600 14px/20px var(--font-sans); color:var(--brand); text-decoration:none; }
 .c-wish__name:hover { text-decoration:underline; }
+/* A card with no printing has no card page, so its name is text and doesn't look like a link (spec 110 decision 5). */
+span.c-wish__name, span.c-wish__name:hover { color:var(--ink); text-decoration:none; }
 .c-wish__name:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
 .c-wish__printing, .c-wish__counts, .c-wish__note { display:block; min-width:0; overflow-wrap:anywhere; font:400 13px/18px var(--font-sans);
   color:var(--ink-muted); }
@@ -1070,6 +1071,8 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-wish__onlist a { color:var(--brand); text-decoration:none; }
 .c-wish__onlist a:hover { text-decoration:underline; }
 .c-wish__onlist a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+/* Inside a face section the line sits in the section's own gap, so it pulls up nothing (spec 110 AC-5.1). */
+.c-face .c-wish__onlist { margin:0; }
 /* The wish pages' class, on main beside c-main and c-page: what the Decks pages carry, for the same reasons. The page's title and
    the Remove heading name a card of up to 141 characters, and a page head's block would keep the unbroken word at its full
    width (min-width:0 lets it shrink), so they break inside a word. The read-only values of Got it are paragraphs under a
@@ -1083,6 +1086,9 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 /* A radio's row is 20px high and the label is the whole tap target, so the Printing choices take the floor on a touch screen. */
 @media (pointer: coarse) { .c-wishes .c-pick .c-check { min-height:var(--touch-floor); } }
+/* The export hides a page head's actions below 640px. The printings page's head holds the menu with "Add to wishlist" and
+   nothing else offers it there, so a wish page keeps its head's actions on a phone, as the Decks list does (spec 110 FR-4). */
+@media (max-width: 639px) { .c-wishes .c-pagehead__actions { display:flex; } }
 
 /* ---------- Households (spec 113): the collection switch bar, the household pages' wrapping, member rows and the invitation code, and a status line that breaks inside a word ---------- */
 /* The bar sits between the header and the status line. Its side padding is the header's, so the switch starts under the logo. */

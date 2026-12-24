@@ -27,6 +27,7 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
     # A second language of the same printing, so number entry shows its Language select (spec 026 decision 2).
     create(:mtg_printing, finishes: %w[nonfoil foil],
       entry: create(:catalog_entry, identity: entry.identity, name: entry.name, set: entry.set, number: entry.number, language: "ja"))
+    create(:wish, account: user.account, entry:) # spec 110: the Wishlist draws its Sort select, and there is a wish to edit
     page.driver.browser.manage.window.resize_to(1280, 900)
     system_sign_in_as(user)
   end
@@ -53,7 +54,11 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
       "proxy chooser" => new_deck_zone_proxy_path(deck, "main", q: "Lightning"),
       "proxy form" => new_deck_zone_proxy_path(deck, "main", entry: entry.external_key),
       "currency" => edit_currency_path,
-      "measurement mode" => scanner_measurement_path }
+      "measurement mode" => scanner_measurement_path,
+      "wishlist" => wishes_path, # spec 110
+      "add to wishlist" => new_catalog_entry_wish_addition_path(entry),
+      "add to wishlist from printings" => new_catalog_identity_wish_addition_path(entry.identity),
+      "edit wish" => edit_wish_path(user.account.wishes.sole) }
   end
 
   # Bulk Move to… needs a selection, which lives in the session: tick everything in bulk mode and press Move to… once.
@@ -221,8 +226,8 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
     end
   end
 
-  # The filter bars: the collection (grid view and bulk mode), the card search and the add-a-proxy chooser.
-  def filter_pages = [ "collection", "collection in bulk mode", "card search", "proxy chooser" ]
+  # The filter bars: the collection (grid view and bulk mode), the card search, the add-a-proxy chooser and the Wishlist.
+  def filter_pages = [ "collection", "collection in bulk mode", "card search", "proxy chooser", "wishlist" ]
 
   [ 1280, 360 ].each do |width|
     it "centres the filter row's button on its select at #{width}px (AC-1.5)", :aggregate_failures do
@@ -234,6 +239,23 @@ RSpec.describe "Selects meet the touch floor on a coarse pointer", type: :system
           expect(row["offset"]).to be <= 1, "#{name}: the button's centre is #{row['offset']}px off the select's"
           expect(layout_report(roots: report_roots(name))["overlaps"]).to be_empty, "#{name}: overlapping controls"
         end
+      end
+    end
+  end
+
+  # The wish forms' two Printing radios are the other control their pages add (spec 110; `WishRow`'s block of the stylesheet):
+  # their rows take the floor on a coarse pointer, and are lower than it on a fine one, so the measure can fail.
+  def printing_row_heights
+    page.evaluate_script("[...document.querySelectorAll('.c-pick .c-check')].map((row) => row.getBoundingClientRect().height)")
+  end
+
+  it "draws the wish forms' Printing radios at the floor on a coarse pointer (spec 110)", :aggregate_failures do
+    [ "add to wishlist", "edit wish" ].each do |name|
+      in_page(name, width: 360) do
+        expect(printing_row_heights.size).to eq(2), name
+        expect(printing_row_heights).to all(be < 44), "#{name}: already at the floor with a fine pointer"
+        inject_coarse(needs: [ ".c-wishes .c-pick .c-check" ])
+        expect(printing_row_heights).to all(be >= 44), "#{name}: #{printing_row_heights}"
       end
     end
   end
