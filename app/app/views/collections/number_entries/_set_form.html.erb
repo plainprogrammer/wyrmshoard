@@ -1,8 +1,9 @@
-<%# locals: (choice:, named:) %>
+<%# locals: (choice:, named:, destination:) %>
 <%# Spec 026 decision 2: one text field with the offered sets as native suggestions, so typing filters them without
     scripting; the server resolves a code, a name or the "Name (CODE)" label. %>
 <% unmatched = choice.asked? && !choice.chosen? %>
 <%= form_with url: collection_number_entry_path, method: :get, class: "c-form" do %>
+  <% number_entry_destination_params(destination).each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
   <div class="c-field<%= " c-field--invalid" if unmatched %>">
     <label class="c-field__label" for="number_entry_set">Set</label>
     <label class="c-input"><%= text_field_tag :set, choice.text, id: "number_entry_set", list: "number_entry_sets",

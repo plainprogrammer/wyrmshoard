@@ -67,6 +67,9 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **Add by number to the wish list (spec 118, #494).** One migration, `AddDestinationToNumberEntryLines`, runs on boot; it
+  adds two columns to `number_entry_lines`, `destination` and `wish_id`, and changes nothing else. Lines already in an open
+  list stay collection lines. There is nothing for you to do.
 - **Wish list (spec 110).** One migration, `CreateWishes`, runs on boot; it creates the `wishes` table and changes nothing
   else. It holds the cards a collector wants, which an export carries (the next note) and a backup holds.
 - **The wish list in the export (spec 116, #490).** No migration, nothing required of the operator to upgrade. An export

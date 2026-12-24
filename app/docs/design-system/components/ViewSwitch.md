@@ -15,5 +15,5 @@ A segmented control that switches how a collection is shown; the pressed option 
 - While bulk mode is on, Table shows as pressed and Grid is disabled; leaving bulk mode restores the saved choice.
 - Wrap labels in `c-seg__label`: below 640px inside `.c-collection` they become screen-reader-only and the switch shows icons alone, so only wrap a label that has an icon beside it; text-only options (Large / Compact) keep their words.
 - The choice is a URL param (`?view=table`) saved to the user's preference, so Turbo's back button restores it.
-- Use for mutually exclusive views only (grid/table, large/compact); for on/off filters use `c-filter`.
+- Use for mutually exclusive views (grid/table, large/compact) and for the destination on Add by number ([NumberEntry](NumberEntry.md), spec 118 decision 1); for on/off filters use `c-filter`.
 - On a coarse pointer (a touch screen) each button is at least 44px high and 44px wide, also with its label hidden below 640px (README, Touch rule, spec 075).
