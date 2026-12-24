@@ -28,3 +28,4 @@ Ruling: the debug-level SQL log of an imported note is left — production logs 
 Finding: version 4 wording and a stale constant in comments and data-portability.md — deferred
 Handoff: none — done: T0-T11, review, fixes, main with spec 118 merged, full bin/ci at 547c2138, distillation — next: merge origin/main, push once, draft PR closing #490, CI, ready, assign, worker_done — open: maintainer rulings on Q1 Q2 Q3 Q5 and a push slot
 Task T12: complete — commits 42b7a2eb..f882e5c2 — tests: 349 examples, 0 failures, after spec 117 merged
+Ruling: Q1 Q2 Q3 Q5 ruled by the maintainer as recommended and recorded in spec 1.0.1 and ADR 0035 — maintainer's answer relayed by the coordinator — cost if wrong: none, the code was already built on them

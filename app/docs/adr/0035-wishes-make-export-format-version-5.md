@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-24). Written with spec 116, which is approved and built; the finish rule below was ruled with that approval. The price, the times, replacing the list on apply and the whole-file refusal (spec 116 decisions 1, 4, 2 and 7) wait for the maintainer's ruling: a different ruling changes this document, and it is Accepted once they are ruled.
+Accepted (2026-12-24). Written with spec 116. The maintainer ruled on 2026-12-24 that version 5 carries the price as `max_price`, that an applied file replaces the wish list, removals confirmed, that `added_at` and `changed_at` travel, and that a wish that can't resolve stops the whole file (spec 116 decisions 1, 2, 4 and 7). The finish rule below was ruled with the spec's approval.
 
 **Date:** 2026-12-24
 **Feature:** 116-wishes-in-export-import

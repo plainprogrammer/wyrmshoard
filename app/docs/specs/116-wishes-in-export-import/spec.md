@@ -2,8 +2,8 @@
 
 **Type:** architectural
 **Status:** Approved
-**Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24, which ruled Open Question 4 and accepted the finish rule of decision 5 without a third review round. Open Questions 1, 2, 3 and 5 are pending the maintainer's ruling; the spec is written on the recommendation, and nothing is pushed before the rulings.
-**Version:** 1.0.0
+**Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24, which ruled Open Question 4 and accepted the finish rule of decision 5 without a third review round. Open Questions 1, 2, 3 and 5 were ruled by the maintainer on 2026-12-24, each as recommended.
+**Version:** 1.0.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `116-wishes-in-export-import`
@@ -44,15 +44,15 @@ A collector's wish list is data they own, and an export holds none of it (spec 1
 
 ## Decisions
 
-Spec 094 decision 8 is followed and extended by the times. These are the calls it leaves; decisions 1, 2, 4 and 7 are the recommendations on Open Questions 1, 2, 3 and 5 and are pending the maintainer.
+Spec 094 decision 8 is followed and extended by the times. These are the calls it leaves; decisions 1, 2, 4 and 7 answer Open Questions 1, 2, 3 and 5, as the maintainer ruled on 2026-12-24.
 
-1. **Version 5 carries the price the collector would pay (pending, Open Question 1).** It is written as `max_price`, in the file's currency, in the form of a lot's `price_paid`, or `null`.
-2. **Applying a version 5 file replaces the wish list with the file's (pending, Open Question 2).** It doesn't add quantities as `Wish.add!` does. The import replaces lots, places, decks and proxies and never merges (spec 025 decision 1), and summing would double every quantity each time a file is applied again. A file's wish that matches a held one takes the file's quantity, price, note and times; a held wish the file doesn't have is removed, after the same confirmation as any removal. So a file with `"wishes": []` removes the whole list.
+1. **Version 5 carries the price the collector would pay (ruled 2026-12-24, Open Question 1).** It is written as `max_price`, in the file's currency, in the form of a lot's `price_paid`, or `null`.
+2. **Applying a version 5 file replaces the wish list with the file's (ruled 2026-12-24, Open Question 2).** It doesn't add quantities as `Wish.add!` does. The import replaces lots, places, decks and proxies and never merges (spec 025 decision 1), and summing would double every quantity each time a file is applied again. A file's wish that matches a held one takes the file's quantity, price, note and times; a held wish the file doesn't have is removed, after the same confirmation as any removal. So a file with `"wishes": []` removes the whole list.
 3. **Wish identity follows the app's match (spec 110 decision 1).** It is one of two kinds, which never compare equal: a printing wish by its printing and finish, whatever card it names; an any-printing wish by its card and finish. Printing and card are compared by collectible type and the source's id. A file never holds two wishes of one identity.
-4. **A wish carries `added_at` and `changed_at` (pending, Open Question 3),** as a lot does, so a restored list keeps the order of its Newest sort, to the second.
+4. **A wish carries `added_at` and `changed_at` (ruled 2026-12-24, Open Question 3),** as a lot does, so a restored list keeps the order of its Newest sort, to the second.
 5. **A wish's finish must be one the instance knows, not one its printing lists today (the coordinator at Gate A, 2026-12-24).** It is `null`, or a finish the instance knows for the collectible: one of the collectible's own finishes, or one the catalog lists for any printing of that type, retired or not. It is not judged against the wish's printing or card: a stored wish is never revalidated (spec 110 decision 8), so a printing that lost its foil still restores a wish for it. Anything else is a problem wish, so the finishes a file can use are few and its wishes stay bounded by the catalog. Accepted limit: a stored wish in a finish that is neither the collectible's own nor listed anywhere any more is refused.
 6. **A wish's printing or card must be in this instance's catalog,** retired or not, of a type the instance has. A printing wish is judged by its `entry` alone, takes the printing's present card, and its `identity` is information only. An any-printing wish is judged by its `identity`. A wish on a retired printing, on a printing that is no longer a card, or on a card with no searchable printing is restored: the file is the collector's list, not a new wish.
-7. **A problem wish stops the whole file, as any problem row does (pending, Open Question 5; spec 025 decision 2).** An accepted limit: a card or printing the catalog no longer has (a source that replaced an id) blocks the file until the wish is removed on the instance that wrote it, or the file is edited. Lots and proxies behave the same way today.
+7. **A problem wish stops the whole file, as any problem row does (ruled 2026-12-24, Open Question 5; spec 025 decision 2).** An accepted limit: a card or printing the catalog no longer has (a source that replaced an id) blocks the file until the wish is removed on the instance that wrote it, or the file is edited. Lots and proxies behave the same way today.
 8. **The words.** The file calls the card `identity`, as the catalog does, so the core names no collectible; the app's pages call the list the "wishlist".
 9. **An apply that writes or removes a wish ends the number-entry list,** as an apply that writes a lot does (spec 028 decision 7). Asked for by the worker of #494 (spec 118), whose list can put its lines on the wish list, where a replaced list would make them wrong. The scanner sitting, bulk selections and bulk removals' undo point only at lots, so a change of wishes alone leaves them. Ending the lists that point at wishes is one step, run before the wishes are removed, so that a later list joins it: the Got it Undo of #492 (spec 117), through `Wish::Acquisition.end_for!(account)`, added by whichever of the two pull requests merges second.
 
@@ -231,13 +231,13 @@ Source terms: no new source; a card's source id is already public in the catalog
 
 ## Open Questions
 
-Questions 1, 2, 3 and 5 are pending the maintainer; the spec is written on the recommendation. Question 4 is ruled.
+All are ruled: 1, 2, 3 and 5 by the maintainer on 2026-12-24, each as recommended, and 4 by the coordinator at Gate A.
 
-1. **Does version 5 carry the price the collector would pay?** (a) Yes, as `max_price` (recommended: spec 094 decision 8 lists it, the form stores it today, and leaving it out loses data and costs a version 6 with #491). (b) No; #491 raises the version.
-2. **What does applying a version 5 file do with held wishes?** (a) Replace the list with the file's, as the import does with everything else (recommended). (b) Merge: add a matching wish's quantity as `Wish.add!` does, keep the others, and remove none; applying twice doubles the quantities.
-3. **Which times does a wish carry?** (a) `added_at` and `changed_at`, as a lot (recommended). (b) None, as spec 094 decision 8 lists the fields; every restored wish is new and the Newest sort is lost. (c) `added_at` only.
+1. **Does version 5 carry the price the collector would pay?** Ruled (a) by the maintainer, 2026-12-24. (a) Yes, as `max_price` (recommended: spec 094 decision 8 lists it, the form stores it today, and leaving it out loses data and costs a version 6 with #491). (b) No; #491 raises the version.
+2. **What does applying a version 5 file do with held wishes?** Ruled (a) by the maintainer, 2026-12-24, removals confirmed. (a) Replace the list with the file's, as the import does with everything else (recommended). (b) Merge: add a matching wish's quantity as `Wish.add!` does, keep the others, and remove none; applying twice doubles the quantities.
+3. **Which times does a wish carry?** Ruled (a) by the maintainer, 2026-12-24. (a) `added_at` and `changed_at`, as a lot (recommended). (b) None, as spec 094 decision 8 lists the fields; every restored wish is new and the Newest sort is lost. (c) `added_at` only.
 4. **How is a wish's finish judged?** Ruled (a) by the coordinator at Gate A, 2026-12-24. (a) It must be one the instance knows or the catalog lists, not one the printing lists today (recommended: restores a stored wish and keeps the rows bounded). (b) Strictly, as a proxy's: a collector's own file can be blocked. (c) Not at all: one file could write any number of wishes.
-5. **Does a problem wish stop the whole file?** (a) Yes, as any problem row (recommended: the maintainer's rule of spec 025 decision 2). (b) Skip problem wishes behind a confirmation and apply the rest.
+5. **Does a problem wish stop the whole file?** Ruled (a) by the maintainer, 2026-12-24. (a) Yes, as any problem row (recommended: the maintainer's rule of spec 025 decision 2). (b) Skip problem wishes behind a confirmation and apply the rest.
 
 ## Out of Scope (Future Considerations)
 
@@ -258,3 +258,4 @@ Questions 1, 2, 3 and 5 are pending the maintainer; the spec is written on the r
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | First draft from #490, spec 094 decision 8 and spec 110; review round 1 (0 blocking, 6 major, 17 minor, 6 nits) and round 2 (0 blocking, 1 major, 8 minor, 4 nits) folded in; round 2's fixes, the finish rule of decision 5 among them, have had no review |
+| 1.0.1 | 2026-12-24 | The maintainer's rulings on Open Questions 1, 2, 3 and 5 recorded, each as recommended: version 5 carries `max_price`; an applied file replaces the wish list, removals confirmed; `added_at` and `changed_at` travel; a wish that can't resolve stops the whole file. No behaviour changed |

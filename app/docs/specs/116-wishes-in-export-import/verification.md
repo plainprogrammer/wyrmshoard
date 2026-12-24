@@ -69,4 +69,4 @@ Spec 117 merged first (PR #554), so this pull request adds the line spec 117 AC-
 
 ## Open
 
-- Spec Open Questions 1, 2, 3 and 5 wait for the maintainer, so ADR 0035 stays Proposed.
+- No open question. The maintainer ruled Open Questions 1, 2, 3 and 5 on 2026-12-24, each as recommended and built, so ADR 0035 is Accepted and no code changed.
