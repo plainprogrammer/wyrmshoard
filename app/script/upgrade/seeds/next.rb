@@ -31,6 +31,9 @@ InstanceSetting.current.update!(sign_up_open: true)
 [ ada, grace ].each { |user| user.sessions.create! }
 # A live invitation code on Grace's household, so the next release's upgrade proof carries `household_invitations` across (spec 120 AC-4.5).
 Household::Invitation.create_or_keep!(grace.membership.household)
+# A third user joins Ada's household by a code, as a person would, so that proof also carries a household of two (spec 120 AC-4.5).
+mary = User.create!(name: "Mary", email_address: "mary@upgrade.example", password:)
+Household::Joining.new(user: mary, code: Household::Invitation.create_or_keep!(ada.membership.household).invitation_code).join!
 
 # 50 printings x 2 finishes x 5 conditions x 4 prices = 2,000 lots for Ada; Grace's collection stays empty.
 variants = %w[nonfoil foil].product(%w[near_mint lightly_played moderately_played heavily_played damaged], [ nil, 100, 250, 1999 ])
