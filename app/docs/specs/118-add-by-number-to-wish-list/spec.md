@@ -10,6 +10,7 @@
 **Issue:** [#494](https://github.com/plainprogrammer/wyrmshoard/issues/494), build issue 7 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decisions 4 and 7; Story 6), [spec 026](../026-typed-entry/spec.md) (Add by number, its list and Undo) and [spec 110](../110-keep-a-wish-list/spec.md) (the wish list as built)
 **ADR:** none. The list gains two columns of working state; no choice here has a cost beyond this feature.
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
