@@ -8,9 +8,10 @@ class Session < ApplicationRecord
 
   belongs_to :user
   # The database removes these with the session (ON DELETE CASCADE): sessions also end through
-  # delete_all (User#end_sessions!, user deletion), which runs no callbacks (spec 006 FR-4, FR-6).
+  # delete_all (User#end_sessions!, user deletion), which runs no callbacks (spec 006 FR-4, FR-6; spec 117 AC-5.2).
   has_one :bulk_selection
   has_many :bulk_removals
+  has_many :wish_acquisitions, class_name: "Wish::Acquisition"
 
   attribute :last_used_at, default: -> { Time.current }
 
@@ -19,7 +20,8 @@ class Session < ApplicationRecord
   # Deletes the expired sessions a batch at a time, each batch its own statement and so its own short write transaction
   # (spec 049 decision 10), and returns how many it deleted. Cross-tenant by nature: the instance runs it over every account's
   # sessions (.claude/rules/multi-tenancy.md). delete_all runs no callbacks on purpose: the database removes each session's
-  # bulk selection and Undo (ON DELETE CASCADE), as it does for User#end_sessions! (spec 006 FR-4, FR-6).
+  # bulk selection, Undo and Got it record (ON DELETE CASCADE), as it does for User#end_sessions! (spec 006 FR-4, FR-6; spec
+  # 117 AC-5.2).
   def self.sweep!(now: Time.current, batch: SWEEP_BATCH)
     deleted = 0
     while (ids = expired(now).limit(batch).pluck(:id)).any?
