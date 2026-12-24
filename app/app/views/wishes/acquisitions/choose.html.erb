@@ -1,0 +1,45 @@
+<%# `GotIt`'s chooser (spec 117 decision 2): which printing of a wish for any printing the collector got. The set, the page
+    and the list's address go on to the form. %>
+<% content_for :title, "Which printing did you get? · Wyrm's Hoard" %>
+<%# Back refetches this page instead of restoring a snapshot, so it never shows a typed filter value. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%= render "layouts/appbar", section: nil, detail: true, back_path: @back_path %>
+<main class="c-main c-page c-wishes">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Which printing did you get?</h1>
+      <p class="c-pagehead__stats">Wanted: <%= wish_printing_line(@wish) %>, want <%= number_with_delimiter(@wish.quantity) %>.</p>
+    </div>
+  </div>
+  <div class="c-collection">
+    <% if @choices.any? %>
+      <%= form_with url: new_wish_acquisition_path(@wish), method: :get, class: "c-filterbar", role: "search" do |form| %>
+        <%= hidden_field_tag :return_to, @back_path, id: nil %>
+        <div class="c-filterbar__filters">
+          <label class="c-select"><span class="c-sr">Set</span><%= form.select :set,
+                options_for_select(@choices.sets.map { |set| [ "#{set.name} (#{set.code.upcase})", set.code ] }, @choices.set_code), include_blank: "All sets" %></label>
+          <%= form.submit "Filter", name: nil, class: "c-btn c-btn--secondary c-btn--sm" %>
+        </div>
+      <% end %>
+      <section class="c-group" aria-labelledby="got_it_chooser_title">
+        <div class="c-section__head">
+          <h2 class="c-section__title" id="got_it_chooser_title"><%= @wish.card_name %></h2>
+          <span class="c-section__count"><%= wish_choices_count(@wish, @choices.total_count) %></span>
+        </div>
+        <ul class="c-list">
+          <% @choices.entries.each do |entry| %>
+            <li>
+              <span class="is-data"><%= deck_set_line(entry) %></span>
+              <span class="c-list__end"><%= link_to new_wish_acquisition_path(@wish, printing: entry.external_key, set: @choices.set_code, page: params[:page].presence, return_to: @back_path), class: "c-btn c-btn--secondary c-btn--sm" do %>Choose<span class="c-sr"> <%= @wish.card_name %> <%= deck_set_line(entry) %></span><% end %></span>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+      <%= render "catalog/pagination", pagination: @choices.pagination, link_params: { set: @choices.set_code, return_to: @back_path } %>
+    <% else %>
+      <p class="c-empty"><%= wish_no_printing_sentence(@wish) %></p>
+    <% end %>
+    <div class="c-form__actions"><%= link_to "Cancel", @back_path, class: "c-btn c-btn--secondary" %></div>
+  </div>
+</main>
+<%= render "layouts/tabbar", section: nil %>

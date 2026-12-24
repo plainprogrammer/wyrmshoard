@@ -1,19 +1,34 @@
-<%# locals: (form_model:, url:, method:, submit:, choices:, fixed_place: nil, cancel_path: nil, quantity_max: Lot::MAX_QUANTITY, shown_quantity: nil) %>
+<%# locals: (form_model:, url:, method:, submit:, choices:, fixed_place: nil, cancel_path: nil, quantity_max: Lot::MAX_QUANTITY, shown_quantity: nil, printing_line: nil, finish_value: nil, finish_required: false, shown: nil) %>
 <% entry = form_model.entry %>
 <% vocab = form_model.vocabulary %>
 <% finishes = vocab.finishes_for(entry) %>
 <% errors = %i[quantity finish condition price_paid].index_with { |field| lot_error_messages(form_model, field) } %>
 <% describedby = errors.to_h { |field, messages| [ field, field_error_describedby("lot_#{field}-error", messages) ] } %>
+<%# Got it's additions (spec 117 decision 4): a settled printing and finish are values with no control, a finish the collector
+    must pick starts at "Choose…", and `shown` is posted back as it was read. %>
 <%= form_with model: form_model, scope: :lot, url:, method:, class: "c-form" do |form| %>
+  <% if printing_line %>
+    <div class="c-field">
+      <p class="c-field__label">Printing</p>
+      <p class="c-field__value"><%= printing_line %></p>
+    </div>
+  <% end %>
   <div class="c-field<%= " c-field--invalid" if errors[:quantity].any? %>">
     <%= form.label :quantity, "Quantity", class: "c-field__label" %>
     <label class="c-input"><%= form.number_field :quantity, min: 1, max: quantity_max, step: 1, inputmode: "numeric", required: true, "aria-describedby": describedby[:quantity] %></label>
     <%= render "shared/field_errors", messages: errors[:quantity], id: "lot_quantity-error" %>
   </div>
-  <% if finishes.any? %>
+  <% if finish_value %>
+    <div class="c-field">
+      <p class="c-field__label">Finish</p>
+      <p class="c-field__value"><%= finish_value %></p>
+    </div>
+  <% elsif finishes.any? %>
+    <% pick = finish_required && finishes.many? %>
+    <% blank = finish_required ? ("Choose…" if pick) : "Not specified" %>
     <div class="c-field<%= " c-field--invalid" if errors[:finish].any? %>">
       <%= form.label :finish, "Finish", class: "c-field__label" %>
-      <%= form.select :finish, finishes.map { |finish| [ vocab.finish_label(finish), finish ] }, { include_blank: "Not specified" }, { "aria-describedby": describedby[:finish] } %>
+      <%= form.select :finish, finishes.map { |finish| [ vocab.finish_label(finish), finish ] }, { include_blank: blank }, { required: pick, "aria-describedby": describedby[:finish] } %>
       <%= render "shared/field_errors", messages: errors[:finish], id: "lot_finish-error" %>
     </div>
   <% end %>
@@ -42,6 +57,7 @@
     <p class="c-field__hint"><%= link_to "Add a location", locations_path %> to keep copies in one.</p>
   <% end %>
   <%= hidden_field_tag :shown_quantity, shown_quantity, id: nil unless shown_quantity.nil? %>
+  <% shown&.each do |name, value| %><%= hidden_field_tag "shown[#{name}]", value, id: nil %><% end %>
   <div class="c-form__actions">
     <%= form.submit submit, class: "c-btn c-btn--primary" %>
     <%= link_to "Cancel", cancel_path || lot_return_path(entry), class: "c-btn c-btn--secondary" %>

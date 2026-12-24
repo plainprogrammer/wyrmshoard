@@ -1,0 +1,18 @@
+<%# `GotIt`'s form (spec 117 decisions 3 to 5): Add a copy's fields under the wish as its row writes it, the printing settled
+    by the wish or by the chooser. %>
+<% content_for :title, "Got it: #{@wish.card_name} · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: nil, detail: true, back_path: @back_path %>
+<main class="c-main c-page c-wishes">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Got it: <%= @wish.card_name %></h1>
+      <p class="c-pagehead__stats">Wanted: <%= wish_printing_line(@wish) %>, want <%= number_with_delimiter(@wish.quantity) %>.</p>
+    </div>
+  </div>
+  <%= render "lots/form", form_model: @form, method: :post, submit: "Got it", choices: @choices, cancel_path: @back_path,
+        url: wish_acquisition_path(@wish, printing: @entry.external_key, set: params[:set].presence, page: params[:page].presence, return_to: @back_path),
+        quantity_max: @wish.quantity, printing_line: wish_got_printing(@entry),
+        finish_value: (@form.vocabulary.finish_label(@form.fixed_finish) if @form.fixed_finish),
+        finish_required: @form.finish_required?, shown: @shown %>
+</main>
+<%= render "layouts/tabbar", section: nil %>
