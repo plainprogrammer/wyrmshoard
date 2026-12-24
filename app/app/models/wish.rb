@@ -124,13 +124,32 @@ class Wish < ApplicationRecord
   # @raise [ActiveRecord::RecordInvalid] when the sum is over 9,999; nothing is written
   # @api private
   def combine!(other)
-    total = quantity + other.quantity
-    if total > MAX_QUANTITY
+    update!(quantity: sum_with(other.quantity), max_price_cents: other.max_price_cents || max_price_cents,
+      note: other.note || note)
+    self
+  end
+
+  # Puts copies back on a wish that is on the list, as the Undo of a Got it does (spec 117 decision 8). The wish keeps its
+  # own price and note and takes the given ones only where it has none. Writes, and adds again on each call. It adds to the
+  # quantity as loaded, so call it on a wish read inside the current write transaction.
+  #
+  # @param more [Integer] how many to add
+  # @param max_price_cents [Integer, nil]
+  # @param note [String, nil]
+  # @return [Wish] self
+  # @raise [ActiveRecord::RecordInvalid] when the sum is over 9,999; nothing is written
+  def put_back!(more, max_price_cents: nil, note: nil)
+    update!(quantity: sum_with(more), max_price_cents: self.max_price_cents || max_price_cents, note: self.note || note)
+    self
+  end
+
+  private
+    # The quantity with `more` added, refused past the cap in the one sentence a merge and an Undo share.
+    def sum_with(more)
+      total = quantity + more
+      return total if total <= MAX_QUANTITY
+
       errors.add(:quantity, "A wish can hold at most 9,999. You already want #{quantity.to_fs(:delimited)}.")
       raise ActiveRecord::RecordInvalid, self
     end
-
-    update!(quantity: total, max_price_cents: other.max_price_cents || max_price_cents, note: other.note || note)
-    self
-  end
 end

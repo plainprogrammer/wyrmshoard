@@ -16,3 +16,5 @@ It still reads the command text, so staging done by a different mechanism (a scr
 
 **The pre-push gate is the same kind of hook (seen in spec 019, 2026-10-11).** It is a Claude Code PreToolUse hook, not a git hook: before any Bash call whose text contains `git push` it runs `bin/ci` (about four minutes), and blocks the call if that fails. It shows no output when it passes, and it delays a call made with `run_in_background` just the same. So don't run `bin/ci` yourself immediately before pushing (it runs twice), and when a report needs figures, quote them from an earlier `bin/ci` run on the same commit and say so. Spec 017 saw the same: `../.githooks/` holds only `post-checkout`, and a quoted count should name the commit its `bin/ci` run was on.
 
+
+**Keep a commit call on its own (spec 117, 2026-12-24).** A chained call with a short `-n` flag (`sed -n`, `grep -n`) anywhere after `git commit` is refused as `git commit -n`, hook skipping. Commit in a call of its own, with the message from a file (`git commit -F`).

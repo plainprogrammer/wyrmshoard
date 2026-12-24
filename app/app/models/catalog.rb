@@ -13,6 +13,9 @@ module Catalog
   # - `finishes_across(identity)`: the finishes the card's searchable printings come in, each once, in that order, empty when
   #   there are none. One statement that reads only the finishes, not whole printings: a card can have hundreds (spec 110
   #   decision 7).
+  # - `searchable_entries_with(identity, finish)`: the card's searchable printings (`Catalog::Entry.searchable`) that come in
+  #   that finish, as a `Catalog::Entry` relation that the caller can still narrow by set (`in_set`), order (`newest_first`),
+  #   count and page in the database; empty when none does (spec 117 decision 2).
   #
   # It may also answer `category_name` and `formats` (`Catalog::Formats`), `deck_card` (`Catalog::DeckCards`), `deck_shape`
   # (`Catalog::DeckShape`) and `deck_rules` (`Catalog::DeckChecks`).
