@@ -1083,6 +1083,10 @@ span.c-wish__name, span.c-wish__name:hover { color:var(--ink); text-decoration:n
 .c-wishes .c-field__value { overflow-wrap:anywhere; }
 /* Got it's read-only Printing is a `SET · number` value, and the export gives is-data its mono face only inside a table (spec 117). */
 .c-wishes .c-field__value .is-data { font-family:var(--font-mono); }
+/* Got it's chooser heads its list with the card's name, which wraps as the page title does; the export keeps a section title
+   on one line and lets the count beside it be cut, so the count takes its width first (spec 117 AC-5.1). */
+.c-wishes .c-section__title { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.c-wishes .c-section__count { flex:none; }
 /* The status line is a sibling before main, so a rule scoped to .c-wishes cannot reach it: the message that names a
    60-character location breaks inside a word on these pages, whichever one set it. */
 body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
