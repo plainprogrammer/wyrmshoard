@@ -1,4 +1,5 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/wyrms_hoard/mail_settings"
 require_relative "../../lib/wyrms_hoard/request_log"
 
 Rails.application.configure do
@@ -44,6 +45,10 @@ Rails.application.configure do
 
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
+
+  # Mirror production: the SMTP server and sender from the environment (spec 112). A mistake exported in a developer's
+  # shell stops the boot, bin/setup's included, which is intended.
+  WyrmsHoard::MailSettings.from_env(ENV).apply(config.action_mailer)
 
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log

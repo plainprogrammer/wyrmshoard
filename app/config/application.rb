@@ -36,7 +36,9 @@ module WyrmsHoard
     # wyrms_hoard/test_worker is read by config/environments/test.rb before the app loads, and wyrms_hoard/setup_steps by
     # bin/setup (spec 093): all required by path, never autoloaded.
     # wyrms_hoard/start_check is the container's start check (spec 086): required by path from lib/tasks/start.rake, never autoloaded.
-    config.autoload_lib(ignore: %w[assets tasks wyrms_hoard/backup.rb wyrms_hoard/backup wyrms_hoard/ci_groups.rb wyrms_hoard/ci_shard.rb wyrms_hoard/push_scope.rb wyrms_hoard/repository_layout.rb wyrms_hoard/ci_workers.rb wyrms_hoard/ci_lock.rb wyrms_hoard/ci_worker_run.rb wyrms_hoard/ci_worker_databases.rb wyrms_hoard/test_worker.rb wyrms_hoard/setup_steps.rb wyrms_hoard/start_check.rb])
+    # wyrms_hoard/mail_settings reads the mail variables (spec 112): required by path by config/environments/production.rb and
+    # development.rb, never autoloaded.
+    config.autoload_lib(ignore: %w[assets tasks wyrms_hoard/backup.rb wyrms_hoard/backup wyrms_hoard/ci_groups.rb wyrms_hoard/ci_shard.rb wyrms_hoard/push_scope.rb wyrms_hoard/repository_layout.rb wyrms_hoard/ci_workers.rb wyrms_hoard/ci_lock.rb wyrms_hoard/ci_worker_run.rb wyrms_hoard/ci_worker_databases.rb wyrms_hoard/test_worker.rb wyrms_hoard/setup_steps.rb wyrms_hoard/start_check.rb wyrms_hoard/mail_settings.rb])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -64,6 +66,10 @@ module WyrmsHoard
 
     # The open catalog (spec 023): off until config/initializers/public_catalog.rb reads the environment.
     config.x.public_catalog = false
+
+    # The sender until an operator sets one (spec 112 decision 7). Here and not in ApplicationMailer, because a sender
+    # written in the class would override the configured one.
+    config.action_mailer.default_options = { from: "from@example.com" }
 
     # Fields render unwrapped when a record has errors; the views draw them (spec 044, ADR 0026).
     config.action_view.field_error_proc = ->(html_tag, _instance) { html_tag }
