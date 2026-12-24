@@ -162,12 +162,20 @@ RSpec.describe "Design system: households", type: :system do
       end
     end
 
-    { "a member row" => /c-(members__\w+|members)\b/, "a code" => /c-(code)\b/ }.each do |part, classes|
-      it "scrolls sideways when #{part} loses its class (the measure can fail)" do
-        in_frame(345, classes: "c-main c-page c-household") do
-          add_to_main(page_html.gsub(classes, 'x-\1'))
-          expect(page_fits_sideways?).to be(false)
-        end
+    it "scrolls sideways when a member row loses its class (the measure can fail)" do
+      in_frame(345, classes: "c-main c-page c-household") do
+        add_to_main(page_html.gsub(/c-(members__\w+|members)\b/, 'x-\1'))
+        expect(page_fits_sideways?).to be(false)
+      end
+    end
+
+    # On a household page `.c-household p` wraps the code too, so `c-code`'s own wrap is measured without the block's class.
+    it "keeps a code inside the page by its own rule, and not without that rule (the measure can fail)", :aggregate_failures do
+      in_frame(345) do
+        add_to_main(%(<p class="c-code">#{'K' * 32}</p>))
+        expect(page_fits_sideways?).to be(true)
+        add_style(".c-code { overflow-wrap:normal !important }")
+        expect(page_fits_sideways?).to be(false)
       end
     end
   end
