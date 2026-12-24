@@ -21,6 +21,10 @@ class CollectionImport
   LOT_COLUMNS = [ "lots.id", "catalog_entries.collectible_type", "catalog_entries.external_key", "lots.finish", "lots.condition",
     "lots.price_paid_cents", "lots.quantity", "lots.created_at", "lots.updated_at", "catalog_entries.name",
     "catalog_sets.code", "catalog_entries.number", "catalog_entries.language" ].freeze
+  # What a held wish is read from: its card, then its printing and set (all nil for any printing), then its own fields.
+  WISH_COLUMNS = [ "wishes.id", "catalog_identities.collectible_type", "catalog_identities.external_key", "catalog_identities.name",
+    "catalog_entries.collectible_type", "catalog_entries.external_key", Catalog::Entry::DISPLAY_NAME_SQL, "catalog_sets.code",
+    "catalog_entries.number", "catalog_entries.language", "wishes.finish", "wishes.quantity", "wishes.note", "wishes.updated_at" ].freeze
 
   NO_FILE = "Choose an export file to preview.".freeze
   TOO_LARGE = "This file is larger than 32 MB, so it can't be an export Wyrm's Hoard reads.".freeze
@@ -121,11 +125,11 @@ class CollectionImport
   def entry_id(row) = @entry_ids.fetch(row.number)
 
   # What applying would do to the collection as it was when this was first asked (the preview's view, spec 028).
-  def plan = @plan ||= Plan.new(outcomes, view_change, locations, decks, proxies, currency_change)
+  def plan = @plan ||= Plan.new(outcomes, view_change, locations, decks, proxies, wishes, currency_change)
 
   # The same, against the collection as it is now: one read of the lots, of the locations, of the decks, of the account (its
-  # currency, spec 038 decision 7) and of the user, no parsing (spec 028 FR-2, spec 029 decision 11). It replaces the
-  # memoized plan, outcomes, locations and decks, so that the page an apply renders afterwards shows what the apply decided.
+  # currency, spec 038 decision 7), of the user and, for a version 5 file, of the wishes, no parsing (spec 028 FR-2, spec 029
+  # decision 11). It replaces the memoized plan, outcomes, locations, decks, proxies and wishes, so that the page an apply renders afterwards shows what the apply decided.
   # It also judges again the two refusals of an older file that depend on the collector's decks (`deck_name_taken`,
   # `too_many_with_decks`, spec 062 AC-7.4d): the apply asks {#refused?} right after, so a deck made after the preview never
   # reaches the unique name index.
@@ -138,9 +142,10 @@ class CollectionImport
     @decks = nil
     @held_proxies = nil
     @proxies = nil
+    @wishes = nil
     @refusal = held_decks_refusal if @refusal.nil? # a file refused when it was read has no rows to replan (the apply never gets here for one)
     @outcomes = outcomes_for(held_lots)
-    @plan = Plan.new(@outcomes, view_change, locations, decks, proxies, currency_change)
+    @plan = Plan.new(@outcomes, view_change, locations, decks, proxies, wishes, currency_change)
   end
 
   # What applying would do with the collector's locations: nothing counted for a version 1 file (spec 029 decision 10).
@@ -151,6 +156,12 @@ class CollectionImport
 
   # What applying would do with the collector's proxies: nothing counted for a file older than version 4 (spec 068 decision 15).
   def proxies = @proxies ||= Proxies.new(held_proxies, proxies_counted? ? proxy_rows : nil)
+
+  # What applying would do with the collector's wish list: nothing counted, and no wish read, for a file older than version 5
+  # (spec 116 FR-3).
+  #
+  # @return [CollectionImport::Wishes] one statement for a version 5 file, memoized until {#replan}
+  def wishes = @wishes ||= wishes_counted? ? Wishes.new(held_wishes, wish_rows) : Wishes.new([], nil)
 
   # Whether the file can be applied: it isn't refused and no lot row, proxy row or wish row has a problem.
   def applicable? = !refused? && problem_rows.empty? && proxy_problem_rows.empty? && wish_problem_rows.empty?
@@ -387,6 +398,18 @@ class CollectionImport
           Proxies::Held.new(id:, identity: [ deck_key, zone, type, source_id, finish ], quantity:, name:, set_code:, collector_number: number, language:, finish:,
             place: Location::Placement.label(zone_name, deck_name))
         end
+    end
+
+    # The account's wishes, in one statement, each as the file would write it. A printing wish's name is its printing's, as
+    # the wish list shows it (spec 110 decision 5).
+    def held_wishes
+      @account.wishes.joins(:identity).left_joins(entry: :set).pluck(*WISH_COLUMNS).map do |row|
+        id, card_type, card_id, card_name, type, source_id, printed_name, set_code, number, language, finish, quantity, note, updated = row
+        # The four values of `ExportFormat::Rules.wish_identity`, so a held wish and a file's wish of it compare equal.
+        identity = source_id ? [ "entry", type, source_id, finish ] : [ "identity", card_type, card_id, finish ]
+        Wishes::Held.new(id:, identity:, quantity:, note: ExportFormat::Rules.written_note(note), name: source_id ? printed_name : card_name,
+          set_code:, collector_number: number, language:, finish:, printing: !source_id.nil?, updated_exact: updated.getutc.iso8601(6))
+      end
     end
 
     def read_rows
