@@ -10,6 +10,7 @@
 **Issue:** [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492), build issue 5 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decisions 2 and 10; Story 3), [spec 110](../110-keep-a-wish-list/spec.md) (the wish list as built) and [spec 105](../105-wish-list-design-system/spec.md), whose design is the design system's [`GotIt`](../../design-system/components/GotIt.md), with `WishRow`, `WishlistPage` and `StatusAction`
 **ADR:** none. The Undo record follows a bulk removal's (spec 006); no choice here has an alternative with a cost beyond this feature.
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`catalog-core.md`](../../architecture/catalog-core.md), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`data-portability.md`](../../architecture/data-portability.md), [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
