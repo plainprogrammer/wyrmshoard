@@ -40,3 +40,5 @@ Fix: M2 — the cut-short example runs at tracked too — fails there with no ch
 Fix: M3 — the guard reads erb too — fails for a view naming the set, then passes
 Fix: M4 — three examples for the partway slice, the retry level and the busy primary — each fails for its break, then 248 examples, 0 failures, 1 pending
 Finding: M5, the twin lookup loads many records when foreign members span many sets; accepted limit in prices.md — deferred
+Finding: the removal walk of spec 089 reading the whole type per slice is filed as issue 551 — noted
+Handoff: execute — done: spec 119 built, verified and reviewed, the minor findings handled, issue 551 filed — next: after the Q1 to Q3 rulings, apply any change, merge origin/main, run the full bin/ci under a slot, open the draft pull request with the owed config/deploy.yml lines and the M5 limit, then CI and ready — open: the maintainer's rulings on Q1 to Q3
