@@ -99,3 +99,4 @@
 - [Hold worker asks before maintainer dialogs](hold-worker-asks-before-maintainer-dialogs.md) — reply to a worker's pending ask before an AskUserQuestion; a long dialog lets Orca tell the worker to decide alone (spec 100 self-ruled twice)
 - [One evidence push per PR](one-evidence-push-per-pr.md) — recording green CI moves the head and costs a full bin/ci slot; allow one push linking the previous head's run, never chase the newest head
 - [Ask-rule files only through Edit](ask-rule-files-only-through-edit.md) — Dockerfile, deploy*.yml, workflows, settings: Edit tool and the approved diff only, never a script or Bash (#508)
+- [Run request specs after a markup change](run-request-specs-after-markup-change.md) — some match a literal opening tag; four broke on a modifier class the system specs never saw (#536)

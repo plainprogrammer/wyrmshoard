@@ -40,14 +40,14 @@ RSpec.describe "Collection views", type: :request do
     delete session_path
     sign_in_as(user)
     get collection_path
-    expect(response.body).to include('<table class="c-table">')
+    expect(page_html.at_css("table.c-table")).to be_present
   end
 
   it "shows the saved view for an unknown view and keeps it", :aggregate_failures do
     own
     user.update!(collection_view: "table")
     get collection_path(view: "carousel")
-    expect([ response.status, response.body.include?('<table class="c-table">'), user.reload.collection_view ]).to eq([ 200, true, "table" ])
+    expect([ response.status, page_html.css("table.c-table").size, user.reload.collection_view ]).to eq([ 200, 1, "table" ])
   end
 
   it "keeps each collector's choice their own" do
@@ -60,7 +60,7 @@ RSpec.describe "Collection views", type: :request do
   it "never saves a view from a prefetch", :aggregate_failures do
     own
     get collection_path(view: "table"), headers: { "X-Sec-Purpose" => "prefetch" }
-    expect(response.body).to include('<table class="c-table">')
+    expect(page_html.at_css("table.c-table")).to be_present
     get collection_path(view: "table"), headers: { "Sec-Purpose" => "prefetch;prerender" }
     expect(user.reload.collection_view).to eq("grid")
   end
