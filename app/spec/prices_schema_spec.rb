@@ -64,6 +64,10 @@ RSpec.describe "the prices schema keeps WITHOUT ROWID (spec 081 AC-2.1 to AC-2.3
     database&.close
   end
 
+  def columns_of(path)
+    execute_in(path, "PRAGMA table_info(price_refresh_runs)").to_h { |_cid, name, type, notnull, default, _pk| [ name, { type:, notnull:, default: } ] }
+  end
+
   def loaded_master
     PricesRecord.lease_connection.select_rows("SELECT name, type, sql FROM sqlite_master WHERE type IN ('table', 'index') ORDER BY name")
   end
@@ -90,10 +94,6 @@ RSpec.describe "the prices schema keeps WITHOUT ROWID (spec 081 AC-2.1 to AC-2.3
   context "with spec 089's migration (AC-5.2, AC-1.9)" do
     let(:released) { "20261113100001" }
     let(:count_columns) { %w[quotes_seen unchanged repriced added removed removals_withheld unknown_printings malformed] }
-
-    def columns_of(path)
-      execute_in(path, "PRAGMA table_info(price_refresh_runs)").to_h { |_cid, name, type, notnull, default, _pk| [ name, { type:, notnull:, default: } ] }
-    end
 
     it "keeps a run row of a database migrated as main has it, and its table's check, key and index", :aggregate_failures do
       path = migrated_database(through: released)
@@ -131,6 +131,40 @@ RSpec.describe "the prices schema keeps WITHOUT ROWID (spec 081 AC-2.1 to AC-2.3
       expect(execute_in(path, "SELECT run_on FROM price_refresh_runs")).to eq([ [ "2026-11-13" ] ])
       expect(columns_of(path)["run_on"][:notnull]).to eq(1)
       expect(columns_of(path).keys).not_to include("job_id", "quotes_seen")
+    end
+  end
+
+  context "with spec 111's migration (AC-4.1, AC-4.2)" do
+    let(:released) { "20261113190002" }
+    let(:float_columns) { %w[download_seconds processing_seconds] }
+    let(:integer_columns) do
+      %w[file_bytes lines_read printings_matched removal_candidates start_memory_bytes peak_memory_bytes database_bytes page_size
+         wal_bytes free_pages current_price_rows price_change_rows]
+    end
+
+    it "keeps a run row of spec 089's shape with nil measurements, and reverses without losing a row", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- one database, up and down
+      names = float_columns + integer_columns
+      path = migrated_database(through: released)
+      execute_in(path, "INSERT INTO price_sources (key, name, attribution, created_at, updated_at) VALUES ('s', 'S', 'a', '2026-11-13', '2026-11-13')")
+      execute_in(path, "INSERT INTO price_refresh_runs (price_source_id, run_on, status, repriced, started_at, created_at, updated_at) VALUES (1, '2026-11-12', 'finished', 7, '2026-11-12 10:00:00', '2026-11-12', '2026-11-12')")
+
+      migrated_database(path:)
+      columns = columns_of(path)
+
+      expect(execute_in(path, "SELECT run_on, repriced FROM price_refresh_runs")).to eq([ [ "2026-11-12", 7 ] ])
+      expect(columns.keys).to include(*names)
+      expect(execute_in(path, "SELECT #{names.join(", ")} FROM price_refresh_runs")).to eq([ [ nil ] * names.size ])
+      expect(columns.values_at(*names).map { it&.values_at(:notnull, :default) }.uniq).to eq([ [ 0, nil ] ])
+      expect(columns.values_at(*float_columns).map { it&.fetch(:type).to_s.downcase }.uniq).to eq([ "float" ])
+      expect(columns.values_at(*integer_columns).map { it&.fetch(:type).to_s.downcase }.uniq).to eq([ "integer" ])
+
+      migrated_database(through: released, path:)
+      master = execute_in(path, "SELECT name, sql FROM sqlite_master").to_h
+
+      expect(execute_in(path, "SELECT run_on, repriced FROM price_refresh_runs")).to eq([ [ "2026-11-12", 7 ] ])
+      expect(columns_of(path).keys & names).to be_empty
+      expect(master["price_refresh_runs"]).to include("price_refresh_runs_status_known", "REFERENCES \"price_sources\"")
+      expect(rowid_problems(definitions(master_of(path)))).to be_empty
     end
   end
 end

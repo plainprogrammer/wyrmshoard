@@ -65,6 +65,36 @@ RSpec.describe PriceRefreshRun, type: :model do
     end
   end
 
+  describe "the measurements (spec 111)" do
+    let(:measured) do
+      { download_seconds: 1.5, processing_seconds: 2.5, file_bytes: 10, lines_read: 3, printings_matched: 2, removal_candidates: 4,
+        start_memory_bytes: 100, peak_memory_bytes: 200, database_bytes: 8192, page_size: 4096, wal_bytes: 0, free_pages: 1,
+        current_price_rows: 5, price_change_rows: 6 }
+    end
+
+    it "stores measurements beside the counts on finish, fail, skip and progress, and ignores other keys", :aggregate_failures do
+      values = measured.merge(unchanged: 3, bogus: 9)
+      runs = [ run!.tap { it.finish!(values) }, run!(job_id: "a").tap { it.fail!(RuntimeError.new("boom"), values) },
+               run!(job_id: "b").tap { it.skip!("older", values:) }, run!(job_id: "c").tap { it.progress!(values) } ]
+
+      expect(measured.keys).to eq(described_class::MEASUREMENTS)
+      runs.each { expect(it.reload).to have_attributes(measured.merge(unchanged: 3)) }
+      runs.last.progress!(lines_read: nil)
+      expect(runs.last.reload).to have_attributes(lines_read: nil, file_bytes: 10)
+    end
+
+    it "leaves a run recorded already running, and one closed as interrupted, with no measurement (AC-2.3)", :aggregate_failures do
+      stalled = run!(updated_at: now - described_class::STALL_AFTER - 1.minute)
+      described_class.start!(source, job_id: "job-2", now:)
+      busy = described_class.start!(source, job_id: "job-3", now:)
+      nothing = described_class::MEASUREMENTS.map(&:to_s).index_with(nil)
+
+      expect(stalled.reload).to have_attributes(status: "failed", error: "interrupted")
+      expect(busy).to have_attributes(status: "skipped", error: "already running")
+      expect([ stalled, busy.reload ].map { it.attributes.slice(*nothing.keys) }).to eq([ nothing, nothing ])
+    end
+  end
+
   describe ".applied and .latest_run_on" do
     it "finds a finished run of the same version and languages only", :aggregate_failures do
       finished = run!(status: "finished", source_version: "v1", languages: "en", run_on: Date.new(2026, 11, 13))
