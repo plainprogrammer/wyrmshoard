@@ -137,6 +137,22 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect(count_queries { read(many) }).to eq(count_queries { read(few) })
   end
 
+  it "can't be applied with a problem wish", :aggregate_failures do
+    entry = import_printing
+    unknown = changed(import_wish(create(:catalog_identity)), "identity", source_id: "gone")
+
+    import = read(import_file_v5(user, [ import_row(entry, location: nil) ], wishes: [ unknown ]))
+
+    expect([ import.refused?, import.problem_rows, import.wish_problem_rows.map(&:number) ]).to eq([ false, [], [ 1 ] ])
+    expect(import.applicable?).to be(false)
+  end
+
+  it "can be applied when every wish resolves" do
+    entry = import_printing
+
+    expect(read(import_file_v5(user, [ import_row(entry, location: nil) ], wishes: [ import_wish(entry), import_wish(create(:catalog_identity)) ])).applicable?).to be(true)
+  end
+
   it "names an unloaded catalog the wishes alone name" do
     import = with(import_wish(create(:catalog_identity)))
 

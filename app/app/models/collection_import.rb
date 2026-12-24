@@ -152,8 +152,8 @@ class CollectionImport
   # What applying would do with the collector's proxies: nothing counted for a file older than version 4 (spec 068 decision 15).
   def proxies = @proxies ||= Proxies.new(held_proxies, proxies_counted? ? proxy_rows : nil)
 
-  # Whether the file can be applied: it isn't refused and no lot row or proxy row has a problem.
-  def applicable? = !refused? && problem_rows.empty? && proxy_problem_rows.empty?
+  # Whether the file can be applied: it isn't refused and no lot row, proxy row or wish row has a problem.
+  def applicable? = !refused? && problem_rows.empty? && proxy_problem_rows.empty? && wish_problem_rows.empty?
 
   def exported_at = Time.iso8601(@data["exported_at"])
 
