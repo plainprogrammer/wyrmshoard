@@ -255,6 +255,17 @@ RSpec.describe "Card page", type: :request do
       expect(actions.at_css("details.c-menu summary[aria-label='More actions']")).to be_present # the printing has a Scryfall link
     end
 
+    it "has no More actions menu with neither Add to wishlist nor a source link (spec 110)", :aggregate_failures do
+      # A retired printing can't be wished; `scryfall_uri` is required, so its link is one no source vouches for.
+      unlinked = create(:mtg_printing, entry: create(:catalog_entry, :retired), scryfall_uri: "https://example.com/card/x/1").entry
+
+      get catalog_entry_path(unlinked)
+
+      actions = Nokogiri::HTML5(response.body).at_css(".c-item__actions")
+      expect(actions.css("a.c-btn").map { |link| link.text.squish }).to eq([ "Add a copy" ])
+      expect(actions.at_css("details.c-menu, [aria-label='More actions']")).to be_nil
+    end
+
     it "runs the same number of statements with the link as without it (AC-2.9's last clause)" do
       create(:lot, account: user.account, entry: card, location: create(:location, account: user.account))
       get catalog_entry_path(card) # warm-up

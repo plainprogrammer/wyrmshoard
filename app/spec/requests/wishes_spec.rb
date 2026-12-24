@@ -131,6 +131,17 @@ RSpec.describe "Wishes", type: :request do
         expect(html.at_css("form.c-form .c-field__value").text).to eq("Any printing")
       end
 
+      it "draws an empty slot for a printing with no image, its name still a link", :aggregate_failures do # AC-3.7
+        blank = printing(card("No Picture"), image_url: nil)
+        wish(entry: blank)
+
+        get wishes_path
+
+        expect(rows.first.at_css("span.c-wish__image[aria-hidden=true]").children).to be_empty
+        expect(rows.first.at_css("a.c-wish__image, img")).to be_nil
+        expect(rows.first.at_css("a.c-wish__name")["href"]).to eq(catalog_entry_path(blank))
+      end
+
       it "never tags an any-printing row Retired, and offers no printing to name", :aggregate_failures do
         gone = printing(card("Old Card"), retired_at: 1.day.ago)
         record = wish(identity: gone.identity)
