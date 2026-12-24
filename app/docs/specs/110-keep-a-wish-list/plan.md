@@ -10,10 +10,10 @@ Spec 110 was approved with four Open Questions pending the maintainer; this plan
 
 | Question | Built here as | Isolated in | If ruled otherwise |
 |---|---|---|---|
-| Q1, the export | Split: `wishes` "Left out", releases held until #490 | T1, "Part Q1" | (b) replaces the part with new tasks for format version 5, its ADR, preview and apply; (c) changes no task |
+| Q1, the export | Split: `wishes` "Left out", releases held until #490, the exception recorded in the decision log | T1, "Part Q1" (with its decision-log entry and the spec 017 supersession) | (b) replaces the part with new tasks for format version 5, its ADR, preview and apply; (c) changes no task |
 | Q2, wishlists in 1.0 | Recorded as ruling 48 | T9 | T9 is dropped |
-| Q3, the printings page | A "More actions" menu, any printing only | T6 | T6 is rewritten or dropped, and with it its guard entry in T7 |
-| Q4, "You own" | Exact match | T3, "Part Q4" (`Wish::OwnedCounts`) | Only that class and its examples change |
+| Q3, the printings page | A "More actions" menu, any printing only | T6 | T6 is rewritten or dropped, and with it its guard entry in T7, its words in T8 (`AddToWishlist.md`, `catalog-core.md`); `Catalog::Identity#wishable?` (T1) and the nil-entry case of `set_target` (T5) then have no caller and go |
+| Q4, "You own" | Exact match | T3, "Part Q4" (`Wish::OwnedCounts`) | Only that class, its examples and T8's sentence on decision 6 (`WishRow.md`, the area doc) change |
 
 ## Global Constraints
 
@@ -32,7 +32,7 @@ Spec 110 was approved with four Open Questions pending the maintainer; this plan
 1. **A refresh moves a wished printing.** A second wish for one printing, then an error page. Pinned in T1: "merges into a printing wish whose card has moved".
 2. **Tenancy on every wish route.** Pinned in T4: "answers 404 for another account's wish on every route".
 3. **The edit form's `printing=` address.** A crafted key must not attach a wish to another card. Pinned in T4: "answers 404 for a printing of another card".
-4. **Queries grow with rows.** Pinned in T3: "runs the same number of queries with one and ten of each kind".
+4. **Queries grow with rows.** Pinned in T4: "renders in the same number of queries with one and ten of each kind" (and in T3 for the model).
 5. **The card page's line overlaps the type line** (its negative margin inside a flex face section). Pinned in T7: "shows the card page line between the type line and the rules text without overlap".
 
 ## Wave 0: Contracts and Stubs
@@ -175,7 +175,7 @@ RSpec.describe Wish, type: :model do
 end
 ```
 
-Run `bin/rspec spec/models/wish_spec.rb` and confirm the tests FAIL (no table). Commit: `test(wishlist): add contract tests for wishes`.
+Run `bin/rspec spec/models/wish_spec.rb` and confirm the tests FAIL (`NotImplementedError` from the stubs). Commit: `test(wishlist): add contract tests for wishes`.
 
 ## Wave 1: The table and model
 
@@ -183,8 +183,8 @@ Run `bin/rspec spec/models/wish_spec.rb` and confirm the tests FAIL (no table). 
 
 **Files:**
 - Create: `db/migrate/20261224110001_create_wishes.rb`
-- Modify: `db/schema.rb` (by `bin/rails db:migrate`), `app/models/wish.rb`, `app/models/account.rb`, `app/models/catalog/entry.rb`, `app/models/catalog/identity.rb`, `script/upgrade/seeds/next.rb` (a printing wish and an any-printing wish for Ada), `spec/models/wish_spec.rb`, `spec/models/account_spec.rb`
-- Part Q1 (pending; nothing else in the task depends on its wording): `docs/export-format/README.md` (Coverage: `wishes`, "Left out", #490 adds it as format version 5), `docs/releasing.md` (no release until #490 has merged), `spec/export_format_document_spec.rb` (left-out list), `docs/architecture/data-portability.md`
+- Modify: `db/schema.rb` (by `bin/rails db:migrate`), `app/models/wish.rb`, `app/models/account.rb`, `app/models/catalog/entry.rb`, `app/models/catalog/identity.rb`, `script/upgrade/seeds/next.rb` (a printing wish and an any-printing wish for Ada), `spec/models/wish_spec.rb`, `spec/models/account_spec.rb`, `spec/models/catalog/entry_spec.rb`, `spec/models/catalog/identity_spec.rb` (create), `docs/releasing.md` (an upgrade note "Wish list (spec 110)": one migration, one new table, as the other additive tables have)
+- Part Q1 (pending; nothing else in the task depends on its wording): `docs/export-format/README.md` (Coverage: `wishes`, "Left out", #490 adds it as format version 5), `docs/releasing.md` (the hold line: no release until #490 has merged), `spec/export_format_document_spec.rb` (left-out list), `docs/architecture/data-portability.md`, `../docs/roadmap.md` (a decision-log entry of its own for the dated exception to "Export covers it", the next free number; 48 stays for Q2 when Q2 is ruled yes), `docs/specs/README.md` (spec 017 AC-3.5 superseded, both directions)
 
 **Interfaces:**
 - Consumes: T0's signatures.
@@ -197,11 +197,11 @@ Rules: the table and the two partial unique indexes exactly as the spec's Data M
 
 **Test cases:**
 - T0's six pass.
-- `retries once when another request wrote the wish first` — Given the first lookup misses a row that exists, when added, then one wish with both quantities and no error (follow `spec/models/lot_spec.rb`'s way).
+- `retries once when another request wrote the wish first` — Given the first lookup misses a row that exists, when added, then one wish with both quantities and no error (follow `spec/models/deck/proxy_spec.rb:69-80`).
 - `takes the printing's card whatever was passed` — Given a printing of card B added with `identity:` A, then the wish names B.
 - `stores a blank note and finish as nil` — Given `note: ""`, `finish: ""`, then nil.
 - `refuses a quantity outside 1..9999, a price outside 0..9999999999 and a note over 200` — model errors, nothing written.
-- `the database refuses a duplicate and an out-of-range row` — Given `insert_all` of a second matching row (each index) and of quantity 0, then `ActiveRecord::RecordNotUnique` / `StatementInvalid`.
+- `the database refuses a duplicate and an out-of-range row` — Given `insert_all!` of a second matching row (each index) and of quantity 0, then `ActiveRecord::RecordNotUnique` / `StatementInvalid` (`insert_all` skips a duplicate silently).
 - `refuses an edit merge over 9,999 and keeps both` — errors on the edited wish.
 - `wanted_quantity sums a card's wishes of one account` — two wishes 1 and 2 → 3; another account's ignored; nil account 0.
 - `deleting an account deletes its wishes and no other's` (AC-6.1).
@@ -218,14 +218,14 @@ Rules: the table and the two partial unique indexes exactly as the spec's Data M
 
 **Files:**
 - Create: `app/models/wish/form.rb`, `spec/models/wish/form_spec.rb`
-- Modify: `app/models/mtg/collecting.rb`, `app/models/catalog.rb` (the contract comment on `collecting`), `spec/support/other_collecting.rb`, `spec/models/mtg/collecting_spec.rb` (create if absent)
+- Modify: `app/models/mtg/collecting.rb`, `app/models/catalog.rb` (the contract comment on `collecting`), `spec/support/other_collecting.rb` (gains `finishes_across` and `finish_order`), `spec/models/mtg/collecting_spec.rb` (create if absent)
 
 **Interfaces:**
 - Consumes: `Wish`, `Wish::MAX_QUANTITY`, `Wish::MAX_PRICE_CENTS`, `Wish::NOTE_LIMIT`.
 - Produces:
   - vocabulary `.finishes_across(identity) -> Array<String>`: the finishes of the card's searchable printings, unique, in the collectible's order, empty when none; one statement that plucks only the finishes
   - `Wish::Form.new(identity:, named_entry: nil, wish: nil, printing: nil, finish: nil, quantity: nil, price: nil, note: nil)`; a nil field means "not sent" and takes the wish's stored value, or without a wish "any", "", "1", "", ""
-  - `Wish::Form#identity`, `#named_entry`, `#wish`, `#printing -> "this"|"any"` (chosen), `#finish`, `#quantity`, `#price`, `#note`
+  - `Wish::Form#identity`, `#named_entry`, `#wish`, `#printing -> "this"|"any"` (chosen), `#finish`, `#quantity`, `#price` (a stored value reads "4.00"; the one home of that formatting), `#note`
   - `Wish::Form#finish_choices -> Array<[String key, String label]>` (without "Any finish")
   - `Wish::Form#valid?`, `#errors` (attributes `:finish`, `:quantity`, `:price`, `:note`)
   - `Wish::Form#wish_attributes -> { entry:, finish:, quantity:, max_price_cents:, note: }`
@@ -288,22 +288,24 @@ Rules: decisions 5, 6 and 11 exactly. The shown printing of many cards is picked
 
 **Files:**
 - Create: `app/controllers/wishes_controller.rb`, `app/controllers/wishes/removals_controller.rb`, `app/helpers/wishes_helper.rb`, `app/views/wishes/{index,edit}.html.erb`, `app/views/wishes/{_form,_row}.html.erb`, `app/views/wishes/removals/new.html.erb`, `spec/requests/wishes_spec.rb`, `spec/helpers/wishes_helper_spec.rb`
-- Modify: `config/routes.rb`, `app/views/layouts/_appbar.html.erb`, `app/views/mores/show.html.erb`, and the assertions that count five header links or More's rows: `spec/system/design_system_wish_list_spec.rb`, `spec/system/design_system_deck_rules_spec.rb`, `spec/requests/decks_spec.rb`, `spec/requests/locations_spec.rb`, `spec/system/locations_spec.rb`, `spec/requests/shell_spec.rb` (`nth-child` 4 → 5 and 5 → 6), `spec/requests/number_entries_spec.rb` (6 → 7), `spec/requests/admin/navigation_spec.rb`
+- Modify: `config/routes.rb`, `app/views/layouts/_appbar.html.erb`, `app/views/mores/show.html.erb`, and the assertions that count five header links or More's rows: `spec/system/design_system_wish_list_spec.rb`, `spec/system/design_system_deck_rules_spec.rb`, `spec/requests/decks_spec.rb`, `spec/requests/locations_spec.rb`, `spec/system/locations_spec.rb`, `spec/requests/shell_spec.rb` (`nth-child` 4 → 5 and 5 → 6), `spec/requests/number_entries_spec.rb` (6 → 7), `spec/requests/admin/navigation_spec.rb`, `spec/support/design_system_probe.rb` (`add_nav_links`' comment says the six links are not live yet; a five-link case now removes a link)
 
 **Interfaces:**
 - Consumes: `Wish::List`, `Wish::Form`, `Wish#revise!`, `Wish::ShownPrintings.for`, `Catalog::Entry#wishable?`, `Catalog::Pagination`, `catalog/pagination` partial, `CardContext#safe_return_to`.
 - Produces:
   - routes: `resources :wishes, path: "wishlist", only: %i[index edit update destroy]` with `resource :removal, only: :new, module: :wishes`
   - `wishes/_form` partial, locals `form:` (`Wish::Form`), `url:`, `method:`, `submit:`, `cancel:`
-  - `WishesHelper#wish_printing_line(wish)`, `#wish_menu_label(wish, name)`, `#wish_price(cents) -> String` (account currency), `#wish_price_field(cents) -> String` ("4.00")
+  - `WishesHelper#wish_printing_line(wish)`, `#wish_menu_label(wish, name)`, `#wish_price(cents) -> String` (account currency)
 
-Follow `WishlistPage`, `WishRow`, `AddToWishlist` (Edit, Remove), `AppHeader`, `MorePage`, with spec decision 10's interim row (no market line, tag, Got it or Market price sort). The controller loads each wish through `Current.account.wishes`. The Edit link carries `printing=` (the wish's own, or the shown printing when `wishable?`) and `return_to=`. On GET and PATCH the address's `printing`, when given, must be the wish's own or a `wishable?` printing of its card (for a printing wish, the printing's present card), else 404; when not given it is the same default. Form fields are read with `params.permit(wish: %i[printing finish quantity price note])`. 422 re-renders the form; success is 303 to the safe return address or `wishes_path`. Each field's error is tied to its field with `field_error_describedby` and `shared/field_errors`.
+Follow `WishlistPage`, `WishRow`, `AddToWishlist` (Edit, Remove), `AppHeader`, `MorePage`, with spec decision 10's interim row (no market line, tag, Got it or Market price sort). The controller loads each wish through `Current.account.wishes`. The Edit link carries `printing=` (the wish's own, or the shown printing when `wishable?`) and `return_to=`. On GET and PATCH the address's `printing`, when given, must be the wish's own or a `wishable?` printing of its card (for a printing wish, the printing's present card), else 404; when not given it is the same default. Form fields are read with `params.permit(wish: %i[printing finish quantity price note])`. The list sets `turbo-cache-control: no-cache`, as the collection does, so Back never restores a stale filter. 422 re-renders the form; success is 303 to the safe return address or `wishes_path`. Each field's error is tied to its field with `field_error_describedby` and `shared/field_errors`.
 
 **Test cases:**
 - `lists wishes with the head count, filter, sort and rows` (AC-3.1) — "1 card"/"2 cards"; row text "Any printing · Any finish", "Want 2 · You own 1", "SET · number · Finish", "You'd pay", "Note: …"; thumbnail and name link to the shown card page; menu names as `WishRow`'s table.
 - `shows the empty list without a filter bar, and a filter with no match with it` (AC-3.3).
 - `keeps filter and sort in the address and the pager` (AC-3.4, AC-3.5).
-- `draws an empty slot and an unlinked name with no printing`, and Edit offers "Any printing" only (AC-3.7).
+- `draws an empty slot and an unlinked name with no printing`, and Edit offers "Any printing" only; an any-printing row never reads "Retired" (AC-3.7).
+- `renders in the same number of queries with one and ten of each kind` (AC-3.6) — `count_queries { get wishes_path }` (`spec/support/query_counting.rb`).
+- `escapes a note and a card name with markup` in the row, the confirmation and the notice.
 - `tags a retired printing wish and keeps it editable` (AC-6.3).
 - `edits and returns to the same list` (AC-4.1) — notice "Saved your wish for <name>."
 - `merges an edit` (AC-4.2) — "You now want 3."
@@ -328,7 +330,7 @@ Follow `WishlistPage`, `WishRow`, `AddToWishlist` (Edit, Remove), `AppHeader`, `
 
 **Files:**
 - Create: `app/controllers/wish_additions_controller.rb`, `app/views/wish_additions/new.html.erb`, `app/views/catalog/entries/{_wish_menu_item,_wish_line}.html.erb`, `spec/requests/wish_additions_spec.rb`
-- Modify: `config/routes.rb`, `app/views/catalog/entries/show.html.erb`, `app/views/mtg/printings/_head.html.erb`, `app/models/catalog/card_overview.rb`, `app/assets/stylesheets/wyrms_hoard/additions.css`
+- Modify: `config/routes.rb`, `app/views/catalog/entries/show.html.erb`, `app/views/mtg/printings/_head.html.erb`, `app/models/catalog/card_overview.rb`, `app/assets/stylesheets/wyrms_hoard/additions.css`, `spec/system/card_page_spec.rb` (lines 76-93 assert no "…" menu on a printing that is now always wishable: drop the "without" variants, spec 110 supersedes spec 071 AC-1.5 there), `spec/models/catalog/card_overview_spec.rb`, `spec/requests/catalog/visitors_spec.rb` (add `wishes` to the tables a visitor's page never reads)
 
 **Interfaces:**
 - Consumes: `Wish.add!`, `Wish.wanted_quantity`, `Wish::Form`, `wishes/_form`, `Catalog::Entry#wishable?`, `CardContext`.
@@ -336,8 +338,9 @@ Follow `WishlistPage`, `WishRow`, `AddToWishlist` (Edit, Remove), `AppHeader`, `
   - routes: `resources :wish_additions, path: "wishes", only: %i[new create]` under `catalog/entries/:entry_external_key` (`as: :catalog_entry`)
   - `WishAdditionsController` with a private `set_target` that sets `@identity` and `@entry` (nil when there is no named printing)
   - `Catalog::CardOverview#wished_quantity -> Integer` (0 for a visitor, no query)
+  - `catalog/entries/_wish_menu_item` partial, local `url:`, with the bookmark drawn as inline SVG (the design system adds no icon file)
 
-The controller takes the card and printing from the address only; not `wishable?` → 404. Success: 303 to the card page (keeping `from=collection`) with "Added <card name> to your wishlist." or "You now want N.". A `RecordInvalid` from the merge is absorbed into the form (422). The card page draws its "More actions" menu when it has the wishlist item or a source link, the item first. The line `<p class="c-wish__onlist">On <a href="/wishlist">your wishlist</a>: want N</p>` sits after the first face's type line and before its rules text: the card page sets it with `content_for`, the collectible's head partial yields it, and a printing with no extension record gets it after the head. CSS, in the wish block: `.c-face .c-wish__onlist { margin:0; }`.
+The controller takes the card and printing from the address only; not `wishable?` → 404. Success: 303 to the card page (keeping `from=collection`) with "Added <card name> to your wishlist." or "You now want N.". A `RecordInvalid` from the merge is absorbed into the form (422). The card page draws its "More actions" menu when it has the wishlist item or a source link, the item first. The line `<p class="c-wish__onlist">On <a href="/wishlist">your wishlist</a>: want N</p>` sits after the first face's type line and before its rules text: the card page sets it with `content_for`, the collectible's head partial yields it (after the loop when the record has no faces), and a printing with no extension record gets it after the head. CSS, in the wish block: `.c-face .c-wish__onlist { margin:0; }`.
 
 **Test cases:**
 - `shows the fields in order with the defaults` (AC-2.1) — currency code and symbol of a EUR account.
@@ -349,6 +352,8 @@ The controller takes the card and printing from the address only; not `wishable?
 - `answers 404 and offers no item for a retired or non-card printing` (AC-2.8); 404 for an unknown key.
 - `reads "want 3" for two wishes, none without` (AC-5.1) — also on the quick add's refused re-render.
 - `keeps the collection context through the form and back`.
+- `shows the line for a printing whose record has no faces`.
+- `run /spec/system/card_page_spec.rb`: the head row still fits at 360px and 390px with the menu (AC-1.5 of spec 071).
 - `reads a card with many printings in a fixed number of queries`.
 
 **Implements:** FR-2, FR-3 | **Satisfies:** AC-1.1 to AC-1.3, AC-2.1 to AC-2.5, AC-2.7 to AC-2.9, AC-5.1
@@ -364,7 +369,7 @@ The controller takes the card and printing from the address only; not `wishable?
 - Modify: `config/routes.rb`, `app/controllers/wish_additions_controller.rb`, `app/views/wish_additions/new.html.erb`, `app/views/wishes/_form.html.erb`, `app/views/catalog/identities/show.html.erb`, `app/assets/stylesheets/wyrms_hoard/additions.css`, `spec/design_system_files_spec.rb`, `spec/system/small_controls_touch_floor_spec.rb`, `spec/system/select_touch_floor_spec.rb` (the printings page's menu and its add form)
 
 **Interfaces:**
-- Consumes: `WishAdditionsController#set_target`, `Catalog::Identity#wishable?`, `CardContext#safe_return_to`.
+- Consumes: `WishAdditionsController#set_target`, `Catalog::Identity#wishable?`, `CardContext#safe_return_to`, `catalog/entries/_wish_menu_item` (local `url:`).
 - Produces:
   - routes: the same `wish_additions` resources under `catalog/identities/:identity_external_key` (`as: :catalog_identity`)
 
@@ -389,7 +394,7 @@ The menu shows to a signed-in collector when the card is `wishable?`, carrying `
 
 **Files:**
 - Create: `spec/wish_core_spec.rb`, `spec/system/wishlist_spec.rb`, `spec/requests/wish_untouched_spec.rb`
-- Modify: `spec/system/small_controls_touch_floor_spec.rb`, `spec/system/select_touch_floor_spec.rb`
+- Modify: `.rubocop.yml` (`spec/wish_core_spec.rb` in the `RSpec/DescribeClass` exclusions, with its sentence in the comment), `spec/system/small_controls_touch_floor_spec.rb`, `spec/system/select_touch_floor_spec.rb`
 
 **Interfaces:**
 - Consumes: the pages of T4 and T5, `open_in_narrow_frame`, `DesignSystemProbe`.
@@ -413,7 +418,7 @@ The guard follows `spec/deck_core_spec.rb` (game names, format keys and zone key
 ### Task T8: Area docs, design docs, previews and indexes
 
 **Files:**
-- Modify: `docs/architecture/{collection-and-lots,catalog-core}.md`, `docs/design-system/README.md`, `docs/design-system/components/{AddToWishlist,WishRow,WishlistPage,AppHeader,MorePage,ItemPage}.md`, the previews under `docs/design-system/previews/` that draw a five-link header, `docs/specs/README.md` (this spec's row and the reverse "Superseded by" notes), `CLAUDE.md` (status paragraph), `README.md` if it lists what a collector can do
+- Modify: `docs/architecture/{collection-and-lots,catalog-core,tenancy-and-accounts}.md` (the last: `wishes` among the tenant-owned tables, the 404 rule, a Sources row), `docs/design-system/README.md`, `docs/design-system/components/{AddToWishlist,WishRow,WishlistPage,AppHeader,MorePage,ItemPage}.md`, the previews under `docs/design-system/previews/` that draw a five-link header, `docs/specs/README.md` (this spec's row and the reverse "Superseded by" notes, spec 071 AC-1.5 among them; spec 017's is T1's), `CLAUDE.md` (status paragraph), `README.md` if it lists what a collector can do
 
 **Interfaces:**
 - Consumes: the shipped behaviour.
@@ -439,7 +444,7 @@ The list is spec FR-4's (`data-portability.md` is T1's Part Q1); each statement 
 - Consumes: the maintainer's ruling.
 - Produces: nothing.
 
-Runs only if Q2 is ruled yes, with the maintainer's words. Ruling 48 supersedes ruling 14 for wishlists only and, if Q1 is ruled (a) or (c), records the dated exception to "Export covers it". These are the root's files, carried by this pull request because its change requires them (`docs/repository-layout.md`, "Work and releases").
+Runs only if Q2 is ruled yes, with the maintainer's words. Ruling 48 supersedes ruling 14 for wishlists only. The export exception is not here: it is T1's Part Q1. These are the root's files, carried by this pull request because its change requires them (`docs/repository-layout.md`, "Work and releases").
 
 **Test cases:**
 - `the documents agree` — read: no line of either still puts wishlists after 1.0; recorded in `verification.md`.

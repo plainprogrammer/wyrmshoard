@@ -3,7 +3,7 @@
 **Type:** architectural
 **Status:** Approved
 **Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24. Open Questions 1 to 4 are pending the maintainer; the spec is built on their recommendations.
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `110-keep-a-wish-list`
@@ -178,7 +178,7 @@ Spec 094's decisions are ruled or followed as drafted (spec 105, Open Question 1
 - a rule in the wish block of `additions.css` that keeps the printings page's head actions below 640px (that page's `main` takes `c-wishes`), with its guard in `design_system_files_spec.rb` and its words in `AddToWishlist.md`;
 - move the header examples that count five live links to six (`spec/system/design_system_wish_list_spec.rb`, `spec/system/design_system_deck_rules_spec.rb`, `spec/requests/decks_spec.rb`, `spec/requests/locations_spec.rb`, `spec/system/locations_spec.rb`), making any five-link case by removing a link;
 - add the Wishlist, the add and edit forms and the printings page's menu to the touch-floor audits (`small_controls_touch_floor_spec.rb`, `select_touch_floor_spec.rb`), as spec 105 asked;
-- update: the `collection-and-lots` area doc (a wish list section), `data-portability` and the format document (the Coverage row), `catalog-core` (the card page no longer leaves out wishlist actions; the printings page's menu), `AddToWishlist.md` (the four new refusals of Error Scenarios, the printings-page form, Edit with no printing choice, the edit merge's notice), `WishRow.md` (decision 6, the unlinked name with the empty slot), `WishlistPage.md`, `AppHeader.md`, `MorePage.md`, `ItemPage.md`, the README of the design system, the previews that draw a five-link header, the specs index (this row and the supersessions, both directions), and `CLAUDE.md`'s status paragraph.
+- update: the `collection-and-lots` area doc (a wish list section), `data-portability` and the format document (the Coverage row), `tenancy-and-accounts` (`wishes` among the tenant-owned tables), `catalog-core` (the card page no longer leaves out wishlist actions; the printings page's menu), `AddToWishlist.md` (the four new refusals of Error Scenarios, the printings-page form, Edit with no printing choice, the edit merge's notice), `WishRow.md` (decision 6, the unlinked name with the empty slot), `WishlistPage.md`, `AppHeader.md`, `MorePage.md`, `ItemPage.md`, the README of the design system, the previews that draw a five-link header, the specs index (this row and the supersessions, both directions), and `CLAUDE.md`'s status paragraph.
 
 ## Design and Contracts
 
@@ -278,9 +278,11 @@ Questions 1 and 2 are the maintainer's: they are an exception to a north-star ru
 - [Spec 062](../062-create-rename-remove-a-deck/spec.md) AC-4.1 and AC-4.2 and [spec 092](../092-rename-to-wyrms-hoard/spec.md) AC-6.3, as far as they give the live header five links: it now has six, under spec 105 decision 10's rule, so the text wordmark returns at 795px, not 762px. Both rules stay in the CSS.
 - [Spec 057](../057-deck-design-rules/spec.md) AC-8.1 and AC-8.2 ("the five-link header" in previews): the app previews draw six links.
 - [Spec 105](../105-wish-list-design-system/spec.md) AC-4.2 and AC-4.3, as far as they measure the live header with a link cloned in or call it five: the live header is the six-link one.
+- [Spec 071](../071-add-to-deck-from-card-page/spec.md) AC-1.5, as far as it measures the card page's head without the "…" menu: a card that offers "Add to deck" now always has the menu, since both follow one rule (decision 4).
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | First draft from #489, spec 094 and spec 105; review round 1 (2 blocking, 7 major, 12 minor, 3 nits) and round 2 (0 blocking, 1 major, 10 minor) folded in before approval |
+| 1.0.1 | 2026-12-24 | From the plan's review: supersedes spec 071 AC-1.5's menu-absent case; FR-4 names `tenancy-and-accounts` |
