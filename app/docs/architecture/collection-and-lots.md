@@ -330,6 +330,8 @@ A new wish answers 303 with "Added <card name> to your wishlist.", a merge with 
 | Save that makes two wishes match | They merge (`Wish#revise!`), as adding does: the other wish stays and keeps its age, takes the summed quantity and this edit's price and note when given, and the edited one is removed; "You now want N.". A sum over 9,999 is refused and both stay. A printing wish turned to "Any printing" names the printing's present card (spec 110 decision 2, AC-4.2, AC-4.6) |
 | Remove (`GET /wishlist/:id/removal/new`, then `DELETE /wishlist/:id`) | A confirmation names the card, printing, finish and quantity and says the collection isn't changed; "Remove" answers 303 with "Removed <card name> from your wishlist.", "Cancel" changes nothing (spec 110 AC-4.3) |
 
+Saving an edit reloads the wish under the write lock before anything is assigned, so two overlapping saves can't add a quantity twice and a save of a removed wish is 404 (spec 110 decision 2 and its implementation review).
+
 A return address is followed only when it is on this instance (spec 110 Interface Contracts).
 
 ## Named constants
@@ -511,3 +513,4 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the default currency's setting `WYRMS_HOARD_CURRENCY` and the module's name; the released migration keeps the old setting) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
 | 2026-12-23 | Spec 101 (the table's Market column and the note under it, the price in a phone row's line before the place, hidden for a container of 640 to 899px, no price on a tile, the reader built in `prepare_collection` for the table view and so in bulk mode and the refusal re-renders, `lot_row_summary(lot, places:, reading:)`; `Account.default_currency_code` as the one other read of the instance default; #369) | spec 101's pull request |
 | 2026-12-24 | Issue #536 (no spec): the table bullet (the side padding from 700 to 819px), the #208 bullet's limit, a named constant, a decision with its rejected alternatives and accepted limits, source added | #536's pull request |
+| 2026-12-24 | Spec 110 (the wish list: the model and the merge, what can be wished, the form, the page, shown printing and owned counts, edit and remove, and adding from the card page and the printings page; #489) | spec 110's pull request |

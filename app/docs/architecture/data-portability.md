@@ -302,3 +302,4 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 | 2026-11-13 | Spec 081 (decision 4, AC-3.2): an export holds no price; a backup holds the primary and prices databases | [#405](https://github.com/plainprogrammer/Collector/pull/405) |
 | 2026-11-13 | Spec 090 (the household's tables and columns are left out of the export, `households` is outside the guard, the format stays version 4; #380) | [#426](https://github.com/plainprogrammer/Collector/pull/426) |
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the import's and preview's messages, the schemas' titles and the export's prose name Wyrm's Hoard; `collector-export` and `urn:collector:` stay (decision 10)) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
+| 2026-12-24 | Spec 110 (`wishes` in Coverage, left out of the export until #490; decision 12, AC-6.4) | spec 110's pull request |
