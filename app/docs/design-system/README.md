@@ -170,7 +170,7 @@ App additions (spec 101, in `wyrms_hoard/additions.css`): `MarketPrice` (`c-pric
 
 App additions (spec 105, in `wyrms_hoard/additions.css`): `WishRow` (`c-wishlist`, the list of wishes, and `c-wish` with its parts `c-wish__image`, `__body`, `__name`, `__printing`, `__counts`, `__note`, `__prices`, `__market`, `__pay`, `__menu` and `__onlist`, the card page's line "On your wishlist: want 2") and the wish pages' class `c-wishes` on `main` (`WishlistPage`, `AddToWishlist`, `GotIt`), which carries the page title's and the confirm heading's wrap inside a word, the read-only field's margin and wrap, the Printing radios' 44px floor on a coarse pointer, and, because the flash's status line is a sibling before `main`, the status line's wrap through `body:has(.c-wishes) .c-status__message`; and the header's rule for six links ("Header room for six links", the padding step and the mark's range, Navigation above). The tag "At or under your price" is `c-badge c-badge--success` and has no class of its own (`Badge`).
 
-App additions (issue #536, in `wyrms_hoard/additions.css`): no new component: `c-table--collection`, the collection table's modifier, whose cells take `space-2` side padding for `space-3` in a container of 700 to 799px (`CollectionTable`).
+App additions (issue #536, in `wyrms_hoard/additions.css`): no new component: `c-table--collection`, the collection table's modifier, whose cells take `space-1` side padding for `space-3` in a container of 700 to 819px (`CollectionTable`).
 
 ## Logo
 
