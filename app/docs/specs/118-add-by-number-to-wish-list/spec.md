@@ -1,7 +1,8 @@
 # Feature 118: Add by Number to the Wish List
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
+**Approval:** Gate A approved by the coordinator under the maintainer's delegation, 2026-12-24. The coordinator ruled Open Questions 1 to 4; the rulings are open to the maintainer's veto before the merge.
 **Version:** 1.0.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
@@ -42,13 +43,13 @@ A set completer knows the numbers they are missing, and today puts them on the w
 Spec 094 decision 4 rules the destination, the printing and finish, the merge and the per-line Undo. These are the calls it leaves.
 
 1. **The destination is a two-way control, "Add to": Collection or Wishlist,** above the form, on both the set form and the line form, in the design system's `c-seg` pattern. It is a form of its own that reloads the page from its address (set, language, finish and location kept), so it works without scripting and a number typed but not added is not kept.
-2. **The destination is remembered for the sitting by the page's address** (`to=wishlist`; Collection, the default, adds nothing to it), as the finish and location are after an add (spec 026 decision 3; spec 034 decision 2). It survives an add, an Undo, a change of language, a change of set and a reload. "Change set" and the set form carry the destination only; finish and location are dropped there, as today. A link into the page starts at Collection, so nothing is stored. *(Pending: Open Question 1.)*
+2. **The destination is remembered for the sitting by the page's address** (`to=wishlist`; Collection, the default, adds nothing to it), as the finish and location are after an add (spec 026 decision 3; spec 034 decision 2). It survives an add, an Undo, a change of language, a change of set and a reload. "Change set" and the set form carry the destination only; finish and location are dropped there, as today. A link into the page starts at Collection, so nothing is stored (Open Question 1).
 3. **A wish line takes the line's finish** (spec 094 decision 4): the type's first by default, carried over as today. A printing that lists no finishes makes a wish with none, which the Wishlist reads as "Any finish", the only wish such a printing can have. The wish has no price and no note, so a merge keeps the ones the wish has (spec 110 decision 1).
 4. **A wish has no place,** so with Wishlist chosen no Location field shows. The location chosen before is kept in the address, so switching back to Collection doesn't silently unplace the next cards. With Wishlist it is passed along unread: never validated, and never a reason to refuse a wish line. One that is no longer the account's shows as "No location" back on Collection, as a page link's does today.
 5. **What can be wished is what the card page offers** (spec 110 decision 4): a card of a registered collectible, not a token or another kind. Number entry still matches entries of every kind (spec 026 decision 9); with Wishlist, one that can't be wished is refused once the line's printing is known (the only match, or the chosen one). A choice between matches lists them all. Retired printings never match, and number entry already needs the type registered, so the kind is the one reason left.
 6. **Undo takes back only what the line added:** the wish's quantity falls by the line's quantity, and the wish is removed when that leaves none. Its price and note are not touched.
-7. **A wish line can be undone while its wish still exists, still names the line's printing and finish, and wants at least the line's quantity.** Otherwise it reads "Changed in your wishlist". A wish edited to another printing or finish keeps its identity but is a different want, so the line leaves it alone. *(Pending: Open Question 2.)*
-8. **The list stays one list and stays out of the export.** Collection lines and wish lines share it, its counts and Done. It is working state, "Left out" of the export as today (spec 026 decision 6): what a line added is in the lots or on the wish list. Done deletes the list and returns to the collection, as today. An import apply that writes a lot still ends the whole list, wish lines too (spec 028 decision 7). *(Pending: Open Question 3.)*
+7. **A wish line can be undone while its wish still exists, still names the line's printing and finish, and wants at least the line's quantity.** Otherwise it reads "Changed in your wishlist". A wish edited to another printing or finish keeps its identity but is a different want, so the line leaves it alone (Open Question 2).
+8. **The list stays one list and stays out of the export.** Collection lines and wish lines share it, its counts and Done. It is working state, "Left out" of the export as today (spec 026 decision 6): what a line added is in the lots or on the wish list. Done deletes the list and returns to the collection, as today. An import apply that writes a lot still ends the whole list, wish lines too (spec 028 decision 7). (Open Question 3).
 
 ## User Stories
 
@@ -191,9 +192,8 @@ Source terms: no new source. Operator: no admin page shows the list or a wish. C
 
 - [`collection-and-lots.md`](../../architecture/collection-and-lots.md): Number entry (the destination, wish lines, their Undo) and The wish list (a third way to add).
 - `docs/design-system/components/NumberEntry.md`: the control, the wish line.
-- [`data-portability.md`](../../architecture/data-portability.md): what the list's lines added, in its working-state rule.
-- `docs/export-format/README.md`: the two number entry rows of Coverage keep "Left out"; their reason also names the wish list. *(Pending: Open Question 4.)*
 - `docs/specs/README.md`, and `CLAUDE.md`'s sentence on Add by number.
+- Not this spec: `docs/export-format/README.md` and `data-portability.md` are #490's (Open Question 4).
 
 ## Supersedes
 
@@ -204,12 +204,12 @@ Source terms: no new source. Operator: no admin page shows the list or a wish. C
 
 ## Open Questions
 
-Each is built on the recommendation until ruled.
+None open. The coordinator ruled all four on 2026-12-24, open to the maintainer's veto before the merge. They are kept as asked; the decisions above are where each ruling takes effect.
 
-1. **How long is the destination remembered?** (a) the page's address, for the sitting, as finish and location are; (b) stored on the list, so a later visit starts where the last one left off, until Done. **Recommended: (a)** — a later visit that silently wishes for cards the collector meant to add is the worse mistake.
-2. **A wish edited to another printing or finish after the line:** (a) the line reads "Changed in your wishlist"; (b) Undo still lowers that wish. **Recommended: (a).**
-3. **Done with Wishlist chosen:** (a) returns to the collection, as today; (b) goes to the Wishlist. **Recommended: (a)** — one behaviour for a list that can hold both kinds.
-4. **The export format document's reason text** for `number_entries` and `number_entry_lines` says "What it adds is already in the lots." (a) add "or on the wish list" to both rows here; (b) leave the file to #490. **Recommended: (a)** — two lines in rows #490 doesn't otherwise edit.
+1. **How long is the destination remembered?** In the page's address, for the sitting, as recommended (decision 2). Not stored on the list.
+2. **A wish edited to another printing or finish after the line:** the line reads "Changed in your wishlist", with no Undo, as recommended (decision 7).
+3. **Done with Wishlist chosen** returns to the collection, as today, as recommended (decision 8).
+4. **The export format document's reason text** for `number_entries` and `number_entry_lines` ("What it adds is already in the lots."): left to #490, which adds the wish list to the two rows and ends the list on an apply that writes or removes a wish.
 
 ## Out of Scope (Future Considerations)
 
@@ -219,4 +219,4 @@ Each is built on the recommendation until ruled.
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.0.0 | 2026-12-24 | First draft from #494, spec 094 and spec 110; review round 1 (Fable: 0 blocking, 1 major, minors and nits) folded in |
+| 1.0.0 | 2026-12-24 | First draft from #494, spec 094 and spec 110; review round 1 (Fable: 0 blocking, 1 major, minors and nits) folded in; approved at Gate A with the rulings on Open Questions 1 to 4 |
