@@ -63,6 +63,10 @@ SPEC-ALIGNED, with 2 major findings, both fixed in the one fix pass. Read-only r
 
 Spec 116's rules are in [`data-portability.md`](../../architecture/data-portability.md) (export format version 5: the export, the wish rows, the plan, fingerprint, preview, apply, constants, limits) and [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (the wish list is in the export; the apply ends the number-entry list), with a Distillation log row in each. The distillation also corrected the three stale statements the review found: the decks' and proxies' version wording in `plan.rb`'s comment, and in `data-portability.md` the `maxItems` versions, a constant that no longer exists and the order in which the apply clears the working state. No new ADR beyond 0035.
 
+## Got it's Undo (T12), with spec 117 on `main`
+
+Spec 117 merged first (PR #554), so this pull request adds the line spec 117 AC-3.13 owes: `CollectionImport::WorkingState.clear_wish_lists!` calls `Wish::Acquisition.end_for!`, so an apply that only writes or removes wishes ends a Got it's Undo. `spec/models/collection_import/apply_wishes_spec.rb` failed first with the record still usable ("ends the Got it Undo for an applied change of wishes", and the wishes-alone example), then passed; 349 examples over the apply, Got it and import request specs, 0 failures.
+
 ## Open
 
 - Spec Open Questions 1, 2, 3 and 5 wait for the maintainer, so ADR 0035 stays Proposed.

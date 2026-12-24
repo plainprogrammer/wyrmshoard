@@ -115,21 +115,35 @@ RSpec.describe CollectionImport::Apply, type: :model do
     end
   end
 
-  # The lists that point at lots, and the number-entry list, which points at wishes too.
+  # The lists that point at lots, among them the two that point at wishes too: the number-entry list and Got it's Undo.
   def working_state_for(lot)
     NumberEntry.create!(account:).lines.create!(account:, entry: lot.entry, lot:, quantity: 1, finish: nil, line_key: SecureRandom.hex(16))
     Scanner::Sitting.create!(account:).entries.create!(account:, printing: lot.entry, lot:, finish: nil, reading_key: SecureRandom.hex(16))
     session = user.sessions.create!
     BulkSelection.for(session).marks.create!(account:, lot:)
     BulkRemoval.create!(session:, account:, copies: 1, lots_data: [ { "catalog_entry_id" => lot.catalog_entry_id, "quantity" => 1 } ])
+    got_it(session, lot:)
   end
 
-  it "ends the number-entry list and nothing else for a change of wishes alone", :aggregate_failures do
+  # A Got it that can still be undone.
+  def got_it(session = user.sessions.create!, **attributes)
+    Wish::Acquisition.create!(session:, account:, quantity: 1, wish_data: { "note" => "kept" }, **attributes)
+  end
+
+  it "ends the Got it Undo for an applied change of wishes", :aggregate_failures do
+    removed = create(:wish, account:, identity: card)
+    acquisition = got_it(wish: removed)
+
+    expect(apply(preview!([])).outcome).to eq(:applied)
+    expect(acquisition.reload).not_to be_usable
+  end
+
+  it "ends the number-entry list and Got it's Undo, and nothing else, for a change of wishes alone", :aggregate_failures do
     entry = import_printing
     working_state_for(held_lot(account, entry, quantity: 1))
 
     expect(apply(preview!([ import_wish(entry) ], lots: [ import_row(entry, location: nil) ])).outcome).to eq(:applied)
-    expect([ NumberEntry.count, NumberEntry::Line.count ]).to eq([ 0, 0 ])
+    expect([ NumberEntry.count, NumberEntry::Line.count, Wish::Acquisition.usable.count ]).to eq([ 0, 0, 0 ])
     expect([ Scanner::Sitting.count, BulkSelection::Mark.count ]).to eq([ 1, 1 ])
     expect(BulkRemoval.sole.lots_data).to be_present
   end
@@ -149,7 +163,7 @@ RSpec.describe CollectionImport::Apply, type: :model do
     working_state_for(held_lot(account, entry, quantity: 1))
 
     expect(apply(preview!([ import_wish(entry) ], lots: [ import_row(entry, quantity: 2, location: nil) ])).outcome).to eq(:applied)
-    expect([ NumberEntry.count, NumberEntry::Line.count, Scanner::Sitting.count, BulkSelection::Mark.count ]).to eq([ 0, 0, 0, 0 ])
+    expect([ NumberEntry.count, NumberEntry::Line.count, Scanner::Sitting.count, BulkSelection::Mark.count, Wish::Acquisition.usable.count ]).to eq([ 0, 0, 0, 0, 0 ])
     expect(account.wishes.count).to eq(1)
   end
 
