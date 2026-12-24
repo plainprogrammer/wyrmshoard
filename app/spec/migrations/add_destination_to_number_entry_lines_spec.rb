@@ -53,7 +53,6 @@ RSpec.describe AddDestinationToNumberEntryLines, :backup, :committed, type: :mod
 
   def table_rules = [ foreign_keys, checks.sort, unique_keys, connection.index_exists?(:number_entry_lines, :wish_id) ]
 
-
   it "keeps every line and its lot going down and up", :aggregate_failures do
     line = add_collection_line
     before = rows
