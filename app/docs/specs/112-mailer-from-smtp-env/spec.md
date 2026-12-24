@@ -6,6 +6,7 @@
 **Created:** 2026-12-24
 **Branch:** `112-mailer-from-smtp-env`
 **Issue:** [#444](https://github.com/plainprogrammer/wyrmshoard/issues/444)
+**Frozen:** the current rules are in [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
