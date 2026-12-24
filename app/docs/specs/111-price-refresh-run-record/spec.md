@@ -9,6 +9,7 @@
 **Issue:** [#366](https://github.com/plainprogrammer/wyrmshoard/issues/366)
 **Builds on:** [`prices.md`](../../architecture/prices.md), [spec 089](../089-daily-price-refresh/spec.md) (the run record and what it counts, decision 2), [spec 085](../085-price-source-contract/spec.md) (the price source contract)
 **Supersedes:** spec 085 decision 1's list of what a price source provides, by adding the optional `#lines_read` (decision 4)
+**Frozen:** the current rules are in [`prices.md`](../../architecture/prices.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
