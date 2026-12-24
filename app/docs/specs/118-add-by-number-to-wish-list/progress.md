@@ -16,3 +16,9 @@ Wave 1: complete — model and form tests pass
 Wave 2: check — files disjoint: yes; deps earlier-wave: yes
 Wave 3: check — files disjoint: yes; deps earlier-wave: yes
 Ruling: ViewSwitch.md says c-seg also serves the Add by number destination, edited by the controller — the approved spec uses c-seg and the component doc said views only — a doc line to revert
+Task T3: complete — commits b0c64687..b0c64687 — tests: bin/ci fast 5515 examples, 0 failures; bin/ci checks green (controller run at 59e17f7d)
+Task T4: complete — commits 9a423e58..9a423e58 — tests: 4 number entry and touch floor system files, 50 examples, 0 failures
+Task T5: complete — commits 4d5d97ea..4d5d97ea — tests: documents, read against the diff
+Wave 2: complete — requests and views pass
+Wave 3: complete — area doc and CLAUDE.md updated
+Phase: execute — complete — 2026-12-24 — evidence PASS
