@@ -148,7 +148,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       system_sign_in_as(user)
     end
 
-    # A second printing of the name in another set and a second owned lot (so the card search, the printings page, the
+    # Two wishes, a second printing of the name in another set and a second owned lot (so the card search, the printings page, the
     # collection and bulk mode have a second page and a "Show all"), a deck with a proxy, a second language of the printing for
     # number entry, two number-entry lines and two scanner sitting entries (more than SHOWN = 1), a second user, a failed and a
     # scheduled job.
@@ -164,6 +164,8 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       2.times { |i| NumberEntry.add!(account:, entry: i.zero? ? entry : second_printing, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16)) }
       [ entry, second_printing ].each { |printing| Scanner::Sitting.add!(account:, printing:, finish: "nonfoil", reading_key: SecureRandom.hex(16)) }
       create(:user)
+      create(:wish, account:, entry:, finish: "foil") # spec 110: two rows, so the Wishlist draws its filter bar and "…" menus
+      create(:wish, account:, identity: entry.identity)
       2.times { fail_job(queue_job(MTG::Art::BuildJob)) } # two failed, so the failed list has a second page
       queue_job(MTG::Art::BuildJob, wait: 1.hour)
     end
@@ -209,7 +211,9 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
         "scanner" => { path: scanner_path, # row 14 (the sitting's sheets; Done is the top bar's 44px button, not a small control)
           wide: [ [ "#scanner_sitting .c-btn--sm", "Undo" ], [ "#scanner_sitting .c-btn--sm", "Details" ],
                   [ "#scanner_sitting summary.c-btn--sm", "Show all" ], [ "#scanner_picker .c-btn--sm", "Set" ] ] },
-        "measurement mode" => { path: scanner_measurement_path, wide: [ [ ".c-btn--sm", "Skip" ] ] } } # row 15
+        "measurement mode" => { path: scanner_measurement_path, wide: [ [ ".c-btn--sm", "Skip" ] ] }, # row 15
+        "wishlist" => { path: wishes_path, # spec 110: its filter row and its rows' "…" triggers
+          wide: [ [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-wishlist summary.c-btn--sm.c-btn--icon", nil ] ] } }
     end
 
     # Runs the block on the page: in the window at 1280px, or in a frame `width` px wide (the frame is the document the block
@@ -344,8 +348,8 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       end
     end
 
-    # The filter bars: the collection (grid view and bulk mode), the card search and the add-a-proxy chooser.
-    def filter_pages = [ "collection grid", "bulk mode", "card search", "proxy chooser" ]
+    # The filter bars: the collection (grid view and bulk mode), the card search, the add-a-proxy chooser and the Wishlist.
+    def filter_pages = [ "collection grid", "bulk mode", "card search", "proxy chooser", "wishlist" ]
 
     [ 1280, 360 ].each do |width|
       it "levels the filter row's small button with its select, both at least 44px, at #{width}px (AC-1.6)", :aggregate_failures do
