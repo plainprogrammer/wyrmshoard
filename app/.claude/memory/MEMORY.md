@@ -100,3 +100,4 @@
 - [One evidence push per PR](one-evidence-push-per-pr.md) — recording green CI moves the head and costs a full bin/ci slot; allow one push linking the previous head's run, never chase the newest head
 - [Ask-rule files only through Edit](ask-rule-files-only-through-edit.md) — Dockerfile, deploy*.yml, workflows, settings: Edit tool and the approved diff only, never a script or Bash (#508)
 - [Run request specs after a markup change](run-request-specs-after-markup-change.md) — some match a literal opening tag; four broke on a modifier class the system specs never saw (#536)
+- [The app writes straight apostrophes](app-writes-straight-apostrophes.md) — copy uses ', with curly double quotes around names

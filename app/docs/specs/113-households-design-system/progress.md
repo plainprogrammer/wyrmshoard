@@ -15,3 +15,4 @@ Task T5: complete — commits 38d1f0f1..38d1f0f1 — tests: bin/ci checks passed
 Ruling: spec PATCH v0.4.3: the household page before a household collection exists, and where each move lands — implementation review M1 and m4 — a few sentences to revise if wrong
 Phase: execute — complete — 2026-12-24
 Ruling: spec MINOR v0.5.0: the maintainer ruled Q1 to Q4 as recommended and the stretch of ruling 6 on 2026-12-24 — relayed by the coordinator — none, the documents already read so
+Handoff: execute — done: reviewed (SPEC-ALIGNED), Q1 to Q4 ruled, distilled — next: push, draft PR closing #379, CI, ready, assign — open: update #381 to #385 and #389 from the spec's table after the merge
