@@ -134,6 +134,15 @@ RSpec.describe CollectionImport::Apply, type: :model do
     expect(BulkRemoval.sole.lots_data).to be_present
   end
 
+  # A wish line of number entry (spec 118) refers to its wish, which the file may remove.
+  it "removes a wish a number-entry wish line refers to, ending the list", :aggregate_failures do
+    entry = import_printing
+    NumberEntry.add!(account:, entry:, quantity: 1, finish: nil, line_key: SecureRandom.hex(16), destination: "wishlist")
+
+    expect(apply(preview!([])).outcome).to eq(:applied)
+    expect([ account.wishes.count, NumberEntry.count, NumberEntry::Line.count ]).to eq([ 0, 0, 0 ])
+  end
+
   # Both steps end the number-entry list then: the wishes' first, and the lots' after it.
   it "ends every list for a change of lots and wishes together", :aggregate_failures do
     entry = import_printing
