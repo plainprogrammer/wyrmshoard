@@ -130,6 +130,13 @@ RSpec.describe Wish::Form, type: :model do
       expect(form(quantity: "9999")).to be_valid
     end
 
+    it "takes a quantity of digits only, with blanks around them", :aggregate_failures do
+      [ "1_000", "+5", "0x10", "1 000" ].each do |quantity|
+        expect(errors_of(:quantity, quantity:)).to eq([ "Enter a number from 1 to 9,999." ]), quantity.inspect
+      end
+      expect(form(quantity: " 007 ").tap(&:validate).wish_attributes[:quantity]).to eq(7)
+    end
+
     it "refuses bad prices", :aggregate_failures do
       [ "-1", "1.234", "abc" ].each do |price|
         expect(errors_of(:price, price:)).to eq([ "Price must be a non-negative amount with at most two decimal places." ]), price

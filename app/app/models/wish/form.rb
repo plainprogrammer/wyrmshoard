@@ -97,7 +97,8 @@ class Wish::Form
   private
     def vocabulary = Catalog.collecting_for(identity.collectible_type)
 
-    def parsed_quantity = Integer(quantity.strip, 10, exception: false)
+    # Digits only: `Integer` alone would read "1_000" as 1,000.
+    def parsed_quantity = quantity.strip[/\A\d+\z/]&.to_i
 
     def price_cents = price.present? ? (BigDecimal(price.strip) * 100).to_i : nil
 
