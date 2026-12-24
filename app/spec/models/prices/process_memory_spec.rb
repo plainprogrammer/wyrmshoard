@@ -9,6 +9,13 @@ RSpec.describe Prices::ProcessMemory, type: :model do
   def report(content) = dir.join("status").tap { it.binwrite(content) }.to_s
 
   describe "#resident_bytes" do
+    # The path is written out, not taken from the class: a wrong constant must fail this on Linux, not skip it.
+    it "reads this process's own figure where Linux reports it (AC-3.1)" do
+      skip "no process status file on this system" unless File.exist?("/proc/self/status")
+
+      expect(described_class.new.resident_bytes).to be_positive
+    end
+
     it "reads the resident figure in bytes" do
       path = report("Name:\truby\nVmPeak:\t    9000 kB\nVmRSS:\t    2048 kB\nThreads:\t3\n")
 

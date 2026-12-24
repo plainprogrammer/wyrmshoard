@@ -22,6 +22,14 @@ RSpec.describe Prices::DatabaseSize, type: :model do
       expect(sizes[:database_bytes]).to eq(pragma("page_count") * pragma("page_size"))
       expect(sizes[:wal_bytes]).to be >= 0
     end
+
+    it "takes the log's size from beside the file the connection opened (AC-2.1)" do
+      database = File.realpath(PricesRecord.connection_db_config.database, Rails.root)
+      allow(File).to receive(:size?).and_call_original
+      allow(File).to receive(:size?).with("#{database}-wal").and_return(12)
+
+      expect(described_class.read[:wal_bytes]).to eq(12)
+    end
   end
 
   describe ".wal_bytes" do
