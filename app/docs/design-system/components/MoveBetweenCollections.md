@@ -62,7 +62,7 @@ The two directions:
 - The picker is the grouped picker of `Form` over the destination's own places and deck zones only, "No location" first and chosen. A destination with no places still moves, to "No location".
 - No Undo is drawn: #385 decides for one lot, #386 for many.
 
-**Price paid (pending Q3).** When the two collections' currencies differ and a moving copy has a price paid, the page adds a line saying what happens to it: "Price paid stays 4.00 and is read in GBP there.", or, for a selection or a deck, "Prices paid stay as written and are read in GBP there." What the move does with the price, and with a merge, is #385's.
+**Price paid.** When the two collections' currencies differ and a moving copy has a price paid, the page adds a line saying what happens to it: "Price paid stays 4.00 and is read in GBP there.", or, for a selection or a deck, "Prices paid stay as written and are read in GBP there." What the move does with the price, and with a merge, is #385's.
 
 ```html
 <p class="c-field__hint">Price paid stays 4.00 and is read in GBP there.</p>
@@ -78,7 +78,7 @@ Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or
 <button type="submit" form="bulk" name="go" value="move_collection" class="c-btn c-btn--secondary c-btn--sm">Move to household…</button>
 ```
 
-The button submits the selection's form, `#bulk`, so that form carries the hidden `kind` it was drawn for (pending Q4). It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker, the move page's hint under it ("Everyone in the household can see, change and remove them there."; into your own, "Only you can see them there.") and no Copies field. Its `main` carries `c-household`, as the move page's does:
+The button submits the selection's form, `#bulk`, so that form carries the hidden `kind` it was drawn for. It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker, the move page's hint under it ("Everyone in the household can see, change and remove them there."; into your own, "Only you can see them there.") and no Copies field. Its `main` carries `c-household`, as the move page's does:
 
 ```html
 <main class="c-main c-page c-household">
@@ -166,6 +166,6 @@ With "No location" the place is left out of the line. The last clause of a lot's
 ## Contracts
 
 - A move names its destination by direction (into your collection or the household's) and its place or zone by an id looked up through the destination account, so another account's id is a 404. It never takes an account id.
-- Every form and confirmation button here also carries the kind it was drawn for, `personal` or `shared` (`CollectionSwitch`, the drawn-for rule) (pending Q4).
+- Every form and confirmation button here also carries the kind it was drawn for, `personal` or `shared` (`CollectionSwitch`, the drawn-for rule).
 
 The previews are `previews/MoveBetweenCollections.html` and `MoveBetweenCollectionsPhone.html` (the same markup; open the phone file in a 390px frame): the move page both ways, the row menus, the price line and the errors, the bulk bar and page, the deck's menu, confirmation and refusals, and the result lines.

@@ -74,7 +74,7 @@ In your own collection the value reads, for example, "My collection · Blue bind
 
 ## When households show
 
-Households show when the household has a household collection and either the household has two or more members or that collection holds something: a copy, a deck (with or without proxies), a place or a wish (pending Q2) (decision 3). A ruling of (b) or (c) on that question leaves copies only.
+Households show when the household has a household collection and either the household has two or more members or that collection holds something: a copy, a deck (with or without proxies), a place or a wish (decision 3).
 
 - They also keep showing while the session works in the household collection, so a write that empties it takes nothing from under the collector: its result line and its Undo work as usual, and the switch goes once they have switched to their own, or in a new session.
 - Otherwise nothing tells the two collections apart: no bar, no move action, no household name, no role and no changed wording. The household page is the exception: a household of two or more shows its name and roles there even before it has a household collection (`HouseholdPage`, Before #384).
@@ -103,7 +103,7 @@ Where the switch lands (decision 4):
 | The Join refusal's "Show the household collection" | The collection | nothing |
 | Any other page | The collection | nothing |
 
-## A form drawn for one collection (pending Q4)
+## A form drawn for one collection
 
 Every form that writes on a page that carries the bar, and every confirmation's button there, carries the kind it was drawn for, never an account id (decision 5). The household page's own forms, Rename and its confirmations act on the household and carry neither bar nor kind:
 

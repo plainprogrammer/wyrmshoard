@@ -54,7 +54,7 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 </section>
 ```
 
-**2. One member, households showing** (the household collection holds something (pending Q2); #384). The title is the household's name. The stats line and, for a manager, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
+**2. One member, households showing** (the household collection holds something; #384). The title is the household's name. The stats line and, for a manager, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
 
 **3. Two or more members, a manager.** The title is the household's name, which wraps.
 
@@ -186,7 +186,7 @@ The other confirmations take the same section with `c-btn--primary` on the butto
 | The only manager leaving | You're the only manager | Make another member a manager before you leave. | Back to the household |
 | Joining while your household collection holds something | The household collection isn't empty | It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household. | Show the household collection (a switch form), Back |
 
-The second sentence lists only what the household collection holds (pending Q2). "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection:
+The second sentence lists only what the household collection holds. "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection:
 
 ```html
 <main class="c-main c-page c-household">
