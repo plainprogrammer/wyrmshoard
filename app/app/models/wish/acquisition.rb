@@ -50,9 +50,9 @@ class Wish::Acquisition < ApplicationRecord
   def usable? = !wish_data.nil?
 
   # Takes this Got it back (spec 117 decision 8): the added copies out of the lot they went into, the lot removed when none
-  # are left, the quantity back on the wish, and the record spent. One transaction: this record is read again under the write
-  # lock, then the lot and the wish, and all is judged on those reads, so two requests for one Undo act once. A refusal writes
-  # nothing. It leaves a bulk removal's Undo as it is: a caller that sees `lot_removed` ends those.
+  # are left, the quantity back on the wish, and the record spent. One transaction, a savepoint inside a caller's: this record
+  # is read again under the write lock, then the lot and the wish, and all is judged on those reads, so two requests for one
+  # Undo act once. A refusal writes nothing. It leaves a bulk removal's Undo as it is: a caller that sees `lot_removed` ends those.
   #
   # Call it on a record found through the signed-in session, with no unsaved changes.
   #
@@ -62,7 +62,7 @@ class Wish::Acquisition < ApplicationRecord
   # @raise [ActiveRecord::RecordInvalid] with the wish when the sum would pass 9,999, or with the lot when it no longer saves
   # @raise [ActiveRecord::RecordNotFound] when the record has been removed
   def undo!
-    transaction do
+    transaction(requires_new: true) do
       lock!
       raise NotUndoable unless usable?
 

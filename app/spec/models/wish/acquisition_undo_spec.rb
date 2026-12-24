@@ -181,4 +181,14 @@ RSpec.describe Wish::Acquisition, "#undo!", type: :model do
     expect_refusal(acquisition, ActiveRecord::RecordInvalid)
     expect(acquisition.reload).to be_usable
   end
+
+  it "writes nothing on a refusal inside a caller's transaction either", :aggregate_failures do
+    Lot.add!(account:, entry:, quantity: 1, finish: "foil")
+    acquisition = got_it(wish_for(quantity: 3), 2)
+    MTG::Printing.find_by!(catalog_entry_id: entry.id).update!(finishes: %w[nonfoil])
+
+    ApplicationRecord.transaction { expect_refusal(acquisition, ActiveRecord::RecordInvalid) }
+
+    expect(account.wishes.sole.quantity).to eq(1)
+  end
 end
