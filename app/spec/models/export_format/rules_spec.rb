@@ -603,7 +603,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
     end
 
     def wish(**changes)
-      { "identity" => card, "entry" => entry, "finish" => "foil", "quantity" => 2, "note" => nil }.merge(changes.transform_keys(&:to_s))
+      { "identity" => card, "entry" => entry, "finish" => "foil", "quantity" => 2, "max_price" => nil, "note" => nil }.merge(changes.transform_keys(&:to_s))
     end
 
     def any_printing(**changes) = wish(entry: nil, finish: nil, **changes)
@@ -632,6 +632,10 @@ RSpec.describe ExportFormat::Rules, type: :model do
         wish.except("quantity") => %w[required /wishes/0/quantity],
         wish.except("finish") => %w[required /wishes/0/finish],
         wish(finish: " ") => %w[pattern /wishes/0/finish],
+        wish.except("max_price") => %w[required /wishes/0/max_price],
+        wish(max_price: 1.5) => %w[type /wishes/0/max_price],
+        wish(max_price: "1.5") => %w[pattern /wishes/0/max_price],
+        wish(max_price: "") => %w[pattern /wishes/0/max_price],
         wish.except("note") => %w[required /wishes/0/note],
         wish(note: "") => %w[minLength /wishes/0/note],
         wish(note: "   ") => %w[pattern /wishes/0/note],
@@ -650,8 +654,13 @@ RSpec.describe ExportFormat::Rules, type: :model do
       end
     end
 
+    it "finds a malformed price" do
+      expect(problems_of(with_wishes(wish(max_price: "1,50")))).to eq([ %w[pattern /wishes/0/max_price] ])
+    end
+
     it "accepts the values at the edges of a wish's rules", :aggregate_failures do
-      [ wish(quantity: 9_999), wish(note: "n" * 200), wish(note: "a"), wish(note: " padded \n lines\u2028"), wish(finish: "glossy") ].each do |good|
+      [ wish(quantity: 9_999), wish(note: "n" * 200), wish(note: "a"), wish(note: " padded \n lines\u2028"), wish(finish: "glossy"),
+        wish(max_price: "0.00"), wish(max_price: "99999999.99") ].each do |good|
         expect(problems_of(with_wishes(good))).to eq([]), good.inspect
       end
     end

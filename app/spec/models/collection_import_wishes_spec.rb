@@ -105,6 +105,21 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect(problems(import)).to eq([ [], [], [], [ [ "unknown_finish", "/wishes/3/finish", "Foil  isn't a finish this instance knows" ] ] ])
   end
 
+  it "refuses a price over 99,999,999.99 as a problem wish, and accepts exactly that", :aggregate_failures do
+    entry = import_printing
+
+    import = with(import_wish(entry, max_price: "99999999.99"), import_wish(entry.identity, max_price: "100000000.00"))
+
+    expect(problems(import)).to eq([ [], [ [ "price_too_large", "/wishes/1/max_price", "max_price is too large to record" ] ] ])
+    expect(import.applicable?).to be(false)
+  end
+
+  it "lists a price too large beside the other reasons a wish can't be applied" do
+    wish = changed(import_wish(create(:catalog_identity), max_price: "#{"9" * 30}.00"), "identity", source_id: "gone")
+
+    expect(reasons(with(wish))).to eq([ [ "Not in this instance's catalog", "max_price is too large to record" ] ])
+  end
+
   it "restores a wish on a retired printing, a non-card printing and a card with no searchable printing", :aggregate_failures do
     retired = import_printing(retired_at: 1.day.ago)
     token = import_printing(kind: "token")

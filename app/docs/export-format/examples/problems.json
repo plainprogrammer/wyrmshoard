@@ -414,6 +414,11 @@
     "rule": "minimum",
     "at": "/wishes/0/quantity"
   },
+  "invalid/wish-price-malformed.json": {
+    "why": "A wish's price is written with a comma for the point.",
+    "rule": "pattern",
+    "at": "/wishes/0/max_price"
+  },
   "invalid/wish-note-blank.json": {
     "why": "A wish's note is only spaces; no note is written as null.",
     "rule": "pattern",

@@ -53,6 +53,20 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     expect(wishes.counts).to eq(added: 0, changed: 3, unchanged: 1, removed: 0)
   end
 
+  it "counts a changed price", :aggregate_failures do
+    cards = Array.new(4) { |index| card("Card #{index}") }
+    create(:wish, account:, identity: cards[0])
+    create(:wish, account:, identity: cards[1], max_price_cents: 150)
+    create(:wish, account:, identity: cards[2], max_price_cents: 0)
+    create(:wish, account:, identity: cards[3], max_price_cents: 5)
+
+    wishes = compared([ import_wish(cards[0], max_price: "1.00"), import_wish(cards[1], max_price: "1.51"), import_wish(cards[2]),
+      import_wish(cards[3], max_price: "0.05") ])
+
+    expect(wishes.changed.map(&:number)).to eq([ 1, 2, 3 ])
+    expect(wishes.counts).to eq(added: 0, changed: 3, unchanged: 1, removed: 0)
+  end
+
   it "counts no change for an equal wish, a stored note holding U+0000 or only U+2028 included", :aggregate_failures do
     cards = Array.new(3) { |index| card("Card #{index}") }
     held = cards.map { |identity| create(:wish, account:, identity:) }

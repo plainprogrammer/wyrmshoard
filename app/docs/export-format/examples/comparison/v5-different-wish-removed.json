@@ -41,6 +41,7 @@
       "entry": null,
       "finish": null,
       "quantity": 1,
+      "max_price": null,
       "note": "For the Izzet deck"
     }
   ]

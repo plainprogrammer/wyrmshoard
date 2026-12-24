@@ -48,6 +48,7 @@
       },
       "finish": "foil",
       "quantity": 3,
+      "max_price": "12.50",
       "note": null
     },
     {
@@ -59,6 +60,7 @@
       "entry": null,
       "finish": null,
       "quantity": 1,
+      "max_price": null,
       "note": "For the Izzet deck",
       "shelf": "top"
     }

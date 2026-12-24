@@ -40,7 +40,7 @@ module ExportFormatRules
   # Whether two well-formed files of one version hold the same collection (spec 017 FR-7; from version 4 the decks are
   # compared as sets of name, collectible type and format exactly as written, spec 062 AC-6.13; from version 4 the proxies
   # are compared as sets of deck name as written, zone key, entry identity, finish and quantity, spec 068; from version 5 the
-  # wishes are compared as sets of wish identity, quantity and note as written, spec 116). Callers check
+  # wishes are compared as sets of wish identity, quantity, price and note as written, spec 116). Callers check
   # .problems first: a file that isn't well-formed may raise here.
   def self.same_collection?(one, other)
     raise ArgumentError, "the files have different format versions" unless one["format_version"] == other["format_version"]
@@ -80,7 +80,7 @@ module ExportFormatRules
       file["locations"]&.map { |location| location["name"] }&.to_set,
       file["decks"]&.map { |deck| deck.values_at("name", "collectible_type", "format") }&.to_set,
       file["proxies"]&.map { |proxy| [ proxy["deck"], proxy["zone"], *proxy["entry"].values_at("collectible_type", "source_id"), proxy["finish"], proxy["quantity"] ] }&.to_set,
-      (file["wishes"]&.map { |wish| [ *ExportFormat::Rules.wish_identity(wish), wish["quantity"], wish["note"] ] }&.to_set if version >= 5) ]
+      (file["wishes"]&.map { |wish| [ *ExportFormat::Rules.wish_identity(wish), *wish.values_at("quantity", "max_price", "note") ] }&.to_set if version >= 5) ]
   end
 
   # The five values of a lot's identity and its location as written: the comparison of two files is exact, character for

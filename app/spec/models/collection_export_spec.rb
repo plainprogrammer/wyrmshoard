@@ -601,15 +601,24 @@ RSpec.describe CollectionExport, type: :model do
       bolt = card("card-bolt", name: "Lightning Bolt")
       entry = printing(identity: bolt, external_key: "print-bolt", number: "117", set: create(:catalog_set, code: "2xm"))
       create(:wish, account:, identity: serra, note: "For the Izzet deck")
-      create(:wish, account:, entry:, finish: "foil", quantity: 3)
+      create(:wish, account:, entry:, finish: "foil", quantity: 3, max_price_cents: 450)
 
       expect(wished).to eq([
         { "identity" => card_of(bolt),
           "entry" => { "collectible_type" => "mtg", "source_id" => "print-bolt", "name" => "Lightning Bolt", "set_code" => "2xm",
                        "collector_number" => "117", "language" => "en" },
-          "finish" => "foil", "quantity" => 3, "note" => nil },
-        { "identity" => card_of(serra), "entry" => nil, "finish" => nil, "quantity" => 1, "note" => "For the Izzet deck" }
+          "finish" => "foil", "quantity" => 3, "max_price" => "4.50", "note" => nil },
+        { "identity" => card_of(serra), "entry" => nil, "finish" => nil, "quantity" => 1, "max_price" => nil, "note" => "For the Izzet deck" }
       ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes max_price as a price with two places, or null (AC-1.1)", :aggregate_failures do
+      [ nil, 0, 5, 100, Wish::MAX_PRICE_CENTS ].each_with_index do |cents, index|
+        create(:wish, account:, identity: card("card-#{index}"), max_price_cents: cents)
+      end
+
+      expect(wished.map { it["max_price"] }).to eq([ nil, "0.00", "0.05", "1.00", "99999999.99" ])
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
     end
 

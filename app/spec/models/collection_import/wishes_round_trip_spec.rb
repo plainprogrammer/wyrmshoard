@@ -21,7 +21,7 @@ RSpec.describe "Wishes through an export and an import", type: :model do
   def exported
     entry = import_printing
     create(:wish, account: source.account, identity: entry.identity, note: "first copy")
-    create(:wish, account: source.account, entry:, finish: "foil", quantity: 3)
+    create(:wish, account: source.account, entry:, finish: "foil", quantity: 3, max_price_cents: 450)
     export(source)
   end
 

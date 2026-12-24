@@ -5,14 +5,15 @@
 # leaves `CollectionImport` out of the lexical scope.
 #
 # The rules, each with its home: the schema's keywords and `duplicate_wish` are the format's (`ExportFormat::Rules`);
-# `unknown_type`, `not_in_catalog` and `unknown_finish` are the reader's, judged for a row with no problem of the format. A
-# printing wish is judged by its `entry` alone and takes the printing's present card (decision 6). A finish is judged against
-# the finishes the instance knows for the type, never against the printing or the card (decision 5).
+# `unknown_type`, `not_in_catalog`, `unknown_finish` and `price_too_large` are the reader's, judged for a row with no problem of
+# the format. A printing wish is judged by its `entry` alone and takes the printing's present card (decision 6). A finish is
+# judged against the finishes the instance knows for the type, never against the printing or the card (decision 5).
 # @see file:data-portability.md
 module CollectionImport::WishRows
   WISH_ROW = %r{\A/wishes/(\d+)(?:/(.+))?\z}
   DUPLICATE_WISH_OF = "Same card, printing and finish as wish %d".freeze
   DUPLICATE_WISH = "Same card, printing and finish as an earlier wish".freeze
+  MAX_PRICE_TOO_LARGE = "max_price is too large to record".freeze
 
   # One element of the file's wishes, numbered from 1. +identity+ is the wish's identity (`ExportFormat::Rules.wish_identity`),
   # nil when it can't be read; it is not the file's `identity` object, which is `card`. Every reader takes any value the file
@@ -41,6 +42,9 @@ module CollectionImport::WishRows
 
     # The finish the file gives, when it is text.
     def finish = text(field("finish"))
+
+    # The most the collector would pay, as the file writes it, when it is text.
+    def max_price = text(field("max_price"))
 
     # The note the file gives, when it is text.
     def note = text(field("note"))
@@ -74,7 +78,13 @@ module CollectionImport::WishRows
       end
       first = {}
       identities.each_with_index { |identity, index| first[identity] ||= index + 1 if identity }
-      resolved = wish_resolution_problems(wishes.each_with_index.reject { |_wish, index| found.key?(index) })
+      candidates = wishes.each_with_index.reject { |_wish, index| found.key?(index) }
+      resolved = wish_resolution_problems(candidates)
+      candidates.each do |wish, index|
+        next unless max_price_too_large?(wish)
+
+        resolved[index] = resolved.fetch(index, []) + [ problem("price_too_large", "/wishes/#{index}/max_price", MAX_PRICE_TOO_LARGE) ]
+      end
       wishes.each_with_index.map do |wish, index|
         problems = found.fetch(index, []).map { |item| describe_wish_problem(item, first[identities[index]]) } + resolved.fetch(index, [])
         WishRow.new(number: index + 1, wish:, identity: identities[index], problems:)
@@ -127,6 +137,9 @@ module CollectionImport::WishRows
       end
       list
     end
+
+    # Over what a wish records (`Wish::MAX_PRICE_CENTS`); the format states no largest price.
+    def max_price_too_large?(wish) = wish["max_price"].is_a?(String) && wish["max_price"].delete(".").to_i > Wish::MAX_PRICE_CENTS
 
     # The field of the file a wish is judged by (decision 6).
     def judged_field(wish) = wish["entry"] ? "entry" : "identity"

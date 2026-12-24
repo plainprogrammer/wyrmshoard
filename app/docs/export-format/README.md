@@ -88,7 +88,7 @@ A file never carries a password in any form, a role on the instance, sign-in ses
 
 ## Currency
 
-`currency` is one [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code of three upper-case letters. Every `price_paid` in the file is in that currency; there is no currency per lot.
+`currency` is one [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code of three upper-case letters. Every `price_paid` in the file, and from version 5 every wish's `max_price`, is in that currency; there is no currency per lot or per wish.
 
 A file is well-formed with any three upper-case letters. A file written by Wyrm's Hoard carries one of these:
 
@@ -223,6 +223,7 @@ A **wish** is a card that the collector wants, with how many more copies they wa
 | `entry` | An [entry](#entry), or `null` | The printing that is wanted; `null` when any printing will do. |
 | `finish` | A string that isn't blank, or `null` | The finish that is wanted, as the collectible type names it; `null` when any finish will do. |
 | `quantity` | A whole number from 1 to 9,999 | How many copies are wanted. |
+| `max_price` | A string in the form of [price paid](#price-paid), or `null` | The most the collector would pay for **one copy**, in the file's currency; `null` when not recorded. |
 | `note` | A string of 1 to 200 Unicode code points that isn't only white space and holds no U+0000, or `null` | What the collector wrote about the wish. An empty string never stands for `null`. |
 
 Every field in the table is required. A field that this document doesn't define is ignored, as for a lot.
@@ -329,7 +330,7 @@ Two well-formed files of the same version hold the same collection when all of t
 - From version 2, their locations are equal as sets of names, compared exactly, character for character, as written in the files, without normalising either. "box" and "Box" are different locations here, although a reader treats them as one when it matches locations (see [Location identity](#location-identity)); the order of the locations never counts.
 - From version 4, their decks are equal as sets of `name`, `collectible_type` and `format`, each compared exactly as written. A deck's name "izzet" and "Izzet" are different decks here, and so are two decks that differ only in their format; the order of the decks never counts.
 - From version 4, their proxies are equal as sets of deck name (as written), zone key, entry identity, finish and quantity, each compared exactly. The order of the proxies doesn't matter.
-- From version 5, their wishes are equal as sets. Each wish in one file has exactly one wish in the other with the same [wish identity](#wish-identity), and those two have the same `quantity` and `note`, compared exactly, as written. The `identity` of a printing wish, every `name` and an entry's descriptive fields never count, and neither does the order of the wishes.
+- From version 5, their wishes are equal as sets. Each wish in one file has exactly one wish in the other with the same [wish identity](#wish-identity), and those two have the same `quantity`, `max_price` and `note`, compared exactly, as written. The `identity` of a printing wish, every `name` and an entry's descriptive fields never count, and neither does the order of the wishes.
 
 Every comparison is exact, character for character. A writer writes each value as the instance stores it: the email address in lower case, the name and the email address without spaces around them, the currency in upper case.
 
@@ -568,7 +569,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `wishes.catalog_entry_id` | `entry` | |
 | `wishes.finish` | `finish` | |
 | `wishes.quantity` | `quantity` | |
-| `wishes.max_price_cents` | Left out | A wish is written without the price the collector would pay. |
+| `wishes.max_price_cents` | `max_price` | |
 | `wishes.note` | `note` | |
 | `wishes.created_at` | Left out | A wish is written without its times. |
 | `wishes.updated_at` | Left out | A wish is written without its times. |
@@ -602,7 +603,7 @@ Version 4 adds `valid/decks-all-formats.json` (one deck of each format of the co
 
 Version 4's proxies add `valid/proxies-v4.json` (proxies of two finishes of one printing, one with no finish and one in a second zone), `invalid/proxies-*.json` (a list that is missing or isn't a list) and `invalid/proxy-*.json` (the forms a proxy can break: not an object, a quantity of 0 or over 9,999, another key, a blank finish, no entry, a deck the file doesn't list, and the same identity twice, once with the deck in another case), and `comparison/v4-different-proxy-added.json`. Every other version 4 file carries `"proxies": []`.
 
-Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a blank note, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish or note, or leave one wish out.
+Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price or note, or leave one wish out.
 
 [`examples/problems.json`](examples/problems.json) names, for each invalid file, why it isn't well-formed (`why`), the rule it breaks (`rule`) and where (`at`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the file, empty for the whole file).
 

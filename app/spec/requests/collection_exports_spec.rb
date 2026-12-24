@@ -60,12 +60,14 @@ RSpec.describe "Collection export", type: :request do
       entry = printing
       create(:lot, account: user.account, entry:, price_paid_cents: 1250)
       record_a_price_of(entry)
+      create(:wish, account: user.account, entry:, max_price_cents: 300)
 
       get collection_export_path
       file = JSON.parse(response.body)
 
       expect(file["format_version"]).to eq(5)
-      expect(keys_of(file).grep(/price(?!_paid)/)).to be_empty
+      # The only prices are the collector's own: what they paid, and what they would pay for a wish (spec 116).
+      expect(keys_of(file).grep(/price/).uniq).to contain_exactly("price_paid", "max_price")
     end
 
     it "answers no format suffix" do

@@ -19,11 +19,11 @@ module ImportHelpers
   end
 
   # A wish of a version 5 file (spec 116): a catalog entry makes a printing wish, a catalog identity an any-printing one.
-  def import_wish(target, finish: nil, quantity: 1, note: nil)
+  def import_wish(target, finish: nil, quantity: 1, note: nil, max_price: nil)
     entry = (target if target.is_a?(Catalog::Entry))
     card = entry ? entry.identity : target
     { "identity" => { "collectible_type" => card.collectible_type, "source_id" => card.external_key, "name" => card.name },
-      "entry" => entry && import_entry(entry), "finish" => finish, "quantity" => quantity, "note" => note }
+      "entry" => entry && import_entry(entry), "finish" => finish, "quantity" => quantity, "max_price" => max_price, "note" => note }
   end
 
   def import_file(user, lots, **fields)

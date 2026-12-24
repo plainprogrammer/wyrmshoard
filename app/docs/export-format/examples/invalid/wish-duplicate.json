@@ -48,6 +48,7 @@
       },
       "finish": "foil",
       "quantity": 3,
+      "max_price": "12.50",
       "note": null
     },
     {
@@ -66,6 +67,7 @@
       },
       "finish": "foil",
       "quantity": 1,
+      "max_price": null,
       "note": null
     }
   ]

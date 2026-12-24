@@ -18,6 +18,8 @@ RSpec.describe CollectionImport::Apply, type: :model do
 
   def listed = account.wishes.reload.map { |wish| [ wish.catalog_identity_id, wish.catalog_entry_id, wish.finish, wish.quantity, wish.note ] }
 
+  def prices = account.wishes.reload.order(:id).pluck(:max_price_cents)
+
   it "makes the list hold exactly the file's wishes", :aggregate_failures do
     entry = import_printing
     changed, kept, gone = card("Shock"), card("Opt"), card("Duress")
@@ -48,10 +50,21 @@ RSpec.describe CollectionImport::Apply, type: :model do
     expect(unchanged.reload.attributes).to eq(before)
   end
 
+  it "sets a price on an added wish, and changes and clears it on a held one", :aggregate_failures do
+    entry = import_printing
+    raised = create(:wish, account:, entry:, max_price_cents: 100)
+    cleared = create(:wish, account:, identity: card, max_price_cents: 200)
+
+    apply(preview!([ import_wish(entry, max_price: "99999999.99"), import_wish(cleared.identity), import_wish(card("Opt"), max_price: "0.05") ]))
+
+    expect(prices).to eq([ Wish::MAX_PRICE_CENTS, nil, 5 ])
+    expect(account.wishes.order(:id).pluck(:id).first(2)).to eq([ raised.id, cleared.id ])
+  end
+
   it "previews an applied export as nothing to change" do
     source = create(:user)
     entry = import_printing
-    create(:wish, account: source.account, entry:, finish: "foil", note: "a note")
+    create(:wish, account: source.account, entry:, finish: "foil", note: "a note", max_price_cents: 1_250)
     create(:wish, account: source.account, identity: entry.identity, quantity: 2)
     data = JSON.parse(CollectionExport.new(account: source.account, at: Time.utc(2026, 12, 24, 12)).to_json)
 

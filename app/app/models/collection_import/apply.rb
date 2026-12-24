@@ -88,14 +88,14 @@ class CollectionImport::Apply
     end
 
     # Every wish row to write, by row number, built before the lock: the card's id, the printing's or nil for any printing,
-    # the finish and the note. The quantity is the replanned plan's (spec 116 decision 2). Empty for a file older than
-    # version 5.
+    # the finish, the price the collector would pay and the note. The quantity is the replanned plan's (spec 116 decision 2).
+    # Empty for a file older than version 5.
     def wish_attributes(import)
       return {} unless import.wishes_counted?
 
       import.wish_rows.reject(&:problem?).to_h do |row|
         catalog_identity_id, catalog_entry_id = import.wish_target(row)
-        [ row.number, { catalog_identity_id:, catalog_entry_id:, finish: row.finish, note: row.note } ]
+        [ row.number, { catalog_identity_id:, catalog_entry_id:, finish: row.finish, max_price_cents: row.max_price&.delete(".")&.to_i, note: row.note } ]
       end
     end
 
@@ -189,11 +189,11 @@ class CollectionImport::Apply
       end
     end
 
-    WISH_WRITE_COLUMNS = %i[account_id catalog_identity_id catalog_entry_id finish quantity note created_at updated_at].freeze
+    WISH_WRITE_COLUMNS = %i[account_id catalog_identity_id catalog_entry_id finish quantity max_price_cents note created_at updated_at].freeze
     WISH_ROW_MARKS = "(#{Array.new(WISH_WRITE_COLUMNS.size, "?").join(", ")})".freeze
     # What a conflicting wish takes, and each kind's conflict target: the expression and the predicate of its partial unique
     # index, which also hold for a NULL finish. A printing wish takes its printing's present card too (spec 116 AC-3.10).
-    WISH_UPDATE = "quantity = excluded.quantity, note = excluded.note, updated_at = excluded.updated_at".freeze
+    WISH_UPDATE = "quantity = excluded.quantity, max_price_cents = excluded.max_price_cents, note = excluded.note, updated_at = excluded.updated_at".freeze
     PRINTING_WISH_UPSERT = "(account_id, catalog_entry_id, COALESCE(finish, '')) WHERE catalog_entry_id IS NOT NULL " \
       "DO UPDATE SET catalog_identity_id = excluded.catalog_identity_id, #{WISH_UPDATE}".freeze
     ANY_PRINTING_WISH_UPSERT = "(account_id, catalog_identity_id, COALESCE(finish, '')) WHERE catalog_entry_id IS NULL DO UPDATE SET #{WISH_UPDATE}".freeze

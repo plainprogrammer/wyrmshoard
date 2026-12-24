@@ -24,7 +24,8 @@ class CollectionImport
   # What a held wish is read from: its card, then its printing and set (all nil for any printing), then its own fields.
   WISH_COLUMNS = [ "wishes.id", "catalog_identities.collectible_type", "catalog_identities.external_key", "catalog_identities.name",
     "catalog_entries.collectible_type", "catalog_entries.external_key", Catalog::Entry::DISPLAY_NAME_SQL, "catalog_sets.code",
-    "catalog_entries.number", "catalog_entries.language", "wishes.finish", "wishes.quantity", "wishes.note", "wishes.updated_at" ].freeze
+    "catalog_entries.number", "catalog_entries.language", "wishes.finish", "wishes.quantity", "wishes.max_price_cents", "wishes.note",
+    "wishes.updated_at" ].freeze
 
   NO_FILE = "Choose an export file to preview.".freeze
   TOO_LARGE = "This file is larger than 32 MB, so it can't be an export Wyrm's Hoard reads.".freeze
@@ -404,10 +405,11 @@ class CollectionImport
     # the wish list shows it (spec 110 decision 5).
     def held_wishes
       @account.wishes.joins(:identity).left_joins(entry: :set).pluck(*WISH_COLUMNS).map do |row|
-        id, card_type, card_id, card_name, type, source_id, printed_name, set_code, number, language, finish, quantity, note, updated = row
+        id, card_type, card_id, card_name, type, source_id, printed_name, set_code, number, language, finish, quantity, cents, note, updated = row
         # The four values of `ExportFormat::Rules.wish_identity`, so a held wish and a file's wish of it compare equal.
         identity = source_id ? [ "entry", type, source_id, finish ] : [ "identity", card_type, card_id, finish ]
-        Wishes::Held.new(id:, identity:, quantity:, note: ExportFormat::Rules.written_note(note), name: source_id ? printed_name : card_name,
+        Wishes::Held.new(id:, identity:, quantity:, max_price: cents && format("%.2f", cents / 100r), note: ExportFormat::Rules.written_note(note),
+          name: source_id ? printed_name : card_name,
           set_code:, collector_number: number, language:, finish:, printing: !source_id.nil?, updated_exact: updated.getutc.iso8601(6))
       end
     end
