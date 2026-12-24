@@ -53,12 +53,15 @@ SPEC-ALIGNED, with 2 major findings, both fixed in the one fix pass. Read-only r
 
 - A note reaches the SQL log at debug level, through the apply's multi-row statement, as a wish saved by hand does. Production's default level logs no SQL. The spec's Security requirement says a note is never logged.
 - No end-to-end test exports a wish whose printing moved card and previews it on the same account; the reviewer traced it as correct.
-- `plan.rb`'s comment says the decks' and proxies' fingerprint parts are version 4 only, and `data-portability.md` still says versions 2 to 4 where version 5 has the list too, names a constant that no longer exists and orders the working-state clearing before the proxies.
 - A file with many different unknown finishes lists one count line for each, as lots and proxies do.
 
 **The same faults for lots and proxies, on `main` before this branch, not changed here:** a `source_id` holding U+0000 among 999 or more others; an over-long location name in the schema check; a `price_paid` of millions of digits; a lot's stored change time before its added time.
 
 **Coverage:** not measured. The project declares no coverage command.
+
+## Distillation
+
+Spec 116's rules are in [`data-portability.md`](../../architecture/data-portability.md) (export format version 5: the export, the wish rows, the plan, fingerprint, preview, apply, constants, limits) and [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (the wish list is in the export; the apply ends the number-entry list), with a Distillation log row in each. The distillation also corrected the three stale statements the review found: the decks' and proxies' version wording in `plan.rb`'s comment, and in `data-portability.md` the `maxItems` versions, a constant that no longer exists and the order in which the apply clears the working state. No new ADR beyond 0035.
 
 ## Open
 
