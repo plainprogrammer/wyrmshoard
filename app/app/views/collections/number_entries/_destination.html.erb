@@ -1,0 +1,13 @@
+<%# locals: (destination:, keep:) %>
+<%# Where the next line goes (spec 118 decision 1), a form of its own that reloads the page from its address with the other
+    destination, so it works without scripting and a number typed but not added isn't kept. `keep` is what the address holds
+    beside the destination. %>
+<% wishlist = destination == NumberEntry::WISHLIST %>
+<%= form_with url: collection_number_entry_path, method: :get, class: "c-numentry__destination" do %>
+  <% keep.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <span class="c-field__label" id="number-entry-destination-label">Add to</span>
+  <div class="c-seg" role="group" aria-labelledby="number-entry-destination-label">
+    <%= button_tag "Collection", type: "submit", name: nil, "aria-pressed": (!wishlist).to_s %>
+    <%= button_tag "Wishlist", type: "submit", name: "to", value: NumberEntry::WISHLIST, "aria-pressed": wishlist.to_s %>
+  </div>
+<% end %>

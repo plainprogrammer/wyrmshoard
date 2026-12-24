@@ -1,4 +1,11 @@
 module NumberEntriesHelper
+  # What an address or a form carries to stay on a destination (spec 118 decision 2): the wish list is named, the collection
+  # adds nothing. The one home of that rule for number entry's redirects, forms and links.
+  #
+  # @param destination [String] as {NumberEntry.destination} reads it
+  # @return [Hash] `{ to: "wishlist" }` or empty
+  def number_entry_destination_params(destination) = destination == NumberEntry::WISHLIST ? { to: NumberEntry::WISHLIST } : {}
+
   # "Psychic Frog (MH3 · 47, <finish label>)": a line's card, set and number, and finish (spec 026).
   def number_entry_copy(line)
     "#{line.entry.name} (#{[ set_number(line.entry), number_entry_finish_label(line) ].compact.join(", ")})"

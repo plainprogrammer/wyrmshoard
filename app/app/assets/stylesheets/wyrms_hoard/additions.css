@@ -416,6 +416,8 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
 
 /* ---------- Number entry (spec 026): the chosen set, one line's fields in a row, a choice between matches, the list ---------- */
 .c-numentry { display:flex; flex-direction:column; gap:var(--space-6); margin-top:var(--space-6); }
+/* "Add to": Collection or Wishlist (spec 118), a c-seg beside its label. */
+.c-numentry__destination { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
 .c-numentry__set { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); }
 .c-numentry__setname, .c-numentry__set > p { margin:0; }
 .c-numentry__data { font-family:var(--font-mono); }

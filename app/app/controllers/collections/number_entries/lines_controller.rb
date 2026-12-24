@@ -1,5 +1,6 @@
-# Adds one line of number entry: its copies merge into the collector's lots and the line joins the list (spec 026
-# Story 2). A rejected line, or one that needs a choice between matches, comes back as typed and nothing changes (Story 4).
+# Adds one line of number entry: its copies merge into the collector's lots, or for a wish line into the matching wish
+# (spec 118), and the line joins the list (spec 026 Story 2). A rejected line, or one that needs a choice between matches,
+# comes back as typed and nothing changes (Story 4).
 class Collections::NumberEntries::LinesController < ApplicationController
   include NumberEntryPage
 
@@ -7,17 +8,28 @@ class Collections::NumberEntries::LinesController < ApplicationController
     set_choice
     return redirect_to(page_path, status: :see_other) unless @choice.chosen?
 
-    @line = NumberEntry::LineForm.new(**line_params, set: @choice.set, language: @choice.language, account: Current.account)
+    @line = NumberEntry::LineForm.new(**line_params, set: @choice.set, language: @choice.language, account: Current.account,
+      destination:)
     return render_page(status: :unprocessable_content) if @line.blank_number? || @line.choice? || @line.invalid?
 
     added = NumberEntry.add!(account: Current.account, **@line.add_attributes)
-    redirect_to page_path(finish: @line.finish, location: @line.location), status: :see_other,
-      notice: "Added #{added.line.quantity} × #{helpers.number_entry_copy(added.line)}#{helpers.number_entry_place(added.line)} to your collection."
-  rescue ActiveRecord::RecordInvalid
-    flash.now[:alert] = Lot::FULL_MESSAGE
+    redirect_to page_path(finish: @line.finish, location: @line.location), status: :see_other, notice: added_notice(added.line)
+  rescue ActiveRecord::RecordInvalid => error
+    # A wish's cap has its own sentence, with what is already wanted (spec 118 AC-2.8).
+    flash.now[:alert] = error.record.is_a?(Wish) ? error.record.errors[:quantity].first : Lot::FULL_MESSAGE
     render_page(status: :unprocessable_content)
   end
 
   private
+    # Said from the stored line, so a replayed request answers as the first did. A wish line adds what is now wanted when
+    # that is more than the line itself (spec 118 AC-2.3).
+    def added_notice(line)
+      added = "Added #{line.quantity} × #{helpers.number_entry_copy(line)}"
+      return "#{added}#{helpers.number_entry_place(line)} to your collection." unless line.to_wishlist?
+
+      wish = Current.account.wishes.find_by(id: line.wish_id)
+      "#{added} to your wishlist.#{now_wanted(wish) if wish && wish.quantity > line.quantity}"
+    end
+
     def line_params = params.expect(line: %i[number quantity finish line_key pick location]).to_h.symbolize_keys
 end
