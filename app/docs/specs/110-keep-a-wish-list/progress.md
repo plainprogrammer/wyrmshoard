@@ -18,3 +18,4 @@ Ruling: the form accepts a finish a printing or card lists even when it is outsi
 Task T3: complete — commits a1c4c629..a1c4c629 — tests: bin/ci fast 5302 examples, 0 failures; bin/ci checks owed (test hold)
 Task T4: complete — commits 9e05a9b2..9e05a9b2 — tests: bin/ci fast 5302 examples, 0 failures; three system files 63 examples, 0 failures; bin/ci checks owed (test hold)
 Ruling: T8 starts early with the parts that do not depend on T5 to T7 — the coordinator holds all test runs and allows writing, so its guard runs are owed until go — a later task may change a sentence written now
+Ruling: Test hold lifted — bin/ci checks fails only the comment ratchet on four Wish::List methods; batch 3 fixes it first — none
