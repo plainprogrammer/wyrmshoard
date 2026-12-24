@@ -2,7 +2,7 @@
 # the page holds (spec 101 decision 1, FR-1). A controller builds it with `.read` from the page's `[entry, finish]`
 # pairs; a view only looks readings up and runs no statement.
 #
-# `.read` runs at most five statements: (1) the twins of the printings, from the primary database (spec 101 decision 5),
+# `.read` runs at most five statements: (1) the twins of the printings (`Prices::Twins`), from the primary database (spec 101 decision 5),
 # one `catalog_set_id IN … AND number IN … AND language IN …` statement on the composite index, narrowed in Ruby to the
 # exact set, number and kind, and left out when no printing needs a twin; then, in the prices database, (2) the `CurrentPrice` rows of the printings by `catalog_entry_id`, (3) the `PriceSource`
 # rows of the sources the pairs' collectible types offer, (4) the `PriceSeries` rows and (5) the latest finished run of
@@ -105,30 +105,16 @@ class Prices::Reader
       @notes = @readings.values.compact.map { |reading| Note.new(**reading.to_h.slice(*Note.members)) }.uniq
     end
 
-    # The language an entry type's prices are read through another printing for, from its first source (spec 101
-    # decision 5), or nil when that source prices each language itself.
-    def reference_language(collectible_type) = @sources_by_type.fetch(collectible_type).first&.reference_language
-
-    # Statement 1: the twin of each entry that needs one, by entry id. The statement asks for the sets, numbers and
-    # languages together (an `OR` of exact pairs would grow with the page and lose the index), so its rows are a cross
-    # product that is narrowed here to the exact set, number, kind and language.
+    # Statement 1: the twin of each entry that needs one, by entry id, by `Prices::Twins`' rule.
     def find_twins(entries)
-      needing = entries.select { |entry| (reference = reference_language(entry.collectible_type)) && reference.code != entry.language }
-      return {} if needing.empty?
-
-      candidates = Catalog::Entry.where(catalog_set_id: needing.map(&:catalog_set_id).uniq, number: needing.map(&:number).uniq,
-                                        language: needing.map { |entry| reference_language(entry.collectible_type).code }.uniq)
-      by_identity = candidates.group_by { |twin| [ twin.catalog_set_id, twin.number, twin.kind, twin.language ] }
-      needing.filter_map do |entry|
-        twin = by_identity[[ entry.catalog_set_id, entry.number, entry.kind, reference_language(entry.collectible_type).code ]]&.min_by { |candidate| [ candidate.retired? ? 1 : 0, candidate.id ] }
-        [ entry.id, share_set(twin, entry) ] if twin
-      end.to_h
+      twins = Prices::Twins.find(entries)
+      entries.each { |entry| share_set(twins[entry.id], entry) if twins.key?(entry.id) }
+      twins
     end
 
     # The twin shares the entry's set, so a page that already holds the set reads the twin's with no statement. Never loads it.
     def share_set(twin, entry)
       twin.association(:set).target = entry.association(:set).target if entry.association(:set).loaded?
-      twin
     end
 
     def source_row(source) = @source_rows[source.key]
@@ -137,7 +123,7 @@ class Prices::Reader
     def reading_from(source, entry, finish)
       row = source_row(source)
       run = row && @runs[row.id]
-      twin = @twins[entry.id] if source.reference_language == reference_language(entry.collectible_type)
+      twin = @twins[entry.id] if source.reference_language == Prices::Twins.reference_language(entry.collectible_type)
       priced = twin || entry
       return unless run&.run_on && run.languages.to_s.split(",").include?(priced.language)
 
