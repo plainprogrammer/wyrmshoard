@@ -34,7 +34,7 @@ Not run yet: the full `bin/ci` with the system specs, which needs a slot and run
 | AC-3.10 | `tracked_printings_spec.rb`, "reads only catalog_entry_id of lots" and "only the refresh refers to the tracked set" |
 | AC-3.11 | `refresh_catch_up_spec.rb`, "writes nothing for a card added while the file is read" |
 | AC-3.12 | `history_catch_up_spec.rb`, "writes a row only where the latest row disagrees" (keys 8 and 9) |
-| AC-4.1 | the refresh specs of 089 and 111, tagged `full`, unchanged but for the three examples' level tags; "reads no lot at full" |
+| AC-4.1 | the refresh specs of 089 and 111, tagged `full`; five of their examples are tagged `off` (the removal walk's touches, the run row's write count, three memory samples), and the write count went from 20 to 21 for the history figures' write; "reads no lot at full" |
 | AC-4.2 | `refresh_catch_up_spec.rb`, "writes nothing extra at full where history agrees" |
 | AC-5.1 | `refresh_levels_spec.rb`, "keeps earlier rows when the level is lowered" |
 | AC-5.2 | `refresh_catch_up_spec.rb`, the three raised-level examples |
@@ -92,3 +92,26 @@ price refresh, typical day at off: {"quotes_seen" => 276000, "unchanged" => 2576
 exit: 0
 after: 15:16  up 26 days, 13:42, 25 users, load averages: 13.22 12.16 14.45
 ```
+
+## Implementation review
+
+SPEC-ALIGNED: 0 Critical, 1 Important (fixed), 7 Minor.
+
+A read-only review on Opus at high effort, of `59894c69..2e4a4726`, by reading only: it ran no tests. It found no path
+that loses, duplicates, rewrites or misdates a history row, and every Review Focus entry holds.
+
+**Minor.** The coordinator chose on 2026-12-24 to fix M1 to M4 (tests only) and to accept M5.
+
+**Important, fixed.** I1: the README told a Kamal operator to add the value unquoted, and YAML reads `off` as `false`,
+which the app refuses at boot. The README, the spec's owed lines (1.0.2) and `release-and-deploy.md` now quote it.
+`YAML.load("A: off")` gives `false`, and `"off"` quoted.
+
+| Minor | What | State |
+|---|---|---|
+| M1 | No refresh-level example catches up more than one series | Fixed: an example catches up two series. It fails when only the first is passed |
+| M2 | At `tracked`, catching up would hide a missing change row; the cut-short examples run at `full` only | Fixed: the cut-short example runs at `tracked` too. It fails there when a change writes no row |
+| M3 | The "only the refresh" guard reads `app/**/*.rb`, not templates | Fixed: the guard reads `.erb` too. It fails for a view naming the set |
+| M4 | No example for a busy primary while the tracked set is read, a retry at another level, or a slice that raises partway | Fixed: three examples (a slice failing partway and the rerun, a retry at another level, a busy primary). Each fails for the matching break |
+| M5 | The twin lookup's sets-by-numbers product isn't bounded by the slice, and the timing example has one set | Accepted limit, written into `prices.md` |
+| M6 | The comment of `PriceChange` didn't say how a row is dated or that rows exist only for covered printings | Fixed |
+| M7 | This record named three retagged examples; there are five, and a write count changed | Fixed above |

@@ -29,3 +29,14 @@ Task T9: complete — commits 38644b72..38644b72 — tests: yard doc and old-nam
 Finding: the hosted_paid_allowed bullet of prices.md still says no setting for the kind of instance exists, stale since spec 102 — noted
 Ruling: Verification runs bin/ci checks and bin/ci fast now; the full bin/ci waits for a coordinator slot at the push, which the maintainer's pending rulings hold — system specs unseen until then, and the feature changes no view — a late system-spec failure
 Phase: execute — complete — 2026-12-24
+Phase: review — started — 2026-12-24
+Ruling: The review is recorded in verification.md, with no evidence.md or coverage figure — the project's documentation rule and specs 111 and 112 do so, and no coverage command is declared — an untested branch the reviewer misses
+Ruling: Spec 1.0.2 (PATCH), the owed config/deploy.yml lines quote the value — unquoted, YAML reads off as false and the boot fails — none
+Fix: I1 — the README, the owed lines and release-and-deploy.md quote the value for Kamal — YAML.load gives false unquoted and off quoted
+Fix: M6 — the comment of PriceChange says how a row is dated and that a gap says nothing, as the code-documentation rule requires — yard doc runs
+Fix: M7 — verification.md names all five retagged examples and the write count — by reading
+Fix: M1 — an example catches up two series — fails when only the first is passed, then passes
+Fix: M2 — the cut-short example runs at tracked too — fails there with no change row, then passes
+Fix: M3 — the guard reads erb too — fails for a view naming the set, then passes
+Fix: M4 — three examples for the partway slice, the retry level and the busy primary — each fails for its break, then 248 examples, 0 failures, 1 pending
+Finding: M5, the twin lookup loads many records when foreign members span many sets; accepted limit in prices.md — deferred
