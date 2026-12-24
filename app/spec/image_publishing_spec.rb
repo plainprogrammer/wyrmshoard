@@ -176,8 +176,8 @@ RSpec.describe "Image publishing files" do
       expect(service.dig("healthcheck", "test")).to eq([ "CMD", "curl", "-fsS", "http://localhost:8080/up" ])
       expect(service["environment"].keys).to contain_exactly(
         "SECRET_KEY_BASE", "SOLID_QUEUE_IN_PUMA", "HTTP_PORT", "WYRMS_HOARD_MTG_LANGUAGES", "WYRMS_HOARD_MTG_ART_MATCHING",
-        "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_HOSTED", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS", "WYRMS_HOARD_TRUSTED_PROXIES",
-        *mail_variables)
+        "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_HOSTED", "WYRMS_HOARD_PRICE_HISTORY", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS",
+        "WYRMS_HOARD_TRUSTED_PROXIES", *mail_variables)
     end
 
     it "passes the art matching setting to the container, empty unless it is set (spec 011 AC-1.3)" do
@@ -191,6 +191,11 @@ RSpec.describe "Image publishing files" do
     it "passes the hosted mode setting to the container, empty unless it is set, and names it in the header (spec 102 AC-4.1)", :aggregate_failures do
       expect(compose.read).to include('WYRMS_HOARD_HOSTED: "${WYRMS_HOARD_HOSTED:-}"')
       expect(compose.read).to match(/^# Optional: WYRMS_HOARD_HOSTED /)
+    end
+
+    it "passes the price history level to the container, empty unless set, and names it in the header (spec 119 AC-1.5)", :aggregate_failures do
+      expect(compose.read).to include('WYRMS_HOARD_PRICE_HISTORY: "${WYRMS_HOARD_PRICE_HISTORY:-}"')
+      expect(compose.read).to match(/^# Optional: WYRMS_HOARD_PRICE_HISTORY /)
     end
 
     it "passes each mail setting to the container, empty unless it is set (spec 112 AC-2.4)", :aggregate_failures do
