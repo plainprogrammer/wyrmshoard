@@ -15,3 +15,10 @@ Task T6: complete — commits 2780db7e..9b23927a — tests: bin/ci checks exit 0
 Phase: execute — complete — 2026-12-24
 Ruling: The review is recorded in verification.md with no evidence.md, and branch coverage is enumerated by hand — the project has no coverage command, the run brief names the verification document, and no app spec since 099 has an evidence.md — an evidence.md can be written from the same report
 Phase: review — started — 2026-12-24
+Fix: I1 — a memory case with the starting sample the largest — passed on arrival, failed with the peak skipped; bin/ci fast 5253 examples, 0 failures
+Finding: M2 index Plan column says none, for distill-feature — deferred
+Finding: M3 wal_bytes not tied to the real database path by a test — deferred
+Finding: M4 no assertion on the default memory path on Linux — deferred
+Finding: M5 a defective source's lines_read can leave a run running — deferred
+Finding: M6 the absent-share formula undercounts after a partial removal — deferred
+Finding: M7 a raising closing read replaces a stored line count with nil — deferred

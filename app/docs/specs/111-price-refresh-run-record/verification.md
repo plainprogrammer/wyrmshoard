@@ -26,7 +26,7 @@ Example files are named short: `measurements` is `spec/models/prices/refresh_mea
 | AC-3.2 | `measurements` and `process_memory_spec.rb`, no status file, no resident line, a report that raises |
 | AC-4.1 | `spec/prices_schema_spec.rb`, "with spec 111's migration": a run row of spec 089's shape keeps nil measurements, and the migration reverses without losing a row |
 | AC-4.2 | `spec/prices_schema_spec.rb` (migrations and structure file define the same tables, `WITHOUT ROWID` holds); `spec/backup_guards_spec.rb` in `bin/ci fast` and `ruby script/upgrade/guard.rb` in `bin/ci checks`. `bin/upgrade-smoke` is CI's image job (owed until the pull request's run) |
-| AC-4.3 | Read: the lines this branch adds to `docs/architecture/prices.md` (scope, glossary, contract, invariants, "What a run measures", "Figures read from the rows", constants, accepted limits, Sources), spec 111's row in `docs/specs/README.md`, the prices sentence of `CLAUDE.md`, and the comments of the contract, `PriceRefreshRun` and `MAX_REMOVED_SHARE`. `grep` finds no `#366` in `app`, `lib`, `script`, `db` or `CLAUDE.md` |
+| AC-4.3 | Read: the lines this branch adds to `docs/architecture/prices.md` (scope, glossary, contract, invariants, "What a run measures", "Figures read from the rows", constants, accepted limits, Sources), spec 111's row in `docs/specs/README.md`, the prices sentence of `CLAUDE.md`, and the comments of the contract, `PriceRefreshRun` and `MAX_REMOVED_SHARE`. `grep` finds no `#366` in `app`, `lib`, `script` or `db`, and `CLAUDE.md` names it only as the source of what a run records |
 | FR-1 | `measurements`, "adds no write of the run row"; AC-2.4 and AC-2.5 above; `spec/price_source_core_spec.rb` and `spec/prices_core_spec.rb` for the names |
 | FR-2 | Read: `db/prices_migrate/20261224100001_add_price_refresh_run_measurements.rb` adds 14 columns and nothing else; AC-4.1 and AC-4.2 |
 
@@ -64,9 +64,36 @@ restored: 0 failures. CI's Linux runners read the real file.
 
 ## Test runs
 
-At `9b23927a`, in this worktree:
+In this worktree:
 
-- `bin/ci checks`: exit 0 (RuboCop 981 files with no offence, YARD, the comment ratchet, Brakeman, the audits, the licence
-  and old-name checks, the upgrade guard).
-- `bin/ci fast`: 5,252 examples (1,328, 1,212, 1,376 and 1,336 in four workers), 0 failures, seed 34556.
+- `bin/ci checks` at `9b23927a`: exit 0 (RuboCop 981 files with no offence, YARD, the comment ratchet, Brakeman, the audits,
+  the licence and old-name checks, the upgrade guard).
+- `bin/ci fast` at `2ffca8de`, after the review's fix: 5,253 examples (1,329, 1,212, 1,376 and 1,336 in four workers),
+  0 failures, seed 53470.
 - System specs: not run here. They run in the full `bin/ci` at the push and in CI.
+
+## Implementation review
+
+SPEC-ALIGNED: 0 Critical, 1 Important (fixed), 7 Minor.
+
+A read-only review on Opus at high effort, of `8221b4c5..44a296b0`, by reading only: it ran no tests.
+
+**Important, fixed.** I1: no example had the starting memory sample as the largest, although this record said one did, so a
+`memory_at_start` that skipped the peak would have passed. A case was added (`2ffca8de`); it passed on arrival and failed
+with the peak skipped.
+
+**Minor.**
+
+| Finding | What | State |
+|---|---|---|
+| M1 | This record said `grep` found no `#366` in `CLAUDE.md` | The statement is corrected above |
+| M2 | The index row's Plan column says `none` although there is a plan | For the distillation step, which writes the row |
+| M3 | No example ties `wal_bytes` to the connection's real database file | Deferred |
+| M4 | No example asserts a figure from the default memory path on Linux | Deferred |
+| M5 | A defective source's `#lines_read` (a `NotImplementedError`, or an Integer past 8 bytes) can still leave a run `running`. Scryfall's can do neither | Deferred |
+| M6 | The formula for the share of candidates absent, trusted or not, read from one run, undercounts when an earlier run of the file removed some and then failed. The spec and `prices.md` share the wording | Deferred: it changes an approved spec |
+| M7 | A `#lines_read` that raises on the closing read replaces a count already stored with nil. That is what AC-1.4 says, against decision 1's "once taken stays" | Deferred |
+
+The reviewer enumerated the changed branches by hand (the project has no coverage tool) and found three with no example: the
+starting sample the largest (I1, now covered), a nil memory sample after a good one, and a database with no `main` entry,
+which an open connection can't produce.
