@@ -1,12 +1,12 @@
 # AddToWishlist
 
-The page that adds a card to the wishlist from the card page's "Add to wishlist", and, in the same markup, the page that edits a wish and the confirmation that removes one. A `Form` page in `ChoicePage`'s shape, like `AddToDeck`. The samples are Magic: The Gathering cards (spec 105 decisions 8 and 16); the rules name no collectible.
+The page that adds a card to the wishlist from the "Add to wishlist" of the card page or of the printings page, and, in the same markup, the page that edits a wish and the confirmation that removes one. A `Form` page in `ChoicePage`'s shape, like `AddToDeck`. The samples are Magic: The Gathering cards (spec 105 decisions 8 and 16); the rules name no collectible.
 
-All three are detail pages: `c-appbar--detail` with a back arrow, the six-link header (`AppHeader`) with no section current (the card page's own forms mark none), the five-tab tab bar with no tab current, and `main` of `c-main c-page c-wishes`. `c-wishes` is the class every wish page shares (`additions.css`, "Wish row (spec 105)"): the page title and the Remove heading break inside a word, `p.c-field__label` and `.c-field__value` take no margin and break inside a word, the Printing radios take the 44px floor on a coarse pointer, and the status line, a sibling before `main`, wraps a long word (`WishlistPage`).
+All three are detail pages: `c-appbar--detail` with a back arrow, the six-link header (`AppHeader`) with no section current (the card page's own forms mark none), the five-tab tab bar with no tab current, and `main` of `c-main c-page c-wishes`. `c-wishes` is the class every wish page shares (`additions.css`, "Wish row (spec 105)"): the page title and the Remove heading break inside a word, `p.c-field__label` and `.c-field__value` take no margin and break inside a word, the Printing radios take the 44px floor on a coarse pointer, a page head's actions stay below 640px (the printings page's menu, below), and the status line, a sibling before `main`, wraps a long word (`WishlistPage`).
 
 ## The add form
 
-The back arrow and "Cancel" go to the card. The heading names the card, with the fields in spec 094 decision 10's order: Printing, Finish, Quantity, Price you'd pay, Note.
+From the card page it is `GET /catalog/entries/:external_key/wishes/new`; the back arrow and "Cancel" go to the card. The heading names the card, with the fields in spec 094 decision 10's order: Printing, Finish, Quantity, Price you'd pay, Note.
 
 ```html
 <header class="c-appbar c-appbar--detail">…back link to the card, brand, six links (none current), avatar…</header>
@@ -49,8 +49,42 @@ The back arrow and "Cancel" go to the card. The heading names the card, with the
 - **Quantity** is a `c-input` number field, `min` 1, `max` 9,999, 1 at first, `required`.
 - **Price you'd pay** is optional, with `lots/_form`'s currency prefix and the account's currency code in the label (`Price you'd pay (USD)` for a US-dollar account): `<label class="c-input"><span aria-hidden="true">$</span><input …></label>`, `inputmode="decimal"`, and the hint "The most you would pay for one copy. Optional." under it.
 - **Note** is optional, a text input with `maxlength="200"` and the hint "Optional. Up to 200 characters."
-- **The actions** are "Add to wishlist" (the only primary) and "Cancel" (secondary, back to the card). The page works without scripting.
+- **The actions** are "Add to wishlist" (the only primary) and "Cancel" (secondary, back to the page it was opened from). The page works without scripting.
 - **After adding** the form returns to the card page with a `StatusMessage` in the live region (`303`): "Added Lightning Bolt to your wishlist." for a new wish, and "You now want 3." when the form merged into a wish already on the list (spec 094 AC-1.2); the card page then says "On your wishlist: want 3" (`ItemPage`). The preview draws both lines.
+
+### From the printings page
+
+The printings page adds the card in any printing (spec 110 decision 3). Its page head gains a "More actions" menu for a signed-in collector, when the card has a printing that can be wished; the tiles are unchanged:
+
+```html
+<main class="c-main c-wishes">
+  …crumbs…
+  <div class="c-pagehead">
+    <div>…title, "N printings", "Show all sets"…</div>
+    <div class="c-pagehead__actions">
+      <details class="c-menu" data-controller="menu">
+        <summary class="c-btn c-btn--secondary c-btn--icon" aria-label="More actions">…</summary>
+        <div class="c-menu__list"><a class="c-menu__item" href="/catalog/identities/…/wishes/new?return_to=…">…bookmark…Add to wishlist</a></div>
+      </details>
+    </div>
+  </div>
+  …the tiles and the pager…
+</main>
+```
+
+The export hides a page head's actions below 640px, so `main` takes `c-wishes`, whose rule in `additions.css` keeps them at every width (`@media (max-width: 639px) { .c-wishes .c-pagehead__actions { display:flex; } }`; spec 110 FR-4).
+
+The form it opens has no printing choice. "Any printing" is read-only, with a hint under it:
+
+```html
+<div class="c-field">
+  <p class="c-field__label">Printing</p>
+  <p class="c-field__value">Any printing</p>
+  <p class="c-field__hint">To ask for one printing, open it and choose Add to wishlist there.</p>
+</div>
+```
+
+Finish, Quantity, Price you'd pay and Note are the card page form's. The back arrow and "Cancel" go to the printings page it was opened from, its set filter and page kept, and so does adding, with the same `StatusMessage` (spec 110 AC-2.6).
 
 ### The refusals
 
@@ -115,10 +149,10 @@ The paragraph is the wish as the row says it (`SET · number · finish`, or "Any
 
 ## What the pages say afterwards
 
-A `StatusMessage` under the header, one sentence with exact numbers: "Added Lightning Bolt to your wishlist." and "You now want 3." on the card page; "Saved your wish for Sol Ring." (or "You now want 3." after an edit that merges) and "Removed Sol Ring from your wishlist." on the Wishlist. After Got it the Wishlist's line carries Undo (`GotIt`, `StatusAction`).
+A `StatusMessage` under the header, one sentence with exact numbers: "Added Lightning Bolt to your wishlist." and "You now want 3." on the card page or the printings page it was added from; "Saved your wish for Sol Ring." (or "You now want 3." after an edit that merges) and "Removed Sol Ring from your wishlist." on the Wishlist. After Got it the Wishlist's line carries Undo (`GotIt`, `StatusAction`).
 
 ## The preview
 
-`previews/AddToWishlist.html` and `AddToWishlistPhone.html` (the same markup; open the phone file in a 390px frame) hold the screen as parts, each with a caption: the add form; the four refusals in one form; Edit; Remove; and the four status lines. A preview has one app bar, the add form's, so it draws the Edit and Remove pages' back arrow to the Wishlist only in words. The routes are #489's to choose. Wish row and page: `WishRow`, `WishlistPage`; the next step of a wish: `GotIt`.
+`previews/AddToWishlist.html` and `AddToWishlistPhone.html` (the same markup; open the phone file in a 390px frame) hold the screen as parts, each with a caption: the add form; the four refusals in one form; Edit; Remove; and the four status lines. A preview has one app bar, the add form's, so it draws the Edit and Remove pages' back arrow to the Wishlist only in words. It doesn't draw the printings page's menu or its form. The routes: the add form at `GET /catalog/entries/:external_key/wishes/new` and `GET /catalog/identities/:external_key/wishes/new`, Edit at `GET /wishlist/:id/edit` and Remove at `GET /wishlist/:id/removal/new`. Wish row and page: `WishRow`, `WishlistPage`; the next step of a wish: `GotIt`.
 
-Sources: spec 105 decisions 8, 14 and 16 and AC-3.2; spec 094 decisions 1 and 10 and AC-1.2 and AC-1.3.
+Sources: spec 105 decisions 8, 14 and 16 and AC-3.2; spec 094 decisions 1 and 10 and AC-1.2 and AC-1.3; spec 110 decisions 2, 3, 7 and 8, FR-4, AC-2.6 and AC-4.1.

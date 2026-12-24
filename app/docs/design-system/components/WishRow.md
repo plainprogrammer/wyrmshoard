@@ -109,12 +109,12 @@ The states in the table above are the finished page's.
 
 **Focus and touch.** The name link and the menu trigger show the 2px `focus` ring on keyboard focus. Text takes only token colours (`ink`, `ink-muted`, `brand`, `success`). On a touch screen the "…" trigger takes the 44px floor from the existing Touch rule; nothing in the row sets a height of its own.
 
-**The card page's line (spec 105 decision 12).** `ItemPage` says when a card is on the list, in a muted paragraph between the head and the stats:
+**The card page's line (spec 105 decision 12).** `ItemPage` says when a card is on the list, in a muted paragraph after the type line and before the rules text and the stats:
 
 ```html
 <p class="c-wish__onlist">On <a href="#">your wishlist</a>: want 2</p>
 ```
 
-The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted` and sits close under the head: the card body's flex gap (`space-6`) supplies the room, and the line pulls up by `space-4` (a top margin of minus `space-4`, so 8px under the head and the gap below), its link in the app's link colour with the `focus` ring.
+The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted`, its link in the app's link colour with the `focus` ring. Directly in the card body it sits close under the head: the body's flex gap (`space-6`) supplies the room, and the line pulls up by `space-4` (a top margin of minus `space-4`, so 8px under the head and the gap below). Inside a face section (`c-face`) it takes no margin (`ItemPage`).
 
 Used by `WishlistPage`. The preview is `previews/WishRow.html`: the eight sample rows in a 640px and a 313px container, then a retired printing with no image and an image of another proportion.
