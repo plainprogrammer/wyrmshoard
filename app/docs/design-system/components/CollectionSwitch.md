@@ -63,7 +63,7 @@ In your own collection the value reads, for example, "My collection · Blue bind
 **The account menu.** When households show, the menu's first line reads "Working in: My collection" or "Working in: Household collection", because the menu is on pages with no bar too. It is text, not a link:
 
 ```html
-<div class="c-menu__list"><span class="c-menu__item">Working in: My collection</span><a class="c-menu__item" href="#">Household</a><a class="c-menu__item" href="#">Export collection</a>…</div>
+<div class="c-menu__list"><span class="c-menu__note">Working in: My collection</span><a class="c-menu__item" href="#">Household</a><a class="c-menu__item" href="#">Export collection</a>…</div>
 ```
 
 **Export** is a download, not a page: its link carries the kind as a form does (the drawn-for rule, below), and a mismatch gives the alert and no file.
@@ -105,7 +105,7 @@ Where the switch lands (decision 4):
 
 ## A form drawn for one collection (pending Q4)
 
-Every form that writes, and every confirmation's button, carries the kind it was drawn for, never an account id (decision 5):
+Every form that writes on a page that carries the bar, and every confirmation's button there, carries the kind it was drawn for, never an account id (decision 5). The household page's own forms, Rename and its confirmations act on the household and carry neither bar nor kind:
 
 ```html
 <input type="hidden" name="kind" value="shared">

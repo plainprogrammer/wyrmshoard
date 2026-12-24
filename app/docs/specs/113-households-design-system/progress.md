@@ -7,3 +7,8 @@ Ruling: spec PATCH v0.4.1: confirmation buttons that hold a name wrap, the deck 
 Phase: execute — started — 2026-12-24
 Task T0: complete — commits d109086a..d109086a — tests: red as planned, 15 of 50 failing
 Task T1: complete — commits 3fad534f..9a8fdd34 — tests: 50 examples, 0 failures (households and files specs)
+Ruling: spec PATCH v0.4.2: menu note class, no bar or kind on household forms, the hint on the bulk move page, deck counts singular and zero — gaps found building the documents — each is a few words to revert if wrong
+Task T2: complete — commits c05946f6..c05946f6 — tests: files and proof specs green
+Task T3: complete — commits 1738ab35..1738ab35 — tests: files and proof specs green
+Task T4: complete — commits 42d9ceed..42d9ceed — tests: files and proof specs green
+Task T5: complete — commits 38d1f0f1..38d1f0f1 — tests: bin/ci checks passed, 54 examples, 0 failures

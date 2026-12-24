@@ -76,7 +76,7 @@ Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or
 <button type="submit" form="bulk" name="go" value="move_collection" class="c-btn c-btn--secondary c-btn--sm">Move to household…</button>
 ```
 
-It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker and no Copies field. Its `main` carries `c-household`, as the move page's does:
+It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker, the move page's hint under it ("Everyone in the household can see, change and remove them there."; into your own, "Only you can see them there.") and no Copies field. Its `main` carries `c-household`, as the move page's does:
 
 ```html
 <main class="c-main c-page c-household">
@@ -88,6 +88,7 @@ It opens a page titled "Move 12 items to the household collection" (into your ow
       <label class="c-field__label" for="to">Place in the household collection</label>
       <select id="to" name="to"><option value="" selected>No location</option><optgroup label="Places"><option value="7">Shelf box</option></optgroup></select>
     </div>
+    <p class="c-field__hint">Everyone in the household can see, change and remove them there.</p>
     <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Move to household</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
   </form>
 </main>
@@ -95,7 +96,7 @@ It opens a page titled "Move 12 items to the household collection" (into your ow
 
 ## A deck (#387)
 
-A deck moves whole and needs no place. Its "…" menu gains "Move to household collection…" (or "Move to my collection…"); the Decks list's row buttons gain nothing.
+A deck moves whole and needs no place. Its sentence takes the singular for one ("1 copy and 1 proxy"), and a deck with no proxies drops "and N proxies". Its "…" menu gains "Move to household collection…" (or "Move to my collection…"); the Decks list's row buttons gain nothing.
 
 ```html
 <div class="c-menu__list"><a class="c-menu__item" href="#">Change format</a><a class="c-menu__item" href="#">Move to household collection…</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove deck</a></div>

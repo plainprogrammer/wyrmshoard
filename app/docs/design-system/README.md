@@ -193,7 +193,7 @@ App additions (spec 105, in `wyrms_hoard/additions.css`): `WishRow` (`c-wishlist
 
 App additions (issue #536, in `wyrms_hoard/additions.css`): no new component: `c-table--collection`, the collection table's modifier, whose cells take `space-1` side padding for `space-3` in a container of 700 to 819px (`CollectionTable`).
 
-App additions (spec 113, in `wyrms_hoard/additions.css`): `CollectionSwitch` (`c-scope`, `c-scope--household`, `c-scope__form`, `c-scope__note`, and its `c-seg` buttons on one line, sharing the full width below 640px); the household pages' class `c-household` on `main`, which breaks long names inside a word and lets a confirmation button holding one wrap, with `c-members` (`c-members__who`, `__name`, `__meta`) and `c-code` (`HouseholdPage`, `MoveBetweenCollections`); and one global rule, `.c-status__message { overflow-wrap:anywhere; }`, so every page's status line breaks inside a word (`StatusMessage`).
+App additions (spec 113, in `wyrms_hoard/additions.css`): `CollectionSwitch` (`c-scope`, `c-scope--household`, `c-scope__form`, `c-scope__note`, and its `c-seg` buttons on one line, sharing the full width below 640px); the household pages' class `c-household` on `main`, which breaks long names inside a word and lets a confirmation button holding one wrap, with `c-members` (`c-members__who`, `__name`, `__meta`) and `c-code` (`HouseholdPage`, `MoveBetweenCollections`); `c-menu__note`, the account menu's "Working in:" line; and one global rule, `.c-status__message { overflow-wrap:anywhere; }`, so every page's status line breaks inside a word (`StatusMessage`).
 
 ## Logo
 

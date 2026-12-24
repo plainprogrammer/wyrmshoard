@@ -1122,6 +1122,8 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 @media (pointer: coarse) { .c-household .c-confirm .c-btn { box-sizing:border-box; min-height:var(--touch-floor); } }
 /* The invitation code is read aloud or copied by hand: large, spaced and in the mono face, which ships at 400 only. */
 .c-code { margin:0; font:400 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); overflow-wrap:anywhere; }
+/* The account menu's "Working in: …" line: it says something and does nothing, so it takes no menu item's hover or height. */
+.c-menu__note { display:block; padding:var(--space-2) var(--space-3); font:400 13px/18px var(--font-sans); color:var(--ink-muted); }
 /* Every status line, not only one page's: a result can name a card, a deck or a household with no space to break at.
    Spec 105's `body:has(.c-wishes)` rule is now redundant and stays. */
 .c-status__message { overflow-wrap:anywhere; }

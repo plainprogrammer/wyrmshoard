@@ -201,6 +201,14 @@ RSpec.describe "Design system: households", type: :system do
       end
     end
 
+    it "draws the account menu's collection line as muted text, with no pointer and no hover ground", :aggregate_failures do
+      visit locations_path
+      add_to_main(%(<details class="c-menu" open><summary aria-label="Account">A</summary><div class="c-menu__list"><span class="c-menu__note" id="where">Working in: My collection</span></div></details>))
+      expect(computed("#where", "color", "display")).to eq([ token("--ink-muted"), "block" ])
+      find("#where").hover
+      expect(computed("#where", "background-color", "cursor")).to eq([ "rgba(0, 0, 0, 0)", "auto" ])
+    end
+
     def sections_html
       %(<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada's household</h1></div></div>) +
         %(<section class="c-section" id="members"><h2 class="c-section__title">Members</h2><ul class="c-list"><li>Ada</li></ul></section>) +
