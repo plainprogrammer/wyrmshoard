@@ -6,7 +6,7 @@
 
 ## Pending rulings
 
-Spec 110 was approved with four Open Questions pending the maintainer; this plan builds their recommendations. **No task runs, and nothing is pushed, before the maintainer has ruled.** Each answer is isolated:
+**Ruled 2026-12-24: the maintainer accepted all four recommendations,** so every held part is released and this plan builds as written. The table records where each answer lives.
 
 | Question | Built here as | Isolated in | If ruled otherwise |
 |---|---|---|---|
