@@ -42,7 +42,12 @@ class Wishes::AcquisitionsController < ApplicationController
       raise ActiveRecord::RecordNotFound, "no vocabulary" unless Catalog.collecting.key?(@wish.identity.collectible_type)
     end
 
-    def set_back_path = @back_path = safe_return_to(wishes_path)
+    # `@carried` is what goes on to every page and answer. Read as text here, once, so a nested parameter in a hand-made
+    # address reads as nothing useful instead of reaching a URL helper, which refuses it.
+    def set_back_path
+      @back_path = safe_return_to(wishes_path)
+      @carried = { set: params[:set].to_s.presence, page: params[:page].to_s.presence, return_to: @back_path }
+    end
 
     def printing_key = params[:printing].to_s.presence
 
@@ -53,25 +58,24 @@ class Wishes::AcquisitionsController < ApplicationController
       Wish::PrintingChoices.new(wish: @wish).find(printing_key) || raise(ActiveRecord::RecordNotFound, "not one of the wish's printings")
     end
 
-    def chooser_params = { set: params[:set].to_s.presence, page: params[:page].to_s.presence, return_to: @back_path }
-
-    def chooser_path = new_wish_acquisition_path(@wish, **chooser_params)
+    def chooser_path = new_wish_acquisition_path(@wish, **@carried)
 
     def render_chooser
       @choices = Wish::PrintingChoices.new(wish: @wish, set_code: params[:set].to_s, page: params[:page].to_s)
       render :choose
     end
 
-    # Every form sends back the wish as it was read for this answer (spec 117 decision 6).
-    def render_form(status: :ok)
-      @shown = Wish::GotIt.shown_for(@wish)
+    # Every form sends back the wish as it was read for this answer (spec 117 decision 6): after a send, as the write read it
+    # under its lock, so an edit made after a refused write rolled back counts as a change on the next send.
+    def render_form(status: :ok, shown: Wish::GotIt.shown_for(@wish))
+      @shown = shown
       @choices = Location::Choices.new(Current.account)
       render :new, status:
     end
 
     def refuse(write)
       @entry, @form = write.entry, write.form
-      render_form(status: :unprocessable_content)
+      render_form(status: :unprocessable_content, shown: write.seen)
     end
 
     # `flash[:got_it]` is apart from a bulk removal's `flash[:undo]`, so each message posts to its own Undo.

@@ -62,7 +62,7 @@ Spec 094 decisions 2 and 10 and the `GotIt` pattern are followed as drawn. These
    - else on the wish made again with its card, printing, finish, price, note and the time it was made, so the Newest order is as before.
 
    A sum over 9,999 refuses the whole Undo. The message gives the wish's quantity after the Undo.
-9. **The Got it record is working state, left out of the export**, as a bulk removal's Undo is (the export format's Coverage table says so). What it added is in the lots and what it lowered is in the wishes. A backup holds it with the rest of the database. It goes when its session or account goes. 
+9. **The Got it record is working state, left out of the export**, as a bulk removal's Undo is (the export format's Coverage table says so). What it added is in the lots and what it lowered is in the wishes. A backup holds it with the rest of the database. It goes when its session or account goes.
 10. **An import that replaces lots ends the chance to undo**, as it does for bulk removals (spec 028 decision 7): the apply keeps a lot's id and overwrites its quantity, so an Undo afterwards would take copies out of the number the file set. (Open Question 1, ruled 2026-12-24.) Likewise an apply that replaces the wish list: an Undo afterwards would add to, or make again, a wish on a list the file has just set.
 
     **Owed across this spec and spec 116 (#490).** This pull request ends the chance to undo from `CollectionImport::WorkingState.clear!`, which runs when an apply writes a lot. Spec 116 adds `WorkingState.clear_wish_lists!`, which runs when an apply writes or removes a wish, a lot or none; that method must end it too, by the same call. Whichever of the two pull requests merges second adds the line.

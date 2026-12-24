@@ -31,6 +31,13 @@
       <%= form.select :finish, finishes.map { |finish| [ vocab.finish_label(finish), finish ] }, { include_blank: blank }, { required: pick, "aria-describedby": describedby[:finish] } %>
       <%= render "shared/field_errors", messages: errors[:finish], id: "lot_finish-error" %>
     </div>
+  <% elsif errors[:finish].any? %>
+    <%# A finish was sent for a printing that lists none, as when a refresh took them: there is no field to choose in, but the
+        refusal is still said. Sending the form again sends no finish. %>
+    <div class="c-field c-field--invalid">
+      <p class="c-field__label">Finish</p>
+      <%= render "shared/field_errors", messages: errors[:finish], id: "lot_finish-error" %>
+    </div>
   <% end %>
   <div class="c-field<%= " c-field--invalid" if errors[:condition].any? %>">
     <%= form.label :condition, "Condition", class: "c-field__label" %>

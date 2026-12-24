@@ -10,7 +10,7 @@
     </div>
   </div>
   <%= render "lots/form", form_model: @form, method: :post, submit: "Got it", choices: @choices, cancel_path: @back_path,
-        url: wish_acquisition_path(@wish, printing: @entry.external_key, set: params[:set].presence, page: params[:page].presence, return_to: @back_path),
+        url: wish_acquisition_path(@wish, printing: @entry.external_key, **@carried),
         quantity_max: @wish.quantity, printing_line: wish_got_printing(@entry),
         finish_value: (@form.vocabulary.finish_label(@form.fixed_finish) if @form.fixed_finish),
         finish_required: @form.finish_required?, shown: @shown %>

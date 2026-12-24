@@ -114,6 +114,6 @@ The location is written as the collector's own name: a 60-character name with no
 
 ## The preview
 
-`previews/GotIt.html` and `GotItPhone.html` (the same markup; open the phone file in a 390px frame) hold, as captioned parts: the chooser; the form for a wish that names a printing and a finish (both read-only); the form for a wish that names only a printing (a Finish select); the refusal over the quantity; and the three status lines (the two wordings and one with a 60-character location). The row's menu is `WishRow`, the page it returns to `WishlistPage`.
+`previews/GotIt.html` and `GotItPhone.html` (the same markup; open the phone file in a 390px frame) hold, as captioned parts: the chooser; the form for a wish that names a printing and a finish (both read-only); the form for a wish that names only a printing (a Finish select); the refusal over the quantity; and the three status lines (the two wordings and one with a 60-character location). The row's menu is `WishRow`, the page it returns to `WishlistPage`. They are the design as drawn before the pages were built: their form and Undo addresses are placeholders and they leave out the three `shown` fields.
 
 Sources: spec 105 decision 15 and AC-3.3; spec 117 ([#492](https://github.com/plainprogrammer/wyrmshoard/issues/492)), the pages as built: decisions 1 to 8 and AC-5.1; spec 094 decisions 9 and 10; spec 068 and spec 070 (`AddProxy`, Add a new copy); spec 057 (the location picker).

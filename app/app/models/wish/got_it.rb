@@ -28,6 +28,8 @@ class Wish::GotIt
   attr_reader :remaining
   # @return [Location, nil] the location the copies go into
   attr_reader :location
+  # @return [Hash{String => String}, nil] {.shown_for} of the wish as {#save} read it under its lock
+  attr_reader :seen
 
   # @param session [Session] whose Undo it will be
   # @param wish [Wish] found through the signed-in account, with no unsaved changes
@@ -57,7 +59,8 @@ class Wish::GotIt
     Wish.transaction(requires_new: true) do
       @wish.lock!
       @entry = @wish.entry || Wish::PrintingChoices.new(wish: @wish).find(@printing_key)
-      next changed unless @shown == self.class.shown_for(@wish)
+      @seen = self.class.shown_for(@wish)
+      next changed unless @shown == @seen
       next no_printing unless @entry
 
       # A send with no quantity field is refused as a blank one is (spec 117 decision 5): only the form a GET opens, and

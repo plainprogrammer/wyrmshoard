@@ -616,6 +616,54 @@ RSpec.describe "Got it", type: :request do
     end
   end
 
+  describe "what a hand-made address or a lost race can't do" do
+    before { sign_in_as(user) }
+
+    it "answers a nested set or page as if none was named", :aggregate_failures do
+      settled = wish(entry: printing(card("Settled")))
+      any = wish(identity: printing(card("Any"), number: "1").identity)
+
+      [ settled, any ].each do |record|
+        get new_wish_acquisition_path(record), params: { set: { a: "b" }, page: { a: "b" } }
+
+        expect(response).to have_http_status(:ok), record.card_name
+      end
+    end
+
+    it "shows why a finish was refused when the printing lists none", :aggregate_failures do
+      record = wish(entry: printing(finishes: []))
+      before = state
+
+      post wish_acquisition_path(record),
+        params: { lot: { quantity: "1", finish: "foil" }, shown: Wish::GotIt.shown_for(record) }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(errors).to eq([ "Finish isn't available for this printing" ])
+      expect(got_form.at_css("select[name='lot[finish]']")).to be_nil
+      expect(state).to eq(before)
+    end
+
+    it "sends back the wish it judged, not one edited after the add was refused", :aggregate_failures do # decision 6
+      entry = printing
+      other = printing(entry.identity, number: "264")
+      record = wish(entry:, finish: "foil")
+      create(:lot, account:, entry:, finish: "foil", quantity: 9_999)
+      shown = Wish::GotIt.shown_for(record)
+      # Another request names the other printing as soon as the refused write rolls back.
+      edit = lambda do |*, payload|
+        Wish.where(id: record.id).update_all(catalog_entry_id: other.id) if payload[:sql].start_with?("ROLLBACK")
+      end
+
+      ActiveSupport::Notifications.subscribed(edit, "sql.active_record") do
+        post wish_acquisition_path(record), params: { lot: { quantity: "1" }, shown: }
+      end
+
+      expect(record.reload.catalog_entry_id).to eq(other.id)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(control("shown[printing]")["value"]).to eq(entry.external_key)
+    end
+  end
+
   describe "signed out" do
     it "goes to sign in", :aggregate_failures, :public_catalog do # AC-4.1
       record = create(:wish, identity: create(:catalog_identity))

@@ -30,7 +30,7 @@
           <% @choices.entries.each do |entry| %>
             <li>
               <span class="is-data"><%= deck_set_line(entry) %></span>
-              <span class="c-list__end"><%= link_to new_wish_acquisition_path(@wish, printing: entry.external_key, set: @choices.set_code, page: params[:page].presence, return_to: @back_path), class: "c-btn c-btn--secondary c-btn--sm" do %>Choose<span class="c-sr"> <%= @wish.card_name %> <%= deck_set_line(entry) %></span><% end %></span>
+              <span class="c-list__end"><%= link_to new_wish_acquisition_path(@wish, printing: entry.external_key, set: @choices.set_code, page: @carried[:page], return_to: @back_path), class: "c-btn c-btn--secondary c-btn--sm" do %>Choose<span class="c-sr"> <%= @wish.card_name %> <%= deck_set_line(entry) %></span><% end %></span>
             </li>
           <% end %>
         </ul>
