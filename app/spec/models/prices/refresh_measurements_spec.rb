@@ -17,6 +17,8 @@ RSpec.describe Prices::Refresh, type: :model do
   def file_and_apply = %i[download_seconds processing_seconds file_bytes lines_read printings_matched removal_candidates start_memory_bytes peak_memory_bytes]
   def seed_candidates(count) = Array.new(count) { |index| widget_entry("keep-#{index}").tap { seed_price(it, 100) } }
   def keep_quotes(count) = Array.new(count) { |index| widget_quote("keep-#{index}", 100) }
+  def sizes = %i[database_bytes page_size wal_bytes free_pages current_price_rows price_change_rows]
+  def sizes_of(run) = run.attributes.values_at(*sizes.map(&:to_s))
 
   # A catalog source that writes the file it downloads. Call it after `use_widget_sources`.
   def write_widget_files(bytes: 123)
@@ -240,6 +242,101 @@ RSpec.describe Prices::Refresh, type: :model do
 
       expect(run).to have_attributes(status: "finished", removed: 1)
       expect(writes.size).to eq(20) # 5 flushes, 6 slices in each of the two walks, the file record, the date and the close
+    end
+  end
+
+  describe "the database's size" do
+    def applied_run(version) = PriceRefreshRun.create!(price_source: price_source_row, status: "finished", source_version: version,
+      languages: "en", run_on: PriceRefreshHelpers::DAY, started_at: 1.hour.ago)
+
+    it "records the sizes after the run's writes (AC-2.1)", :aggregate_failures do
+      seed_candidates(10)
+      seed_price(widget_entry("moved"), 100)
+      seed_price(widget_entry("gone"), 100)
+      use_widget_sources(records: keep_quotes(10) + [ widget_quote("moved", 150) ])
+
+      run = refresh.call
+
+      expect(run).to have_attributes(status: "finished", repriced: 1, removed: 1)
+      expect(sizes_of(run)).to all(be_a(Integer))
+      expect(run).to have_attributes(current_price_rows: CurrentPrice.count, price_change_rows: PriceChange.count,
+        page_size: PricesRecord.lease_connection.select_value("PRAGMA page_size"))
+      expect([ CurrentPrice.count, PriceChange.count ]).to eq([ 11, 14 ]) # one removed; one repriced and one blank row added
+      expect(run.database_bytes).to be_positive
+      expect(run.database_bytes % run.page_size).to eq(0)
+    end
+
+    it "records the sizes of a skipped run and a failed one (AC-2.2)", :aggregate_failures do
+      use_widget_sources
+      empty = refresh.call
+      seed_candidates(10)
+      applied_run("v1")
+      applied = refresh.call
+      use_widget_sources(version: "v2", reported_on: PriceRefreshHelpers::DAY - 5)
+      older = refresh.call
+      use_widget_sources(version: "v3", records: keep_quotes(8))
+      expect { refresh.call }.to raise_error(Prices::Refresh::GuardError)
+
+      expect([ empty, applied, older, last_run ].map(&:status)).to eq(%w[skipped skipped skipped failed])
+      [ empty, applied, older, last_run ].each { |run| expect(sizes_of(run)).to all(be_a(Integer)) }
+    end
+
+    it "leaves a run skipped as already running, and one closed as interrupted, without them (AC-2.3)", :aggregate_failures do
+      use_widget_sources(records: [ widget_quote("w-1", 100) ])
+      widget_entry("w-1")
+      other = PriceRefreshRun.create!(price_source: price_source_row, status: "running", job_id: "other-job", started_at: 1.minute.ago)
+
+      skipped = refresh.call
+      other.update_columns(updated_at: 1.hour.ago) # now left behind, so the next run closes it
+      refresh.call
+
+      expect(skipped).to have_attributes(status: "skipped", error: "already running")
+      expect(other.reload).to have_attributes(status: "failed", error: "interrupted")
+      expect([ skipped, other ].flat_map { sizes_of(it) }).to all(be_nil)
+    end
+
+    it "leaves the status, counts and original error as they were when a size can't be read (AC-2.4)", :aggregate_failures do
+      allow(Prices::DatabaseSize).to receive(:read).and_raise(ActiveRecord::StatementInvalid, "database is locked")
+      allow(Rails.logger).to receive(:warn)
+      seed_candidates(10)
+      use_widget_sources(records: keep_quotes(10))
+      finished = refresh.call
+      skipped = refresh.call
+      use_widget_sources(version: "v2", records: keep_quotes(8))
+      expect { refresh.call }.to raise_error(Prices::Refresh::GuardError, /2 of 10/)
+
+      expect(finished).to have_attributes(status: "finished", quotes_seen: 10, unchanged: 10, error: nil)
+      expect(skipped).to have_attributes(status: "skipped", error: "v1 already applied")
+      expect(last_run).to have_attributes(status: "failed", removals_withheld: 2, error: a_string_starting_with("Prices::Refresh::GuardError: 2 of 10"))
+      [ finished, skipped, last_run ].each { |run| expect(sizes_of(run)).to all(be_nil) }
+      expect(Rails.logger).to have_received(:warn).with(/\Aprices\.refresh could not measure database_size: /).exactly(3).times
+    end
+
+    it "reads the sizes outside any price transaction and off the primary (AC-2.5)", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- one subscribed run, one set of assertions
+      seed_candidates(10)
+      use_widget_sources(records: keep_quotes(10))
+      # Exactly these: Rails runs other PRAGMAs of its own inside a batch when the schema cache is cold.
+      size_read = /\A(PRAGMA (page_size|page_count|freelist_count|database_list)|SELECT COUNT\(\*\) FROM "(current_prices|price_changes)")\z/
+      prices = PricesRecord.lease_connection
+      depth = 0 # open savepoint spans on the prices connection (spec 089 AC-4.4's method)
+      outside = []
+      inside = []
+      elsewhere = []
+      callback = lambda do |_name, _start, _finish, _id, payload|
+        sql = payload[:sql].to_s
+        next elsewhere << sql unless payload[:connection].equal?(prices)
+
+        if sql.start_with?("SAVEPOINT") then depth += 1
+        elsif sql.start_with?("RELEASE SAVEPOINT", "ROLLBACK TO SAVEPOINT") then depth -= 1
+        else (depth.zero? ? outside : inside) << sql
+        end
+      end
+
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { refresh.call }
+
+      expect(outside.grep(size_read).uniq.size).to eq(6)
+      expect(inside.grep(size_read)).to be_empty
+      expect(elsewhere.grep(size_read)).to be_empty
     end
   end
 

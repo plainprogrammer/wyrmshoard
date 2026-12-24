@@ -50,4 +50,22 @@ RSpec.describe Prices::RunMeasurements, type: :model do
     expect(measurements.values).to eq(file_bytes: nil)
     expect(Rails.logger).to have_received(:warn).with(/\Aprices\.refresh could not measure file_bytes: Errno::EIO: /).once
   end
+
+  it "stores the sizes the database answers (AC-2.1)" do
+    sizes = { page_size: 4096, database_bytes: 8192, wal_bytes: 0, free_pages: 0, current_price_rows: 2, price_change_rows: 3 }
+    allow(Prices::DatabaseSize).to receive(:read).and_return(sizes)
+
+    measurements.database
+
+    expect(measurements.values).to eq(sizes)
+  end
+
+  it "stores no size, and warns once, when the database can't be read (AC-2.4)", :aggregate_failures do
+    allow(Prices::DatabaseSize).to receive(:read).and_raise(IOError, "busy")
+
+    2.times { measurements.database }
+
+    expect(measurements.values).to eq({})
+    expect(Rails.logger).to have_received(:warn).with("prices.refresh could not measure database_size: IOError: busy").once
+  end
 end

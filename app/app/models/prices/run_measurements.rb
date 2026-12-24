@@ -65,9 +65,11 @@ class Prices::RunMeasurements
     sample
   end
 
-  # Stores the database's sizes, all or none.
+  # Stores the database's sizes, all or none. It counts the rows of the two large tables, so call it once, as a run
+  # closes, and outside a transaction.
   def database
-    raise NotImplementedError
+    sizes = measure(:database_size) { Prices::DatabaseSize.read }
+    @values.merge!(sizes) if sizes
   end
 
   private

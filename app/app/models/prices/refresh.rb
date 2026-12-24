@@ -50,7 +50,7 @@ class Prices::Refresh
     perform
     @run
   rescue StandardError => error
-    @run.fail!(error, recorded) if @run&.running?
+    @run.fail!(error, closing_values) if @run&.running?
     raise
   end
 
@@ -61,15 +61,24 @@ class Prices::Refresh
     # (spec 111 FR-1) and a run that ends any way keeps both.
     def recorded = @counts.merge(@measurements.values)
 
+    # What a closing write carries: `recorded` with the database's sizes. They are read before the write, which stores
+    # them, so nothing writes a row after it closes (spec 111 FR-1).
+    def closing_values
+      @measurements.database
+      recorded
+    end
+
+    def skip(reason, run_on: nil) = @run.skip!(reason, run_on:, values: closing_values)
+
     def perform
-      return @run.skip!("the catalog has no printing of the type #{collectible_type} yet", values: recorded) unless Catalog::Entry.exists?(collectible_type:)
+      return skip("the catalog has no printing of the type #{collectible_type} yet") unless Catalog::Entry.exists?(collectible_type:)
 
       catalog = Catalog.source_for(collectible_type)
       @languages = catalog.languages
       version = catalog.current_version(languages: @languages)
       @run.record_file!(version:, languages: @languages.join(","))
       applied = PriceRefreshRun.applied(@source, version, @run.languages).first
-      return @run.skip!("#{version} already applied", run_on: applied.run_on, values: recorded) if applied
+      return skip("#{version} already applied", run_on: applied.run_on) if applied
 
       catalog.progress = @run.method(:heartbeat) if catalog.respond_to?(:progress=)
       path = @measurements.time(:download_seconds) { catalog.download(version, dir: Rails.configuration.x.catalog_download_dir.join(collectible_type)) }
@@ -78,10 +87,10 @@ class Prices::Refresh
       @run_on = reader.reported_on(path)
       @run.update!(run_on: @run_on, **@measurements.values)
       latest = PriceRefreshRun.latest_run_on(@source)
-      return @run.skip!("a later file (#{latest}) was already read; this one is dated #{@run_on}", values: recorded) if latest && @run_on < latest
+      return skip("a later file (#{latest}) was already read; this one is dated #{@run_on}") if latest && @run_on < latest
 
       measured_apply(reader, path)
-      @run.finish!(recorded)
+      @run.finish!(closing_values)
     end
 
     # Applies the file and keeps its figures however it ends: a file cut short still says how long it took and how far
