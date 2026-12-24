@@ -9,10 +9,13 @@ The page is reached from the account menu and from More as "Household", never fr
 | Part | Issue |
 |---|---|
 | The "Household" item, the page and its member list, the household of one | #381 |
-| The invitation code (create, expiry, withdraw), joining, its confirmation, the refusal over a household collection that isn't empty, the two code errors | #381 |
+| The invitation code (create, expiry, withdraw), joining, its confirmation, the two code errors | #381 |
+| State 2, the refusal over a household collection that isn't empty, and every count of the household collection | #384 |
 | Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 |
 | "Make manager", "Stop being a manager", their confirmations | #383 |
 | Rename | no issue yet: the issue that builds the page says whether it ships it |
+
+**Before #384.** #381 to #383 can ship before a household has a collection of its own. Until it does, households don't show (`CollectionSwitch`), but a household of two or more members still has its page with its name, members and roles (states 3 and 4): those follow the member count. The stats line is "3 members", and each sentence drops its part about the household collection: Leave is "You keep your own collection, 1,204 copies.", Remove is "Sam keeps their own collection. Sam joined 12 December 2026." and Join is "Your collection comes with you and stays private." State 2, the refusal "The household collection isn't empty" and every count of the household collection are #384's.
 
 ## The four states
 
@@ -51,7 +54,7 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 </section>
 ```
 
-**2. One member, households showing** (the household collection holds something). The title is the household's name. The stats line and, for a manager, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
+**2. One member, households showing** (the household collection holds something (pending Q2); #384). The title is the household's name. The stats line and, for a manager, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
 
 **3. Two or more members, a manager.** The title is the household's name, which wraps.
 
@@ -176,14 +179,14 @@ The Join confirmation shows the household's name and nothing else of it. No page
 </main>
 ```
 
-The other confirmations are the same markup with `c-btn--primary` on the button that goes ahead, where nothing is destroyed. A button that holds a name wraps and grows (`c-household`).
+The other confirmations take the same section with `c-btn--primary` on the button that goes ahead, where nothing is destroyed. Only Leave and Remove carry `_method=delete`; Join's form carries the entered code in a hidden field. A button that holds a name wraps and grows (`c-household`).
 
 | Refusal | Heading | Sentence | Action |
 |---|---|---|---|
 | The only manager leaving | You're the only manager | Make another member a manager before you leave. | Back to the household |
 | Joining while your household collection holds something | The household collection isn't empty | It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household. | Show the household collection (a switch form), Back |
 
-The second sentence lists only what the household collection holds. "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection:
+The second sentence lists only what the household collection holds (pending Q2). "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection:
 
 ```html
 <main class="c-main c-page c-household">
@@ -208,6 +211,10 @@ Each is a `StatusMessage`.
 | Renamed, joined, left | "Renamed the household to Ada's place." / "You joined Ada's household." / "You left Ada's household." and, if you were in the household collection, "You're now in your collection." |
 | Removed, roles | "Removed Sam from the household." / "Sam is now a manager." / "You're no longer a manager." |
 | A removed member's next page, wherever they were (an alert) | "You're no longer in Ada's household." and, if they were in the household collection, "You're now in your collection." |
+
+## Titles and header
+
+The household page is titled "Household · Wyrm's Hoard" for a household of one and "Ada's household · Wyrm's Hoard" otherwise; Rename and each confirmation or refusal take their heading ("Leave household · Wyrm's Hoard" for a long one). None takes the " · Household" suffix, since none is in a collection. The header is the live header with no section current; Rename and the confirmations are detail pages whose back arrow goes to the household page.
 
 ## Contracts
 

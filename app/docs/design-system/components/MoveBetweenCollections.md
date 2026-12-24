@@ -68,6 +68,8 @@ The two directions:
 <p class="c-field__hint">Price paid stays 4.00 and is read in GBP there.</p>
 ```
 
+On the move page and the bulk page it is that hint, under the destination's own hint and above the buttons. On the deck's confirmation it is a second plain paragraph under the sentence (`<p>Prices paid stay as written and are read in GBP there.</p>`).
+
 ## A selection: bulk mode (#386)
 
 Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or "Move to my collection…"), after "Move to…" where that shows and after "Set condition…" otherwise (`BulkForm`). It shows whether or not the collection the copies are in has places.
@@ -76,7 +78,7 @@ Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or
 <button type="submit" form="bulk" name="go" value="move_collection" class="c-btn c-btn--secondary c-btn--sm">Move to household…</button>
 ```
 
-It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker, the move page's hint under it ("Everyone in the household can see, change and remove them there."; into your own, "Only you can see them there.") and no Copies field. Its `main` carries `c-household`, as the move page's does:
+The button submits the selection's form, `#bulk`, so that form carries the hidden `kind` it was drawn for (pending Q4). It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker, the move page's hint under it ("Everyone in the household can see, change and remove them there."; into your own, "Only you can see them there.") and no Copies field. Its `main` carries `c-household`, as the move page's does:
 
 ```html
 <main class="c-main c-page c-household">
@@ -151,15 +153,15 @@ A bulk move that would pass 9,999 moves nothing and answers with the sentence bu
 
 ## Result lines
 
-Each is a `StatusMessage`, and lands on the page of the collection you are in: a move leaves you where you were. A move writes across the two collections, so its line names the one it went to.
+Each is a `StatusMessage`, and lands in the collection you are in: a lot on its card page, a selection on the collection table, a deck on Decks (its own page now belongs to the other collection). A move writes across the two collections, so its line names the one it went to.
 
 | Result | Into the household collection | Into your own |
 |---|---|---|
-| A lot | "Moved 2 × Sol Ring (C21 · 263) to the household collection, Shelf box, and 1 is still in your collection." | "Moved 2 × Sol Ring (C21 · 263) to your collection, Shelf box, and 1 is still in the household collection." |
-| A selection | "Moved 12 items to the household collection, Shelf box." | "Moved 12 items to your collection, Shelf box." |
+| A lot | "Moved 2 × Sol Ring (C21 · 263) to the household collection, Shelf box, and 1 is still in your collection." | "Moved 2 × Sol Ring (C21 · 263) to your collection, Blue binder, and 1 is still in the household collection." |
+| A selection | "Moved 12 items to the household collection, Shelf box." | "Moved 12 items to your collection, Blue binder." |
 | A deck | "Moved Goblins to the household collection." | "Moved Goblins to your collection." |
 
-With "No location" the place is left out of the line. The last clause of a lot's line shows only when copies remain. It is one sentence, as `StatusAction` asks if #385 adds Undo.
+With "No location" the place is left out of the line. The last clause of a lot's line shows only when copies remain, and takes the plural for more than one ("and 2 are still in your collection"). It is one sentence, as `StatusAction` asks if #385 adds Undo.
 
 ## Contracts
 

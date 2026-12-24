@@ -12,3 +12,5 @@ Task T2: complete — commits c05946f6..c05946f6 — tests: files and proof spec
 Task T3: complete — commits 1738ab35..1738ab35 — tests: files and proof specs green
 Task T4: complete — commits 42d9ceed..42d9ceed — tests: files and proof specs green
 Task T5: complete — commits 38d1f0f1..38d1f0f1 — tests: bin/ci checks passed, 54 examples, 0 failures
+Ruling: spec PATCH v0.4.3: the household page before a household collection exists, and where each move lands — implementation review M1 and m4 — a few sentences to revise if wrong
+Phase: execute — complete — 2026-12-24

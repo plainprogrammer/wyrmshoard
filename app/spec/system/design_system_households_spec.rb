@@ -31,6 +31,10 @@ RSpec.describe "Design system: households", type: :system do
     end
   end
 
+  # Whether an element's content is wider than the element itself. A block's box never passes its container, so its box
+  # alone cannot show text that sticks out of it.
+  def overflowing?(selector) = evaluate("const el = document.querySelector(#{selector.to_json}); return el.scrollWidth > el.clientWidth")
+
   # The buttons that are not read whole on one line: their own content is wider or taller than they are, or they end outside
   # the control or the bar's content.
   def cut_buttons
@@ -150,6 +154,7 @@ RSpec.describe "Design system: households", type: :system do
           [ ".c-pagehead__title", ".c-members__name", ".c-members .c-menu", ".c-code", ".c-confirm h1", ".c-confirm p",
             ".c-confirm button", ".c-confirm a" ].each do |part|
             expect(box(part)["right"]).to be <= content_right + 0.5
+            expect(overflowing?(part)).to be(false), "#{part} holds more than its own width"
           end
         end
       end
@@ -209,6 +214,46 @@ RSpec.describe "Design system: households", type: :system do
       expect(computed("#where", "background-color", "cursor")).to eq([ "rgba(0, 0, 0, 0)", "auto" ])
     end
 
+    it "underlines no menu item under the pointer, though the list's links underline", :aggregate_failures do
+      visit locations_path
+      blank_host(classes: "c-main c-page c-household")
+      add_to_main(menu_html)
+      find("#make").hover
+      expect(computed("#make", "text-decoration-line")).to eq([ "none" ])
+      find("#remove").hover
+      expect(computed("#remove", "text-decoration-line")).to eq([ "none" ])
+    end
+
+    def confirm_html
+      %(<section class="c-confirm"><h1 class="c-pagehead__title">Move Goblins?</h1><div class="c-form__actions">) +
+        %(<form class="button_to" method="post" action="#"><button class="c-btn c-btn--primary" type="submit">Move deck</button></form></div></section>)
+    end
+
+    { "c-main c-page c-household" => 36, "c-main c-page c-decks c-household" => 44 }.each do |classes, height|
+      it "keeps a one-line confirmation button #{height}px high on a page with #{classes.split.last(classes.split.size - 2).join(' and ')}" do
+        visit locations_path
+        blank_host(classes:)
+        add_to_main(confirm_html)
+        expect(box(".c-confirm button")["height"]).to be_within(0.5).of(height)
+      end
+    end
+
+    it "sets a household page's plain paragraphs in the body style, space-2 under a section's title and above what follows", :aggregate_failures do
+      visit locations_path
+      blank_host(classes: "c-main c-page c-household")
+      add_to_main(%(<section class="c-section"><h2 class="c-section__title">Leave</h2><p id="words">You keep your own collection.</p><p id="action">Leave</p></section>))
+      expect(computed("#words", "font-size", "line-height")).to eq(%w[15px 22px])
+      expect(box("#words")["top"] - box(".c-section__title")["bottom"]).to be_within(0.5).of(8)
+      expect(box("#action")["top"] - box("#words")["bottom"]).to be_within(0.5).of(8)
+    end
+
+    it "keeps a paragraph under the page head space-2 from it, so a button in it does not touch the stats line" do
+      visit locations_path
+      blank_host(classes: "c-main c-page c-household")
+      add_to_main(%(<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada's household</h1></div></div><p id="rename">Rename</p>))
+      expect(box("#rename")["top"] - box(".c-pagehead")["bottom"]).to be_within(0.5).of(8)
+    end
+
     def sections_html
       %(<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada's household</h1></div></div>) +
         %(<section class="c-section" id="members"><h2 class="c-section__title">Members</h2><ul class="c-list"><li>Ada</li></ul></section>) +
@@ -243,7 +288,7 @@ RSpec.describe "Design system: households", type: :system do
         in_frame(viewport) do
           fill_status(message_html)
           expect(page_fits_sideways?).to be(true)
-          expect(box("#status .c-status__message")["right"]).to be <= viewport
+          expect(overflowing?("#status .c-status__message")).to be(false)
           fill_status(action_html)
           expect(page_fits_sideways?).to be(true)
           expect(box("#status .c-status__message span")["right"]).to be <= box("#status .c-status__message")["right"]

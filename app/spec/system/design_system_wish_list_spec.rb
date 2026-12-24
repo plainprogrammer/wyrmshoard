@@ -335,7 +335,7 @@ RSpec.describe "Design system: the wish list", type: :system do
       end
     end
 
-    it "scrolls the same status line sideways when main has no c-wishes (the measure can fail)" do
+    it "scrolls the same status line sideways when the message may not break (the measure can fail)" do
       in_wishes_frame("", classes: "c-main c-page") do
         # Spec 113's rule now wraps every status message, so it is taken away for the line to be able to overflow.
         add_style(".c-status__message { overflow-wrap:normal !important }")

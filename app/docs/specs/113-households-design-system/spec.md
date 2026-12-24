@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); decisions 3, 5, 9 and 10 stay pending until the maintainer rules Q1 to Q4
-**Version:** 0.4.2
+**Version:** 0.4.3
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (every user has a household), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 9 to 16), [spec 105](../105-wish-list-design-system/spec.md) (the pattern this spec follows: documents, CSS, previews and a browser proof before any view; and the six-link header)
@@ -72,7 +72,7 @@ The maintainer ruled seven choices on 2026-12-24, each as recommended with the [
    - **Two or more members, a manager.** Title the household's name (it wraps), stats "3 members · 312 copies in the household collection", "Rename" (a one-field `Form`, `lots/_form`'s shape; errors "Enter a name." and "A name can be at most 100 characters."; no households issue names renaming, and spec 090 decision 2 leaves it to a later page, so the issue that builds the page says whether it ships it), Members, Invitation code (the code with its expiry and "Withdraw code", or "Create an invitation code"), and Leave ("You keep your own collection." and "Leave household").
    - **Two or more members, a plain member.** The same without Rename, the row menus and the invitation code.
 
-   A member row is the name, "(you)", the role's `c-tag` ("Manager" or "Member"), a muted "joined 12 December 2026" (two members with one name are told apart by it), and for a manager a menu; no email address is on any household page. A code is shown as #381 makes it; the pattern holds up to 32 characters, breaking inside the word.
+   Before a household collection exists (#381 to #383), a household of two or more still shows its name, members and roles here, the stats line is "3 members", and Leave, Remove and Join drop their sentences about the household collection; state 2 and the non-empty refusal are #384's. A member row is the name, "(you)", the role's `c-tag` ("Manager" or "Member"), a muted "joined 12 December 2026" (two members with one name are told apart by it), and for a manager a menu; no email address is on any household page. A code is shown as #381 makes it; the pattern holds up to 32 characters, breaking inside the word.
 7. **Roles (ruled, choice 4).** A household may have several managers. A manager's menu on a member holds "Make manager" and "Remove from household"; on another manager, "Remove from household" (whether that is allowed is #382's; a manager is never demoted by someone else, #383 "gives up the role"); on their own row, "Stop being a manager" when another manager exists.
 8. **Every confirmation, refusal and result line.** Confirmations and refusals are `ConfirmPage`s. Leave and Remove are destructive and take `c-btn--danger`; the others take the primary button, and `ConfirmPage.md` gains that rule. No page shown to one person states a figure or a name from another member's own collection: counts are of the household collection or of the reader's own.
 
@@ -106,7 +106,7 @@ The maintainer ruled seven choices on 2026-12-24, each as recommended with the [
    | A selection moved | Moved 12 items to the household collection, Shelf box. |
    | A deck moved | Moved Goblins to the household collection. |
 
-   A result lands on the page of the collection you are in: a move leaves you where you were.
+   A result lands in the collection you are in: a lot on its card page, a selection on the collection table, a deck on Decks.
 9. **The words (ruled, choice 2 for the two collections' names).** The README gains a Households section, their one home:
 
    | Thing | Words | Not as a name for it |
@@ -286,6 +286,7 @@ With the maintainer since 2026-12-24 (questions from review round 1); the text a
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.4.3 | 2026-12-24 | Implementation review: the household page before a household collection exists (#381 to #383); where each move lands |
 | 0.4.2 | 2026-12-24 | Clarified from the built documents: the menu's working line is its own class; household forms carry neither bar nor kind; the bulk move page has the destination hint; the deck sentence's singular and no-proxy forms |
 | 0.4.1 | 2026-12-24 | Plan review: a confirmation button holding a long name wraps (the deck move pages take `c-household` for it). No word, criterion or decision changes |
 | 0.4.0 | 2026-12-24 | Review round 2 (Fable; 0 blocking, 3 major, 12 minor and nits) fixed: households also show while the session is in the household collection, so an emptying write keeps its result and Undo; the "my"/"you own" wording rule; the global status-line rule with spec 105's control and supersession; the landing table's remaining pages and the switch's `return_to`; the account menu's working line and Export's kind; wording, icon, preview and measure gaps. No third round |
