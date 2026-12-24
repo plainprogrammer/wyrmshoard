@@ -346,7 +346,7 @@ RSpec.describe "Locations", type: :request do
 
         rows = html.css(".c-more li").map { |row| row.text.squish }
         expect(rows.first).to start_with("Signed in as")
-        expect(html.css(".c-more li a").map(&:text).first(6)).to eq([ "Locations", "Wishlist", "Currency", "Export collection", "Import collection", "Add by number" ]) # Currency: spec 038 AC-1.1; Wishlist: spec 110 AC-5.3
+        expect(html.css(".c-more li a").map(&:text).first(7)).to eq([ "Locations", "Wishlist", "Household", "Currency", "Export collection", "Import collection", "Add by number" ]) # Currency: spec 038 AC-1.1; Wishlist: spec 110 AC-5.3; Household: spec 120 AC-3.1
         expect(html.at_css(".c-more a[href='#{locations_path}']")).to be_present
         expect(html.css(".c-appbar .c-menu__list a").map(&:text)).not_to include("Locations")
       end
