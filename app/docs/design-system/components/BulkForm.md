@@ -52,6 +52,7 @@ The table in bulk mode as one form, so every tick reaches the server with whatev
 
 - Every control that leaves the page is a submit button named `go`: Filter, the sort headers, Previous/Next, the actions and Done. Links would lose unsubmitted ticks, and a hover prefetch must never change the selection.
 - The bulk bar's actions are "Set condition…", "Move to…" and "Remove", in that order, in the bar and in the "More bulk actions" menu. "Move to…" is offered only while the account has a location (spec 041 AC-1.1, AC-1.2). Each opens its own page (a `Form` page, or a confirmation) and returns to the bulk table.
+- **Households (spec 113, #386).** When households show, the bar and its menu also offer "Move to household…" (or "Move to my collection…"), after "Move to…" where that shows and after "Set condition…" otherwise. It shows whether or not the collection has places, and opens its own page (`MoveBetweenCollections`).
 - Filter comes first in tree order, so Enter in the search field filters rather than running an action.
 - `c-bulkhead` is one sticky block below the app header (`top:56px`, like `.c-shell .c-filterbar`), with the filter bar and the bulk bar static inside it. The export makes both bars sticky at their own offsets, which slides the bulk bar under the app header and the filter bar when the page scrolls; one block keeps the count, the actions and Done in view. Because the block sits outside the form, its buttons join it by id.
 - The view switch stays outside the form and is inert: Table pressed, Grid disabled.

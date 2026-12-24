@@ -27,3 +27,4 @@ The collection screen at desktop width: app header, page head, sticky filter bar
 - The filter form targets the `results` frame with `data-turbo-action="advance"`, so every filter state is a URL with a working back button.
 - The header and tab bar are `data-turbo-permanent`, so they don't flash between pages.
 - The item images in this mock are flat placeholders; the real grid shows each item's own image or the no-image fallback.
+- **Households (spec 113).** When households show, the collection bar sits under the header (`CollectionSwitch`, #384). In the household collection the `h1` and `<title>` are "Household collection", and the page's words name it, as in "Search the household collection" (README, Households) (pending Q1). Bulk mode gains "Move to household…" (`MoveBetweenCollections`, #386).

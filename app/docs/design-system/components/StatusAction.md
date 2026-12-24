@@ -19,3 +19,4 @@ A `StatusMessage` that offers one follow-up action, such as the one-time Undo af
 - Offer the action only where the spec says it has no other entry point; when it has expired, the button answers with an alert message ("This removal can no longer be undone.") rather than disappearing silently.
 - The layout shows an alert in preference to a notice, and never offers an Undo beside an alert, so a refusal is never hidden behind an older confirmation.
 - Got it's result with Undo is one sentence, as above (spec 105 decision 15): "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." (`GotIt`).
+- **Households (spec 113).** A move between collections is drawn with no Undo: #385 decides for one lot and #386 for many. If #385 adds it, the lot's result is one sentence, as `MoveBetweenCollections` writes it.
