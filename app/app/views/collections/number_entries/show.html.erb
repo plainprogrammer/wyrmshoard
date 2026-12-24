@@ -7,16 +7,21 @@
 <main class="c-main c-page">
   <div class="c-pagehead"><div><h1 class="c-pagehead__title">Add by number</h1></div></div>
   <%= render "catalog/not_loaded", titles: @unloaded_catalogs, named: @catalogs_named %>
+  <%# What the address holds beside the destination, for the control and for an Undo to come back to the same page. %>
+  <% keep = @choice.chosen? ? { **@choice.to_params, finish: @line.finish, location: @line.location_record&.id }.compact : {} %>
   <div class="c-numentry">
+    <% if @choice.chosen? || @choice.sets.any? %>
+      <%= render "collections/number_entries/destination", destination: @destination, keep: %>
+    <% end %>
     <% if @choice.chosen? %>
-      <%= render "collections/number_entries/chosen_set", choice: @choice, finish: @line.finish, location: @line.location_record&.id %>
+      <%= render "collections/number_entries/chosen_set", choice: @choice, finish: @line.finish, location: @line.location_record&.id,
+            destination: @destination %>
       <%= render "collections/number_entries/choice", choice: @choice, line: @line, line_key: @line_key if @line.choice? %>
       <%= render "collections/number_entries/line_form", choice: @choice, line: @line, line_key: @line_key %>
     <% elsif @choice.sets.any? %>
-      <%= render "collections/number_entries/set_form", choice: @choice, named: @catalogs_named %>
+      <%= render "collections/number_entries/set_form", choice: @choice, named: @catalogs_named, destination: @destination %>
     <% end %>
-    <%= render "collections/number_entries/list", lines: @lines,
-          page_params: @choice.chosen? ? { **@choice.to_params, finish: @line.finish, location: @line.location_record&.id }.compact : {} %>
+    <%= render "collections/number_entries/list", lines: @lines, page_params: { **keep, **number_entry_destination_params(@destination) } %>
   </div>
 </main>
 <%= render "layouts/tabbar", section: :collection %>

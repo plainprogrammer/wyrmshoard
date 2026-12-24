@@ -53,6 +53,35 @@ RSpec.describe "Number entry", type: :system do
     expect(page).to have_css("#number_entry_list", text: "Psychic Frog")
   end
 
+  it "chooses Wishlist, adds from the keyboard and returns to Collection (spec 118 AC-1.2, AC-1.4, AC-2.1)", :aggregate_failures do
+    binder = create(:location, account: user.account, name: "Blue binder")
+    visit collection_number_entry_path(type: "mtg", set: "mh3", language: "en", location: binder.id)
+    within(".c-numentry__destination") { click_button "Wishlist" }
+    expect(page).to have_css(".c-numentry__destination button[aria-pressed='true']", text: "Wishlist")
+    expect(page).to have_css("#line_number:focus")
+    expect(page).to have_no_field("Location")
+    expect(page).to have_current_path(/to=wishlist/)
+    { "12" => "1 line, 1 card", "47" => "2 lines, 2 cards", "103" => "3 lines, 3 cards" }.each { |number, count| add_line(number, :enter, list: "This list: #{count}") }
+    expect(page).to have_css("#number_entry_list li", text: "on your wishlist", count: 3)
+    expect(user.account.wishes.map { it.entry.number }).to contain_exactly("12", "47", "103")
+    expect(user.account.lots).to be_empty
+    within(".c-numentry__destination") { click_button "Collection" }
+    expect(page).to have_select("Location", selected: "Blue binder")
+    expect(page).to have_no_current_path(/to=wishlist/)
+  end
+
+  it "fits a 360px screen with Wishlist chosen (spec 118 AC-1.7)", :aggregate_failures do
+    NumberEntry.add!(account: user.account, entry: Catalog::Entry.find_by!(number: "47"), quantity: 1, finish: "foil", line_key: "a" * 32,
+      destination: "wishlist")
+    visit collection_path
+    path = collection_number_entry_path(type: "mtg", set: "mh3", language: "en", to: "wishlist")
+    expect(open_in_narrow_frame(path, width: 360, ready: ".c-numentry__destination")).to eq([ 360, true ])
+    within_narrow_frame do
+      expect(page).to have_css(".c-numentry__destination button[aria-pressed='true']", text: "Wishlist")
+      expect(page).to have_css("#number_entry_list li", text: "on your wishlist")
+    end
+  end
+
   it "is reached from More and fits a 360px screen with a list (AC-1.2, NFR Accessibility)", :aggregate_failures do
     12.times { |index| NumberEntry.add!(account: user.account, entry: Catalog::Entry.find_by!(number: "47"), quantity: 1, finish: "foil", line_key: format("%032x", index)) }
     visit collection_path
