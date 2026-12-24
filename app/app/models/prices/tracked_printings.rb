@@ -1,8 +1,46 @@
-# The printings whose history the tracked level records (spec 119 decision 6).
+# The printings whose history the tracked level records (spec 119 decision 6): what the named parts of `PARTS` answer,
+# and each of those printings' twin (`Prices::Twins`), so history exists for the price a collector is shown. A printing
+# stays in the set beside its twin.
+#
+# A part is one reason to track: a name, and a callable that is given a collectible type and answers the catalog entry
+# ids of that type it wants tracked. It may answer an id another part answers, and it may expand a card into several
+# printings. It reads the primary database and writes nothing. To add a part, add its name and callable to `PARTS`;
+# twins of what it answers follow with no other change.
+#
+# @see file:prices.md
 module Prices::TrackedPrintings
   # The named parts of the tracked set, each answering catalog entry ids of one collectible type.
-  PARTS = {}.freeze
+  PARTS = {
+    owned: ->(collectible_type) do
+      # Crosses accounts on purpose (spec 119 decision 8): the refresh has no `Current.account`, and what is owned by
+      # anybody is what's tracked. Only the distinct printing of a lot is read, a key of the global catalog.
+      Lot.where(catalog_entry_id: Catalog::Entry.where(collectible_type:).select(:id)).distinct.pluck(:catalog_entry_id)
+    end
+  }.freeze
 
-  # The tracked set of one collectible type.
-  def self.ids(collectible_type) = raise(NotImplementedError)
+  # The tracked set of one collectible type, as it is now. It reads the primary database across every account, so never
+  # call it inside a transaction on the prices database. Needs no `Current.account`, writes and stores nothing, and its
+  # cost grows with what the parts answer: the twins are looked up in slices of `Prices::Refresh::BATCH_SIZE` printings.
+  #
+  # @param collectible_type [String] a key of `Catalog.sources`
+  # @return [Set<Integer>] catalog entry ids
+  def self.ids(collectible_type)
+    members = PARTS.values.flat_map { it.call(collectible_type) }.to_set
+    members | twin_ids(collectible_type, members)
+  end
+
+  # The members are ordered by set before they are sliced for `Prices::Twins.find`, whose one statement has a cross
+  # product of the sets and numbers asked: few sets to a slice keep it small.
+  def self.twin_ids(collectible_type, members)
+    reference = Prices::Twins.reference_language(collectible_type)
+    return [] unless reference
+
+    foreign = members.each_slice(Prices::Refresh::BATCH_SIZE).flat_map do |ids|
+      Catalog::Entry.where(id: ids, collectible_type:).where.not(language: reference.code).select(*Prices::Twins::COLUMNS).to_a
+    end
+    foreign.sort_by(&:catalog_set_id).each_slice(Prices::Refresh::BATCH_SIZE).flat_map do |entries|
+      Prices::Twins.find(entries, columns: Prices::Twins::COLUMNS).values.map(&:id)
+    end
+  end
+  private_class_method :twin_ids
 end
