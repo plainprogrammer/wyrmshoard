@@ -28,3 +28,4 @@ Task T8: complete — commits 736ce02b..736ce02b — tests: 317 examples, 0 fail
 Task T9: complete — commits 38644b72..38644b72 — tests: yard doc and old-name check clean
 Finding: the hosted_paid_allowed bullet of prices.md still says no setting for the kind of instance exists, stale since spec 102 — noted
 Ruling: Verification runs bin/ci checks and bin/ci fast now; the full bin/ci waits for a coordinator slot at the push, which the maintainer's pending rulings hold — system specs unseen until then, and the feature changes no view — a late system-spec failure
+Phase: execute — complete — 2026-12-24
