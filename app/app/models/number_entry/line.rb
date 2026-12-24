@@ -7,6 +7,10 @@ class NumberEntry::Line < ApplicationRecord
   belongs_to :account
   belongs_to :entry, class_name: "Catalog::Entry", foreign_key: :catalog_entry_id
   belongs_to :lot, optional: true
+  belongs_to :wish, optional: true
+
+  # Where the line went (spec 118), asked as `to_wishlist?` and `to_collection?`.
+  enum :destination, { collection: "collection", wishlist: "wishlist" }, prefix: :to, default: "collection", validate: true
 
   scope :kept, -> { where(undone_at: nil) }
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }

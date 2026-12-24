@@ -4,6 +4,8 @@
 class NumberEntry < ApplicationRecord
   KEY_FORMAT = /\A[0-9a-f]{32}\z/
   SHOWN = 10
+  # The one value of a request's `to` that sends a line to the wish list (spec 118 decision 2).
+  WISHLIST = "wishlist"
 
   # One add's outcome: its line, and whether an earlier request with the same line key made it (decision 10).
   Added = Data.define(:line, :replayed)
@@ -13,9 +15,16 @@ class NumberEntry < ApplicationRecord
 
   def self.new_line_key = SecureRandom.hex(16)
 
+  # Where a request's `to` sends a line (spec 118 decision 2): only the wish list is named, anything else is the collection,
+  # so an address that was typed or cut short never turns cards into wishes.
+  #
+  # @param value [Object] the request's value, or a destination already read
+  # @return [String] {WISHLIST} or "collection"
+  def self.destination(value) = value == WISHLIST ? WISHLIST : "collection"
+
   # Adds quantity copies of entry, in location (one of the account's, or none), at most once per line key in the
   # account's list (FR-3, AC-2.11; spec 034). The copies merge into their lot through Lot.add!, which raises RecordInvalid at the 9,999 cap (AC-4.4); nothing is recorded then.
-  def self.add!(account:, entry:, quantity:, finish:, line_key:, location: nil)
+  def self.add!(account:, entry:, quantity:, finish:, line_key:, location: nil, destination: "collection")
     raise ArgumentError, "malformed line key" unless KEY_FORMAT.match?(line_key.to_s)
 
     transaction do
