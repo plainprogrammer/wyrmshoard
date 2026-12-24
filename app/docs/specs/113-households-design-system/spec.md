@@ -7,6 +7,7 @@
 **Last Updated:** 2026-12-24
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (every user has a household), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 9 to 16), [spec 105](../105-wish-list-design-system/spec.md) (the pattern this spec follows: documents, CSS, previews and a browser proof before any view; and the six-link header)
 **Branch:** `113-households-design-system`
+**Plan:** retired in `009c274520e073c333584af9bebdb4f477960154`; read it with `git show 009c274520e073c333584af9bebdb4f477960154^:./docs/specs/113-households-design-system/plan.md`
 **Issue:** [#379](https://github.com/plainprogrammer/wyrmshoard/issues/379), households lane; [#381](https://github.com/plainprogrammer/wyrmshoard/issues/381) to [#389](https://github.com/plainprogrammer/wyrmshoard/issues/389) build from it
 **Frozen:** the current rules are in the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 

@@ -7,6 +7,7 @@
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `110-keep-a-wish-list`
+**Plan:** retired in `021ca82b1be724d32bb9b96b9e1bc10884d39612`; read it with `git show 021ca82b1be724d32bb9b96b9e1bc10884d39612^:./docs/specs/110-keep-a-wish-list/plan.md`
 **Issue:** [#489](https://github.com/plainprogrammer/wyrmshoard/issues/489), build issue 2 of [spec 094](../094-wish-list/spec.md), for [#357](https://github.com/plainprogrammer/wyrmshoard/issues/357)
 **Builds on:** spec 094 (decisions 1, 2, 5, 7 and 10; Story 1) and [spec 105](../105-wish-list-design-system/spec.md), whose design is in the [design system](../../design-system/README.md): `WishlistPage`, `WishRow`, `AddToWishlist`, `ItemPage`, `AppHeader`, `MorePage`
 **ADR:** none. A wish is one more account-owned table; no choice here has an alternative with a cost beyond this feature. Decision 9's departure from "back every rule in the database" is recorded in the area doc.
