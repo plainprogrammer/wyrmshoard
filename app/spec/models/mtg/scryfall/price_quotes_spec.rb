@@ -50,6 +50,50 @@ RSpec.describe MTG::Scryfall::PriceQuotes, type: :model do
     end
   end
 
+  describe "#lines_read (spec 111 AC-1.3)" do
+    def two_cards = [ scryfall_card("id" => "a", "prices" => { "usd" => "1.00" }), scryfall_card("id" => "b", "prices" => { "usd" => "2.00" }) ]
+
+    it "counts every line it reads: blank, unreadable, another language and no price" do
+      lines = [ "", "not json", scryfall_card("id" => "ja", "lang" => "ja"), scryfall_card("id" => "none", "prices" => {}),
+                scryfall_card("id" => "priced", "prices" => { "usd" => "1.00" }) ]
+
+      read(lines)
+
+      expect(source.lines_read).to eq(lines.size)
+    end
+
+    it "has no count before a call and starts again with each call", :aggregate_failures do
+      expect(source.lines_read).to be_nil
+      path = write_file(two_cards)
+
+      2.times { source.each_quote(path, languages: [ "en" ]).to_a }
+
+      expect(source.lines_read).to eq(2)
+    end
+
+    it "counts a line before anything of it is yielded" do
+      counts = []
+
+      source.each_quote(write_file(two_cards), languages: [ "en" ]) { counts << source.lines_read }
+
+      expect(counts).to eq([ 1, 2 ])
+    end
+
+    it "keeps the count when the file is cut short", :aggregate_failures do
+      io = StringIO.new
+      gzip = Zlib::GzipWriter.new(io)
+      gzip.puts(JSON.generate(two_cards.first))
+      gzip.flush
+      bytes = io.string.dup
+      gzip.close
+      path = dir.join("default-cards-20261113100623.jsonl.gz")
+      path.binwrite(bytes)
+
+      expect { source.each_quote(path, languages: [ "en" ]).to_a }.to raise_error(Zlib::Error)
+      expect(source.lines_read).to be > 0
+    end
+  end
+
   # Spec 085 decision 9: ruled true by the maintainer on 2026-11-13; issue #362 may change it. A ruling of false changes this
   # example, the one line `hosted_paid_allowed?` in the class and the sentence in prices.md that states it, and nothing else.
   describe ".hosted_paid_allowed? (decision 9, AC-2.11)" do
