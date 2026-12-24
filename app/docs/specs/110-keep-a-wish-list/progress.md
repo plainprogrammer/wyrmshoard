@@ -15,3 +15,6 @@ Task T0: complete — commits 0d6bf578..0d6bf578 — tests: failing as intended 
 Task T1: complete — commits fa862f9b..fa862f9b — tests: bin/ci fast 5248 examples, 0 failures; bin/ci checks green (implementer run at 7af80529); release hold line and decision-log entry held
 Task T2: complete — commits 28411331..7af80529 — tests: bin/ci fast 5248 examples, 0 failures; bin/ci checks green
 Ruling: the form accepts a finish a printing or card lists even when it is outside the vocabulary's finish_order — decision 7 offers it, so refusing it would contradict the field — a source's new finish is accepted before the vocabulary names it
+Task T3: complete — commits a1c4c629..a1c4c629 — tests: bin/ci fast 5302 examples, 0 failures; bin/ci checks owed (test hold)
+Task T4: complete — commits 9e05a9b2..9e05a9b2 — tests: bin/ci fast 5302 examples, 0 failures; three system files 63 examples, 0 failures; bin/ci checks owed (test hold)
+Ruling: T8 starts early with the parts that do not depend on T5 to T7 — the coordinator holds all test runs and allows writing, so its guard runs are owed until go — a later task may change a sentence written now
