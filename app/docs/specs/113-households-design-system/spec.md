@@ -1,7 +1,7 @@
 # Feature 113: Design System: Households
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); decisions 3, 5, 9 and 10 stay pending until the maintainer rules Q1 to Q4
 **Version:** 0.4.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
