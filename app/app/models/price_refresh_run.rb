@@ -1,6 +1,7 @@
 # One run of the daily price refresh, in the prices database (spec 089 decision 2): its identity (source, the file's
 # day, version and languages), its times, its status and the counts of what it did to rows. The run is also the guard
-# against overlap and against a run left behind (decision 7). Measurements of cost are #366's.
+# against overlap and against a run left behind (decision 7). It also holds what the run cost and how large the database
+# was afterwards (spec 111, `MEASUREMENTS`); there nil means "not measured", never 0.
 #
 # `run_on` is nil until the file's date is known; `error` holds why a run failed or was skipped.
 #
@@ -8,6 +9,10 @@
 class PriceRefreshRun < PricesRecord
   # What a run counts (spec 089 decision 2); the columns have these names and default to 0.
   COUNTS = %i[quotes_seen unchanged repriced added removed removals_withheld unknown_printings malformed].freeze
+  # What a run measures (spec 111): nullable columns with these names, nil meaning "not measured", never 0.
+  MEASUREMENTS = %i[download_seconds processing_seconds file_bytes lines_read printings_matched removal_candidates
+                    start_memory_bytes peak_memory_bytes database_bytes page_size wal_bytes free_pages current_price_rows
+                    price_change_rows].freeze
   # A running run with no progress for this long is left behind. The catalog refresh's own threshold (spec 089 decision 7).
   STALL_AFTER = 15.minutes
   # The most often the run row is touched while a download reports progress, so a long download never reads as stalled.
@@ -81,32 +86,34 @@ class PriceRefreshRun < PricesRecord
   # @return [true]
   def record_file!(version:, languages:) = update!(source_version: version, languages:)
 
-  # Ends the run as skipped, with the reason in `error`; `run_on` when it is known.
+  # Ends the run as skipped, with the reason in `error`; `run_on` when it is known. It stores what the run had counted and
+  # measured by then, so a skip after the download keeps the download's figures (spec 111 decision 1).
   #
   # @param reason [String]
   # @param run_on [Date, nil]
+  # @param values [Hash{Symbol => Numeric, nil}] counts and measurements by column name; other keys are ignored
   # @return [true]
-  def skip!(reason, run_on: nil) = update!(status: "skipped", error: reason, run_on: run_on || self.run_on, finished_at: Time.current)
+  def skip!(reason, run_on: nil, values: {}) = update!(status: "skipped", error: reason, run_on: run_on || self.run_on, finished_at: Time.current, **recorded(values))
 
-  # Ends the run as finished with its counts (keys outside COUNTS are ignored).
+  # Ends the run as finished with its counts and measurements.
   #
-  # @param counts [Hash{Symbol => Integer}]
+  # @param values [Hash{Symbol => Numeric, nil}] by `COUNTS` or `MEASUREMENTS` name; other keys are ignored
   # @return [true]
-  def finish!(counts) = update!(status: "finished", finished_at: Time.current, **counted(counts))
+  def finish!(values) = update!(status: "finished", finished_at: Time.current, **recorded(values))
 
-  # Ends the run as failed with `"<class>: <message>"` and the counts so far.
+  # Ends the run as failed with `"<class>: <message>"` and what it counted and measured so far.
   #
   # @param error [StandardError]
-  # @param counts [Hash{Symbol => Integer}]
+  # @param values [Hash{Symbol => Numeric, nil}] by `COUNTS` or `MEASUREMENTS` name; other keys are ignored
   # @return [true]
-  def fail!(error, counts) = update!(status: "failed", error: "#{error.class}: #{error.message}", finished_at: Time.current, **counted(counts))
+  def fail!(error, values) = update!(status: "failed", error: "#{error.class}: #{error.message}", finished_at: Time.current, **recorded(values))
 
-  # Stores the counts so far and counts as progress (the stall rule reads `updated_at`). Written outside any batch's
-  # transaction.
+  # Stores the counts and measurements so far and counts as progress (the stall rule reads `updated_at`), so a run later
+  # closed as interrupted keeps them. Written outside any batch's transaction.
   #
-  # @param counts [Hash{Symbol => Integer}]
+  # @param values [Hash{Symbol => Numeric, nil}] by `COUNTS` or `MEASUREMENTS` name; other keys are ignored
   # @return [true]
-  def progress!(counts) = update!(**counted(counts), updated_at: Time.current)
+  def progress!(values) = update!(**recorded(values), updated_at: Time.current)
 
   # A progress callback for a download: touches the run at most once per HEARTBEAT_EVERY. It ignores its arguments (a
   # download's progress callback passes the bytes done and the total).
@@ -121,5 +128,6 @@ class PriceRefreshRun < PricesRecord
   end
 
   private
-    def counted(counts) = counts.slice(*COUNTS)
+    # nil values are kept: a measurement that couldn't be taken is stored as nil.
+    def recorded(values) = values.slice(*COUNTS, *MEASUREMENTS)
 end
