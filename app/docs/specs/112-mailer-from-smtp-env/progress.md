@@ -13,3 +13,4 @@ Task T4: complete — commits dc188bdd..af108b1b — tests: bin/ci fast 5243 exa
 Phase: execute — complete — 2026-12-24
 Phase: review — started — 2026-12-24
 Phase: review — complete — 2026-12-24 — evidence PASS
+Handoff: review — done: tasks 1 to 4, implementation review and fix pass, main merged, session wrap — next: push, draft pull request, green CI, mark ready — open: the owed items in verification.md, and the pull request number in the distillation log
