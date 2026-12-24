@@ -83,3 +83,27 @@ A version 2 file adds a Locations section after the lots' sections: the same `c-
 - The apply form's removal wording covers both: "Applying removes 1 lot (2 copies) and 2 locations and can't be undone." and the checkbox "I understand this removes 1 lot and 2 locations" (or only the part that applies). The checkbox appears when the plan removes a lot or a location; a plan that only adds or renames locations needs none.
 - A file whose only change is a location is applicable and shows the apply form; a file with nothing to change in lots, locations or view shows none.
 - No new class is needed.
+
+## Wishes section (spec 116)
+
+A version 5 file adds a Wishes section after the proxies': the same `c-section__head`, a `c-stats` of Wishes added, changed, unchanged and removed, and the removed wishes in a `c-list c-import__list` of the first 100 with "and N more". Each removed wish is its card's name, then in `c-list__meta` what it asks for ("Any printing" or set, number and language, then the finish or "Any finish"), with its quantity at the end of the row. A file of version 1 to 4 shows one `c-import__note` instead. Wish rows with problems have their own section, "Wishes with problems", after the proxies': counts by reason, then each row as "Wish N", laid out as a lot row with problems is.
+
+```html
+<section id="wishes">
+  <div class="c-section__head"><h2 class="c-section__title">Wishes</h2></div>
+  <dl class="c-stats">
+    <div class="c-stat"><dt>Wishes added</dt><dd>2</dd></div>
+    <div class="c-stat"><dt>Wishes changed</dt><dd>1</dd></div>
+    <div class="c-stat"><dt>Wishes unchanged</dt><dd>0</dd></div>
+    <div class="c-stat"><dt>Wishes removed</dt><dd>1</dd></div>
+  </dl>
+  <ul class="c-list c-import__list" id="removed_wishes">
+    <li><span>Serra Angel <span class="c-list__meta">Any printing · Foil</span></span><span class="c-list__end">×2</span></li>
+  </ul>
+</section>
+
+<p class="c-import__note" id="wishes_note">This file was written before wishes were part of an export, so your wishes would stay.</p>
+```
+
+- The apply form's removal wording and checkbox count wishes after any lots, locations, decks and proxies, and the checkbox appears when the plan removes any of them.
+- No new class is needed.

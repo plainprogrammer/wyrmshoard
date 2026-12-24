@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-24). Written with spec 116; accepted with its approval. The price, replacing the list on apply, the finish rule and the whole-file refusal below are spec 116's decisions 1, 2, 5 and 7, pending that approval; a different ruling changes this document.
+Proposed (2026-12-24). Written with spec 116, which is approved and built; the finish rule below was ruled with that approval. The price, the times, replacing the list on apply and the whole-file refusal (spec 116 decisions 1, 4, 2 and 7) wait for the maintainer's ruling: a different ruling changes this document, and it is Accepted once they are ruled.
 
 **Date:** 2026-12-24
 **Feature:** 116-wishes-in-export-import
