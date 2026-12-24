@@ -1,5 +1,7 @@
 # One line of number entry (spec 026 decisions 3, 8 and 10): the number, quantity and finish as typed, the line key,
 # and the entry they match among the active entries of the chosen set and language. Errors sit on their own field.
+# A wish line (spec 118), one whose destination is the wish list, takes only what a collector can wish for, and its
+# location is not judged: a wish has no place (decisions 4 and 5).
 class NumberEntry::LineForm
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -10,9 +12,10 @@ class NumberEntry::LineForm
   attribute :line_key, :string
   attribute :pick, :string
   attribute :location, :string
+  attribute :destination, :string, default: "collection"
   attr_accessor :set, :language, :account
 
-  validate :line_key_well_formed, :quantity_in_range, :single_entry, :finish_offered, :location_known
+  validate :line_key_well_formed, :quantity_in_range, :single_entry, :finish_offered, :entry_wishable, :location_known
 
   # A number as decision 8's second step compares it: trimmed, lower case, without leading zeros, at least one character.
   def self.normalize(number) = number.to_s.strip.downcase.sub(/\A0+(?=.)/, "")
@@ -34,6 +37,11 @@ class NumberEntry::LineForm
   # @return [Location, nil] with its parent set when it is a zone
   def location_record = choices.find(location.to_s.strip)
 
+  # Whether the line goes to the wish list (spec 118); any other destination is the collection's.
+  #
+  # @return [Boolean]
+  def wishlist? = destination == NumberEntry::WISHLIST
+
   def blank_number? = number.to_s.strip.empty? && pick.blank?
 
   # More than one entry matches and the collector hasn't picked one (AC-2.9).
@@ -50,7 +58,13 @@ class NumberEntry::LineForm
     matches.first if matches.one?
   end
 
-  def add_attributes = { entry:, quantity: parsed_quantity, finish: (finish if entry_finishes.any?), line_key:, location: location_record }
+  # What {NumberEntry.add!} takes beside the account, so ask a valid line only. The destination goes along, and for a
+  # wish line `add!` leaves the location unread (spec 118 decision 4). No finish for an entry that lists none.
+  #
+  # @return [Hash]
+  def add_attributes
+    { entry:, quantity: parsed_quantity, finish: (finish if entry_finishes.any?), line_key:, location: location_record, destination: }
+  end
 
   private
     def find_matches
@@ -89,9 +103,18 @@ class NumberEntry::LineForm
       errors.add(:finish, "isn't available for this printing")
     end
 
-    # A location other than none must be one of the account's (spec 034 decision 5).
+    # What can be wished is what the card page offers (spec 118 decision 5). Number entry matches entries of every kind, so
+    # this is asked once the line's one printing is known, and a choice between matches still lists them all.
+    def entry_wishable
+      return unless wishlist? && entry && !entry.wishable?
+
+      errors.add(:number, "#{entry.name} isn't a card, so it can't go on your wishlist.")
+    end
+
+    # A location other than none must be one of the account's (spec 034 decision 5), except on a wish line, which takes
+    # none and passes the field along unread (spec 118 decision 4).
     def location_known
-      return if location.blank? || location_record
+      return if wishlist? || location.blank? || location_record
 
       errors.add(:location, "That location isn't one of yours any more. Choose again.")
     end
