@@ -179,14 +179,15 @@ module ExportFormat
       return [] unless data.is_a?(Hash)
 
       lots = data["lots"].is_a?(Array) ? data["lots"].each_with_index.select { |lot, _index| lot.is_a?(Hash) } : []
-      times = [ [ "/exported_at", data["exported_at"] ] ] +
-        lots.flat_map { |lot, index| %w[added_at changed_at].map { |name| [ "/lots/#{index}/#{name}", lot[name] ] } }
+      version = schema_version(data)
+      wishes = version >= 5 && data["wishes"].is_a?(Array) ? data["wishes"].each_with_index.select { |wish, _index| wish.is_a?(Hash) } : []
+      # The rows with times, each with its pointer: the lots, and from version 5 the wishes.
+      timed = lots.map { |lot, index| [ lot, "/lots/#{index}" ] } + wishes.map { |wish, index| [ wish, "/wishes/#{index}" ] }
+      times = [ [ "/exported_at", data["exported_at"] ] ] + timed.flat_map { |row, at| %w[added_at changed_at].map { |name| [ "#{at}/#{name}", row[name] ] } }
       checked = times.reject { |at, _value| failed.include?(at) }
       real = checked.select { |_at, value| moment?(value) }.to_set { |at, _value| at }
       not_times = checked.reject { |at, _value| real.include?(at) }.map { |at, _value| Problem.new("not_a_time", at) }
-      backwards = lots.select { |lot, index| changed_before_added?(lot, "/lots/#{index}", real) }
-        .map { |_lot, index| Problem.new("changed_before_added", "/lots/#{index}/changed_at") }
-      version = schema_version(data)
+      backwards = timed.select { |row, at| changed_before_added?(row, at, real) }.map { |_row, at| Problem.new("changed_before_added", "#{at}/changed_at") }
       long = version >= 4 ? long_deck_names(data, failed) : []
       failed = failed | long.to_set(&:at)
       repeats = lots.select { |lot, index| identity_readable?(lot, "/lots/#{index}", failed) }.group_by { |lot, _index| identity(lot, version) }.values
@@ -352,8 +353,8 @@ module ExportFormat
       end
     end
 
-    def self.changed_before_added?(lot, at, real)
-      real.include?("#{at}/added_at") && real.include?("#{at}/changed_at") && lot["changed_at"] < lot["added_at"]
+    def self.changed_before_added?(row, at, real)
+      real.include?("#{at}/added_at") && real.include?("#{at}/changed_at") && row["changed_at"] < row["added_at"]
     end
 
     def self.moment?(value)

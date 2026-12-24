@@ -225,6 +225,8 @@ A **wish** is a card that the collector wants, with how many more copies they wa
 | `quantity` | A whole number from 1 to 9,999 | How many copies are wanted. |
 | `max_price` | A string in the form of [price paid](#price-paid), or `null` | The most the collector would pay for **one copy**, in the file's currency; `null` when not recorded. |
 | `note` | A string of 1 to 200 Unicode code points that isn't only white space and holds no U+0000, or `null` | What the collector wrote about the wish. An empty string never stands for `null`. |
+| `added_at` | A [time](#times) | When the wish was added to the list. |
+| `changed_at` | A [time](#times) | When the wish was last changed. Never earlier than `added_at`. |
 
 Every field in the table is required. A field that this document doesn't define is ignored, as for a lot.
 
@@ -262,7 +264,7 @@ A file can be wrong in two different ways, and the format keeps them apart.
 
 - it is UTF-8 JSON, and no object holds the same key twice
 - every time is a real moment
-- no lot's `changed_at` is earlier than its `added_at`
+- no lot's `changed_at`, and from version 5 no wish's, is earlier than its `added_at`
 - no two lots have the same [identity](#lot-identity)
 - from version 2, no two locations have the same [identity](#location-identity)
 - from version 3, every lot's `location` that is a name is one of the file's locations, compared by comparison key (`unknown_location`)
@@ -330,13 +332,13 @@ Two well-formed files of the same version hold the same collection when all of t
 - From version 2, their locations are equal as sets of names, compared exactly, character for character, as written in the files, without normalising either. "box" and "Box" are different locations here, although a reader treats them as one when it matches locations (see [Location identity](#location-identity)); the order of the locations never counts.
 - From version 4, their decks are equal as sets of `name`, `collectible_type` and `format`, each compared exactly as written. A deck's name "izzet" and "Izzet" are different decks here, and so are two decks that differ only in their format; the order of the decks never counts.
 - From version 4, their proxies are equal as sets of deck name (as written), zone key, entry identity, finish and quantity, each compared exactly. The order of the proxies doesn't matter.
-- From version 5, their wishes are equal as sets. Each wish in one file has exactly one wish in the other with the same [wish identity](#wish-identity), and those two have the same `quantity`, `max_price` and `note`, compared exactly, as written. The `identity` of a printing wish, every `name` and an entry's descriptive fields never count, and neither does the order of the wishes.
+- From version 5, their wishes are equal as sets. Each wish in one file has exactly one wish in the other with the same [wish identity](#wish-identity), and those two have the same `quantity`, `max_price`, `note`, `added_at` and `changed_at`, compared exactly, as written. The `identity` of a printing wish, every `name` and an entry's descriptive fields never count, and neither does the order of the wishes.
 
 Every comparison is exact, character for character. A writer writes each value as the instance stores it: the email address in lower case, the name and the email address without spaces around them, the currency in upper case.
 
 These never count: `exported_at`, `generator`, the order of the lots, the descriptive fields, fields this document doesn't define, and how the JSON is laid out.
 
-This is what "matched" means when an export is restored into another instance and exported again. It follows that a reader which restores a collection keeps each lot's `added_at` and `changed_at` as the file gives them.
+This is what "matched" means when an export is restored into another instance and exported again. It follows that a reader which restores a collection keeps each lot's `added_at` and `changed_at`, and each wish's, as the file gives them.
 
 ## Versions
 
@@ -571,8 +573,8 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `wishes.quantity` | `quantity` | |
 | `wishes.max_price_cents` | `max_price` | |
 | `wishes.note` | `note` | |
-| `wishes.created_at` | Left out | A wish is written without its times. |
-| `wishes.updated_at` | Left out | A wish is written without its times. |
+| `wishes.created_at` | `added_at` | |
+| `wishes.updated_at` | `changed_at` | |
 | `users.id` | Left out | An internal id. |
 | `users.account_id` | Left out | An internal id. |
 | `users.name` | `name` | |
@@ -603,7 +605,7 @@ Version 4 adds `valid/decks-all-formats.json` (one deck of each format of the co
 
 Version 4's proxies add `valid/proxies-v4.json` (proxies of two finishes of one printing, one with no finish and one in a second zone), `invalid/proxies-*.json` (a list that is missing or isn't a list) and `invalid/proxy-*.json` (the forms a proxy can break: not an object, a quantity of 0 or over 9,999, another key, a blank finish, no entry, a deck the file doesn't list, and the same identity twice, once with the deck in another case), and `comparison/v4-different-proxy-added.json`. Every other version 4 file carries `"proxies": []`.
 
-Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price or note, or leave one wish out.
+Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, a time that isn't real, a change before the addition, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price, note or time of change, or leave one wish out.
 
 [`examples/problems.json`](examples/problems.json) names, for each invalid file, why it isn't well-formed (`why`), the rule it breaks (`rule`) and where (`at`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the file, empty for the whole file).
 
@@ -614,7 +616,7 @@ A `rule` is the schema keyword that fails (`required`, `const`, `pattern`, `mini
 | `not_utf8` | The file isn't UTF-8. |
 | `not_json` | The file isn't JSON, starts with a byte order mark, or has an object that holds the same key twice. |
 | `not_a_time` | A time has the right form but isn't a real moment. |
-| `changed_before_added` | A lot's `changed_at` is earlier than its `added_at`. |
+| `changed_before_added` | A lot's, or a wish's (version 5), `changed_at` is earlier than its `added_at`. |
 | `duplicate_lot` | A lot has the same identity as an earlier lot in the file. |
 | `duplicate_location` | A location, or from version 4 a deck, has the same comparison key as an earlier location or deck in the file; the locations are judged before the decks. |
 | `duplicate_proxy` | A proxy (version 4) has the same identity as an earlier proxy in the file: the same deck by comparison key, zone, entry and finish. |

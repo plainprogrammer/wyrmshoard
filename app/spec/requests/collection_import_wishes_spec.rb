@@ -160,7 +160,7 @@ RSpec.describe "Importing wishes", type: :request do
   end
 
   it "says nothing of wishes in the notice when none changes" do
-    held = create(:wish, account:, identity: card)
+    held = held_wish(account, identity: card)
     preview(import_file_v5(user, [ import_row(import_printing, location: nil) ], wishes: [ import_wish(held.identity) ]))
 
     apply

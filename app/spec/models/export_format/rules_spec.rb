@@ -603,7 +603,8 @@ RSpec.describe ExportFormat::Rules, type: :model do
     end
 
     def wish(**changes)
-      { "identity" => card, "entry" => entry, "finish" => "foil", "quantity" => 2, "max_price" => nil, "note" => nil }.merge(changes.transform_keys(&:to_s))
+      { "identity" => card, "entry" => entry, "finish" => "foil", "quantity" => 2, "max_price" => nil, "note" => nil,
+        "added_at" => "2026-10-03T20:11:02Z", "changed_at" => "2026-10-03T20:11:02Z" }.merge(changes.transform_keys(&:to_s))
     end
 
     def any_printing(**changes) = wish(entry: nil, finish: nil, **changes)
@@ -636,6 +637,11 @@ RSpec.describe ExportFormat::Rules, type: :model do
         wish(max_price: 1.5) => %w[type /wishes/0/max_price],
         wish(max_price: "1.5") => %w[pattern /wishes/0/max_price],
         wish(max_price: "") => %w[pattern /wishes/0/max_price],
+        wish.except("added_at") => %w[required /wishes/0/added_at],
+        wish.except("changed_at") => %w[required /wishes/0/changed_at],
+        wish(added_at: "2026-10-03") => %w[pattern /wishes/0/added_at],
+        wish(changed_at: nil) => %w[type /wishes/0/changed_at],
+        wish(added_at: "2026-10-03T24:00:00Z") => %w[not_a_time /wishes/0/added_at],
         wish.except("note") => %w[required /wishes/0/note],
         wish(note: "") => %w[minLength /wishes/0/note],
         wish(note: "   ") => %w[pattern /wishes/0/note],
@@ -656,6 +662,12 @@ RSpec.describe ExportFormat::Rules, type: :model do
 
     it "finds a malformed price" do
       expect(problems_of(with_wishes(wish(max_price: "1,50")))).to eq([ %w[pattern /wishes/0/max_price] ])
+    end
+
+    it "finds an unreal time and a change before the addition, on a wish" do
+      wishes = [ wish(changed_at: "2026-02-30T00:00:00Z"), wish(finish: "nonfoil", changed_at: "2026-10-03T20:11:01Z") ]
+
+      expect(problems_of(with_wishes(*wishes))).to eq([ %w[not_a_time /wishes/0/changed_at], %w[changed_before_added /wishes/1/changed_at] ])
     end
 
     it "accepts the values at the edges of a wish's rules", :aggregate_failures do

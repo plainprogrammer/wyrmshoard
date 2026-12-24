@@ -19,11 +19,12 @@ module ImportHelpers
   end
 
   # A wish of a version 5 file (spec 116): a catalog entry makes a printing wish, a catalog identity an any-printing one.
-  def import_wish(target, finish: nil, quantity: 1, note: nil, max_price: nil)
+  def import_wish(target, finish: nil, quantity: 1, note: nil, max_price: nil, added_at: "2026-10-01T10:00:00Z", changed_at: added_at)
     entry = (target if target.is_a?(Catalog::Entry))
     card = entry ? entry.identity : target
     { "identity" => { "collectible_type" => card.collectible_type, "source_id" => card.external_key, "name" => card.name },
-      "entry" => entry && import_entry(entry), "finish" => finish, "quantity" => quantity, "max_price" => max_price, "note" => note }
+      "entry" => entry && import_entry(entry), "finish" => finish, "quantity" => quantity, "max_price" => max_price, "note" => note,
+      "added_at" => added_at, "changed_at" => changed_at }
   end
 
   def import_file(user, lots, **fields)
@@ -64,6 +65,11 @@ module ImportHelpers
   # A held lot with the file's times, as the model specs of spec 025 make them.
   def held_lot(account, entry, quantity:, added_at: "2026-10-01T10:00:00Z", changed_at: added_at, **attributes)
     create(:lot, account:, entry:, quantity:, created_at: Time.iso8601(added_at), updated_at: Time.iso8601(changed_at), **attributes)
+  end
+
+  # A held wish with the times `import_wish` writes by default, so that a file's equal wish of it counts as unchanged.
+  def held_wish(account, added_at: "2026-10-01T10:00:00Z", changed_at: added_at, **attributes)
+    create(:wish, account:, created_at: Time.iso8601(added_at), updated_at: Time.iso8601(changed_at), **attributes)
   end
 
   # Previews +data+ for +account+ and stores it, as the preview page does; returns the ImportUpload. A file the preview

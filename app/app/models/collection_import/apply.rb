@@ -88,14 +88,15 @@ class CollectionImport::Apply
     end
 
     # Every wish row to write, by row number, built before the lock: the card's id, the printing's or nil for any printing,
-    # the finish, the price the collector would pay and the note. The quantity is the replanned plan's (spec 116 decision 2).
-    # Empty for a file older than version 5.
+    # the finish, the price the collector would pay, the note and the file's two times. The quantity is the replanned plan's
+    # (spec 116 decision 2). Empty for a file older than version 5.
     def wish_attributes(import)
       return {} unless import.wishes_counted?
 
       import.wish_rows.reject(&:problem?).to_h do |row|
         catalog_identity_id, catalog_entry_id = import.wish_target(row)
-        [ row.number, { catalog_identity_id:, catalog_entry_id:, finish: row.finish, max_price_cents: row.max_price&.delete(".")&.to_i, note: row.note } ]
+        [ row.number, { catalog_identity_id:, catalog_entry_id:, finish: row.finish, max_price_cents: row.max_price&.delete(".")&.to_i, note: row.note,
+                        created_at: Time.iso8601(row.added_at), updated_at: Time.iso8601(row.changed_at) } ]
       end
     end
 
@@ -193,18 +194,18 @@ class CollectionImport::Apply
     WISH_ROW_MARKS = "(#{Array.new(WISH_WRITE_COLUMNS.size, "?").join(", ")})".freeze
     # What a conflicting wish takes, and each kind's conflict target: the expression and the predicate of its partial unique
     # index, which also hold for a NULL finish. A printing wish takes its printing's present card too (spec 116 AC-3.10).
-    WISH_UPDATE = "quantity = excluded.quantity, max_price_cents = excluded.max_price_cents, note = excluded.note, updated_at = excluded.updated_at".freeze
+    WISH_UPDATE = "quantity = excluded.quantity, max_price_cents = excluded.max_price_cents, note = excluded.note, " \
+      "created_at = excluded.created_at, updated_at = excluded.updated_at".freeze
     PRINTING_WISH_UPSERT = "(account_id, catalog_entry_id, COALESCE(finish, '')) WHERE catalog_entry_id IS NOT NULL " \
       "DO UPDATE SET catalog_identity_id = excluded.catalog_identity_id, #{WISH_UPDATE}".freeze
     ANY_PRINTING_WISH_UPSERT = "(account_id, catalog_identity_id, COALESCE(finish, '')) WHERE catalog_entry_id IS NULL DO UPDATE SET #{WISH_UPDATE}".freeze
 
     # One multi-row INSERT .. ON CONFLICT per batch on the wish's identity, so a changed wish keeps its id: the quantity is
-    # set, never summed as `Wish.add!` does (spec 116 decision 2). Through placeholders like the lots'; the rows were
-    # validated by the reader, so Wish's callbacks and validations are skipped on purpose (spec 028 FR-3; a spec checks the
-    # written rows against `Wish`).
+    # set, never summed as `Wish.add!` does (spec 116 decision 2), and both times are the file's. Through placeholders like the
+    # lots'; the rows were validated by the reader, so Wish's callbacks and validations are skipped on purpose (spec 028 FR-3;
+    # a spec checks the written rows against `Wish`).
     def upsert_wishes!(attributes, conflict)
-      now = Time.current
-      rows = attributes.map { |row| row.merge(account_id: @account.id, created_at: now, updated_at: now).values_at(*WISH_WRITE_COLUMNS) }
+      rows = attributes.map { |row| row.merge(account_id: @account.id).values_at(*WISH_WRITE_COLUMNS) }
       sql = "INSERT INTO wishes (#{WISH_WRITE_COLUMNS.join(", ")}) VALUES #{Array.new(rows.size, WISH_ROW_MARKS).join(", ")} ON CONFLICT #{conflict}"
       Wish.connection.execute(Wish.sanitize_sql_array([ sql, *rows.flatten ]))
     end

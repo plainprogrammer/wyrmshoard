@@ -24,7 +24,7 @@ RSpec.describe CollectionImport::Apply, type: :model do
     entry = import_printing
     changed, kept, gone = card("Shock"), card("Opt"), card("Duress")
     create(:wish, account:, identity: changed)
-    create(:wish, account:, identity: kept, note: "kept")
+    held_wish(account, identity: kept, note: "kept")
     create(:wish, account:, identity: gone)
     elsewhere = create(:wish, identity: gone)
     upload = preview!([ import_wish(changed, quantity: 3, note: "why? 'more'"), import_wish(kept, note: "kept"), import_wish(entry, finish: "foil", quantity: 2) ])
@@ -37,16 +37,20 @@ RSpec.describe CollectionImport::Apply, type: :model do
 
   it "keeps a changed wish's id, for a printing wish and an any-printing one, and doesn't write an unchanged one", :aggregate_failures do
     entry = import_printing
-    printing = create(:wish, account:, entry:, finish: "foil", updated_at: 1.day.ago)
-    any = create(:wish, account:, identity: card, updated_at: 1.day.ago)
-    unchanged = create(:wish, account:, identity: card("Opt"), updated_at: 1.day.ago)
+    printing = held_wish(account, entry:, finish: "foil")
+    any = held_wish(account, identity: card)
+    unchanged = held_wish(account, identity: card("Opt"))
     before = unchanged.reload.attributes
 
-    apply(preview!([ import_wish(entry, finish: "foil", quantity: 4), import_wish(any.identity, note: "new"), import_wish(unchanged.identity) ]))
+    later = "2026-11-02T03:04:05Z"
+
+    apply(preview!([ import_wish(entry, finish: "foil", quantity: 4, changed_at: later), import_wish(any.identity, added_at: later),
+      import_wish(unchanged.identity) ]))
 
     expect(account.wishes.order(:id).pluck(:id)).to eq([ printing.id, any.id, unchanged.id ])
-    expect([ printing.reload.quantity, any.reload.note ]).to eq([ 4, "new" ])
-    expect([ printing.updated_at, any.updated_at ]).to all(be > 1.hour.ago)
+    expect([ printing.reload.quantity, printing.created_at, printing.updated_at ])
+      .to eq([ 4, Time.utc(2026, 10, 1, 10), Time.utc(2026, 11, 2, 3, 4, 5) ])
+    expect([ any.reload.created_at, any.updated_at ]).to all(eq(Time.utc(2026, 11, 2, 3, 4, 5)))
     expect(unchanged.reload.attributes).to eq(before)
   end
 
@@ -100,8 +104,8 @@ RSpec.describe CollectionImport::Apply, type: :model do
     "a wish it would remove is removed" => -> { account.wishes.order(:id).last.destroy! }
   }.each do |name, change|
     it "is stale when #{name} before the apply", :aggregate_failures do
-      held = create(:wish, account:, identity: card)
-      create(:wish, account:, identity: card("Shock"))
+      held = held_wish(account, identity: card)
+      held_wish(account, identity: card("Shock"))
       upload = preview!([ import_wish(held.identity, quantity: 2) ])
       instance_exec(&change)
       before = rows

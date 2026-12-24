@@ -419,6 +419,16 @@
     "rule": "pattern",
     "at": "/wishes/0/max_price"
   },
+  "invalid/wish-time-not-real.json": {
+    "why": "A wish was added on 30 February, which is not a real moment.",
+    "rule": "not_a_time",
+    "at": "/wishes/0/added_at"
+  },
+  "invalid/wish-changed-before-added.json": {
+    "why": "A wish was changed a second before it was added.",
+    "rule": "changed_before_added",
+    "at": "/wishes/0/changed_at"
+  },
   "invalid/wish-note-blank.json": {
     "why": "A wish's note is only spaces; no note is written as null.",
     "rule": "pattern",

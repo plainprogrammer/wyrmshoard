@@ -66,7 +66,8 @@ RSpec.describe "The export format's document" do
 
       expect(mapped.to_h { |row| [ row["Column"], row["In the file"] ] }).to eq(
         "wishes.catalog_identity_id" => "identity", "wishes.catalog_entry_id" => "entry", "wishes.finish" => "finish",
-        "wishes.quantity" => "quantity", "wishes.max_price_cents" => "max_price", "wishes.note" => "note")
+        "wishes.quantity" => "quantity", "wishes.max_price_cents" => "max_price", "wishes.note" => "note",
+        "wishes.created_at" => "added_at", "wishes.updated_at" => "changed_at")
     end
 
     it "accounts for every table that belongs to an account or a user (AC-3.4)" do
@@ -100,7 +101,7 @@ RSpec.describe "The export format's document" do
         deck_proxies.id deck_proxies.account_id deck_proxies.created_at deck_proxies.updated_at
         lots.id lots.account_id lots.lot_key
         users.id users.account_id users.password_digest users.admin users.created_at users.updated_at
-        wishes.id wishes.account_id wishes.created_at wishes.updated_at
+        wishes.id wishes.account_id
       ])
     end
   end

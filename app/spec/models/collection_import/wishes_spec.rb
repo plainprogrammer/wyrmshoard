@@ -24,9 +24,9 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     printing = import_printing
     other = card("Shock")
     kept = import_printing
-    any = create(:wish, account:, identity: printing.identity)
-    edited = create(:wish, account:, identity: other, quantity: 2)
-    create(:wish, account:, entry: kept, finish: "foil")
+    any = held_wish(account, identity: printing.identity)
+    edited = held_wish(account, identity: other, quantity: 2)
+    held_wish(account, entry: kept, finish: "foil")
 
     # The printing wish and the held any-printing wish name one card and no finish, and are not one wish.
     wishes = compared([ import_wish(printing), import_wish(other, quantity: 3), import_wish(kept, finish: "foil") ])
@@ -41,10 +41,10 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
   it "counts a change of quantity or note", :aggregate_failures do
     cards = Array.new(4) { |index| card("Card #{index}") }
-    create(:wish, account:, identity: cards[0])
-    create(:wish, account:, identity: cards[1], note: "old")
-    create(:wish, account:, identity: cards[2], note: "dropped")
-    create(:wish, account:, identity: cards[3], note: "kept", quantity: 2)
+    held_wish(account, identity: cards[0])
+    held_wish(account, identity: cards[1], note: "old")
+    held_wish(account, identity: cards[2], note: "dropped")
+    held_wish(account, identity: cards[3], note: "kept", quantity: 2)
 
     wishes = compared([ import_wish(cards[0], quantity: 2), import_wish(cards[1], note: "new"), import_wish(cards[2]),
       import_wish(cards[3], note: "kept", quantity: 2) ])
@@ -55,10 +55,10 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
   it "counts a changed price", :aggregate_failures do
     cards = Array.new(4) { |index| card("Card #{index}") }
-    create(:wish, account:, identity: cards[0])
-    create(:wish, account:, identity: cards[1], max_price_cents: 150)
-    create(:wish, account:, identity: cards[2], max_price_cents: 0)
-    create(:wish, account:, identity: cards[3], max_price_cents: 5)
+    held_wish(account, identity: cards[0])
+    held_wish(account, identity: cards[1], max_price_cents: 150)
+    held_wish(account, identity: cards[2], max_price_cents: 0)
+    held_wish(account, identity: cards[3], max_price_cents: 5)
 
     wishes = compared([ import_wish(cards[0], max_price: "1.00"), import_wish(cards[1], max_price: "1.51"), import_wish(cards[2]),
       import_wish(cards[3], max_price: "0.05") ])
@@ -67,9 +67,23 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     expect(wishes.counts).to eq(added: 0, changed: 3, unchanged: 1, removed: 0)
   end
 
+  it "counts a time-only difference as changed, and a sub-second held time as unchanged", :aggregate_failures do
+    cards = Array.new(3) { |index| card("Card #{index}") }
+    held_wish(account, identity: cards[0])
+    held_wish(account, identity: cards[1])
+    held = held_wish(account, identity: cards[2])
+    held.update_columns(created_at: held.created_at + 0.9, updated_at: held.updated_at + 0.9)
+
+    wishes = compared([ import_wish(cards[0], added_at: "2026-10-01T09:59:59Z", changed_at: "2026-10-01T10:00:00Z"),
+      import_wish(cards[1], changed_at: "2026-10-01T10:00:01Z"), import_wish(cards[2]) ])
+
+    expect(wishes.changed.map(&:number)).to eq([ 1, 2 ])
+    expect(wishes.counts).to eq(added: 0, changed: 2, unchanged: 1, removed: 0)
+  end
+
   it "counts no change for an equal wish, a stored note holding U+0000 or only U+2028 included", :aggregate_failures do
     cards = Array.new(3) { |index| card("Card #{index}") }
-    held = cards.map { |identity| create(:wish, account:, identity:) }
+    held = cards.map { |identity| held_wish(account, identity:) }
     [ "a\u0000b", "\u0000", "\u2028" ].zip(held).each { |note, wish| store_note(wish, note) }
 
     wishes = compared([ import_wish(cards[0], note: "ab"), import_wish(cards[1]), import_wish(cards[2]) ])
@@ -80,7 +94,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
   it "counts a held wish that only a problem row names as removed", :aggregate_failures do
     identity = card
-    held = create(:wish, account:, identity:)
+    held = held_wish(account, identity:)
 
     wishes = compared([ import_wish(identity, quantity: 10_000) ])
 
@@ -97,7 +111,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     targets = [ [ card("Alpha") ], [ card("Alpha"), "foil" ], [ printing.(aaa, "2", "de") ], [ two ], [ two, "foil" ], [ printing.(aaa, "10") ],
       [ printing.(aaa, "★") ], [ printing.(bbb, "1") ], [ card("Beta") ] ]
     targets.unshift([ import_printing(name: "Zulu", language: "de", localized_name: "Aardvark") ])
-    targets.map { |target, finish| create(:wish, account:, finish:, **(target.is_a?(Catalog::Entry) ? { entry: target } : { identity: target })) }
+    targets.map { |target, finish| held_wish(account, finish:, **(target.is_a?(Catalog::Entry) ? { entry: target } : { identity: target })) }
   end
 
   it "lists removed wishes by name, any printing first, then set, number, language and finish", :aggregate_failures do
@@ -111,7 +125,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
   end
 
   it "lists the first 100 removed wishes and counts the rest", :aggregate_failures do
-    101.times { |index| create(:wish, account:, identity: card("Card #{index.to_s.rjust(3, "0")}")) }
+    101.times { |index| held_wish(account, identity: card("Card #{index.to_s.rjust(3, "0")}")) }
 
     wishes = compared([])
 
@@ -121,8 +135,8 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
   it "reads the held wishes in one statement, the account's own only", :aggregate_failures do
     create(:wish, identity: card("Another account's"))
-    3.times { create(:wish, account:, identity: card) }
-    create(:wish, account:, entry: import_printing)
+    3.times { held_wish(account, identity: card) }
+    held_wish(account, entry: import_printing)
     subject = import([])
 
     expect(wish_statements { subject.wishes }.size).to eq(1)
@@ -130,7 +144,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
   end
 
   it "counts nothing for a version 4 file, whose fingerprint is what it was", :aggregate_failures do
-    create(:wish, account:, identity: card)
+    held_wish(account, identity: card)
     read = CollectionImport.new(account:, file: import_io(import_file_v4(user, [])))
     plan = nil
 
@@ -143,8 +157,8 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
   it "puts the wishes after the proxies and before the currency in the fingerprint", :aggregate_failures do
     identity = card
-    changed = create(:wish, account:, identity:)
-    removed = create(:wish, account:, identity: card("Shock"))
+    changed = held_wish(account, identity:)
+    removed = held_wish(account, identity: card("Shock"))
     added = card("Opt")
     plan = import([ import_wish(identity, quantity: 2), import_wish(added) ]).plan
     part = [ [ 2 ], [ [ 1, changed.id, changed.updated_at.getutc.iso8601(6) ] ], [ [ removed.id, removed.updated_at.getutc.iso8601(6) ] ] ]
@@ -156,8 +170,8 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
   it "changes the fingerprint when a held wish it would change or remove is edited, added or removed", :aggregate_failures do
     identity = card
-    changed = create(:wish, account:, identity:)
-    removed = create(:wish, account:, identity: card("Shock"))
+    changed = held_wish(account, identity:)
+    removed = held_wish(account, identity: card("Shock"))
     file = [ import_wish(identity, quantity: 2) ]
     seen = [ fingerprint(file) ]
 
@@ -166,7 +180,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     seen << fingerprint(file)
     removed.update!(note: "a note alone")
     seen << fingerprint(file)
-    create(:wish, account:, identity: card("Opt"))
+    held_wish(account, identity: card("Opt"))
     seen << fingerprint(file)
     removed.destroy!
     seen << fingerprint(file)
@@ -180,7 +194,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
 
     expect(state.([])).to eq([ true, false, false, false ])
     expect(state.([ import_wish(identity) ])).to eq([ false, false, true, false ])
-    create(:wish, account:, identity:)
+    held_wish(account, identity:)
     expect(state.([ import_wish(identity) ])).to eq([ true, false, false, false ])
     expect(state.([ import_wish(identity, quantity: 2) ])).to eq([ false, false, true, false ])
     expect(state.([])).to eq([ false, true, true, false ])
@@ -191,7 +205,7 @@ RSpec.describe CollectionImport::Wishes, type: :model do
     read = import([ import_wish(identity) ])
     expect(read.plan.wishes.counts).to include(added: 1, unchanged: 0)
 
-    create(:wish, account:, identity:)
+    held_wish(account, identity:)
 
     expect(read.replan.wishes.counts).to include(added: 0, unchanged: 1)
   end

@@ -600,15 +600,17 @@ RSpec.describe CollectionExport, type: :model do
       serra = card("card-serra")
       bolt = card("card-bolt", name: "Lightning Bolt")
       entry = printing(identity: bolt, external_key: "print-bolt", number: "117", set: create(:catalog_set, code: "2xm"))
-      create(:wish, account:, identity: serra, note: "For the Izzet deck")
-      create(:wish, account:, entry:, finish: "foil", quantity: 3, max_price_cents: 450)
+      create(:wish, account:, identity: serra, note: "For the Izzet deck", created_at: Time.utc(2026, 9, 30, 18, 2, 11), updated_at: Time.utc(2026, 10, 2, 9, 15))
+      create(:wish, account:, entry:, finish: "foil", quantity: 3, max_price_cents: 450, created_at: Time.utc(2026, 10, 3, 20, 11, 2), updated_at: Time.utc(2026, 10, 3, 20, 11, 2))
 
       expect(wished).to eq([
         { "identity" => card_of(bolt),
           "entry" => { "collectible_type" => "mtg", "source_id" => "print-bolt", "name" => "Lightning Bolt", "set_code" => "2xm",
                        "collector_number" => "117", "language" => "en" },
-          "finish" => "foil", "quantity" => 3, "max_price" => "4.50", "note" => nil },
-        { "identity" => card_of(serra), "entry" => nil, "finish" => nil, "quantity" => 1, "max_price" => nil, "note" => "For the Izzet deck" }
+          "finish" => "foil", "quantity" => 3, "max_price" => "4.50", "note" => nil,
+          "added_at" => "2026-10-03T20:11:02Z", "changed_at" => "2026-10-03T20:11:02Z" },
+        { "identity" => card_of(serra), "entry" => nil, "finish" => nil, "quantity" => 1, "max_price" => nil, "note" => "For the Izzet deck",
+          "added_at" => "2026-09-30T18:02:11Z", "changed_at" => "2026-10-02T09:15:00Z" }
       ])
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
     end
@@ -619,6 +621,14 @@ RSpec.describe CollectionExport, type: :model do
       end
 
       expect(wished.map { it["max_price"] }).to eq([ nil, "0.00", "0.05", "1.00", "99999999.99" ])
+      expect(ExportFormatRules.problems(export.to_json)).to eq([])
+    end
+
+    it "writes both times to the second, in UTC (AC-1.1)", :aggregate_failures do
+      create(:wish, account:, identity: card("card-timed"), created_at: Time.new(2026, 9, 30, 13, 2, 11.999r, "-05:00"),
+        updated_at: Time.utc(2026, 10, 2, 9, 15, 0.5r))
+
+      expect(wished.sole.values_at("added_at", "changed_at")).to eq([ "2026-09-30T18:02:11Z", "2026-10-02T09:15:00Z" ])
       expect(ExportFormatRules.problems(export.to_json)).to eq([])
     end
 

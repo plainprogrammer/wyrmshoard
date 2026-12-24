@@ -42,7 +42,9 @@
       "finish": null,
       "quantity": 1,
       "max_price": null,
-      "note": "   "
+      "note": "   ",
+      "added_at": "2026-10-03T20:11:02Z",
+      "changed_at": "2026-10-04T09:00:00Z"
     },
     {
       "identity": {
@@ -61,7 +63,9 @@
       "finish": "foil",
       "quantity": 3,
       "max_price": "12.50",
-      "note": null
+      "note": null,
+      "added_at": "2026-10-05T18:30:00Z",
+      "changed_at": "2026-10-05T18:30:00Z"
     }
   ]
 }

@@ -120,6 +120,16 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect(reasons(with(wish))).to eq([ [ "Not in this instance's catalog", "max_price is too large to record" ] ])
   end
 
+  it "finds an unreal time and a change before the addition, on a wish" do
+    unreal = import_wish(create(:catalog_identity), added_at: "2026-02-30T00:00:00Z", changed_at: "2026-10-01T10:00:00Z")
+    backwards = import_wish(create(:catalog_identity, external_key: "another-card"), changed_at: "2026-09-30T10:00:00Z")
+
+    expect(problems(with(unreal, backwards))).to eq([
+      [ [ "not_a_time", "/wishes/0/added_at", "added_at isn't a real moment" ] ],
+      [ [ "changed_before_added", "/wishes/1/changed_at", "changed_at is earlier than added_at" ] ]
+    ])
+  end
+
   it "restores a wish on a retired printing, a non-card printing and a card with no searchable printing", :aggregate_failures do
     retired = import_printing(retired_at: 1.day.ago)
     token = import_printing(kind: "token")

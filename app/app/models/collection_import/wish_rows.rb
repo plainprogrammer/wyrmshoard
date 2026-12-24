@@ -49,6 +49,12 @@ module CollectionImport::WishRows
     # The note the file gives, when it is text.
     def note = text(field("note"))
 
+    # When the file says the wish was added, when it is text.
+    def added_at = text(field("added_at"))
+
+    # When the file says the wish was last changed, when it is text.
+    def changed_at = text(field("changed_at"))
+
     # What the file says the row is, for a list: `any_finish` only when the file writes the finish as null, so a finish that
     # isn't text doesn't read as any finish.
     def described
@@ -97,7 +103,10 @@ module CollectionImport::WishRows
       end
 
       field = WISH_ROW.match(item.at)[2]&.tr("/", ".")
-      reason = field ? field_reason(item.rule, field) : "This row isn't a wish"
+      reason = case item.rule
+      when "changed_before_added" then "changed_at is earlier than added_at"
+      else field ? field_reason(item.rule, field) : "This row isn't a wish"
+      end
       CollectionImport::Problem.new(rule: item.rule, at: item.at, reason:, summary: reason)
     end
 

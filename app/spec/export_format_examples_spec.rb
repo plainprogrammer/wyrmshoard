@@ -74,8 +74,8 @@ RSpec.describe "The export format's examples" do
       valid/decks-500.json valid/decks-all-formats.json valid/empty-v2.json valid/empty-v3.json valid/empty-v4.json valid/empty.json
       valid/location-name-60.json valid/locations-500.json valid/locations-nfd.json valid/lot-in-zone.json valid/lot-location-60.json valid/lot-location-nfd.json
       valid/proxies-v4.json valid/empty-v5.json valid/wishes-v5.json])
-    expect(invalid.size).to eq(86)
-    expect(comparison.size).to eq(30)
+    expect(invalid.size).to eq(88)
+    expect(comparison.size).to eq(31)
   end
 
   it "finds nothing wrong with any valid or comparison example (AC-2.1)" do
@@ -504,11 +504,11 @@ RSpec.describe "The export format's examples" do
       expect(ExportFormatRules.same_collection?(original, same)).to be(true)
     end
 
-    it "differs for a wish's quantity, finish, price or note, and for a wish removed", :aggregate_failures do
+    it "differs for a wish's quantity, finish, price, note or time of change, and for a wish removed", :aggregate_failures do
       original = JSON.parse(v5base)
       different = parsed(comparison).select { |name, _file| name.start_with?("comparison/v5-different-") }
 
-      expect(different.keys.map { |name| name[/v5-different-(.+)\.json/, 1] }).to eq(%w[wish-finish wish-note wish-price wish-quantity wish-removed])
+      expect(different.keys.map { |name| name[/v5-different-(.+)\.json/, 1] }).to eq(%w[wish-changed-at wish-finish wish-note wish-price wish-quantity wish-removed])
       different.each { |name, file| expect(ExportFormatRules.same_collection?(original, file)).to be(false), name }
     end
 

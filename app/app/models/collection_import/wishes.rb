@@ -7,17 +7,17 @@
 # @see file:data-portability.md
 class CollectionImport::Wishes
   # A wish of the list, read as the file would write it: +identity+ is `ExportFormat::Rules.wish_identity`'s four values,
-  # +max_price+ and +note+ the forms a file writes (two places; `ExportFormat::Rules.written_note`), +name+ the one the wish
-  # list shows (the printing's for a printing wish, else the card's) and +updated_exact+ the time of the last change at full
-  # precision.
-  Held = Data.define(:id, :identity, :quantity, :max_price, :note, :name, :set_code, :collector_number, :language, :finish, :printing, :updated_exact) do
+  # +max_price+ and +note+ the forms a file writes (two places; `ExportFormat::Rules.written_note`), +added_at+ and
+  # +changed_at+ its times as a file writes them, to the second, +name+ the one the wish list shows (the printing's for a
+  # printing wish, else the card's) and +updated_exact+ the time of the last change at full precision.
+  Held = Data.define(:id, :identity, :quantity, :max_price, :note, :added_at, :changed_at, :name, :set_code, :collector_number, :language, :finish, :printing, :updated_exact) do
     # What a list shows of it, in the shape of `CollectionImport::WishRows::WishRow#described`.
     def described = { set_code:, collector_number:, language:, finish:, any_finish: finish.nil?, printing: }
   end
 
   # @return [Array<CollectionImport::WishRows::WishRow>] the good rows no held wish has
   attr_reader :added
-  # @return [Array<CollectionImport::WishRows::WishRow>] the good rows whose held wish has another quantity, price or note
+  # @return [Array<CollectionImport::WishRows::WishRow>] the good rows whose held wish has another quantity, price, note or time
   attr_reader :changed
   # @return [Array<Held>] the held wishes no good row matches, by name, any printing first, then set code, collector number
   #   as a person reads it, language and finish (spec 116 AC-2.2)
@@ -89,7 +89,9 @@ class CollectionImport::Wishes
   end
 
   private
-    def differs?(row, held) = quantity_to_write(row) != held.quantity || row.max_price != held.max_price || row.note != held.note
+    def differs?(row, held)
+      quantity_to_write(row) != held.quantity || [ row.max_price, row.note, row.added_at, row.changed_at ] != [ held.max_price, held.note, held.added_at, held.changed_at ]
+    end
 
     # The id only settles two wishes a person can't tell apart, so the list is the same every time.
     def order(wish)
