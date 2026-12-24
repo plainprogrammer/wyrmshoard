@@ -18,13 +18,25 @@ module ImportPreviewsHelper
     [ [ set_code&.upcase, collector_number ].compact.join(" · ").presence, language&.upcase, finish&.humanize, ("in #{place}" if place) ].compact.join(" · ")
   end
 
+  # What a wish asks for, as the preview writes it: "Any printing · Foil" or "MH2 · 138 · EN · Any finish" (spec 116 AC-2.2,
+  # AC-2.5). Takes the keywords a wish's `described` gives, a held wish's and a file row's alike.
+  #
+  # @param printing [Boolean] whether the wish names a printing; without one the set, number and language are left out
+  # @param any_finish [Boolean] whether it takes any finish; a file row whose finish isn't text has neither it nor a finish
+  # @return [String]
+  def import_wish_line(set_code:, collector_number:, language:, finish:, any_finish:, printing:)
+    named = printing ? [ set_code&.upcase, collector_number, language&.upcase ].compact.join(" · ").presence : "Any printing"
+    [ named, any_finish ? "Any finish" : finish&.humanize ].compact.join(" · ")
+  end
+
   def import_copies(count) = pluralize(number_with_delimiter(count), "copy")
 
   # "6 copies become 9", "1 copy becomes 2".
   def import_change(tally) = "#{import_copies(tally.copies)} #{tally.copies == 1 ? "becomes" : "become"} #{number_with_delimiter(tally.copies_after)}"
 
   # What an apply removes, in words: "3 lots (12 copies), 2 locations and 1 deck" (spec 028 decision 6, spec 029 decision 11,
-  # spec 062 AC-7.6, spec 068 AC-7.9): "3 lots (12 copies), 2 locations, 1 deck and 4 proxies". The lots include those in a deck's zones.
+  # spec 062 AC-7.6, spec 068 AC-7.9, spec 116 AC-3.3): "3 lots (12 copies), 2 locations, 1 deck, 4 proxies and 2 wishes". The lots
+  # include those in a deck's zones.
   def import_removals(import)
     plan = import.plan
     parts = []
@@ -33,7 +45,7 @@ module ImportPreviewsHelper
     parts.to_sentence(last_word_connector: " and ")
   end
 
-  # The counts in the checkbox's label: "1 lot", "3 lots and 2 locations", "3 lots, 2 locations, 1 deck and 4 proxies".
+  # The counts in the checkbox's label: "1 lot", "3 lots and 2 locations", "3 lots, 2 locations, 1 deck, 4 proxies and 2 wishes".
   def import_removed_counts(plan)
     parts = []
     parts << pluralize(number_with_delimiter(plan.removed_lots.size), "lot") if plan.removed_lots.any?
@@ -64,6 +76,7 @@ module ImportPreviewsHelper
       parts << pluralize(number_with_delimiter(plan.locations.removed.size), "location") if plan.locations.removes?
       parts << pluralize(number_with_delimiter(plan.decks.removed.size), "deck") if plan.decks.removes?
       parts << pluralize(number_with_delimiter(plan.proxies.removed.size), "proxy") if plan.proxies.removes?
+      parts << pluralize(number_with_delimiter(plan.wishes.removed.size), "wish") if plan.wishes.removes?
       parts
     end
 

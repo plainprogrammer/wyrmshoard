@@ -29,7 +29,7 @@ class Collections::ImportsController < ApplicationController
       counts = plan.counts
       lots = "Imported: #{helpers.pluralize(counts[:added], "lot")} added, #{counts[:changed]} changed, #{counts[:removed]} removed"
       currency = "prices now shown in #{plan.currency_change.to}" if plan.currency_change # spec 038 decision 7
-      [ lots, location_sentence(plan.locations), deck_sentence(plan.decks), proxy_sentence(plan.proxies), currency ].compact.join("; ")
+      [ lots, location_sentence(plan.locations), deck_sentence(plan.decks), proxy_sentence(plan.proxies), wish_sentence(plan.wishes), currency ].compact.join("; ")
     end
 
     # "2 locations added, 1 renamed, 1 removed": the noun on the first part that isn't zero, the zero parts left out; nil
@@ -55,6 +55,14 @@ class Collections::ImportsController < ApplicationController
       return unless proxies.counted?
 
       sentence("proxy", proxies.counts.slice(:added, :changed, :removed))
+    end
+
+    # "2 wishes added, 1 changed, 1 removed", the same way; nil for a file older than version 5, which says nothing of wishes,
+    # and when no wish changes (spec 116 AC-3.4).
+    def wish_sentence(wishes)
+      return unless wishes.counted?
+
+      sentence("wish", wishes.counts.slice(:added, :changed, :removed))
     end
 
     def sentence(noun, counts)
