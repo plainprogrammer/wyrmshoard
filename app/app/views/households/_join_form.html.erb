@@ -1,0 +1,15 @@
+<%# locals: (code:, code_error:) %>
+<%# A full-page submit: Turbo would drop the 200 answer that asks to confirm (spec 120 decision 7). %>
+<% messages = Array(code_error) %>
+<section class="c-section">
+  <h2 class="c-section__title">Join a household</h2>
+  <%= form_with url: household_join_confirmation_path, class: "c-form", data: { turbo: false } do |form| %>
+    <div class="c-field<%= " c-field--invalid" if messages.any? %>">
+      <label class="c-field__label" for="invitation_code">Invitation code</label>
+      <label class="c-input"><%= form.text_field :invitation_code, value: code, autocomplete: "off", autocapitalize: "characters",
+        autocorrect: "off", spellcheck: "false", "aria-describedby": field_error_describedby("invitation_code-error", messages) %></label>
+      <%= render "shared/field_errors", messages:, id: "invitation_code-error" %>
+    </div>
+    <div class="c-form__actions"><%= form.submit "Join", class: "c-btn c-btn--primary" %></div>
+  <% end %>
+</section>

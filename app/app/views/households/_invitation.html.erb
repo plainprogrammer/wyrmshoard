@@ -1,0 +1,13 @@
+<%# locals: (invitation:, alone:) %>
+<%# A manager's only (spec 120 decision 6). `invitation` is the live code, or nil. %>
+<section class="c-section">
+  <h2 class="c-section__title"><%= alone ? "Invite someone" : "Invitation code" %></h2>
+  <% if invitation %>
+    <p class="c-code"><%= invitation.formatted_code %></p>
+    <p class="c-list__meta"><%= invitation_expiry_sentence(invitation) %></p>
+    <%= button_to "Withdraw code", household_invitation_path, method: :delete, class: "c-btn c-btn--secondary" %>
+  <% else %>
+    <% if alone %><p>Create a code and pass it on yourself.</p><% end %>
+    <%= button_to "Create an invitation code", household_invitation_path, class: "c-btn c-btn--secondary" %>
+  <% end %>
+</section>

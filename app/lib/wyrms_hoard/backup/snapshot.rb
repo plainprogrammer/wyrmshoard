@@ -80,6 +80,21 @@ module WyrmsHoard
         end
       end
 
+      # Ends every household invitation code, as {#end_sessions!} ends every session, so that a code withdrawn or used since
+      # the backup was taken can't come back from it (spec 120 decision 15). A file from before the table has no code to
+      # end and is left alone: deleting from a table that isn't there would read as damage.
+      #
+      # @return [void]
+      # @raise [Damaged] when the file can't be read or written
+      def end_invitations!
+        with do |database|
+          next unless database.get_first_value("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'household_invitations'")
+
+          database.execute("PRAGMA journal_mode = DELETE")
+          database.execute("DELETE FROM household_invitations")
+        end
+      end
+
       # Puts the file in rollback-journal mode and removes the sidecars of any other, so the one file is the whole database
       # when it is placed (no -wal that would be replayed into it).
       #

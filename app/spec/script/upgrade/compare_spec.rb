@@ -119,4 +119,13 @@ RSpec.describe Upgrade::Compare, :upgrade do
     expect(ended).to be_ok
     expect(kept.failures.map(&:kind)).to include(:not_emptied)
   end
+
+  it "says a restore empties the table, naming no session, since not every one is emptied by ending sessions (spec 120 decision 15)", :aggregate_failures do
+    table = "CREATE TABLE household_invitations (id INTEGER PRIMARY KEY)"
+    report = compare([ table ], [ table, "INSERT INTO household_invitations VALUES (1)" ], emptied: %w[household_invitations])
+    words = report.failures.find { it.kind == :not_emptied }.detail
+
+    expect(words).to include("1 rows after the restore", "a restore empties this table")
+    expect(words).not_to include("session")
+  end
 end

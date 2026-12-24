@@ -37,6 +37,16 @@ Rails.application.routes.draw do
   end
   resource :more, only: :show
 
+  # The household (spec 120): its page, the manager's invitation code and the two steps of joining. No path names a
+  # household, a membership or a user (decision 11): all are the signed-in user's own.
+  resource :household, only: :show do
+    scope module: :households do
+      resource :invitation, only: %i[create destroy]
+      resource :join_confirmation, only: %i[create show] # show: Back and reload ask for the confirmation with a GET
+      resource :membership, only: :create
+    end
+  end
+
   # The wish list (spec 110): the list, editing a wish and removing one.
   resources :wishes, path: "wishlist", only: %i[index edit update destroy] do
     resource :removal, only: :new, module: :wishes

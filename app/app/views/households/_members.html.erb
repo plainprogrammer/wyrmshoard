@@ -1,0 +1,15 @@
+<%# locals: (memberships:, own:) %>
+<%# No email address and no count of anyone's copies (spec 120 decision 11). %>
+<section class="c-section">
+  <h2 class="c-section__title">Members</h2>
+  <ul class="c-list c-members">
+    <% memberships.each do |membership| %>
+      <li>
+        <div class="c-members__who">
+          <span class="c-members__name"><%= membership.user.name %><% if membership == own %> <span class="c-list__meta">(you)</span><% end %></span>
+          <span class="c-members__meta"><span class="c-tag"><%= membership.role.capitalize %></span> <span class="c-list__meta"><%= member_joined_on(membership) %></span></span>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+</section>

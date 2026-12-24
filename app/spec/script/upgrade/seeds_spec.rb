@@ -27,9 +27,14 @@ RSpec.describe "Upgrade seeds", :upgrade do
       expect(facts["locations"]).to eq([ "Binder A", "Shelf B" ])
     end
 
-    it "gives every seeded user a household of one, so households and memberships hold rows (spec 090 AC-6.4)", :aggregate_failures do
+    it "gives the next seed a household of two, joined by a code, beside a live one (spec 090 AC-6.4, spec 120 AC-4.5)", :aggregate_failures do
       run_seed("next.rb")
-      expect([ Household.count, Membership.count ]).to eq([ User.count, User.count ])
+      expect(Membership.count).to eq(User.count)
+      two = Household.all.select { it.memberships.count == 2 }
+      expect(two.map { it.memberships.manager.count }).to eq([ 1 ])
+      expect(two.first.users.map(&:email_address)).to contain_exactly("ada@upgrade.example", "mary@upgrade.example")
+      expect(Household::Invitation.live.map { it.household.users.map(&:email_address) }).to eq([ [ "grace@upgrade.example" ] ])
+      expect_household_invariants!
       expect(Upgrade::SeedExceptions.load(seeds.join("../seed_exceptions.yml"), "next").entries).to be_empty
     end
 
@@ -63,9 +68,10 @@ RSpec.describe "Upgrade seeds", :upgrade do
       expect(Upgrade::Compare.seed_problems(database)).to be_empty
     end
 
-    it "gives one account a currency other than the default (spec 038 AC-4.7)" do
+    it "gives one account a currency other than the default (spec 038 AC-4.7)", :aggregate_failures do
       run_seed("next.rb")
-      expect(Account.joins(:user).order("users.email_address").pluck(:currency)).to eq(%w[USD EUR])
+      expect(User.find_by!(email_address: "grace@upgrade.example").account.currency).to eq("EUR")
+      expect(Account.default_currency_code).not_to eq("EUR")
     end
 
     it "schedules a job with the marker argument a year ahead" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_140117) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_150120) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -188,6 +188,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140117) do
     t.datetime "updated_at", null: false
     t.index ["account_id"], name: "index_decks_on_account_id"
     t.index ["location_id"], name: "index_decks_on_location_id", unique: true
+  end
+
+  create_table "household_invitations", force: :cascade do |t|
+    t.integer "household_id", null: false
+    t.string "invitation_code", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_household_invitations_on_household_id", unique: true
+    t.index ["invitation_code"], name: "index_household_invitations_on_invitation_code", unique: true
   end
 
   create_table "households", force: :cascade do |t|
@@ -461,6 +471,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_140117) do
   add_foreign_key "deck_proxies", "locations", on_delete: :cascade
   add_foreign_key "decks", "accounts", on_delete: :cascade
   add_foreign_key "decks", "locations", on_delete: :cascade
+  add_foreign_key "household_invitations", "households", on_delete: :cascade
   add_foreign_key "import_uploads", "accounts", on_delete: :cascade
   add_foreign_key "locations", "accounts", on_delete: :cascade
   add_foreign_key "locations", "locations", column: "parent_id", on_delete: :cascade

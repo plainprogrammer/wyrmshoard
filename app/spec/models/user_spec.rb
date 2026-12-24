@@ -88,4 +88,29 @@ RSpec.describe User, type: :model do
       expect_household_invariants!
     end
   end
+
+  describe "#members_stranded_by_delete (spec 120 decision 14)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let(:sam) { create(:user, name: "Sam") }
+    let(:noor) { create(:user, name: "Noor") }
+
+    before do
+      sam # made first, so that the order asked for is the memberships' and not the users' ids
+      travel_to(Time.utc(2030, 1, 1)) { join_household(noor, of: ada) }
+      travel_to(Time.utc(2030, 1, 2)) { join_household(sam, of: ada) }
+    end
+
+    it "gives the only manager's other members in membership order, and no one for a plain member", :aggregate_failures do
+      expect(described_class.find(ada.id).members_stranded_by_delete).to eq([ noor, sam ])
+      expect(described_class.find(sam.id).members_stranded_by_delete).to eq([])
+      expect(create(:user).members_stranded_by_delete).to eq([])
+    end
+
+    it "is what refuses the manager's delete, which removes nothing", :aggregate_failures do
+      manager = described_class.find(ada.id)
+
+      expect { expect(manager.destroy).to be(false) }.not_to change { [ described_class.count, Account.count, Membership.count, Household.count ] }
+      expect(manager.errors[:base]).to be_present
+    end
+  end
 end
