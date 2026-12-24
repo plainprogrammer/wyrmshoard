@@ -574,7 +574,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `wishes.max_price_cents` | `max_price` | |
 | `wishes.note` | `note` | |
 | `wishes.created_at` | `added_at` | |
-| `wishes.updated_at` | `changed_at` | |
+| `wishes.updated_at` | `changed_at` | Written as `added_at` when the stored time is the earlier. |
 | `users.id` | Left out | An internal id. |
 | `users.account_id` | Left out | An internal id. |
 | `users.name` | `name` | |

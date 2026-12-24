@@ -132,7 +132,7 @@ class CollectionExport
                              "collector_number" => number, "language" => language }
       { "identity" => { "collectible_type" => card_type, "source_id" => card_id, "name" => card_name },
         "entry" => entry, "finish" => finish, "quantity" => quantity, "max_price" => price(cents), "note" => ExportFormat::Rules.written_note(note),
-        "added_at" => time(added), "changed_at" => time(changed) }
+        "added_at" => time(added), "changed_at" => time(ExportFormat::Rules.written_changed_at(added, changed)) }
     end
 
     def lot_rows = @account.lots.joins(entry: :set).with_place.order(:id).pluck(*LOT_COLUMNS, *Lot::PLACE_COLUMNS)

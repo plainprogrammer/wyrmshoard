@@ -46,6 +46,17 @@ RSpec.describe "Wishes through an export and an import", type: :model do
     expect(newest(target.account)).to eq(newest(source.account).map { |name, *times| [ name, *times.map { it.change(usec: 0) } ] })
   end
 
+  # A wish can be stored as changed before it was added: applied with times in the future and then edited, or a clock set back.
+  it "writes such a wish as changed when it was added, so the account's own export has nothing to change", :aggregate_failures do
+    held_wish(source.account, identity: create(:catalog_identity), added_at: "2027-01-01T00:00:00Z", changed_at: "2026-10-01T10:00:00Z")
+
+    data = export(source)
+    import = CollectionImport.new(account: source.account.reload, file: import_io(data))
+
+    expect(data["wishes"].first.values_at("added_at", "changed_at")).to eq([ "2027-01-01T00:00:00Z" ] * 2)
+    expect([ import.refused?, import.wish_problem_rows, import.plan.nothing_to_change? ]).to eq([ false, [], true ])
+  end
+
   it "then has nothing to change" do
     original = exported
     apply!(target, original)

@@ -409,7 +409,7 @@ class CollectionImport
         # The four values of `ExportFormat::Rules.wish_identity`, so a held wish and a file's wish of it compare equal.
         identity = source_id ? [ "entry", type, source_id, finish ] : [ "identity", card_type, card_id, finish ]
         Wishes::Held.new(id:, identity:, quantity:, max_price: cents && format("%.2f", cents / 100r), note: ExportFormat::Rules.written_note(note),
-          added_at: added.getutc.iso8601, changed_at: updated.getutc.iso8601, name: source_id ? printed_name : card_name,
+          added_at: added.getutc.iso8601, changed_at: ExportFormat::Rules.written_changed_at(added, updated).getutc.iso8601, name: source_id ? printed_name : card_name,
           set_code:, collector_number: number, language:, finish:, printing: !source_id.nil?, updated_exact: updated.getutc.iso8601(6))
       end
     end

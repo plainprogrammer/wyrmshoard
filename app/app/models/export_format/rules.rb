@@ -345,6 +345,15 @@ module ExportFormat
       text unless text.match?(BLANK_NOTE)
     end
 
+    # A wish's `changed_at` as a file writes it (spec 116 FR-2): the later of its two times, as the format refuses a change
+    # before the addition and a stored wish can hold one (applied with times in the future and then edited, or a clock set
+    # back), so no stored times make its own account's file ill-formed.
+    #
+    # @param added [Time] when the stored wish was added
+    # @param changed [Time] when it was last changed
+    # @return [Time]
+    def self.written_changed_at(added, changed) = [ added, changed ].max
+
     # Whether the wish at +at+ has an identity to compare: it is an object, and none of its identity fields is among the
     # +failed+ pointers. A printing wish's card is information only, so its failures don't count.
     #
