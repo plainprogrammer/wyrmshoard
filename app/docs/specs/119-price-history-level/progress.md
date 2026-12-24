@@ -42,3 +42,4 @@ Fix: M4 — three examples for the partway slice, the retry level and the busy p
 Finding: M5, the twin lookup loads many records when foreign members span many sets; accepted limit in prices.md — deferred
 Finding: the removal walk of spec 089 reading the whole type per slice is filed as issue 551 — noted
 Handoff: execute — done: spec 119 built, verified and reviewed, the minor findings handled, issue 551 filed — next: after the Q1 to Q3 rulings, apply any change, merge origin/main, run the full bin/ci under a slot, open the draft pull request with the owed config/deploy.yml lines and the M5 limit, then CI and ready — open: the maintainer's rulings on Q1 to Q3
+Ruling: The maintainer ruled on 2026-12-24, all as recommended: the level is WYRMS_HOARD_PRICE_HISTORY, tracked is the self-hosted default, and tracked history starts at the next daily refresh (spec 1.0.3) — the pending marks are cleared and no code changes — none

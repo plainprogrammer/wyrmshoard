@@ -1,8 +1,8 @@
 # Feature 119: An Operator Chooses How Much Price History the Instance Keeps
 
 **Type:** architectural
-**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24, after two read-only review rounds on Fable; decisions 1 and 2 and decision 5's timing are pending the maintainer's ruling)
-**Version:** 1.0.2
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24, after two read-only review rounds on Fable; the maintainer ruled decisions 1 and 2 and decision 5's timing on 2026-12-24)
+**Version:** 1.0.3
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `119-price-history-level`
@@ -52,12 +52,12 @@ The daily refresh records a history row for every price of every printing that c
 
 ## Decisions
 
-### 1. The level is an environment variable, `WYRMS_HOARD_PRICE_HISTORY` [pending Gate A]
+### 1. The level is an environment variable, `WYRMS_HOARD_PRICE_HISTORY` [ruled 2026-12-24]
 
 Named under ADR 0032's `WYRMS_HOARD_` spelling, as `WYRMS_HOARD_HOSTED` and `WYRMS_HOARD_PUBLIC_CATALOG` are. The level decides what the instance's disk and its daily job cost, so it is the operator's choice and not a collector's (north star, hosted-door rule 3), it is visible in the deployment's configuration and it needs no page. It is parsed once at boot and a change needs a restart. The boot logs one line that names the level in force and whether it was set or defaulted.
 **Alternative:** a setting in the app (a column of `instance_settings` with a control on an admin page): changeable without a restart, but it needs a page, design-system work and a migration of the primary database, and it lets any app admin, who may not be the person paying for the disk, grow the instance.
 
-### 2. A self-hosted instance with nothing set records `tracked` [pending Gate A]
+### 2. A self-hosted instance with nothing set records `tracked` [ruled 2026-12-24]
 
 **What it costs on an upgrade:** release 0.4.0 records full history. An upgraded instance with nothing set stops recording history for printings nobody owns, from its first run. What is recorded stays; the days not recorded can't be fetched later. The upgrade notes say so and name `WYRMS_HOARD_PRICE_HISTORY=full` as the way to keep 0.4.0's behaviour.
 **Alternatives:** `full` (nothing changes on upgrade; history grows with the whole catalog, estimated at 0.3 to 0.6 GB a year and not yet measured); `off` (smallest, records no history until the operator acts); `tracked` for a new instance and `full` for one that already has runs from before this change (no silent change, but the default then depends on what is in the database).
@@ -70,7 +70,7 @@ Ruling 38 keeps history for the whole catalog on a hosted instance, and only a s
 
 `off`, `tracked` and `full`, with surrounding spaces ignored and in any case. Any other non-blank value stops the start with a message that names the variable, the value and the three levels, as an unsupported `WYRMS_HOARD_CURRENCY` does: a misspelt `full` that quietly became the default would lose history for good. The check runs where the app boots, so a container with a bad value stops at `db:prepare`, before it serves. It runs in an `after_initialize` hook that loads after the one that sets hosted mode (`config/initializers/hosted.rb`), and asks `Hosted.on?`: an earlier hook would see hosted mode off. The suite loads the file again as `spec/models/hosted_spec.rb` does; the order of a real boot is verified by reading. The backup tasks boot nothing and still run.
 
-### 5. One rule writes every row that isn't a change: history agrees with the current price [timing pending Gate A]
+### 5. One rule writes every row that isn't a change: history agrees with the current price [timing ruled 2026-12-24]
 
 For every covered printing and every series the source declares, the latest history row **of the run's source** must say what the current price says. Where it doesn't, the run writes one row for its date: the current price's cents, or no cents when there is no current price and the latest row has some. Where there is no current price and no history row, or the latest row already agrees, nothing is written. "No cents" is a null; 0 cents is a price and compares as one.
 
@@ -277,7 +277,11 @@ The refresh stays safe to run twice: catching up a second time writes nothing, a
 
 ## Open Questions
 
-- Pending the maintainer's ruling at Gate A: decision 1 (where the level is set), decision 2 (the default) and decision 5's timing (history starts at the next run, not at the moment of adding).
+None. The maintainer ruled the three that were open on 2026-12-24, each as recommended:
+
+- **Decision 1:** the level is the environment variable `WYRMS_HOARD_PRICE_HISTORY` (`off`, `tracked`, `full`).
+- **Decision 2:** `tracked` is the default for a self-hosted instance with nothing set, and the upgrade note says to set `full` to keep what 0.4.0 recorded.
+- **Decision 5's timing:** a tracked card's history starts at the next daily refresh after it is first owned.
 
 ## Out of Scope (Future Considerations)
 
@@ -300,3 +304,4 @@ The refresh stays safe to run twice: catching up a second time writes nothing, a
 | 1.0.0 | 2026-12-24 | Initial draft; review round 1 (Fable): terms for reading and catching up, the parts' contract, the test level, hosted keeps full (ruling 38), ACs for the pass. Round 2 (Fable): where the hosted check runs and that the reader of the level fails closed, the timing's alternatives, the guards; not re-reviewed (two rounds is the limit) |
 | 1.0.1 | 2026-12-24 | PATCH (Gate B): AC-1.5 is met by Compose, the README and the owed note; `config/deploy.yml` is not edited |
 | 1.0.2 | 2026-12-24 | PATCH (implementation review): the owed lines and the README quote the value, since YAML reads an unquoted `off` as false |
+| 1.0.3 | 2026-12-24 | PATCH: the maintainer's rulings on decisions 1 and 2 and decision 5's timing are recorded; nothing else changes |

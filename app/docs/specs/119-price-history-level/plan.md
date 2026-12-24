@@ -21,9 +21,9 @@
 - **Never read:** `config/master.key`, `config/credentials/*`, `.env*`, `.kamal/secrets*`, `storage/**`, `tmp/local_secret.txt`, any `*.sqlite3*` file, the repository's `deploy/`. Every `git grep` ends with `':!.kamal/secrets'`.
 - One git operation per shell call. Never `--no-verify`, never push.
 
-## Rulings pending the maintainer
+## The maintainer's rulings
 
-Each sits in one place, so a different ruling changes that place and nothing later.
+Ruled on 2026-12-24, each as built. They were open while the plan was carried out, and each sat in one place.
 
 - **Q1, where the level is set** (built: the environment variable): T1's parser and initializer, and T7's pass-through. Everything else asks `Prices::HistoryLevel.current`.
 - **Q2, the self-hosted default** (built: `tracked`): the constant `Prices::HistoryLevel::DEFAULT` with its one test (T1), and the wording of T7 and T9.

@@ -123,5 +123,5 @@ and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) were wri
 after its review, and each has spec 119's row in its distillation log. The areas' index names spec 119; the specs index
 marks the spec frozen, its plan's retirement owed after the merge, and its supersessions of specs 089 and 111 in both
 directions. No ADR is proposed, and `CLAUDE.md`'s prices sentence already points to the area doc. No other plan was owed
-a retirement. The spec is frozen while its decisions 1 and 2 and decision 5's timing await the maintainer: a different
-ruling is applied to the spec and the area docs before the pull request.
+a retirement. The spec was frozen while its decisions 1 and 2 and decision 5's timing awaited the maintainer, who
+ruled on 2026-12-24 as built.
