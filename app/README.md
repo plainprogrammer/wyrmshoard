@@ -193,6 +193,15 @@ the file and start it.
 | `WYRMS_HOARD_CURRENCY`        | no       | `USD`                 | The currency a new account starts with for the price you paid: USD, CAD, AUD, NZD, EUR, GBP, CHF, SEK, NOK, DKK, PLN, CZK, JPY, CNY, KRW, SGD, HKD, BRL, MXN or ZAR |
 | `WYRMS_HOARD_HTTPS`           | no       | `false`               | Set to `true` when Wyrm's Hoard is served over HTTPS (secure cookies, redirect to HTTPS)                                                 |
 | `WYRMS_HOARD_TRUSTED_PROXIES` | no       | Rails' private ranges | Extra reverse proxies (IPs or CIDRs, comma-separated) whose `X-Forwarded-For` is trusted                                              |
+| `WYRMS_HOARD_SMTP_ADDRESS`    | no       | none                  | The mail server's host name or IP address, with no scheme or port; setting it configures SMTP (see [Email](#email))                  |
+| `WYRMS_HOARD_SMTP_PORT`       | no       | `587`; `465` with TLS `tls`, `25` with `none` | The mail server's port                                                                                |
+| `WYRMS_HOARD_SMTP_USERNAME`   | with a password | none           | The mail account; without one there is no authentication                                                                             |
+| `WYRMS_HOARD_SMTP_PASSWORD`   | with a user name | none          | The account's password, taken as written                                                                                             |
+| `WYRMS_HOARD_SMTP_AUTHENTICATION` | no   | `plain` with a user name | How to sign in to the mail server: `plain` or `login`                                                                             |
+| `WYRMS_HOARD_SMTP_TLS`        | no       | `tls` on port 465, else `starttls` | `starttls`, `tls` or `none`                                                                                               |
+| `WYRMS_HOARD_SMTP_TLS_VERIFY` | no       | `true`                | `false` (or `0`, `no`, `off`) stops the server's certificate and host name being checked                                             |
+| `WYRMS_HOARD_SMTP_DOMAIN`     | no       | `localhost.localdomain` | The name the app gives in the SMTP greeting                                                                                        |
+| `WYRMS_HOARD_MAILER_FROM_ADDRESS` | with an SMTP address | `from@example.com` | The sender of the app's email: `a@b.example` or `Name <a@b.example>`                                                     |
 
 Each collector chooses their own currency from More → Currency (or Currency in the account menu); `WYRMS_HOARD_CURRENCY` is only where a new account starts, and changing it later changes no existing account. Changing a currency converts nothing: prices keep their amounts and are shown with the new symbol. An unsupported code stops the app at boot, naming the setting.
 
@@ -256,10 +265,13 @@ Kamal (`bin/kamal`) deploys the same image to servers you control over SSH.
    registry is already `ghcr.io` with the published image.
 2. Secrets come from `.kamal/secrets`, which reads `SECRET_KEY_BASE` and the registry password
    (`KAMAL_REGISTRY_PASSWORD`) from the environment of the shell you run `bin/kamal` in, so export both before every
-   `bin/kamal` command that deploys or boots the app (`setup`, `deploy`, `redeploy`, `rollback`, `app boot`). Generate the secret once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
+   `bin/kamal` command that deploys or boots the app (`setup`, `deploy`, `redeploy`, `rollback`, `app boot`). If your mail
+   server wants a password, `WYRMS_HOARD_SMTP_PASSWORD` is a second, optional secret, set up as [Email](#email) says
+   and exported the same way. Generate `SECRET_KEY_BASE` once, as for [Docker Compose](#docker-compose) (`openssl rand -hex 64`), and
    keep it. No key file is needed: Wyrm's Hoard reads no encrypted credentials, so there is no key file to
    supply and no key variable to set. The settings in the Compose table above are the same variables here:
-   `SECRET_KEY_BASE` is the secret, and the `WYRMS_HOARD_*` settings go under `env: clear:` in `config/deploy.yml` (except `WYRMS_HOARD_PORT` and
+   `SECRET_KEY_BASE` is a secret, listed under `env: secret:` in `config/deploy.yml`; `WYRMS_HOARD_SMTP_PASSWORD`, if
+   you use one, is a secret too and goes beside it; the other `WYRMS_HOARD_*` settings go under `env: clear:` there (except `WYRMS_HOARD_PORT` and
    `WYRMS_HOARD_IMAGE`, which only Compose reads). Kamal
    needs registry credentials even to pull a public image: use a GitHub token with `read:packages`. If `SECRET_KEY_BASE`
    is missing or empty the app stops at boot. With Kamal an unexported variable usually arrives empty, and Rails says
@@ -267,7 +279,7 @@ Kamal (`bin/kamal`) deploys the same image to servers you control over SSH.
    variable at all it says "Missing `secret_key_base`" and suggests `bin/rails credentials:edit`, which doesn't apply
    here: set the variable instead. Kamal keeps the old container serving until the new one passes its health check.
 3. Check the configuration with `bin/kamal config`. It reads `config/deploy.yml` only and resolves no secret, so it doesn't
-   tell you whether `SECRET_KEY_BASE` and the registry password are exported.
+   tell you whether `SECRET_KEY_BASE`, the registry password and any SMTP password are exported.
 4. Run `bin/kamal setup --skip-push --version X.Y.Z` for the first deployment, and
    `bin/kamal deploy --skip-push --version X.Y.Z` after that, naming the release to deploy. Kamal
    pulls that tag; nothing is built or pushed.
@@ -364,6 +376,44 @@ A hosted service also opens the catalog, since Scryfall's terms ask that its dat
 - **Kamal:** uncomment `WYRMS_HOARD_HOSTED: true` under `env: clear:` in `config/deploy.yml`.
 
 The setting is read at boot, so restart the app after changing it.
+
+### Email
+
+The app sends no email yet. These settings get an instance ready for the features that will; leave them all unset and
+nothing changes. To use a mail server, give its address and the sender, and the account and password if the server
+asks for them. The [variable table](#docker-compose) lists every setting and its default.
+
+- **Docker Compose:** set the `WYRMS_HOARD_SMTP_*` settings and `WYRMS_HOARD_MAILER_FROM_ADDRESS` in your shell or in
+  the `.env` file, then run `docker compose up -d`. Use this release's `compose.yaml`: it passes on the settings named in
+  the table, so an older file passes none of them, and a misspelled name never reaches the app. For example, in `.env`:
+
+  ```sh
+  WYRMS_HOARD_SMTP_ADDRESS=smtp.example.org
+  WYRMS_HOARD_SMTP_USERNAME=hoard@example.org
+  WYRMS_HOARD_SMTP_PASSWORD='your-password'
+  WYRMS_HOARD_MAILER_FROM_ADDRESS="Wyrm's Hoard <hoard@example.org>"
+  ```
+
+  Put a password that holds `$` in single quotes, as above. Without them Compose reads `$` and the name after it as a
+  variable of its own, so `pa$word` reaches the app as `pa`.
+- **Kamal:** add the settings under `env: clear:` in `config/deploy.yml`, all but the password. The password is a
+  secret: list `WYRMS_HOARD_SMTP_PASSWORD` under `env: secret:`, add the line
+  `WYRMS_HOARD_SMTP_PASSWORD=$WYRMS_HOARD_SMTP_PASSWORD` to `.kamal/secrets`, and export the variable in the shell you
+  run `bin/kamal` in, as for `SECRET_KEY_BASE` (see [Kamal](#kamal)). Choose a password without a backslash: Kamal
+  writes it to the container doubled, and the mail server would refuse it.
+
+`WYRMS_HOARD_SMTP_TLS` says how the connection is protected:
+
+- `starttls`, the default on every port but 465: the connection is upgraded to TLS before any message or password is
+  sent, and a server that doesn't offer STARTTLS gets neither.
+- `tls`: TLS from the first byte, usually on port 465.
+- `none`: no TLS, for a relay on a private network. A relay without TLS needs `none`, also on port 25, because
+  STARTTLS is required by default. With a user name, `none` sends the password in clear.
+
+The settings are read at boot, so restart the app after changing them. A mistake in them, such as a server with no
+sender or a user name with no password, stops the app at boot with a message that names the variable. So does a
+`WYRMS_HOARD_SMTP_` name the release doesn't know, when it reaches the app (under Kamal or `docker run`): before you go
+back to an older release, remove any setting that the newer one added.
 
 ### Accounts
 

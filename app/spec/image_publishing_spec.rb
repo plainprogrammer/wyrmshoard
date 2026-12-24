@@ -158,6 +158,11 @@ RSpec.describe "Image publishing files" do
   describe "compose.yaml" do
     let(:compose) { Rails.root.join("compose.yaml") }
     let(:service) { YAML.load_file(compose).dig("services", "web") }
+    # The nine mail variables of spec 112, written out so a renamed setting fails here.
+    let(:mail_variables) do
+      %w[ADDRESS PORT USERNAME PASSWORD AUTHENTICATION TLS TLS_VERIFY DOMAIN].map { "WYRMS_HOARD_SMTP_#{it}" } +
+        [ "WYRMS_HOARD_MAILER_FROM_ADDRESS" ]
+    end
 
     it "pulls the published image by default, overridable with WYRMS_HOARD_IMAGE (AC-1.5, FR-4)", :aggregate_failures do
       expect(service["image"]).to eq("${WYRMS_HOARD_IMAGE:-ghcr.io/plainprogrammer/wyrmshoard:latest}")
@@ -171,7 +176,8 @@ RSpec.describe "Image publishing files" do
       expect(service.dig("healthcheck", "test")).to eq([ "CMD", "curl", "-fsS", "http://localhost:8080/up" ])
       expect(service["environment"].keys).to contain_exactly(
         "SECRET_KEY_BASE", "SOLID_QUEUE_IN_PUMA", "HTTP_PORT", "WYRMS_HOARD_MTG_LANGUAGES", "WYRMS_HOARD_MTG_ART_MATCHING",
-        "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_HOSTED", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS", "WYRMS_HOARD_TRUSTED_PROXIES")
+        "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_HOSTED", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS", "WYRMS_HOARD_TRUSTED_PROXIES",
+        *mail_variables)
     end
 
     it "passes the art matching setting to the container, empty unless it is set (spec 011 AC-1.3)" do
@@ -185,6 +191,16 @@ RSpec.describe "Image publishing files" do
     it "passes the hosted mode setting to the container, empty unless it is set, and names it in the header (spec 102 AC-4.1)", :aggregate_failures do
       expect(compose.read).to include('WYRMS_HOARD_HOSTED: "${WYRMS_HOARD_HOSTED:-}"')
       expect(compose.read).to match(/^# Optional: WYRMS_HOARD_HOSTED /)
+    end
+
+    it "passes each mail setting to the container, empty unless it is set (spec 112 AC-2.4)", :aggregate_failures do
+      mail_variables.each { expect(compose.read).to include(%(#{it}: "${#{it}:-}")) }
+    end
+
+    it "names each mail setting in its header comment (spec 112 AC-2.4)", :aggregate_failures do
+      header = compose.readlines.take_while { it.start_with?("#") }.join
+
+      mail_variables.each { expect(header).to match(/^# Optional: #{it} /) }
     end
   end
 
