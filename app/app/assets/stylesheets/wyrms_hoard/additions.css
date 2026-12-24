@@ -1108,6 +1108,12 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-members__who { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; gap:var(--space-1); }
 .c-members__name { overflow-wrap:anywhere; }
 .c-members__meta { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+/* A member's menu sits in a `c-list`, whose link rule (brand, semibold) would outrank the menu item's own colours. */
+.c-members .c-menu__item { color:var(--ink); font-weight:400; text-decoration:none; }
+.c-members .c-menu__item--danger { color:var(--danger); }
+/* `c-section` sets no space of its own: the README's `space-6` between sections, and `space-2` under a section's title. */
+.c-household .c-section { margin-top:var(--space-6); }
+.c-household .c-section__title { margin-bottom:var(--space-2); }
 /* A confirmation button that holds a name wraps and grows, where the export's button is one line of a set height. */
 .c-household .c-confirm .c-form__actions > * { box-sizing:border-box; min-width:0; max-width:100%; }
 .c-household .c-confirm .c-btn { box-sizing:border-box; height:auto; min-height:36px; max-width:100%; padding-top:var(--space-2); padding-bottom:var(--space-2);

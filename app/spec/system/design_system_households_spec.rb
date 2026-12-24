@@ -180,6 +180,43 @@ RSpec.describe "Design system: households", type: :system do
     end
   end
 
+  # A member row is in a `c-list`, whose link rule would otherwise recolour the menu's links; and `c-section` sets no space
+  # of its own, so the household page gives its sections the README's `space-6`.
+  describe "a household page's menu and sections" do
+    def menu_html
+      %(<ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Sam</span></div>) +
+        %(<details class="c-menu" open><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Sam">…</summary>) +
+        %(<div class="c-menu__list"><a class="c-menu__item" id="make" href="#">Make manager</a>) +
+        %(<a class="c-menu__item c-menu__item--danger" id="remove" href="#">Remove from household</a></div></details></li></ul>)
+    end
+
+    %w[light dark].each do |name|
+      it "draws a member's menu in the menu's own colours, not the list's link colour, in the #{name} theme", :aggregate_failures do
+        visit locations_path
+        blank_host(classes: "c-main c-page c-household")
+        theme(name)
+        add_to_main(menu_html)
+        expect(computed("#make", "color", "font-weight")).to eq([ token("--ink"), "400" ])
+        expect(computed("#remove", "color", "font-weight")).to eq([ token("--danger"), "400" ])
+      end
+    end
+
+    def sections_html
+      %(<div class="c-pagehead"><div><h1 class="c-pagehead__title">Ada’s household</h1></div></div>) +
+        %(<section class="c-section" id="members"><h2 class="c-section__title">Members</h2><ul class="c-list"><li>Ada</li></ul></section>) +
+        %(<section class="c-section" id="leave"><h2 class="c-section__title">Leave</h2></section>)
+    end
+
+    it "separates the head and the sections by space-6, and a section's title from its content by space-2", :aggregate_failures do
+      visit locations_path
+      blank_host(classes: "c-main c-page c-household")
+      add_to_main(sections_html)
+      expect(box("#members")["top"] - box(".c-pagehead")["bottom"]).to be_within(0.5).of(24)
+      expect(box("#leave")["top"] - box("#members")["bottom"]).to be_within(0.5).of(24)
+      expect(box("#members .c-list")["top"] - box("#members .c-section__title")["bottom"]).to be_within(0.5).of(8)
+    end
+  end
+
   describe "a result line (AC-3.3)" do
     def sentence
       "Moved 2 × #{'N' * 141} (C21 · 263) to the household collection, #{'D' * 60} › #{'Z' * 60}, and 1 is still in your collection."
