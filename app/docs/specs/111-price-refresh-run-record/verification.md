@@ -87,7 +87,7 @@ with the peak skipped.
 | Finding | What | State |
 |---|---|---|
 | M1 | This record said `grep` found no `#366` in `CLAUDE.md` | The statement is corrected above |
-| M2 | The index row's Plan column says `none` although there is a plan | For the distillation step, which writes the row |
+| M2 | The index row's Plan column says `none` although there is a plan | Fixed by the distillation step (below) |
 | M3 | No example ties `wal_bytes` to the connection's real database file | Deferred |
 | M4 | No example asserts a figure from the default memory path on Linux | Deferred |
 | M5 | A defective source's `#lines_read` (a `NotImplementedError`, or an Integer past 8 bytes) can still leave a run `running`. Scryfall's can do neither | Deferred |
@@ -97,3 +97,10 @@ with the peak skipped.
 The reviewer enumerated the changed branches by hand (the project has no coverage tool) and found three with no example: the
 starting sample the largest (I1, now covered), a nil memory sample after a good one, and a database with no `main` entry,
 which an open connection can't produce.
+
+## Distillation
+
+2026-12-24. [`prices.md`](../../architecture/prices.md) was written in the implementation (task T6) and now has spec 111's row
+in its distillation log; the areas' index names spec 111; the specs index marks the spec frozen, its plan's retirement owed
+after the merge, and its supersession of spec 085 decision 1's list in both directions. No other area doc is affected, no
+ADR is proposed, and `CLAUDE.md`'s prices sentence already points to the area doc.
