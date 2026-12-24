@@ -93,3 +93,14 @@ The reviewer enumerated the changed branches by hand (the project has no coverag
 vocabulary's order in the choices' sort, an error on a field the form doesn't have, and a request with no `wish` parameter.
 
 **Outside the branch.** `Lot#revise!` has the same stale-read gap as I1. It predates this spec and wants an issue of its own.
+
+## Distillation
+
+2026-12-24. [`collection-and-lots.md`](../../architecture/collection-and-lots.md),
+[`catalog-core.md`](../../architecture/catalog-core.md),
+[`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and
+[`data-portability.md`](../../architecture/data-portability.md) were written in the implementation and now have spec 110's row
+in their distillation logs; the specs index marks the spec frozen, its plan's retirement owed after the merge, with its
+supersessions in both directions. No ADR is proposed, and `CLAUDE.md`'s sentence points to the area doc.
+
+`bin/ci checks` and the document guard specs after this step are recorded in the pull request with the full run.
