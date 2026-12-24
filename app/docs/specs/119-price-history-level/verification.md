@@ -10,7 +10,7 @@ Verified on 2026-12-24 at `99ea15b2` (the code is `38644b72`), in the worktree, 
 | `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` (every spec outside `spec/system/`) | exit 0: 2,954 and 2,583 examples in two workers, 0 failures, 1 pending (the process status file is Linux only) |
 | `bin/rails runner` in development, once per setting | see "Boot" below |
 
-Not run yet: the full `bin/ci` with the system specs, which needs a slot and runs at the push (the pre-push hook); `bin/upgrade-smoke`, which CI's image job runs; no view changed.
+Run at the push and after it: the full `bin/ci` with the system specs passed in the pre-push hook at `098c801f`, and `bin/upgrade-smoke` from v0.4.0 passed in CI's image job on pull request #556 (6,526 examples, 0 failures, 1 pending); no view changed. (This line was corrected after the merge; it first said neither had run.)
 
 ## Acceptance criteria
 

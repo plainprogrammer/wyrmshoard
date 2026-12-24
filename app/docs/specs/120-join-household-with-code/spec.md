@@ -7,6 +7,7 @@
 **Last Updated:** 2026-12-24
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (every user has a household), [spec 113](../113-households-design-system/spec.md) (the household page, its words and CSS), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 9 to 12)
 **Branch:** `120-join-household-with-code`
+**Plan:** retired in `a3c0b2e3aa9c63a8d33d0b3fcde9b5b39d7c28b2`; read it with `git show a3c0b2e3aa9c63a8d33d0b3fcde9b5b39d7c28b2^:./docs/specs/120-join-household-with-code/plan.md`
 **Issue:** [#381](https://github.com/plainprogrammer/wyrmshoard/issues/381), households lane; [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382) to [#389](https://github.com/plainprogrammer/wyrmshoard/issues/389) build on it
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`release-and-deploy.md`](../../architecture/release-and-deploy.md), [`data-portability.md`](../../architecture/data-portability.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 

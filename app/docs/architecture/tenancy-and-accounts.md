@@ -270,6 +270,6 @@ Deleting a user removes, in this order, their membership (deleted without the me
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the user command `wyrms_hoard:user`, the trusted proxies' and HTTPS settings, and the first-run and admin messages that name Wyrm's Hoard) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
 | 2026-12-23 | Spec 102 (hosted mode: `WYRMS_HOARD_HOSTED`, `Hosted.on?` as its one reader asked at run time only, the rule for plans, limits and billing, the `:hosted` and `hosted: false` metadata and `in_both_hosted_modes`, and the guard that keeps every other read out; #392) | [#533](https://github.com/plainprogrammer/wyrmshoard/pull/533) |
 | 2026-12-24 | Spec 110 (`wishes` as a tenant-owned table and its routes' 404; #489) | #549 |
-| 2026-12-24 | Spec 117 (`wish_acquisitions` as a tenant-owned table that ends with its session; #492) | spec 117's pull request |
-| 2026-12-24 | Spec 119 decision 8 (the price refresh reads across accounts which printings lots name, and nothing else of a lot; it joins the cross-account reads and the jobs that touch tenant data; #368) | spec 119's pull request |
-| 2026-12-24 | Spec 120 (households of several users: invitation codes, joining, the household page, the code's lookup as a cross-account read, the attempt limit and the admin's refusal; #381) | spec 120's pull request |
+| 2026-12-24 | Spec 117 (`wish_acquisitions` as a tenant-owned table that ends with its session; #492) | #554 |
+| 2026-12-24 | Spec 119 decision 8 (the price refresh reads across accounts which printings lots name, and nothing else of a lot; it joins the cross-account reads and the jobs that touch tenant data; #368) | #556 |
+| 2026-12-24 | Spec 120 (households of several users: invitation codes, joining, the household page, the code's lookup as a cross-account read, the attempt limit and the admin's refusal; #381) | #558 |

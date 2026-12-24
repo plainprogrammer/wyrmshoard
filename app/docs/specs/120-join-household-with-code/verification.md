@@ -79,8 +79,9 @@ The maintainer ruled P1 to P7 on 2026-12-24, all as the spec recommended, so no 
 
 ## Left for the maintainer
 
-- `docs/releasing.md`'s note for 0.4.0 says a household with no member, left by an old container during a deploy, is
-  removed by "the households issue #381 or an operator". #381 does not remove it.
+- `docs/releasing.md`'s note for 0.4.0 said a household with no member, left by an old container during a deploy, is
+  removed by "the households issue #381 or an operator". #381 does not remove it, and pull request #558 corrected the
+  sentence, so nothing is left to do here.
 - `spec/support/runtime_log.txt` still names the guard spec's old file; it only balances CI's shards.
 
 ## Distillation

@@ -338,7 +338,7 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 | 2026-11-13 | Spec 090 (the household's tables and columns are left out of the export, `households` is outside the guard, the format stays version 4; #380) | [#426](https://github.com/plainprogrammer/Collector/pull/426) |
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the import's and preview's messages, the schemas' titles and the export's prose name Wyrm's Hoard; `collector-export` and `urn:collector:` stay (decision 10)) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
 | 2026-12-24 | Spec 110 (`wishes` in Coverage, left out of the export until #490; decision 12, AC-6.4) | #549 |
-| 2026-12-24 | Spec 116 (export format version 5: the wish list in the export, the wish rows, the plan's wish outcomes, the fingerprint, the preview, the confirmation and the apply; ADR 0035; #490): glossary, invariants, export, reading a file, outcomes, preview page, fingerprint, apply order, constants, limits and sources; and three statements spec 116's review found stale | spec 116's pull request |
-| 2026-12-24 | Spec 117 (`wish_acquisitions` left out of the export, and an apply that writes a lot ends Got it's Undo; #492) | spec 117's pull request |
-| 2026-12-24 | Spec 120 AC-4.6 (households of several users and invitation codes are in no export file; the format stays version 4; #381) | spec 120's pull request |
+| 2026-12-24 | Spec 116 (export format version 5: the wish list in the export, the wish rows, the plan's wish outcomes, the fingerprint, the preview, the confirmation and the apply; ADR 0035; #490): glossary, invariants, export, reading a file, outcomes, preview page, fingerprint, apply order, constants, limits and sources; and three statements spec 116's review found stale | #557 |
+| 2026-12-24 | Spec 117 (`wish_acquisitions` left out of the export, and an apply that writes a lot ends Got it's Undo; #492) | #554 |
+| 2026-12-24 | Spec 120 AC-4.6 (households of several users and invitation codes are in no export file; the format stays version 4; #381) | #558 |
 

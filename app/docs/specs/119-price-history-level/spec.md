@@ -6,6 +6,7 @@
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `119-price-history-level`
+**Plan:** retired in `5f95f87f36079c43303c8d9467e0318d87b1883d`; read it with `git show 5f95f87f36079c43303c8d9467e0318d87b1883d^:./docs/specs/119-price-history-level/plan.md`
 **Issue:** [#368](https://github.com/plainprogrammer/wyrmshoard/issues/368)
 **Builds on:** [`prices.md`](../../architecture/prices.md), [spec 089](../089-daily-price-refresh/spec.md) (the daily refresh and its writes), [spec 111](../111-price-refresh-run-record/spec.md) (what a run records), [spec 101](../101-market-price-display/spec.md) (the twin rule), rulings 38 and [41](../../../../docs/roadmap.md#2026-11-13-prices-on-non-english-printings-research-083), the [price data design](../../superpowers/specs/2026-11-13-price-data-design.md) ("History levels"), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md)
 **Supersedes:** spec 089 decisions 4 and 6 and FR-1 in part (a history row is written only for a printing the level covers, and a run also writes the rows of decision 5); spec 111 decision 2 in part (history rows written is no longer `repriced + added + removed`, and has a column)
