@@ -172,7 +172,7 @@ RSpec.describe "Export and import round trip", type: :model do
     end
   end
 
-  # An export of this instance is version 4. An older example is compared as the version 4 file it becomes: a version 1
+  # An export of this instance is version 5. An older example is compared as the version 5 file it becomes: a version 1
   # example with no locations, every lot of an older example in no location (a restore reads such a lot as unplaced,
   # spec 032 decision 7), and no decks (an older file says nothing of them, spec 062); each location name as the export writes it, in NFC (decision 5), which a valid example in NFD isn't
   # (ruled 2026-10-21: AC-9.15 holds for the example once its names are normalised). A lot's zone names its deck by any spelling
@@ -183,7 +183,7 @@ RSpec.describe "Export and import round trip", type: :model do
     data = data.merge("lots" => data["lots"].map { |lot| lot["location"].is_a?(Hash) ? lot.merge("location" => lot["location"].merge("deck" => spelled(data, lot["location"]["deck"]))) : lot }) if data["format_version"] == 4
     data = data.merge("locations" => []) if data["format_version"] == 1
     data = data.merge("lots" => data["lots"].map { |lot| lot.merge("location" => nil) }) if data["format_version"] < 3
-    data = data.merge("format_version" => 4, "decks" => data.fetch("decks", []), "proxies" => data.fetch("proxies", []))
+    data = data.merge("format_version" => 5, "decks" => data.fetch("decks", []), "proxies" => data.fetch("proxies", []), "wishes" => data.fetch("wishes", []))
     data.merge("locations" => data["locations"].map { |location| { "name" => Location::Name.normalise(location["name"]) } })
   end
 

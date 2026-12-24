@@ -173,6 +173,10 @@ RSpec.describe "The export format's examples" do
     it "is only defined for files of one version" do
       expect { ExportFormatRules.same_collection?(original, original.merge("format_version" => 2)) }.to raise_error(ArgumentError)
     end
+
+    it "ignores a wishes key in a file of a version that defines none (spec 116)" do
+      expect(ExportFormatRules.same_collection?(original, original.merge("wishes" => [ {} ]))).to be(true)
+    end
   end
 
   describe "version 2 (spec 029)" do

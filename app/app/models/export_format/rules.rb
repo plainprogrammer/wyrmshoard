@@ -22,6 +22,9 @@ module ExportFormat
     RULES = %w[not_utf8 not_json not_a_time changed_before_added duplicate_lot duplicate_location duplicate_proxy duplicate_wish unknown_location
                too_many_locations].freeze
     SCHEMA_DIRECTORY = Pathname(__dir__)
+    # A note the format's pattern counts no text in: only the pattern's `\s`, which is ECMA-262's white space and line ends.
+    # U+0085 is not among them, so it is text.
+    BLANK_NOTE = /\A[\t\n\v\f\r\uFEFF\u2028\u2029\p{Zs}]*\z/
     TIME = /\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z\z/
     JSON_TYPES = %w[array boolean integer null number object string].freeze
     # The fields under a lot that make its identity (ADR 0019, ADR 0025, ADR 0028): a deck's zone has two more under its location.
@@ -314,6 +317,16 @@ module ExportFormat
     def self.wish_identity(wish)
       kind = wish["entry"].is_a?(Hash) ? "entry" : "identity"
       [ kind, *wish[kind].values_at("collectible_type", "source_id"), wish["finish"] ]
+    end
+
+    # A wish's stored note as a file writes it (spec 116 AC-1.7): without U+0000, which the format refuses, and nil when what
+    # is left holds nothing the format counts as text, so no stored note makes its own account's file ill-formed.
+    #
+    # @param note [String, nil]
+    # @return [String, nil]
+    def self.written_note(note)
+      text = note.to_s.delete("\0")
+      text unless text.match?(BLANK_NOTE)
     end
 
     # Whether the wish at +at+ has an identity to compare: it is an object, and none of its identity fields is among the

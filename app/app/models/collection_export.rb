@@ -1,15 +1,16 @@
-# One account's collection as a collector-export file, format version 4 (spec 022, spec 029, spec 032, spec 062,
+# One account's collection as a collector-export file, format version 5 (spec 022, spec 029, spec 032, spec 062, spec 116,
 # docs/export-format/README.md). Version 4 adds `decks` (name, collectible type and format: the zones are not written, they
 # come from the format) and lets a lot's `location` be a deck's zone, `{ "deck" => name, "zone" => key }`; `locations` stays
 # the places only; and `proxies`, the cards a deck's zones need and the collector doesn't own (spec 068): a deck's name, a
-# zone's key, the entry, a finish and a quantity, read from `deck_proxies` and never from the lots.
+# zone's key, the entry, a finish and a quantity, read from `deck_proxies` and never from the lots. Version 5 adds `wishes`,
+# the wish list: the card, the printing or null, a finish, a quantity and a note.
 # Collectible-agnostic: every field comes from a core column, and the registry is never asked about a type or a format, so a
 # lot or a deck of a type the instance no longer has still exports. The lots are read in one statement, one consistent
 # snapshot, so a change made during the export can't put two lots of one identity in the file (decision 8).
 # @see file:data-portability.md
 class CollectionExport
   FORMAT = "collector-export".freeze
-  FORMAT_VERSION = 4
+  FORMAT_VERSION = 5
   TRIES = 3
   Unsettled = Class.new(StandardError)
   LOT_COLUMNS = [ "catalog_entries.collectible_type", "catalog_entries.external_key", "catalog_entries.name",
@@ -20,6 +21,10 @@ class CollectionExport
   PROXY_COLUMNS = [ "catalog_entries.collectible_type", "catalog_entries.external_key", "catalog_entries.name", "catalog_sets.code",
     "catalog_entries.number", "catalog_entries.language", "deck_proxies.finish", "deck_proxies.quantity",
     "parents.name", "locations.zone", "decks.collectible_type", "decks.format" ].freeze
+  # What a wish is written from: its card, its printing and set (all nil for any printing), then its finish, quantity and note.
+  WISH_COLUMNS = [ "catalog_identities.collectible_type", "catalog_identities.external_key", "catalog_identities.name",
+    "catalog_entries.collectible_type", "catalog_entries.external_key", "catalog_entries.name", "catalog_sets.code",
+    "catalog_entries.number", "catalog_entries.language", "wishes.finish", "wishes.quantity", "wishes.note" ].freeze
 
   def initialize(account:, at:)
     @account = account
@@ -27,8 +32,8 @@ class CollectionExport
   end
 
   # The whole export as a Hash ready for JSON: the profile, the currency, the places, the decks, the proxies and every lot, one
-  # consistent read of the account (see `places_decks_and_lots`).
-  # @return [Hash{String => Object}] the version 4 document
+  # consistent read of the account (see `places_decks_and_lots`), then the wishes, which name no place and so need no second read.
+  # @return [Hash{String => Object}] the version 5 document
   # @raise [Unsettled] when the account's places and decks kept changing through every read
   def to_h
     user = @account.user
@@ -39,7 +44,8 @@ class CollectionExport
       "locations" => locations,
       "decks" => decks,
       "proxies" => proxies,
-      "lots" => lots }
+      "lots" => lots,
+      "wishes" => wishes }
   end
 
   def to_json(*) = JSON.generate(to_h)
@@ -106,6 +112,24 @@ class CollectionExport
         "entry" => { "collectible_type" => type, "source_id" => source_id, "name" => name, "set_code" => set_code,
                      "collector_number" => number, "language" => language },
         "finish" => finish, "quantity" => quantity }
+    end
+
+    # The wishes, in one statement, in an order two exports of one list share: the card's type and source id, then the
+    # printing's source id and the finish, none first (spec 116 FR-2). A printing wish is written with its printing's present
+    # card, which a source may have changed since the wish was last written (spec 116 AC-1.3). The registry is never asked.
+    def wishes
+      @account.wishes.left_joins(entry: :set)
+        .joins("JOIN catalog_identities ON catalog_identities.id = COALESCE(catalog_entries.catalog_identity_id, wishes.catalog_identity_id)")
+        .order("catalog_identities.collectible_type", "catalog_identities.external_key", "catalog_entries.external_key", "wishes.finish")
+        .pluck(*WISH_COLUMNS).map { |row| wish_hash(row) }
+    end
+
+    def wish_hash(row)
+      card_type, card_id, card_name, type, source_id, name, set_code, number, language, finish, quantity, note = row
+      entry = source_id && { "collectible_type" => type, "source_id" => source_id, "name" => name, "set_code" => set_code,
+                             "collector_number" => number, "language" => language }
+      { "identity" => { "collectible_type" => card_type, "source_id" => card_id, "name" => card_name },
+        "entry" => entry, "finish" => finish, "quantity" => quantity, "note" => ExportFormat::Rules.written_note(note) }
     end
 
     def lot_rows = @account.lots.joins(entry: :set).with_place.order(:id).pluck(*LOT_COLUMNS, *Lot::PLACE_COLUMNS)

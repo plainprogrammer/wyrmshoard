@@ -80,7 +80,7 @@ module ExportFormatRules
       file["locations"]&.map { |location| location["name"] }&.to_set,
       file["decks"]&.map { |deck| deck.values_at("name", "collectible_type", "format") }&.to_set,
       file["proxies"]&.map { |proxy| [ proxy["deck"], proxy["zone"], *proxy["entry"].values_at("collectible_type", "source_id"), proxy["finish"], proxy["quantity"] ] }&.to_set,
-      file["wishes"]&.map { |wish| [ *ExportFormat::Rules.wish_identity(wish), wish["quantity"], wish["note"] ] }&.to_set ]
+      (file["wishes"]&.map { |wish| [ *ExportFormat::Rules.wish_identity(wish), wish["quantity"], wish["note"] ] }&.to_set if version >= 5) ]
   end
 
   # The five values of a lot's identity and its location as written: the comparison of two files is exact, character for
