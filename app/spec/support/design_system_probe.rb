@@ -117,6 +117,30 @@ module DesignSystemProbe
   # @return [Boolean] true when all of it holds
   def header_fits?(found) = found["lines"] == 1 && found["inside"] && found["beforeAccount"] && found["accountInside"] && !found["scrolls"]
 
+  # Inserts markup where the collection switch goes: before the layout's `div#status`, a sibling before `main`.
+  #
+  # @param html [String] the markup
+  # @return [void]
+  def insert_before_status(html) = page.execute_script("document.getElementById('status').insertAdjacentHTML('beforebegin', arguments[0])", html)
+
+  # Replaces what the layout's `div#status` holds, as a flash does.
+  #
+  # @param html [String] the status message's markup
+  # @return [void]
+  def fill_status(html) = page.execute_script("document.getElementById('status').innerHTML = arguments[0]", html)
+
+  # Adds a style rule after the page's stylesheets: how an example takes a rule away to show its measure can fail.
+  #
+  # @param css [String] the rule
+  # @return [void]
+  def add_style(css) = page.execute_script("const s = document.createElement('style'); s.textContent = arguments[0]; document.head.append(s)", css)
+
+  # Where an element's content ends: its right edge less its right padding, which is what a long word must stay inside.
+  #
+  # @param selector [String] a CSS selector; the first match is read
+  # @return [Float] viewport pixels
+  def content_right(selector = "main") = box(selector)["right"] - computed(selector, "padding-right").first.to_f
+
   # Clears the host page so its own rules cannot answer the examples: the Locations page's `c-locations` class gives every
   # `.c-btn` and `.c-input` a 44px floor, which would pass a size example without the new rule, and its own `.c-form` and
   # `.c-pagehead` would match an unscoped selector. In a narrow frame the same call runs inside the frame.

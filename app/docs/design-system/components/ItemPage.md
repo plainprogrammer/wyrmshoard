@@ -37,6 +37,8 @@ One card in your collection, at desktop width: the card image, its rules text, w
 - **Format legality**: `Legal` in `success` with a check; `Not legal` in `ink-muted` with a cross, never red, because not being legal in a format is information, not an error.
 - The image column is sticky on desktop so the card stays in view while you scroll its data.
 
+**Households (spec 113).** When households show, the page carries the collection bar (`CollectionSwitch`, #384), and each lot's row menu gains "Move to household collection…" (or "Move to my collection…") after "Move copies" (`MoveBetweenCollections`, #385). In the household collection the headings and sentences that say "your" or "you own" name it instead: "Household copies", "the household wishlist", "The household collection doesn't have this card yet." The labels Owned, In decks and Free to use stay (README, Households).
+
 **Magic-specific rules**
 
 - Mana cost uses the `ManaCost` pips (Wyrm's Hoard's own coloured circles with letters), never Wizards' mana symbols.

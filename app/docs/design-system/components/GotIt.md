@@ -90,7 +90,7 @@ A `StatusAction` in the live region of the Wishlist: one sentence and an "Undo" 
 - "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." when copies were added to a place and the wish still has copies to get;
 - "Added 1 × Sol Ring (C21 · 263) to your collection, and the wish is done." when the wish reached zero and no location was chosen (with no location chosen the sentence says "to your collection" where a place would be named).
 
-The location is written as the collector's own name: a 60-character name with no space breaks inside the word and stays inside the message (and inside the Location select), by `c-wishes`' rule on the status line, which is a sibling before `main` and so is reached with `body:has(.c-wishes)`. The message and the button wrap onto two lines on a phone, the button at the end.
+The location is written as the collector's own name: a 60-character name with no space breaks inside the word and stays inside the message (and inside the Location select), by `c-wishes`' rule on the status line, which is a sibling before `main` and so is reached with `body:has(.c-wishes)`. Since spec 113 the status line's wrap is global (`StatusMessage`), so that scoped rule is redundant; it stays. The message and the button wrap onto two lines on a phone, the button at the end.
 
 ## The preview
 

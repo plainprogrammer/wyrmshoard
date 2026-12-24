@@ -196,4 +196,32 @@ RSpec.describe "Design system files" do
       expect(root.join("app/views/catalog/identities/show.html.erb").read).to include(%(<main class="c-main c-wishes">))
     end
   end
+
+  # Spec 113 (the households design): one block of additions.css under a heading of its own, before the reduced-motion block.
+  describe "the households block (spec 113)" do
+    let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
+
+    def households_block
+      expect(additions.scan("/* ---------- Households (spec 113)").size).to eq(1)
+      additions[%r{/\* -+ Households \(spec 113\).*?(?=\n\n/\* -|\z)}m]
+    end
+
+    def rules = households_block.gsub(%r{/\*.*?\*/}m, "")
+
+    it "keeps tokens only, with no colour literal, quote or !important (AC-5.2)", :aggregate_failures do
+      expect(rules).not_to match(/#\h{3,8}\b|rgba?\(|hsla?\(|["']|!important/i)
+      expect(rules.scan(/font(?:-family)?:[^;}]*/).reject { it.include?("var(--font-") || it == "font:inherit" }).to be_empty
+    end
+
+    it "sets box-sizing:border-box on each rule that sets a size" do
+      sizing = rules.scan(/([^{}]+)\{([^{}]*)\}/).select { |_, body| body.match?(/(?<![\w-])(?:(?:min|max)-)?(?:width|height)\s*:\s*(?!0\s*(?:;|\z))[^;]*\d/) }
+      offenders = sizing.reject { |_, body| body.match?(/box-sizing\s*:\s*border-box/) }.map { it.first.strip }
+      expect(offenders).to be_empty, "Sized with no box-sizing:border-box: #{offenders.join(' | ')}"
+    end
+
+    it "cites none of the specs whose guards count their number in the file, and comes before the reduced-motion block", :aggregate_failures do
+      expect(households_block).not_to match(/spec (?:019|021|023|087|101)\b/)
+      expect(additions.index("Households (spec 113)")).to be < additions.index("Reduced motion, app-wide (spec 080")
+    end
+  end
 end

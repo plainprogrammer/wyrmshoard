@@ -1091,6 +1091,57 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
    nothing else offers it there, so a wish page keeps its head's actions on a phone, as the Decks list does (spec 110 FR-4). */
 @media (max-width: 639px) { .c-wishes .c-pagehead__actions { display:flex; } }
 
+/* ---------- Households (spec 113): the collection switch bar, the household pages' wrapping, member rows and the invitation code, and a status line that breaks inside a word ---------- */
+/* The bar sits between the header and the status line. Its side padding is the header's, so the switch starts under the logo. */
+.c-scope { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); padding:var(--space-2) var(--space-8);
+  border-bottom:1px solid var(--line); background:var(--surface-raised); }
+.c-scope--household { background:var(--brand-tint); }
+.c-scope__form { display:flex; margin:0; }
+/* One line each: a button that wraps would read as two choices. */
+.c-scope .c-seg button { justify-content:center; white-space:nowrap; }
+/* A basis of 0, so from 640px the note stays beside the control and wraps there: at its own width a long household name
+   would move it to a line of its own. */
+.c-scope__note { flex:1 1 0; min-width:0; margin:0; font:400 13px/18px var(--font-sans); color:var(--ink); overflow-wrap:anywhere; }
+/* Below 640px of the viewport, since the bar is part of the shell: the two buttons share the width and the note goes. */
+@media (max-width: 639px) {
+  .c-scope { padding:var(--space-2) var(--space-4); }
+  .c-scope__form, .c-scope .c-seg { width:100%; box-sizing:border-box; }
+  .c-scope .c-seg button { flex:1 1 auto; padding:0 var(--space-2); }
+  .c-scope__note { display:none; }
+}
+/* A household's or a member's name is free text, up to 100 characters with no space, so it breaks inside the word. */
+.c-household .c-pagehead > div { min-width:0; }
+.c-household .c-pagehead__title, .c-household .c-confirm :is(h1, p), .c-household p { overflow-wrap:anywhere; }
+.c-members__who { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; gap:var(--space-1); }
+.c-members__name { overflow-wrap:anywhere; }
+.c-members__meta { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+/* A member's menu sits in a `c-list`, whose link rule (brand, semibold) would outrank the menu item's own colours. */
+.c-members .c-menu__item { color:var(--ink); font-weight:400; text-decoration:none; }
+.c-members .c-menu__item--danger { color:var(--danger); }
+.c-members .c-menu__item:hover { text-decoration:none; }
+/* `c-section` sets no space of its own: the README's `space-6` between sections, and `space-2` under a section's title. */
+.c-household .c-section { margin-top:var(--space-6); }
+.c-household .c-section__title { margin-bottom:var(--space-2); }
+/* A plain paragraph would take the browser's 16px and 1em margins: the body style, `space-2` from its neighbours. Hints, errors
+   and other classed paragraphs keep their own rules. */
+.c-household > p:not([class]), .c-household .c-section > p:not([class]) { margin:var(--space-2) 0; font:400 15px/22px var(--font-sans); }
+.c-household .c-section > .c-list__meta { margin:0 0 var(--space-2); }
+/* A confirmation button that holds a name wraps and grows, where the export's button is one line of a set height. */
+.c-household .c-confirm .c-form__actions > * { box-sizing:border-box; min-width:0; max-width:100%; }
+.c-household .c-confirm .c-btn { box-sizing:border-box; height:auto; min-height:36px; max-width:100%; padding-top:var(--space-1); padding-bottom:var(--space-1);
+  white-space:normal; overflow-wrap:anywhere; }
+/* The 36px above outweighs the export's floor, so the floor is set again. */
+@media (pointer: coarse) { .c-household .c-confirm .c-btn { box-sizing:border-box; min-height:var(--touch-floor); } }
+/* A deck's move pages are Decks pages too, which keep 44px at every pointer. */
+.c-decks.c-household .c-confirm .c-btn { box-sizing:border-box; min-height:var(--touch-floor); }
+/* The invitation code is read aloud or copied by hand: large, spaced and in the mono face, which ships at 400 only. */
+.c-code { margin:0; font:400 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); overflow-wrap:anywhere; }
+/* The account menu's "Working in: …" line: it says something and does nothing, so it takes no menu item's hover or height. */
+.c-menu__note { display:block; padding:var(--space-2) var(--space-3); font:400 13px/18px var(--font-sans); color:var(--ink-muted); }
+/* Every status line, not only one page's: a result can name a card, a deck or a household with no space to break at.
+   Spec 105's `body:has(.c-wishes)` rule is now redundant and stays. */
+.c-status__message { overflow-wrap:anywhere; }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

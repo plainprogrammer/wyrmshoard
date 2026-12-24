@@ -26,7 +26,8 @@ The top bar on every page: logo, main navigation and the account menu; on phones
 - Profile, settings, import/export and sign-out live in the avatar menu, never in the main nav.
 - The logo swaps light/dark with `data-theme`; the wordmark shows on wide screens, the mark alone on phones, and the mark also stands in from 640px to 761px while the nav holds two or more links, or to 794px with six (above).
 - Below 640px (viewport) the nav hides, the mark replaces the wordmark and the icon-only `+` (`c-appbar__add`) appears; the page head's own buttons hide (except the Decks page's New deck, spec 060 decision 24).
-- On a shared instance the avatar shows whose collection you are in.
+- On a shared instance the avatar shows who is signed in. When households show, the menu under it starts "Working in: My collection" or "Working in: Household collection" (`CollectionSwitch`, #384), because the menu is on pages with no switch bar too.
+- **Households (spec 113).** The account menu gains "Household" before "Export collection", for every collector, never a main-nav link (`HouseholdPage`, #381). The collection switch is a bar under the header, not part of it (`CollectionSwitch`, #384). The live header and menu are unchanged until those issues build them.
 - It is sticky at the top, 56px tall; anything else sticky sits below it.
 - On detail pages (`c-appbar--detail`) phones show a back arrow (`c-appbar__back`) instead of the logo, and the `+` is left out because the page has its own primary action.
 - The preview (`previews/AppHeader.html`) draws the six-link header twice, Collection current and then Wishlist current (the 2px `brand` underline and `ink` text), as every signed-in preview draws it (spec 105 decision 9; spec 110 FR-4; spec 057 decision 17).
