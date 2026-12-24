@@ -1110,11 +1110,12 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-members__meta { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
 /* A confirmation button that holds a name wraps and grows, where the export's button is one line of a set height. */
 .c-household .c-confirm .c-form__actions > * { box-sizing:border-box; min-width:0; max-width:100%; }
-.c-household .c-confirm .c-btn { box-sizing:border-box; height:auto; min-height:36px; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.c-household .c-confirm .c-btn { box-sizing:border-box; height:auto; min-height:36px; max-width:100%; padding-top:var(--space-2); padding-bottom:var(--space-2);
+  white-space:normal; overflow-wrap:anywhere; }
 /* The 36px above outweighs the export's floor, so the floor is set again. */
 @media (pointer: coarse) { .c-household .c-confirm .c-btn { box-sizing:border-box; min-height:var(--touch-floor); } }
-/* The invitation code is read aloud or copied by hand: large, spaced and in the mono face. */
-.c-code { margin:0; font:600 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); overflow-wrap:anywhere; }
+/* The invitation code is read aloud or copied by hand: large, spaced and in the mono face, which ships at 400 only. */
+.c-code { margin:0; font:400 30px/36px var(--font-mono); letter-spacing:.08em; color:var(--ink); overflow-wrap:anywhere; }
 /* Every status line, not only one page's: a result can name a card, a deck or a household with no space to break at.
    Spec 105's `body:has(.c-wishes)` rule is now redundant and stays. */
 .c-status__message { overflow-wrap:anywhere; }
