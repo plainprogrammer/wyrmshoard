@@ -1,7 +1,7 @@
 # The words about a household that are built from its records (spec 120 decisions 11, 12 and 14). Dates are UTC: the app
 # keeps no time zone for a collector.
 module HouseholdsHelper
-  # How often a code works and until when (spec 120 decision 12, pending rulings P2 and P3).
+  # How often a code works and until when (spec 120 decisions 2, 3, 12).
   #
   # @param invitation [Household::Invitation]
   # @return [String]
@@ -13,8 +13,7 @@ module HouseholdsHelper
   # @return [String]
   def member_joined_on(membership) = "joined #{membership.created_at.utc.strftime("%-d %B %Y")}"
 
-  # Why an admin can't delete a household's only manager (spec 120 decision 14, pending ruling P7, which changes only
-  # this). It names two of the others at most and counts the rest, so it stays short enough to carry to the next page.
+  # Why an admin can't delete a household's only manager (spec 120 decision 14; the maintainer's ruling of 2026-12-24). It names two of the others at most and counts the rest, so it stays short enough to carry to the next page.
   #
   # @param user [User] the manager
   # @param others [Array<User>] the other members, at least one, in the order to name them

@@ -1,8 +1,8 @@
 # Feature 120: Join a Household with an Invitation Code
 
 **Type:** architectural
-**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); P1 to P7 pending the maintainer's ruling
-**Version:** 0.4.0
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); P1 to P7 ruled by the maintainer on 2026-12-24, all as recommended
+**Version:** 0.4.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (every user has a household), [spec 113](../113-households-design-system/spec.md) (the household page, its words and CSS), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 9 to 12)
@@ -29,8 +29,8 @@ This feature lets a manager create an invitation code, lets a signed-in person w
 ## Non-Goals
 
 - Leaving or removing a member (#382), the manager role toggle (#383), the shared collection, its switch bar and the account menu's "Working in:" line (#384). Nothing of them shows.
-- Renaming a household (**pending ruling P5**; no households issue names it, and `HouseholdPage.md` leaves it to the issue that builds the page).
-- A code that creates a user (**pending ruling P1**): a person needs a user first, made by an admin or by open sign-up.
+- Renaming a household (ruling P5: [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555)).
+- A code that creates a user (ruling P1): a person needs a user first, made by an admin or by open sign-up.
 - Email, invite links, a code in a URL.
 - A member limit, in either hosted mode; plan limits are #394's.
 - Carrying a household or a code in an export; raising the format version.
@@ -45,16 +45,16 @@ This feature lets a manager create an invitation code, lets a signed-in person w
 
 ## Decisions
 
-Decisions marked **pending** follow this spec's recommendation until the maintainer rules (Pending rulings).
+P1 to P7 name the maintainer's rulings (Rulings).
 
 1. **A code.** Eight symbols drawn with a cryptographically secure random source from the 32 symbols `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no I, L, O or U), shown as two groups of four with a hyphen (`K7QM-4TXB`): 32^8, about 1.1 × 10^12. What is entered is read forgivingly: every character that is not a letter or a digit is dropped (spaces, hyphens and dashes of any kind, a pasted line break), case doesn't matter, `O` reads as `0`, and `I` and `L` read as `1`. What is then not eight symbols of the alphabet is not a code and is not looked up. The field asks for capitals and no autocorrection or spelling marks.
-2. **A code lasts 7 days (pending, P2):** it is live while the time is before its expiry, 7 days after its creation.
-3. **A code works once (pending, P3).** The join that uses it removes it.
+2. **A code lasts 7 days (ruling P2):** it is live while the time is before its expiry, 7 days after its creation.
+3. **A code works once (ruling P3).** The join that uses it removes it.
 4. **One code per household.** While a live code exists, a request to create keeps it, so a double submit or a second tab never changes a code already passed on; it returns to the page with no result line. An expired one is replaced. Withdrawing removes it. A code goes with its household.
 5. **A code is stored as it is, not as a digest,** because the manager's page shows it again. It is short-lived and single-use, and a person who can read the database can already read everything a code would give. The column and the request parameter are both named `invitation_code`, and that name is a filtered parameter, so the code appears in no log: not in the request's parameters, not in a logged SQL bind, not in a record's `inspect`. The household page and the confirmation are sent `no-store` and ask Turbo not to keep a snapshot, so a withdrawn or used code doesn't come back on Back.
 6. **Only a manager** creates, sees or withdraws a code. A plain member's request is a 404.
 7. **Joining takes two steps:** entering a code shows the confirmation "Join Ada's household?"; its button joins. Neither step puts the code in a URL. The code form is a full-page submit (it opts out of Turbo, which would not draw a 200 answer to a form, as the import preview's does); Back or reload, which ask for the confirmation's address with a GET, lands on the household page: nothing is read, joined or counted.
-8. **Only a person who is alone can join (pending, P4).** Joining another household means leaving your own, and leaving is #382's. So a person whose household has other members, manager or plain member, is refused: "Nothing was changed. You're already in a household with other members." The refusal is decided before the code is read, so it says nothing about the code and doesn't use it up. The page of such a household has no code field (spec 113 decision 6).
+8. **Only a person who is alone can join (ruling P4).** Joining another household means leaving your own, and leaving is #382's. So a person whose household has other members, manager or plain member, is refused: "Nothing was changed. You're already in a household with other members." The refusal is decided before the code is read, so it says nothing about the code and doesn't use it up. The page of such a household has no code field (spec 113 decision 6).
 9. **The join is one write,** done by one model object that #382 reuses. In one write transaction: whether the joiner is still alone and whether the code is still live are both read again; the joiner's membership is replaced by a new one in the inviting household, role `member`, dated now; their account moves to that household; the household they left, now empty, is removed with any code of its own, and a removal the model refuses raises, so the whole join rolls back; the used code is removed (decision 3). This is the one place a membership is replaced, the exception to spec 090's rule that a membership goes only with its user. Of the rows that remain, only `accounts.household_id` and `accounts.updated_at` change; the `users` row and every collector-owned row are not written. Writes are serialized, so of two joins with one code exactly one succeeds, and a household can't gain a member between the check and the move.
 10. **Trying many codes is refused.** The checks of both steps run in this order: sign-in, the limit, whether the person is alone, reading what was entered, the lookup. Every request to either step that passes sign-in and the forgery check counts, whatever its answer, in one count shared by both: at most 10 per signed-in user and at most 30 per client address within 3 minutes. Past it the answer is 429, the household page with "Too many attempts. Try again in a few minutes.", and no code is looked up. Both steps use the framework's rate limit under one shared scope, counted where the sign-in limit's counts are and reset the same way; the suite clears them before request and system examples. The chance that guessing finds a code is about (attempts × live codes on the instance) ÷ 32^8: one address has about 100,000 attempts in a code's 7 days, and addresses and users add up (a 30-day ruling on P2 would make it about 430,000).
 11. **The household page** is at its own address, needs a sign-in, and names no household, membership or user in any request. What it holds here is spec 113's decision 6 less what later issues build:
@@ -68,22 +68,22 @@ Decisions marked **pending** follow this spec's recommendation until the maintai
     The lead sentence drops spec 113's ", and everyone shares one more", which is not true until #384 makes a household collection; #384 restores it, by spec 113's own rule that sentences about the household collection wait for it. A member row is the name, "(you)", a "Manager" or "Member" tag and "joined 12 December 2026", ordered by membership date and then by the row's id. The date is the membership's, UTC: for someone who never joined by a code it is the day their household was made, which on an upgraded instance is the day of that upgrade. No email address and no count of anyone's copies is on the page. No Leave section, no row menu, no Rename.
 12. **The expiry's words** are "Works once, until 31 December 2026 at 14:05 UTC." beside the code.
 13. **"Household" is in the account menu, first, and in More, between Wishlist and Currency,** for every collector (spec 113 ruling 3). The link is static: no other page reads the household to draw it.
-14. **An admin can't delete the only manager of a household that has other members** (spec 090 decision 7, now reachable). The user's removal page says so instead of offering the button: the heading "Ada can't be deleted yet", the sentence "Ada is the only manager of a household with Sam and Noor, and a household needs a manager." (**pending, P7**: the other members' names, in the order of decision 11: "Sam"; "Sam and Noor"; with three or more, "Sam, Noor and 3 others", so the sentence stays short enough to carry to the next page), and "Back to users". A delete request that arrives anyway changes nothing and returns to the users page with that sentence. Plain members are deleted as before.
+14. **An admin can't delete the only manager of a household that has other members** (spec 090 decision 7, now reachable). The user's removal page says so instead of offering the button: the heading "Ada can't be deleted yet", the sentence "Ada is the only manager of a household with Sam and Noor, and a household needs a manager." (ruling P7: the other members' names, in the order of decision 11: "Sam"; "Sam and Noor"; with three or more, "Sam, Noor and 3 others", so the sentence stays short enough to carry to the next page), and "Back to users". A delete request that arrives anyway changes nothing and returns to the users page with that sentence. Plain members are deleted as before.
 15. **A restore ends every code,** as it ends every session, so a withdrawn or used code can't come back from a backup. A backup made before this feature has no codes to end, and its data is restored and refused as before. Every restore's report says codes are gone. The backup format version stays 2.
 
-## Pending rulings
+## Rulings
 
-Each is put to the maintainer with these recommendations.
+The maintainer ruled on 2026-12-24, on each as this spec recommended.
 
-| # | Question | Recommended and built on | Over | What a different ruling changes |
-|---|---|---|---|---|
-| P1 | Can a code create a user while sign-up is closed? | No | A sign-up page that takes a code | A new story, and decision 10: guessing becomes possible without an account, so the per-user limit, its arithmetic and AC-1.7 change |
-| P2 | How long does a code last? | 7 days | 24 hours; 30 days | Decision 2's one constant, and decision 10's arithmetic |
-| P3 | How often does a code work? | Once. A family of four is then three rounds of create, pass, join, one after another | Until it expires or is withdrawn | Decisions 3, 9 and 12, AC-2.2, AC-2.5, AC-2.8, and the Security section's accepted limit grows |
-| P4 | Can a person whose household has other members join another? | No, until they can leave (#382) | Yes for a plain member, or when another manager remains | Decisions 8 and 9 (a household not removed, the last-manager refusal), AC-2.7, and a code field on states spec 113 draws without one |
-| P5 | Does this page ship Rename? | No; file an issue | A one-field form for managers, as spec 113 draws it | A new story |
-| P6 | May a release hold joining before leaving and removal (#382) exist? A wrong joiner can't be undone until then | No: a hold in `docs/releasing.md`, as for #490 | Release, with the confirmation saying leaving comes later; release as written | One paragraph of `docs/releasing.md`, or one sentence on the confirmation |
-| P7 | What does the admin's refusal (decision 14) say? Until #382 or #383 the one way forward is to delete the other members, with their collections | It names the other members, as the design's admin page will show households (#389) | The count of them; neither | Decision 14's sentence and AC-4.1 |
+| # | Question | Ruling |
+|---|---|---|
+| P1 | Can a code create a user while sign-up is closed? | No |
+| P2 | How long does a code last? | 7 days |
+| P3 | How often does a code work? | Once |
+| P4 | Can a person whose household has other members join another? | No: only a person alone in their household joins |
+| P5 | Does this page ship Rename? | No; filed as [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) |
+| P6 | May a release hold joining before leaving and removal (#382) exist? | No: a release hold in `docs/releasing.md` until they do |
+| P7 | What does the admin's refusal (decision 14) say? | It names up to two of the other members |
 
 ## User Stories
 
@@ -246,7 +246,7 @@ The area docs [tenancy and accounts](../../architecture/tenancy-and-accounts.md)
 
 ## Open Questions
 
-P1 to P7 (Pending rulings).
+None.
 
 ## Out of Scope (Future Considerations)
 
@@ -258,6 +258,7 @@ P1 to P7 (Pending rulings).
 
 | Version | Date | Change |
 |---------|------|--------|
+| 0.4.1 | 2026-12-24 | The maintainer's rulings on P1 to P7 recorded, all as recommended; the pending marks cleared; no behaviour changes |
 | 0.4.0 | 2026-12-24 | From the implementation review: Back after a join, a cancel or an error reached a routing error, and a reload does not re-send the code as decision 7 said; the address now redirects to the page (decision 7, AC-2.15, the contracts). Decision 10 says which requests count |
 | 0.3.0 | 2026-12-24 | Review round 2 (Fable; approve with changes, no third round: 0 blocking, 1 major, 4 minor, 3 nits) fixed: AC-2.8's mutual case answers as a person no longer alone; no Turbo snapshot of the code; the admin refusal's list of names is capped; the limit's shared scope; the seed joins a third user |
 | 0.2.0 | 2026-12-24 | Review round 1 (Fable; 0 blocking, 7 major, the rest minor or nit) fixed: the join reads whether the person is alone inside its transaction; the code form is a full-page submit; the column and parameter are `invitation_code`, filtered; the upgrade proof's seed and restore allowance; the order and count of the limit; input reading; `no-store`; the columns a join writes; the pending table's costs; P6 (a release hold) and P7 (the admin's refusal) added |

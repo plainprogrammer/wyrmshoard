@@ -30,7 +30,7 @@ version is `pr-N`, passed by the workflow itself because `docker/metadata-action
 
 **Hold: no release is cut until [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) has merged** (spec 110 decision 12, roadmap decision log 49). The wish list is collector-owned data that an export doesn't carry yet. #490 adds it to the export and removes this paragraph.
 
-**Hold, pending the maintainer's ruling (spec 120, P6): no release is cut with joining a household until leaving and removal, [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382), has merged.** A manager can't remove a wrong joiner until then, so a wrong join can't be undone: the one way back is for an admin to delete that user, with their collection. #382 removes this paragraph.
+**Hold: no release is cut with joining a household until leaving and removal, [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382), has merged** (spec 120, the maintainer's ruling of 2026-12-24). A manager can't remove a wrong joiner until then, so a wrong join can't be undone: the one way back is for an admin to delete that user, with their collection. #382 removes this paragraph.
 
 1. Make sure `main` is green and contains everything the release needs.
 

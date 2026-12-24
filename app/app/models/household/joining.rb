@@ -6,8 +6,7 @@ class Household
   #
   # @see file:tenancy-and-accounts.md
   class Joining
-    # Whether this person may join another household: only when theirs holds no one else (spec 120 decision 8, pending
-    # ruling P4, which changes only this). The one home of that rule: `check`, `join!` and the household page ask it. One
+    # Whether this person may join another household: only when theirs holds no one else (spec 120 decision 8; the maintainer's ruling of 2026-12-24). The one home of that rule: `check`, `join!` and the household page ask it. One
     # query, read from the database and never from the user's `membership` association.
     #
     # @param user [User]
@@ -84,7 +83,7 @@ class Household
         Membership.create!(household: invitation.household, user: @user, role: :member)
         @user.account.reload.update!(household: invitation.household)
         old.destroy! # raises, so everything rolls back, if anything is still in it; its own code goes with it
-        invitation.destroy! # a code works once (spec 120 decision 3, pending ruling P3)
+        invitation.destroy! # a code works once (spec 120 decision 3)
       end
   end
 end

@@ -13,7 +13,7 @@ The page is reached from the account menu and from More as "Household", never fr
 | State 2, the refusal over a household collection that isn't empty, and every count of the household collection | #384 |
 | Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 |
 | "Make manager", "Stop being a manager", their confirmations | #383 |
-| Rename | no issue yet: spec 120 doesn't ship it (pending the maintainer's ruling, P5) |
+| Rename | [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) (spec 120 ruling P5) |
 
 **Before #384.** #381 to #383 can ship before a household has a collection of its own. Until it does, households don't show (`CollectionSwitch`), but a household of two or more members still has its page with its name, members and roles (states 3 and 4): those follow the member count. The stats line is "3 members", and each sentence drops its part about the household collection: Leave is "You keep your own collection, 1,204 copies.", Remove is "Sam keeps their own collection. Sam joined 12 December 2026." and Join is "Your collection comes with you and stays private." State 2, the refusal "The household collection isn't empty" and every count of the household collection are #384's.
 
@@ -45,7 +45,7 @@ The page is reached from the account menu and from More as "Household", never fr
 
 The lead is shortened until #384, which makes a household collection and restores "In a household, each person keeps one, and everyone shares one more." (spec 120 decision 11).
 
-Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and "Withdraw code"; there is still no household name, and "Create a code and pass it on yourself." goes with the button. The code is eight symbols of `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no I, L, O or U), shown as two groups of four. It works once and lasts 7 days, and the line under it says so with its end in UTC (spec 120 decisions 1 to 3, 12; the lifetime and the single use are pending the maintainer's ruling, P2 and P3).
+Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and "Withdraw code"; there is still no household name, and "Create a code and pass it on yourself." goes with the button. The code is eight symbols of `0123456789ABCDEFGHJKMNPQRSTVWXYZ` (no I, L, O or U), shown as two groups of four. It works once and lasts 7 days, and the line under it says so with its end in UTC (spec 120 decisions 1 to 3, 12).
 
 ```html
 <section class="c-section">
@@ -108,7 +108,7 @@ With a code, the Invitation code section holds the code, its expiry and "Withdra
 
 **Until the later issues build them,** states 3 and 4 have no stats about the household collection (the line is "3 members"), no "Rename", no row menu and no Leave section (spec 120 decision 11).
 
-**Only a person who is alone can join** (spec 120 decision 8; pending the maintainer's ruling, P4). A page of a household with other members has no code field. A code sent anyway, by someone who gained a member meanwhile, brings them back to the page with the alert "Nothing was changed. You're already in a household with other members.", and the code is not used up.
+**Only a person who is alone can join** (spec 120 decision 8). A page of a household with other members has no code field. A code sent anyway, by someone who gained a member meanwhile, brings them back to the page with the alert "Nothing was changed. You're already in a household with other members.", and the code is not used up.
 
 ## Member rows and roles
 
@@ -189,7 +189,7 @@ The Join confirmation shows the household's name and nothing else of it. No page
 
 The other confirmations take the same section with `c-btn--primary` on the button that goes ahead, where nothing is destroyed. Only Leave and Remove carry `_method=delete`; Join's form carries the entered code in a hidden field named `invitation_code`. A button that holds a name wraps and grows (`c-household`). Join is live: it is a detail page whose back arrow goes to the household page, and it is not kept in Turbo's cache, as the household page isn't (spec 120 decisions 5, 7).
 
-The admin's user removal page takes the same shape when a user is the only manager of a household with others: "Ada can't be deleted yet", "Ada is the only manager of a household with Sam and Noor, and a household needs a manager." and "Back to users" (spec 120 decision 14; the words are pending the maintainer's ruling, P7).
+The admin's user removal page takes the same shape when a user is the only manager of a household with others: "Ada can't be deleted yet", "Ada is the only manager of a household with Sam and Noor, and a household needs a manager." and "Back to users" (spec 120 decision 14).
 
 | Refusal | Heading | Sentence | Action |
 |---|---|---|---|

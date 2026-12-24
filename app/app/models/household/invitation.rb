@@ -4,7 +4,7 @@ class Household
   # it again; `invitation_code` is a filtered parameter, so it stays out of logs and `inspect`. An expired row is inert:
   # nothing sweeps it, it is replaced by the next code or goes with its household.
   class Invitation < ApplicationRecord
-    # How long a code lasts (spec 120 decision 2, pending ruling P2).
+    # How long a code lasts (spec 120 decision 2; the maintainer's ruling of 2026-12-24).
     LIFETIME = 7.days
     # 32^8 codes, about 1.1 × 10^12: the arithmetic of the attempt limit is built on it (spec 120 decisions 1 and 10).
     CODE_LENGTH = 8

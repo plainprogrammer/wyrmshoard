@@ -1,6 +1,6 @@
 # Verification: spec 120 (join a household with an invitation code)
 
-Spec: [`spec.md`](spec.md) v0.4.0. Issue [#381](https://github.com/plainprogrammer/wyrmshoard/issues/381).
+Spec: [`spec.md`](spec.md) v0.4.1. Issue [#381](https://github.com/plainprogrammer/wyrmshoard/issues/381).
 
 ## Implementation review
 
@@ -59,12 +59,13 @@ Run on this machine, 2026-12-24, at the fix commits:
   `wishlist_spec.rb` and `narrow_pages_spec.rb`, by file: no failure.
 - Not run: the full `bin/ci` (every system spec), which needs a slot and waits for the rulings, and CI's image job.
 
-## Pending rulings
+## Rulings
 
-P1 to P7 are built on the spec's recommendations, each in one place: `Household::Invitation::LIFETIME` (P2), one line of
-`Household::Joining#move` and the words "Works once" (P3), `Household::Joining.open_to?` and its alert (P4), one paragraph
-of `docs/releasing.md` (P6), `HouseholdsHelper#stranded_household_sentence` (P7). P1 and P5 build nothing. Nothing is
-pushed until they are ruled.
+The maintainer ruled P1 to P7 on 2026-12-24, all as the spec recommended, so no behaviour changed. P5's Rename is
+[#555](https://github.com/plainprogrammer/wyrmshoard/issues/555). Each ruled choice sits in one place:
+`Household::Invitation::LIFETIME` (P2), one line of `Household::Joining#move` and the words "Works once" (P3),
+`Household::Joining.open_to?` and its alert (P4), one paragraph of `docs/releasing.md` (P6),
+`HouseholdsHelper#stranded_household_sentence` (P7).
 
 ## Deviations
 
