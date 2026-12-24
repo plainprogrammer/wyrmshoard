@@ -295,7 +295,7 @@ key, with `bin/rails credentials:show`. Then change `env: secret:` in your deplo
 copies, if you keep them outside this repository) from `RAILS_MASTER_KEY` to `SECRET_KEY_BASE`, export the variable and
 deploy; you are still signed in afterwards if the value was copied right (a stray quote or a trailing newline makes it a
 different secret). A different secret invalidates the signed-in sessions, the forms open in a browser and what a session holds
-(a bulk selection in progress, and the Undo of a recent bulk removal), and nothing else, so rotating is also fine and
+(a bulk selection in progress, and the Undo of a recent bulk removal or Got it), and nothing else, so rotating is also fine and
 costs one sign-in. Read the old value *before* the deploy that changes it: the command prints the secret to your
 terminal, and once the new container runs it prints the new one. The full note is in
 [the release notes](docs/releasing.md#upgrade-notes).
@@ -559,7 +559,7 @@ Everything a collector owns, and the card catalog, is in one SQLite file on your
 
 ### What to keep outside the backup
 
-The backup holds no secret, so keep these yourself, apart from the backup file: `SECRET_KEY_BASE`, your `WYRMS_HOARD_*` settings (each account's currency is in the database and restores with it; `WYRMS_HOARD_CURRENCY` only sets where new accounts start), and your `compose.yaml` or `config/deploy.yml`. Nothing in the database is encrypted with the secret, so **a lost or changed `SECRET_KEY_BASE` costs only what it signed**: everyone signs in again with their password, forms open in a browser stop submitting until the page is reloaded, and a bulk selection in progress and the Undo of a recent bulk removal go with the old session. No data is lost.
+The backup holds no secret, so keep these yourself, apart from the backup file: `SECRET_KEY_BASE`, your `WYRMS_HOARD_*` settings (each account's currency is in the database and restores with it; `WYRMS_HOARD_CURRENCY` only sets where new accounts start), and your `compose.yaml` or `config/deploy.yml`. Nothing in the database is encrypted with the secret, so **a lost or changed `SECRET_KEY_BASE` costs only what it signed**: everyone signs in again with their password, forms open in a browser stop submitting until the page is reloaded, and a bulk selection in progress and the Undo of a recent bulk removal or Got it go with the old session. No data is lost.
 
 The file is **sensitive**: it holds every user's password hash and every collection. Wyrm's Hoard writes it readable by its owner only; store it privately.
 
@@ -617,7 +617,7 @@ A restore needs a **new, empty volume** and runs **before the instance's first s
 
 **If a restore was interrupted** (a power loss, a killed container), the volume may hold `production_prices.sqlite3` and no `production.sqlite3`. The next restore refuses it and says so, and **so does a start of Wyrm's Hoard** (spec 086, issue [#375](https://github.com/plainprogrammer/Collector/issues/375)): the container exits with status 1 before it creates anything, and its log says what it found (the prices file and no primary database), why it stops (a start would create a blank primary and keep stale prices that no longer match its cards) and what to do. Remove the prices file and its `-wal`, `-shm` and `-journal` files (and any empty or broken `production.sqlite3`, or sidecar of it, that the message names), then restore again onto a volume that holds no other Wyrm's Hoard database, or start blank, and run nothing else on the volume meanwhile.
 
-A restore ends every session (everyone signs in again) and drops pending bulk-removal Undos and selections; no collection is lost. It leaves the art index file behind: with art matching on, press **Build art index** on the admin catalog page afterwards, which needs no downloads. Until you do, that page reads "Index file missing" and `catalog:status` "Art matching: index file missing".
+A restore ends every session (everyone signs in again) and drops pending bulk-removal Undos, Got it Undos and selections; no collection is lost. It leaves the art index file behind: with art matching on, press **Build art index** on the admin catalog page afterwards, which needs no downloads. Until you do, that page reads "Index file missing" and `catalog:status` "Art matching: index file missing".
 
 **Docker Compose.** Create the volume without starting Wyrm's Hoard, and find its real name (Compose prefixes the project's name; a different project name is a different, empty volume):
 

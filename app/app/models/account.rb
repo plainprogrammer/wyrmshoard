@@ -11,6 +11,7 @@ class Account < ApplicationRecord
   has_many :decks, dependent: nil # declared after `locations`; the foreign keys cascade (spec 062 AC-9.6)
   has_many :deck_proxies, class_name: "Deck::Proxy", dependent: nil # declared after `locations` and `decks`; the foreign keys cascade (spec 068 AC-8.4)
   has_many :wishes, dependent: :delete_all # the foreign key cascades too (spec 110 AC-6.1)
+  has_many :wish_acquisitions, class_name: "Wish::Acquisition", dependent: :delete_all # the foreign key cascades too (spec 117 AC-5.2)
   has_one :scanner_sitting, class_name: "Scanner::Sitting", dependent: :destroy
   has_one :number_entry, dependent: :destroy
   has_one :import_upload, dependent: :destroy

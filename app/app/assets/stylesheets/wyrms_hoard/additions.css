@@ -416,6 +416,8 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
 
 /* ---------- Number entry (spec 026): the chosen set, one line's fields in a row, a choice between matches, the list ---------- */
 .c-numentry { display:flex; flex-direction:column; gap:var(--space-6); margin-top:var(--space-6); }
+/* "Add to": Collection or Wishlist (spec 118), a c-seg beside its label. */
+.c-numentry__destination { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
 .c-numentry__set { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); }
 .c-numentry__setname, .c-numentry__set > p { margin:0; }
 .c-numentry__data { font-family:var(--font-mono); }
@@ -1081,6 +1083,12 @@ span.c-wish__name, span.c-wish__name:hover { color:var(--ink); text-decoration:n
 .c-wishes .c-pagehead__title, .c-wishes .c-confirm h1 { min-width:0; overflow-wrap:anywhere; }
 .c-wishes .c-field > p.c-field__label, .c-wishes .c-field__value { margin:0; }
 .c-wishes .c-field__value { overflow-wrap:anywhere; }
+/* Got it's read-only Printing is a `SET · number` value, and the export gives is-data its mono face only inside a table (spec 117). */
+.c-wishes .c-field__value .is-data { font-family:var(--font-mono); }
+/* Got it's chooser heads its list with the card's name, which wraps as the page title does; the export keeps a section title
+   on one line and lets the count beside it be cut, so the count takes its width first (spec 117 AC-5.1). */
+.c-wishes .c-section__title { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.c-wishes .c-section__count { flex:none; }
 /* The status line is a sibling before main, so a rule scoped to .c-wishes cannot reach it: the message that names a
    60-character location breaks inside a word on these pages, whichever one set it. */
 body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }

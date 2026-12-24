@@ -1,9 +1,12 @@
-<%# locals: (message:, alert: false, undo: nil) %>
-<% if undo %>
-  <%# After a bulk removal: the message and its one-time Undo, which returns to this page (spec 006 AC-7.3, AC-7.4). %>
+<%# locals: (message:, alert: false, undo: nil, got_it: nil) %>
+<%# `undo` is a bulk removal's id and `got_it` a Got it record's: each posts to its own Undo. %>
+<% undo_path = undo ? collection_bulk_removal_undo_path(undo) : (wish_acquisition_undo_path(got_it) if got_it) %>
+<% if undo_path %>
+  <%# After a bulk removal or a Got it: the message and its one-time Undo, which returns to this page (spec 006 AC-7.3, AC-7.4;
+      spec 117 AC-3.12). %>
   <div class="c-status__message c-status__message--action">
     <span><%= message %></span>
-    <%= button_to "Undo", collection_bulk_removal_undo_path(undo), params: { return_to: request.fullpath },
+    <%= button_to "Undo", undo_path, params: { return_to: request.fullpath },
           class: "c-btn c-btn--secondary c-btn--sm", form: { class: "c-status__action", data: { turbo_frame: "_top" } } %>
   </div>
 <% else %>

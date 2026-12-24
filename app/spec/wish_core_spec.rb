@@ -14,8 +14,8 @@ RSpec.describe "The wish list code", type: :config do
   # The wish files the guard covers, by glob.
   let(:patterns) do
     %w[
-      app/models/wish.rb app/models/wish/*.rb app/helpers/wishes_helper.rb
-      app/controllers/wishes_controller.rb app/controllers/wishes/*.rb app/controllers/wish_additions_controller.rb
+      app/models/wish.rb app/models/wish/**/*.rb app/helpers/wishes_helper.rb
+      app/controllers/wishes_controller.rb app/controllers/wishes/**/*.rb app/controllers/wish_additions_controller.rb
       app/views/wishes/**/*.erb app/views/wish_additions/*.erb
       app/views/catalog/entries/_wish_menu_item.html.erb app/views/catalog/entries/_wish_line.html.erb
       app/views/catalog/identities/_wish_menu.html.erb
@@ -28,9 +28,9 @@ RSpec.describe "The wish list code", type: :config do
 
   def relative(files) = files.map { |file| file.relative_path_from(Rails.root).to_s }
 
-  # The model and its four classes, the helper, three controllers, the five wish views, the add form and the three partials.
+  # The model and its eight classes, the helper, five controllers, the seven wish views, the add form and the three partials.
   it "covers every file of the feature" do
-    expect(files.size).to eq(5 + 1 + 3 + 5 + 1 + 3)
+    expect(files.size).to eq(9 + 1 + 5 + 7 + 1 + 3)
   end
 
   it "names every file it lists, each of which exists" do

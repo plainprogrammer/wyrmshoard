@@ -10,8 +10,8 @@ RSpec.describe NumberEntry::LineForm do
     entry
   end
 
-  def line(number, quantity: "1", finish: nil, pick: nil, language: "en", location: nil, account: nil)
-    described_class.new(set: mh3, language:, number:, quantity:, finish:, line_key: key, pick:, location:, account:)
+  def line(number, quantity: "1", finish: nil, pick: nil, language: "en", location: nil, account: nil, **more)
+    described_class.new(set: mh3, language:, number:, quantity:, finish:, line_key: key, pick:, location:, account:, **more)
   end
 
   describe ".normalize" do
@@ -114,7 +114,8 @@ RSpec.describe NumberEntry::LineForm do
   describe "#add_attributes" do
     it "gives the entry, the quantity, the finish and the key", :aggregate_failures do
       entry = printing("47")
-      expect(line("47", quantity: "4", finish: "foil").add_attributes).to eq(entry:, quantity: 4, finish: "foil", line_key: key, location: nil)
+      expect(line("47", quantity: "4", finish: "foil").add_attributes)
+        .to eq(entry:, quantity: 4, finish: "foil", line_key: key, location: nil, destination: "collection")
     end
 
     it "gives no finish for an entry that lists none (AC-2.15)", :aggregate_failures do
@@ -170,6 +171,54 @@ RSpec.describe NumberEntry::LineForm do
 
     it "offers nothing to a form without an account (spec 065 decision 8)" do
       expect(line("47").choices.any?).to be(false)
+    end
+  end
+
+  describe "#wishlist? (spec 118 decisions 2, 4, 5)" do
+    let(:account) { create(:user).account }
+
+    def not_a_card(entry) = [ "#{entry.name} isn't a card, so it can't go on your wishlist." ]
+
+    it "passes the destination on, the collection by default", :aggregate_failures do
+      printing("47")
+      expect(line("47").add_attributes[:destination]).to eq("collection")
+      expect(line("47")).not_to be_wishlist
+      expect(line("47", destination: "wishlist").add_attributes[:destination]).to eq("wishlist")
+      expect(line("47", destination: "wishlist")).to be_wishlist
+      expect(line("47", destination: "elsewhere")).not_to be_wishlist
+    end
+
+    it "refuses a printing that isn't a card for the wish list (AC-2.6)", :aggregate_failures do
+      token = printing("47", kind: "token")
+      form = line("47", destination: "wishlist")
+      expect(form).not_to be_valid
+      expect(form.errors[:number]).to eq(not_a_card(token))
+      expect(line("47", destination: "collection")).to be_valid
+    end
+
+    it "refuses a picked match that isn't a card, once it is picked (AC-2.6, AC-2.10)", :aggregate_failures do
+      card = printing("049")
+      token = printing("49", kind: "token")
+      expect(line("0049", destination: "wishlist").choice?).to be(true)
+      form = line("0049", pick: token.external_key, destination: "wishlist")
+      expect(form).not_to be_valid
+      expect(form.errors[:number]).to eq(not_a_card(token))
+      expect(line("0049", pick: card.external_key, destination: "wishlist")).to be_valid
+    end
+
+    it "skips the location check for a wish line (AC-1.8)", :aggregate_failures do
+      printing("47")
+      [ "0", create(:location).id.to_s ].each do |location|
+        expect(line("47", location:, account:, destination: "wishlist")).to be_valid, location
+        expect(line("47", location:, account:, destination: "collection")).not_to be_valid, location
+      end
+    end
+
+    it "keeps the finish rule (AC-2.7)", :aggregate_failures do
+      printing("50", finishes: %w[nonfoil])
+      form = line("50", finish: "foil", destination: "wishlist")
+      expect(form).not_to be_valid
+      expect(form.errors[:finish]).to eq([ "isn't available for this printing" ])
     end
   end
 end
