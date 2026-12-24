@@ -49,7 +49,7 @@ Notes on applying them:
 
 ## Not before 1.0
 
-- Estimated value. Recording market prices and showing them are in 1.0 (ruling 35).
+- Market prices and estimated value. Price paid stays the only money field.
 - Lending outside the household.
 - Importing files from other tools.
 - Art matching on the scanner's photo path, and native apps.
