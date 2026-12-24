@@ -147,8 +147,15 @@ module CollectionImport::WishRows
       list
     end
 
-    # Over what a wish records (`Wish::MAX_PRICE_CENTS`); the format states no largest price.
-    def max_price_too_large?(wish) = wish["max_price"].is_a?(String) && wish["max_price"].delete(".").to_i > Wish::MAX_PRICE_CENTS
+    # Over what a wish records (`Wish::MAX_PRICE_CENTS`); the format states no largest price. A price written longer than that
+    # one is over it, as the format allows no leading zero, and is not converted: millions of digits take about a minute.
+    def max_price_too_large?(wish)
+      price = wish["max_price"]
+      return false unless price.is_a?(String)
+
+      # The cents' digits and the point.
+      price.length > Wish::MAX_PRICE_CENTS.to_s.length + 1 || price.delete(".").to_i > Wish::MAX_PRICE_CENTS
+    end
 
     # The field of the file a wish is judged by (decision 6).
     def judged_field(wish) = wish["entry"] ? "entry" : "identity"

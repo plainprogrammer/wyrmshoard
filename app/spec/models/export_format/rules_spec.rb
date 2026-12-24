@@ -660,6 +660,14 @@ RSpec.describe ExportFormat::Rules, type: :model do
       end
     end
 
+    # The note's pattern backtracks, and the validator runs it whatever maxLength said (Rails sets Regexp.timeout to 1 s).
+    it "finds a note of millions of characters over the length, in a file whose lots are read and in one whose aren't", :aggregate_failures do
+      data = with_wishes(wish(note: "#{"n" * 30_000_000}\u0000"))
+
+      expect(problems_of(data)).to eq([ %w[maxLength /wishes/0/note] ])
+      expect(problems_of(data.merge("lots" => {}))).to eq([ %w[type /lots], %w[maxLength /wishes/0/note] ])
+    end
+
     it "finds a malformed price" do
       expect(problems_of(with_wishes(wish(max_price: "1,50")))).to eq([ %w[pattern /wishes/0/max_price] ])
     end

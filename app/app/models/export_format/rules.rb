@@ -128,6 +128,7 @@ module ExportFormat
     # that isn't an object, or whose lots aren't an array, is checked whole: no lot is checked then, so its tree is small. A
     # `proxies` or `wishes` that isn't a list stays in the shell, where the schema names it.
     def self.schema_problems(data, version)
+      data = cut_long_wish_notes(data, version)
       return problems_from(schemer(version).validate(data)) unless data.is_a?(Hash) && data["lots"].is_a?(Array)
 
       over = names_over_limit?(data, version)
@@ -142,6 +143,20 @@ module ExportFormat
       rows = proxies ? proxies.each_with_index.flat_map { |proxy, index| problems_from(proxy_schemer(version).validate(proxy), "/proxies/#{index}") } : []
       wished = wishes ? wishes.each_with_index.flat_map { |wish, index| problems_from(wish_schemer(version).validate(wish), "/wishes/#{index}") } : []
       problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + lots + rows + wished + problems_from(root)
+    end
+
+    # The file with each wish note over the schema's maxLength cut to one character more, for the schema alone (spec 116 FR-3).
+    # It still fails maxLength, and costs nothing to check against the note's pattern, which the validator runs whatever
+    # maxLength said and which backtracks: a note of millions of characters would raise `Regexp::TimeoutError`.
+    def self.cut_long_wish_notes(data, version)
+      return data unless version >= 5 && data.is_a?(Hash) && data["wishes"].is_a?(Array)
+
+      longest = schema(version).dig("$defs", "wish_note", "maxLength")
+      wishes = data["wishes"].map do |wish|
+        note = wish["note"] if wish.is_a?(Hash)
+        note.is_a?(String) && note.length > longest ? wish.merge("note" => note[0, longest + 1]) : wish
+      end
+      data.merge("wishes" => wishes)
     end
 
     # Whether the file lists more names than it may, so that only the first MAX_LOCATIONS of each list are checked and what
@@ -362,7 +377,7 @@ module ExportFormat
       Date.valid_date?(year, month, day) && hour < 24 && minute < 60 && second < 60
     end
 
-    private_class_method :non_finite?, :schema_problems, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
+    private_class_method :non_finite?, :schema_problems, :cut_long_wish_notes, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
                          :listed_keys, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
                          :changed_before_added?, :moment?
   end

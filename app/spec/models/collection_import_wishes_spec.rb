@@ -114,6 +114,17 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect(import.applicable?).to be(false)
   end
 
+  # Converting that many digits to an integer takes far longer than the bound here.
+  it "refuses a price of millions of digits without converting it", :aggregate_failures do
+    data = import_file_v5(user, [], wishes: [ import_wish(import_printing, max_price: "#{"9" * 30_000_000}.00") ])
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    import = read(data)
+
+    expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 20
+    expect(reasons(import)).to eq([ [ "max_price is too large to record" ] ])
+  end
+
   it "lists a price too large beside the other reasons a wish can't be applied" do
     wish = changed(import_wish(create(:catalog_identity), max_price: "#{"9" * 30}.00"), "identity", source_id: "gone")
 
