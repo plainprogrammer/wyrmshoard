@@ -82,12 +82,12 @@ RSpec.describe PricesRecord, type: :model do
       "current_prices" => %w[catalog_entry_id price_source_id price_series_id cents reported_on changed_on],
       "price_changes" => %w[catalog_entry_id price_source_id price_series_id recorded_on cents],
       # spec 089 decision 2 added job_id, languages and the counts after spec 081's columns (`repriced` is v0.4.3's name)
-      # spec 111 added the run's measurements, nullable
+      # spec 111 added the run's measurements, nullable; spec 119 its history level and figures, nullable
       "price_refresh_runs" => %w[id price_source_id run_on source_version status error started_at finished_at created_at updated_at
                                  job_id languages quotes_seen unchanged repriced added removed removals_withheld unknown_printings malformed
                                  download_seconds processing_seconds file_bytes lines_read printings_matched removal_candidates
                                  start_memory_bytes peak_memory_bytes database_bytes page_size wal_bytes free_pages current_price_rows
-                                 price_change_rows]
+                                 price_change_rows history_level history_rows tracked_printings]
     }
     keys = { "current_prices" => %w[catalog_entry_id price_source_id price_series_id],
              "price_changes" => %w[catalog_entry_id price_source_id price_series_id recorded_on] }

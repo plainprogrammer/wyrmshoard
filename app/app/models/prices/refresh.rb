@@ -3,6 +3,12 @@
 # run (`PriceRefreshRun`). It makes no request outside that catalog source, never joins the prices database with the
 # primary, and holds no network call or primary read inside a transaction on the prices database.
 #
+# Current prices are written for every printing at every history level; history rows only for the printings the level
+# covers (spec 119 decision 5): none at off, the tracked set (`Prices::TrackedPrintings`, which reads what is owned
+# across accounts) at tracked, every printing at full. The level is read once, when the refresh is built, so one run
+# has one level. A price that changes or goes away writes its row with it. Every other row a covered printing is owed is
+# written by catching up (`Prices::HistoryCatchUp`), once the file has been read to its end and before the removals.
+#
 # Side effects: rows of `current_prices`, `price_changes`, `price_sources`, `price_series` and `price_refresh_runs`;
 # the catalog source's download directory. It needs no `Current.account` (prices are global). Safe to run twice on one
 # file: the second run is skipped as already applied, and a rerun of a failed run changes nothing it already wrote.
@@ -29,7 +35,9 @@ class Prices::Refresh
   def initialize(source_key, job_id: nil, memory: Prices::ProcessMemory.new)
     @source_key = source_key
     @job_id = job_id
+    @level = Prices::HistoryLevel.current
     @counts = Hash.new(0)
+    @history = {} # `history_rows` and `tracked_printings`, empty until the run starts on a file's quotes
     @measurements = Prices::RunMeasurements.new(memory:)
   end
 
@@ -44,7 +52,7 @@ class Prices::Refresh
     @source_class = Prices.source_class(@source_key)
     @source = PriceSource.sync!(@source_class)
     @series = PriceSeries.ensure!(@source_class.series)
-    @run = PriceRefreshRun.start!(@source, job_id: @job_id)
+    @run = PriceRefreshRun.start!(@source, job_id: @job_id, history_level: @level)
     return @run unless @run.running?
 
     perform
@@ -57,9 +65,9 @@ class Prices::Refresh
   private
     def collectible_type = @source_class.collectible_type
 
-    # What every write of the run row carries: the counts and what has been measured so far, so measuring adds no write
-    # (spec 111 FR-1) and a run that ends any way keeps both.
-    def recorded = @counts.merge(@measurements.values)
+    # What every write of the run row carries: the counts, what has been measured and the history figures so far, so
+    # measuring adds no write (spec 111 FR-1) and a run that ends any way keeps them all.
+    def recorded = @counts.merge(@measurements.values, @history)
 
     # What a closing write carries: `recorded` with the database's sizes. They are read before the write, which stores
     # them, so nothing writes a row after it closes (spec 111 FR-1).
@@ -100,9 +108,28 @@ class Prices::Refresh
       @matched = Set.new # the ids of the catalog's printings the file quoted
       @measurements.time(:processing_seconds) do
         @measurements.memory_at_start
+        start_history
         apply(reader, path)
       ensure
         measure_reading
+      end
+    end
+
+    # Reads the tracked set where the level has one, then puts `history_rows` 0 and the set's size on the run row, before
+    # the first quote, so the whole run judges one set (spec 119 decisions 6 and 9). It reads the primary, so it stays
+    # outside any transaction on the prices database.
+    def start_history
+      @tracked = Prices::TrackedPrintings.ids(collectible_type) if @level == "tracked"
+      @history = { history_rows: 0, tracked_printings: @tracked&.size }
+      @run.progress!(recorded)
+    end
+
+    # Whether the run's level records this printing's history.
+    def covers?(entry_id)
+      case @level
+      when "full" then true
+      when "tracked" then @tracked.include?(entry_id)
+      else false
       end
     end
 
@@ -113,7 +140,10 @@ class Prices::Refresh
       @measurements.sample_memory
     end
 
-    # Reads the file once, flushing a batch of printings at a time (decision 6), then handles absences (decision 4).
+    # Reads the file once, flushing a batch of printings at a time (spec 089 decision 6). A file that yielded no quote
+    # stops here; otherwise history catches up and then absences are handled (spec 089 decision 4). Catching up comes
+    # before the removals so that a run that breaches the removal ceiling has still caught up (spec 119 decision 5); a
+    # reader's error leaves before both.
     def apply(reader, path)
       @seen = Set.new # [entry id, series id] judged this run: a duplicate quote is ignored, an unseen candidate is absent
       @unknown = Set.new
@@ -131,7 +161,43 @@ class Prices::Refresh
         end
       end
       flush
+      raise GuardError, "the file yielded no valid quotes (#{@counts[:malformed]} malformed), so nothing was written or removed" if @quotes_yielded.zero?
+
+      catch_up unless @level == "off"
       remove_absent
+    end
+
+    # Writes the history rows the covered printings are owed (`Prices::HistoryCatchUp`), a slice at a time: each slice
+    # writes in its own transaction and touches the run as progress.
+    def catch_up
+      writer = Prices::HistoryCatchUp.new(source: @source, series_ids: @series.values.map(&:id), on: @run_on)
+      each_covered_slice do |entry_ids|
+        @history[:history_rows] += writer.write!(entry_ids)
+        @measurements.sample_memory
+        @run.progress!(recorded)
+      end
+    end
+
+    # Yields the ids of the covered printings the run speaks for, BATCH_SIZE at a time: catalog entries of this type in a
+    # language it read, retired or not, all of them at full and the tracked set's at tracked. The primary is read outside
+    # any transaction.
+    #
+    # `NOT INDEXED` leaves SQLite only the primary key. Left to itself it takes the index on the type and reads every
+    # printing of it for each slice, so a full walk would grow with the square of the catalog.
+    def each_covered_slice
+      read = Catalog::Entry.from("catalog_entries NOT INDEXED").where(collectible_type:, language: @languages)
+      if @level == "tracked"
+        @tracked.sort.each_slice(BATCH_SIZE) { |ids| yield read.where(id: ids).pluck(:id) }
+      else
+        last = 0
+        loop do
+          ids = read.where("catalog_entries.id > ?", last).order(:id).limit(BATCH_SIZE).pluck(:id)
+          break if ids.empty?
+
+          last = ids.last
+          yield ids
+        end
+      end
     end
 
     def queue_quote(quote)
@@ -202,11 +268,11 @@ class Prices::Refresh
       return if judged.empty?
 
       tally = Hash.new(0)
+      changes = []
       PricesRecord.transaction do
         existing = CurrentPrice.where(price_source_id: @source.id, catalog_entry_id: judged.map(&:first).uniq)
           .pluck(:catalog_entry_id, :price_series_id, :cents).to_h { |entry_id, series_id, cents| [ [ entry_id, series_id ], cents ] }
         currents = []
-        changes = []
         judged.each do |entry_id, series_id, cents|
           had = existing[[ entry_id, series_id ]]
           next tally[:unchanged] += 1 if had == cents
@@ -214,21 +280,21 @@ class Prices::Refresh
           tally[had ? :repriced : :added] += 1
           keys = { catalog_entry_id: entry_id, price_source_id: @source.id, price_series_id: series_id }
           currents << keys.merge(cents:, reported_on: @run_on, changed_on: @run_on)
-          changes << keys.merge(recorded_on: @run_on, cents:)
+          changes << keys.merge(recorded_on: @run_on, cents:) if covers?(entry_id)
         end
         CurrentPrice.upsert_all(currents, unique_by: CurrentPrice.primary_key) if currents.any?
         PriceChange.upsert_all(changes, unique_by: PriceChange.primary_key) if changes.any?
       end
       tally.each { |name, count| @counts[name] += count }
       @counts[:quotes_seen] += judged.size
+      @history[:history_rows] += changes.size
     end
 
-    # Absence is trusted only as far as the file is (spec 089 decision 4). The file has been read to the end here (a
-    # reader's error would have left `#apply` already). Two walks over the source's candidate current prices by printing
-    # id: the first counts the candidates and the absences, so the ceiling is judged on the whole; the second removes.
+    # Absence is trusted only as far as the file is (spec 089 decision 4). The file has been read to the end here and
+    # yielded a quote (a reader's error, or a file with none, would have left `#apply` already). Two walks over the
+    # source's candidate current prices by printing id: the first counts the candidates and the absences, so the ceiling
+    # is judged on the whole; the second removes.
     def remove_absent
-      raise GuardError, "the file yielded no valid quotes (#{@counts[:malformed]} malformed), so nothing was written or removed" if @quotes_yielded.zero?
-
       candidates = absent_clear = absent_held = 0
       each_candidate_slice do |rows|
         rows.each do |entry_id, series_id|
@@ -276,19 +342,22 @@ class Prices::Refresh
       end
     end
 
-    # Deletes the current prices and records their blank history rows in ONE transaction: a price deleted without its row
-    # would no longer be a candidate, and the removal would be lost for good. `delete_all` is bulk maintenance of
-    # global rows by key; no callbacks or validations apply.
+    # Deletes the current prices and records the blank history rows of the covered ones in ONE transaction: a price
+    # deleted without its row would no longer be a candidate, and the removal would be lost for good. `delete_all` is bulk
+    # maintenance of global rows by key; no callbacks or validations apply.
     def remove(rows)
       return if rows.empty?
 
+      blanks = rows.filter_map do |entry_id, series_id|
+        { catalog_entry_id: entry_id, price_source_id: @source.id, price_series_id: series_id, recorded_on: @run_on, cents: nil } if covers?(entry_id)
+      end
       PricesRecord.transaction do
         rows.group_by(&:first).each do |entry_id, pairs|
           CurrentPrice.where(price_source_id: @source.id, catalog_entry_id: entry_id, price_series_id: pairs.map(&:last)).delete_all
         end
-        PriceChange.upsert_all(rows.map { |entry_id, series_id| { catalog_entry_id: entry_id, price_source_id: @source.id, price_series_id: series_id, recorded_on: @run_on, cents: nil } },
-          unique_by: PriceChange.primary_key)
+        PriceChange.upsert_all(blanks, unique_by: PriceChange.primary_key) if blanks.any?
       end
       @counts[:removed] += rows.size
+      @history[:history_rows] += blanks.size
     end
 end

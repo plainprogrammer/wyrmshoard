@@ -2,7 +2,7 @@ require "rails_helper"
 
 # The refresh through the real catalog source and the real price source, over a stubbed Scryfall (spec 089 AC-4.5, AC-1.1,
 # AC-1.7): the file's quotes become rows, and no request happens inside a transaction.
-RSpec.describe "the daily price refresh over the real sources", type: :model do
+RSpec.describe "the daily price refresh over the real sources", price_history: :full, type: :model do
   let(:stamp) { "20261113100623" }
 
   def cards(prices_by_id) = prices_by_id.map { |id, prices| scryfall_card("id" => id, "prices" => prices) }
