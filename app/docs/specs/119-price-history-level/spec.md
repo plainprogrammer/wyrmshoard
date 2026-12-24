@@ -9,6 +9,7 @@
 **Issue:** [#368](https://github.com/plainprogrammer/wyrmshoard/issues/368)
 **Builds on:** [`prices.md`](../../architecture/prices.md), [spec 089](../089-daily-price-refresh/spec.md) (the daily refresh and its writes), [spec 111](../111-price-refresh-run-record/spec.md) (what a run records), [spec 101](../101-market-price-display/spec.md) (the twin rule), rulings 38 and [41](../../../../docs/roadmap.md#2026-11-13-prices-on-non-english-printings-research-083), the [price data design](../../superpowers/specs/2026-11-13-price-data-design.md) ("History levels"), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md)
 **Supersedes:** spec 089 decisions 4 and 6 and FR-1 in part (a history row is written only for a printing the level covers, and a run also writes the rows of decision 5); spec 111 decision 2 in part (history rows written is no longer `repriced + added + removed`, and has a column)
+**Frozen:** the current rules are in [`prices.md`](../../architecture/prices.md), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
