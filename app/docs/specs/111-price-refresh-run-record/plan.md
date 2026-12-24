@@ -15,7 +15,7 @@
 - No new environment variable, gem or job change (`app/jobs/prices/refresh_job.rb` is not edited).
 - New and changed public code has a YARD summary saying why, not what (`.claude/rules/code-documentation.md`).
 - Never read, list or search `storage/`, `*.sqlite3*`, `.env*`, `config/master.key`, `config/credentials/*`, `.kamal/secrets*`, `tmp/local_secret.txt` or `../deploy/`. Never use `bin/rails console`, `dbconsole`, `db:rollback`, `db:migrate:down`, `db:seed` or the `sqlite3` CLI.
-- Never run two test runs at once. Task runs: `bin/rspec <files>`. Suite check: `bin/ci fast` (0 failures). `bin/ci` and `bin/ci rspec` need a slot from the coordinator, which only the main session asks for.
+- Never run two test runs at once. Task runs: `bin/rspec <files>`. Suite check: `bin/ci fast` (0 failures, except that T0's example "records every measurement on a finished run" fails from T0 until T5; it passes from T5, and only T0 and T6 edit it). `bin/ci` and `bin/ci rspec` need a slot from the coordinator, which only the main session asks for.
 
 ## Review Focus
 
@@ -67,6 +67,8 @@ class Prices::ProcessMemory
     @path = path
   end
 
+  # The process's resident memory right now.
+  #
   # @return [Integer, nil] bytes, or nil when there is no status file or it has no resident figure
   # @raise [SystemCallError] when the file is there and can't be read
   def resident_bytes
@@ -114,7 +116,9 @@ class Prices::RunMeasurements
     @warned = Set.new
   end
 
-  # @return [Hash{Symbol => Numeric, nil}] what has been taken so far, by `PriceRefreshRun::MEASUREMENTS` name
+  # What has been measured so far, for the next write of the run row.
+  #
+  # @return [Hash{Symbol => Numeric, nil}] by `PriceRefreshRun::MEASUREMENTS` name
   def values = @values.dup
 
   # Stores a figure the refresh counted itself.
@@ -187,23 +191,27 @@ Run `bin/rspec spec/models/prices/refresh_end_to_end_spec.rb` and confirm the ne
 
 **Files:**
 - Create: `db/prices_migrate/20261224100001_add_price_refresh_run_measurements.rb`
-- Modify: `db/prices_structure.sql`, `app/models/price_refresh_run.rb`, `spec/prices_schema_spec.rb`, `spec/prices_core_spec.rb`, `spec/models/price_refresh_run_spec.rb`
+- Modify: `db/prices_structure.sql`, `app/models/price_refresh_run.rb`, `spec/prices_schema_spec.rb`, `spec/prices_core_spec.rb`, `spec/models/price_refresh_run_spec.rb`, `spec/models/prices_record_spec.rb`, `script/upgrade/seeds/next.rb`
 
 **Interfaces:**
 - Consumes: `PriceRefreshRun::MEASUREMENTS`.
 - Produces: `PriceRefreshRun#skip!(reason, run_on: nil, values: {})`, `#finish!(values)`, `#fail!(error, values)`, `#progress!(values)`, each storing the keys of `values` that are in `COUNTS` or `MEASUREMENTS` (nil included) and ignoring others.
 
 **Notes:**
-- The migration is `change` with one `add_column` per name, nullable, no default: `:float` for the two durations, `:integer` for the rest.
+- The migration is `change` with one `add_column` per name, the 14 names written out in the migration (never `PriceRefreshRun::MEASUREMENTS`: the schema spec migrates with Active Record alone, and migrations use no application model), nullable, no default: `:float` for the two durations, `:integer` for the rest.
+- The dumped `CREATE TABLE` carries `/*application='WyrmsHoard'*/` after each new column. That is expected (the schema spec strips comments); don't tidy the file by hand.
+- `spec/models/prices_record_spec.rb` ("has the columns and primary keys") lists every column of `price_refresh_runs`: add the 14, with a comment citing spec 111.
+- `script/upgrade/seeds/next.rb`: give its `price_refresh_runs` row `lines_read` 3 and `database_bytes` 4096, so the next release's upgrade proof carries columns across.
 - Dump the structure with `bin/rails db:prepare` then `bin/rails db:migrate:prices`; `git diff` must show only `db/prices_structure.sql` among schema files. If the primary's schema changed, restore it and report.
 - `spec/prices_core_spec.rb` expects 6 files, not 5.
-- The class header's "Measurements of cost are #366's" goes.
+- The class header's "Measurements of cost are #366's" is replaced by a sentence saying what the run measures (spec 111) and that nil means not measured.
 
 **Test cases:**
 - `stores measurements beside the counts on finish, fail, skip and progress, and ignores other keys` — Given a running run, when each closing and `progress!` is given counts, measurements and an unknown key, then the row has the counts and measurements.
 - `leaves a run recorded already running, and one closed as interrupted, with no measurement` — Given a busy run and a stalled one, when `start!` runs, then both new closings have every `MEASUREMENTS` attribute nil.
 - `keeps a run row of spec 089's shape with nil measurements, and reverses without losing a row` — Given a database migrated through `20261113190002` with a run row, when migrated up and then down to that version, then up keeps the row with 14 nil columns, and down keeps the row, drops the columns and keeps the status check and the foreign key.
 - The existing "built by the migrations" equality example stays green.
+- `spec/models/prices_record_spec.rb` passes with the 14 names added.
 
 **Implements:** FR-2, FR-1 | **Satisfies:** AC-2.3, AC-4.1, AC-4.2
 **Depends on:** Wave 0
@@ -245,7 +253,8 @@ Run `bin/rspec spec/models/prices/refresh_end_to_end_spec.rb` and confirm the ne
 - Produces: `MTG::Scryfall::PriceQuotes#lines_read -> Integer | nil`; the optional member `#lines_read` in the contract's comment.
 
 **Notes:**
-- The comment states the spec's contract text (Interface Contracts) once, under the members list, marked optional; `INSTANCE_MEMBERS` and `verify!` don't change.
+- The comment states the spec's `#lines_read` bullet (Interface Contracts) once, under the members list, marked optional. Copy the bullet only: the sentence about the Scryfall source would name a source in a core file and fail `spec/price_source_core_spec.rb`, which this task also runs.
+- `INSTANCE_MEMBERS` and `verify!` don't change; the comment above `INSTANCE_MEMBERS` says these are the required members.
 - `attr_reader :lines_read`; `each_quote` sets it to 0 after the `enum_for` return and before `reported_on`, and adds 1 for each line before `each_card_record`.
 
 **Test cases:**
@@ -281,15 +290,18 @@ Run `bin/rspec spec/models/prices/refresh_end_to_end_spec.rb` and confirm the ne
 - A private `recorded` = `@counts.merge(@measurements.values)`, passed to every `progress!`, `finish!` and `fail!`; `skip!` gets it as `values:`.
 - `perform`: `path = @measurements.time(:download_seconds) { catalog.download(...) }`, then `@measurements.file_size(path)`; the existing `run_on` write becomes `@run.update!(run_on: @run_on, **@measurements.values)`.
 - `apply` runs inside a private method that times `processing_seconds`, calls `memory_at_start` first and, in an `ensure`, takes a last lines and memory reading and sets `printings_matched`.
-- `flush`: keeps the reader in an instance variable; adds each known printing's id to a `@matched` Set; before `progress!` sets `printings_matched`, reads the lines and samples memory.
+- `flush`: inside the `@pending.each` loop, after the unknown check, `@matched << id` (never from `ids.values`, which also holds the printings of unreadable records); before `progress!` sets `printings_matched`, reads the lines and samples memory.
+- The private method around `apply` sets the reader instance variable and `@matched = Set.new` before calling `apply`, so the `ensure` never reads nil.
 - `each_candidate_slice`: samples memory before its `progress!`.
 - `remove_absent`: sets `removal_candidates` after the first walk and before `return if absent_clear.zero?`.
 - The `MAX_REMOVED_SHARE` comment says the run records hold the share (`removed / removal_candidates`) and that #542 sets the constant from them; its value does not change.
 
 **Test cases:**
-The refresh cases are in `refresh_measurements_spec.rb`, over the widget sources, with a fake memory answering a series of figures; `run_measurements_spec.rb` holds the collector's own (warn once, time stored when the block raises).
+The refresh cases are in `refresh_measurements_spec.rb`, over the widget sources, with a fake memory answering a series of figures and repeating its last one when the series runs out; `run_measurements_spec.rb` holds the collector's own (warn once; time stored when the block raises; `File.size` raising gives nil and one warning).
+Fakes are built in the spec file: `use_widget_sources(...).define_method(:lines_read) { 7 }` for a source that counts; for a `download` that writes a file or raises, or a raising `current_version`, `stub_const("WidgetCatalog", Class.new(FakeCatalogSource) { ... })` after `use_widget_sources`, as `refresh_spec.rb`'s AC-4.7 example does. A written file goes under `Rails.configuration.x.catalog_download_dir.join("widgets")` (`mkpath` first), and an `around` removes the download directory as `refresh_end_to_end_spec.rb` does.
+
 - `records the durations and the downloaded file's size` — Given a catalog fake whose `download` writes a file of 123 bytes, when applied, then `download_seconds` >= 0, `processing_seconds` > 0, `file_bytes` 123.
-- `counts each matched printing once across series and batches` — Given `BATCH_SIZE` 1 and quotes of two known printings in two series, one unknown, one known repeated later, then `printings_matched` 2 and `unknown_printings` 1.
+- `counts each matched printing once across series and batches` — Given `BATCH_SIZE` 1 and quotes of two known printings in two series, one unknown, one known repeated later, and a `Malformed` naming a third known printing that has no quote, then `printings_matched` 2 and `unknown_printings` 1.
 - `takes the source's line count, and nothing from a source without one` — Given a `#lines_read` answering 7, then 7; given none, or nil, then nil and no warning.
 - `records nil and warns once for a line count that raises or is not a count` — Given `#lines_read` raising, `"7"` and -1, with two batches, then nil, one warning, status `finished`, the same counts.
 - `records the candidates only` — Given prices in another language, an undeclared series and an unknown printing beside ten candidates, one absent, then `removal_candidates` counts the candidates.
@@ -299,12 +311,14 @@ The refresh cases are in `refresh_measurements_spec.rb`, over the widget sources
 - `records nothing of the file or the apply for a run skipped or failed before the download` — Given no printing, already applied, and `current_version` raising, then the file and apply columns are nil.
 - `records the download of an older file and no more` — then `download_seconds` and `file_bytes` set, the apply columns nil.
 - `records the time of a download that raises` — then `download_seconds` set, `file_bytes` and `processing_seconds` nil.
-- `records what was measured when the file is cut short` — Given a record that raises `Zlib::Error` after a batch, then `processing_seconds`, `printings_matched` and the memory figures are set.
-- `keeps the measurements of the last progress write on an interrupted run` — Given a peek record after the first batch that reloads the running run, then `download_seconds`, `file_bytes`, `printings_matched` and `peak_memory_bytes` are already on the row.
-- `takes the start and the largest memory sample` — Given samples 100, 300, 200, then start 100 and peak 300, with a sample at each batch and removal slice.
+- `records what was measured when the file is cut short` — Given `BATCH_SIZE` 1, a written file, a source whose `#lines_read` a record advances to 9 after the last flush, and a next record that raises `Zlib::Error`, then `lines_read` is 9 (the last reading, not the last flush's), and `file_bytes`, `download_seconds`, `processing_seconds`, `printings_matched` and the memory figures are set.
+- `has the download on the row before the first batch` — Given a written file and a peek as the first record, before any flush, that reloads the running run, then `download_seconds` and `file_bytes` are on the row.
+- `keeps the measurements of the last progress write on an interrupted run` — Given `BATCH_SIZE` 1, a source that counts lines (`define_method(:lines_read)`) and a peek record after the second quote (the first batch is flushed only when the second printing arrives) that reloads the running run, then `lines_read`, `printings_matched`, `start_memory_bytes` and `peak_memory_bytes` are already on the row.
+- `carries the candidates on the removal walk's progress writes` — Given one absent candidate among eleven, so the second walk runs, when `sql.active_record` is subscribed, then some `UPDATE "price_refresh_runs"` sets `"removal_candidates"` and not `"status"`.
+- `takes the start and the largest memory sample` — Given `BATCH_SIZE` 1, two known printings, each already priced and quoted again (nothing absent), so the calls are start, two flushes, two walk slices and the final one: when the largest figure (900, the rest 100) is the third answer (a flush), then start 100 and peak 900; and when it is the fifth (a slice), the same; the report is asked exactly 6 times.
 - `has no memory figure, and no warning, on a system without one` — Given a `ProcessMemory` on a missing path, then both nil, nothing logged.
 - `warns once for a memory report that raises` — then both nil, one warning, status `finished`.
-- `adds no write of the run row` — Given the same file, when the run's `UPDATE` statements are counted, then the number equals the batches, the removal slices, the file record, the date and the close.
+- `adds no write of the run row` — Given `BATCH_SIZE` 2, ten printings priced and quoted again and an eleventh priced and not quoted (11 candidates, one absent), when the run's `UPDATE "price_refresh_runs"` statements are counted, then there are 20: 5 flushes, 6 slices in each of the two walks, the file record, the date and the close.
 
 **Implements:** FR-1 | **Satisfies:** AC-1.1, AC-1.2, AC-1.4, AC-1.5, AC-1.6, AC-1.7, AC-1.8, AC-3.1, AC-3.2
 **Depends on:** Wave 1
@@ -330,7 +344,7 @@ The refresh cases are in `refresh_measurements_spec.rb`, over the widget sources
 - `records the sizes of a skipped run and a failed one` — Given no printing, already applied, an older file, and a ceiling breach, then the six are set on each.
 - `leaves an already-running skip without them` — then nil.
 - `a size that can't be read leaves the status, counts and original error as they were` — Given `Prices::DatabaseSize.read` raising, on a finished run, a skipped one and a ceiling breach, then the six are nil, one warning each, and the breach still raises `Prices::Refresh::GuardError`.
-- `reads the sizes outside any price transaction and off the primary` — Given a subscriber that tracks savepoint spans (spec 089 AC-4.4's method), then no `PRAGMA` or `COUNT` statement of the sizes is inside a span or on the primary's connection.
+- `reads the sizes outside any price transaction and off the primary` — Given a subscriber that tracks savepoint spans (spec 089 AC-4.4's method, as in `refresh_spec.rb`'s "transactions (AC-4.4)" example), matching exactly `PRAGMA page_size`, `PRAGMA page_count`, `PRAGMA freelist_count`, `PRAGMA database_list` and the two `SELECT COUNT(*)` of `"current_prices"` and `"price_changes"` (Rails runs other PRAGMAs of its own inside a batch when the schema cache is cold), then all six are seen on the prices connection outside a span, and none inside one or on the primary's connection.
 
 **Implements:** FR-1 | **Satisfies:** AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5
 **Depends on:** Wave 2
@@ -348,8 +362,8 @@ The refresh cases are in `refresh_measurements_spec.rb`, over the widget sources
 - Produces: nothing new.
 
 **Notes:**
-- Timing spec: drop the stopwatch; print each run's `COUNTS` and `MEASUREMENTS`; assert `processing_seconds` > 0; run it once by hand (`SCANNER_TIMING=1 bin/rspec spec/models/prices/refresh_timing_spec.rb`) and keep the printed line for `verification.md`.
-- `prices.md`: Scope; glossary ("Price refresh run"; add "Measurement"); invariants (when each figure is taken; nil not 0; no extra write; sizes by pages); the figures and formulas of the spec's Data Model; the contract's optional `#lines_read`; the standing-ceiling bullet and the `MAX_REMOVED_SHARE` row (#542); accepted limits (the status guard with how a row would show it; the measured memory); Sources. No sentence still says the measurements are to come.
+- Timing spec: replace the header comment's "(#366 replaces them with the run's own)"; drop the stopwatch; print each run's `COUNTS` and `MEASUREMENTS`; assert `processing_seconds` > 0; run it once by hand (`SCANNER_TIMING=1 bin/rspec spec/models/prices/refresh_timing_spec.rb`) and keep the printed line for `verification.md`.
+- `prices.md`: Scope; glossary ("Price refresh run"; add "Measurement"); invariants (when each figure is taken; nil not 0; no extra write; sizes by pages); the figures and formulas of the spec's Data Model; the contract's optional `#lines_read`; the standing-ceiling bullet and the `MAX_REMOVED_SHARE` row (#542); accepted limits (the status guard with how a row would show it; the measured memory); "Decisions not in an ADR" (migration `20261224100001` is plain `ADD COLUMN` with no rebuild, so the structure file now has query-log comments inside a table definition, and the line that says statements end with them is amended); Sources. No sentence still says the measurements are to come.
 - `CLAUDE.md`: the prices sentence names spec 111 and what a run records, and drops #366 from "still to come".
 - `docs/specs/README.md`: spec 111's row only.
 
