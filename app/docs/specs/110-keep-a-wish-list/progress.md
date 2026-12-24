@@ -20,3 +20,5 @@ Task T4: complete — commits 9e05a9b2..9e05a9b2 — tests: bin/ci fast 5302 exa
 Ruling: T8 starts early with the parts that do not depend on T5 to T7 — the coordinator holds all test runs and allows writing, so its guard runs are owed until go — a later task may change a sentence written now
 Ruling: Test hold lifted — bin/ci checks fails only the comment ratchet on four Wish::List methods; batch 3 fixes it first — none
 Ruling: Spec 1.0.2 (PATCH) — the maintainer ruled Q1 to Q4 as recommended on 2026-12-24; the held parts are released and go to batch 4 after batch 3 — none
+Task T5: complete — commits 2eae0341..2eae0341 — tests: bin/ci fast 5342 examples, 0 failures; bin/ci checks green; card page system files 69 examples, 0 failures
+Task T7: complete — commits fecf8c18..fecf8c18 — tests: bin/ci fast 5342 examples, 0 failures; bin/ci checks green
