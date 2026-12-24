@@ -77,3 +77,9 @@ The maintainer ruled P1 to P7 on 2026-12-24, all as the spec recommended, so no 
 - `docs/releasing.md`'s note for 0.4.0 says a household with no member, left by an old container during a deploy, is
   removed by "the households issue #381 or an operator". #381 does not remove it.
 - `spec/support/runtime_log.txt` still names the guard spec's old file; it only balances CI's shards.
+
+## Distillation
+
+2026-12-24: the rules are in the area docs [tenancy and accounts](../../architecture/tenancy-and-accounts.md),
+[release and deploy](../../architecture/release-and-deploy.md) and [data portability](../../architecture/data-portability.md)
+and in the design system; the index and the areas table mark the spec frozen, its plan's retirement owed.
