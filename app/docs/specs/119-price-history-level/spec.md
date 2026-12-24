@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24, after two read-only review rounds on Fable; decisions 1 and 2 and decision 5's timing are pending the maintainer's ruling)
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `119-price-history-level`
@@ -288,7 +288,8 @@ The refresh stays safe to run twice: catching up a second time writes nothing, a
 
 ```yaml
     # How much price history the daily refresh records: off, tracked (owned cards; the default) or full (see the README).
-    # WYRMS_HOARD_PRICE_HISTORY: full
+    # Keep the quotes: unquoted, YAML reads off as false.
+    # WYRMS_HOARD_PRICE_HISTORY: "full"
 ```
 
 ## Changelog
@@ -297,3 +298,4 @@ The refresh stays safe to run twice: catching up a second time writes nothing, a
 |---------|------|--------|
 | 1.0.0 | 2026-12-24 | Initial draft; review round 1 (Fable): terms for reading and catching up, the parts' contract, the test level, hosted keeps full (ruling 38), ACs for the pass. Round 2 (Fable): where the hosted check runs and that the reader of the level fails closed, the timing's alternatives, the guards; not re-reviewed (two rounds is the limit) |
 | 1.0.1 | 2026-12-24 | PATCH (Gate B): AC-1.5 is met by Compose, the README and the owed note; `config/deploy.yml` is not edited |
+| 1.0.2 | 2026-12-24 | PATCH (implementation review): the owed lines and the README quote the value, since YAML reads an unquoted `off` as false |

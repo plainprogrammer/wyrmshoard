@@ -393,7 +393,8 @@ A [hosted](#hosted-mode) instance always records `full`, and `off` or `tracked` 
 
 - **Docker Compose:** set `WYRMS_HOARD_PRICE_HISTORY` (for example `full`) in the environment you start Compose with,
   and use this release's `compose.yaml`: an older one doesn't pass it to the app.
-- **Kamal:** add `WYRMS_HOARD_PRICE_HISTORY: full`, or the value you want, under `env: clear:` in `config/deploy.yml`.
+- **Kamal:** add `WYRMS_HOARD_PRICE_HISTORY: "full"`, or the value you want, under `env: clear:` in `config/deploy.yml`.
+  Keep the quotes: without them YAML reads `off` as `false`, and the app refuses to boot.
 
 The setting is read at boot, so restart the app after changing it. Lowering it deletes nothing: what is recorded stays.
 Price history can't be fetched again, so the days you didn't record stay empty. A card you add, or a value you raise,
