@@ -22,3 +22,12 @@ Task T5: complete — commits 4d5d97ea..4d5d97ea — tests: documents, read agai
 Wave 2: complete — requests and views pass
 Wave 3: complete — area doc and CLAUDE.md updated
 Phase: execute — complete — 2026-12-24 — evidence PASS
+Phase: review — started — 2026-12-24
+Ruling: The review's five Minor findings are fixed in the one fix pass, not deferred — an unreleased migration can still be fixed and a released one cannot, the upgrade note is a project rule and spec 110 fixed its Minors too — a fix that no second review reads
+Fix: M1 — the migration keeps the id sequence both ways — migration spec 4/0 after 2 failing
+Fix: M2 — upgrade note added to releasing.md — read against the migration
+Fix: M3 — the atomic wish line is pinned — bin/ci fast 5521 examples, 0 failures
+Fix: M4 — each AC-2.7 refusal is asserted — bin/ci fast 5521 examples, 0 failures
+Fix: M5 — class comment rewrapped — bin/ci checks green
+Ruling: The review is recorded in verification.md with no evidence.md or coverage figure — the project rule names that file, earlier specs do the same and no coverage command is declared — an uncovered branch goes unmeasured
+Phase: review — complete — 2026-12-24

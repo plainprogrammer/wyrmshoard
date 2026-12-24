@@ -45,3 +45,21 @@ Not run here: the rest of `spec/system/` (the full `bin/ci` runs at the push, un
 | NFR Performance | model and request (query counts for lists of 1 and 20) |
 | NFR Security, Reliability | request (404 across accounts), model (cap: nothing written) |
 | Documents that change | `collection-and-lots.md`, `NumberEntry.md`, `ViewSwitch.md`, the specs index row, `CLAUDE.md` (read against the diff) |
+
+## Implementation review
+
+SPEC-ALIGNED: 0 Critical, 0 Important, 5 Minor (all fixed).
+
+A read-only review on Opus at high effort, of `59894c69..d8ba50d4`, by reading only: it ran no tests. Every criterion has a test.
+
+| Finding | What | State |
+|---|---|---|
+| M1 | The migration's table copy reset `number_entry_lines`' id sequence, so an Undo from a tab left open across the upgrade could take back a newer line | Fixed (`ef10b51f`), failing first: 2 of the migration spec's 4 examples |
+| M2 | `releasing.md`'s Upgrade notes didn't name the migration | Fixed (`c1fe575b`) |
+| M3 | No test pinned that the wish rolls back when the line's insert fails | Fixed (`07750568`), failing with the transaction removed |
+| M4 | The AC-2.7 request example checked only status and counts | Fixed (`07750568`), with the two untested branches the review named |
+| M5 | A class comment broke mid-sentence | Fixed (`07750568`) |
+
+The fixes were not reviewed again. After them, at `07750568`, `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` ran 2549 + 2972 = 5521 examples, 0 failures, 1 pending, and `bin/ci checks` passed. They change no view or stylesheet, so the system results above stand.
+
+Declined by the review: truly concurrent requests (SQLite's IMMEDIATE transactions and the line key's unique index cover them, untested with two threads), the rendered look beyond the system specs, the import and export behaviour (#490), and `bin/upgrade-smoke` (CI's).
