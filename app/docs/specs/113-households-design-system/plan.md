@@ -30,11 +30,11 @@
 **Implements:** FR-2, FR-3
 **Files:**
 - Create: `app/spec/system/design_system_households_spec.rb`
-- Modify: `app/spec/design_system_files_spec.rb` (a new `describe` after the wish list's), `app/spec/support/design_system_probe.rb` (three helpers)
+- Modify: `app/spec/design_system_files_spec.rb` (a new `describe` after the wish list's), `app/spec/support/design_system_probe.rb` (four helpers)
 
 **Interfaces:**
 - Consumes: `DesignSystemProbe`, `NarrowFrame#open_in_viewport_frame(path, viewport:, ready:)`, `#within_narrow_frame`, `#page_fits_sideways?`.
-- Produces: `DesignSystemProbe#insert_before_status(html) → void`, `#fill_status(html) → void`, `#add_style(css) → void`; the markup contract below (classes `c-scope`, `c-scope--household`, `c-scope__form`, `c-scope__note`, `c-household`, `c-members`, `c-members__who`, `c-members__name`, `c-members__meta`, `c-code`), which T2 to T4 copy.
+- Produces: `DesignSystemProbe#insert_before_status(html) → void`, `#fill_status(html) → void`, `#add_style(css) → void`, `#content_right(selector = "main") → Float`; the markup contract below (classes `c-scope`, `c-scope--household`, `c-scope__form`, `c-scope__note`, `c-household`, `c-members`, `c-members__who`, `c-members__name`, `c-members__meta`, `c-code`), which T2 to T4 copy.
 
 **Test cases:** the examples in the code.
 
@@ -61,6 +61,12 @@ Probe helpers, added to `spec/support/design_system_probe.rb`:
   # @param css [String] the rule
   # @return [void]
   def add_style(css) = page.execute_script("const s = document.createElement('style'); s.textContent = arguments[0]; document.head.append(s)", css)
+
+  # Where an element's content ends: its right edge less its right padding, which is what a long word must stay inside.
+  #
+  # @param selector [String] a CSS selector; the first match is read
+  # @return [Float] viewport pixels
+  def content_right(selector = "main") = box(selector)["right"] - computed(selector, "padding-right").first.to_f
 ```
 
 `spec/system/design_system_households_spec.rb`:
@@ -70,15 +76,17 @@ require "rails_helper"
 
 # Spec 113: the households design, proved in headless Firefox on the app's own pages with the markup injected, since no
 # household view exists. Widths are viewports: the body keeps its 8px margins, so 345px leaves 297px of content (the 360px
-# phone less a classic scrollbar) and 361px leaves 313px.
+# phone less a classic scrollbar) and 361px leaves 313px. The stylesheets' `max-width:639px` answers the window with its
+# scrollbar, so a viewport from 625px to 639px is "wide" to them: no example uses one.
 RSpec.describe "Design system: households", type: :system do
   include DesignSystemProbe
+  include CoarsePointer
 
   let(:user) { create(:user) }
 
   before { system_sign_in_as(user) }
 
-  def house_svg = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>)
+  def house_svg = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>)
 
   # The bar as CollectionSwitch.md gives it, in the own or the household collection.
   def switch_html(household: false, name: "Ada’s household", label: "Household collection")
@@ -96,8 +104,6 @@ RSpec.describe "Design system: households", type: :system do
       yield
     end
   end
-
-  def content_right(selector) = box(selector)["right"] - computed(selector, "padding-right").first.to_f
 
   # The buttons that are not read whole on one line: their own content is wider or taller than they are, or they end outside
   # the control or the bar's content.
@@ -122,8 +128,20 @@ RSpec.describe "Design system: households", type: :system do
           expect(page_fits_sideways?).to be(true)
           full = content_right(".c-scope") - box(".c-scope")["left"] - computed(".c-scope", "padding-left").first.to_f
           expect(box(".c-scope .c-seg")["width"]).to(viewport < 640 ? be_within(1).of(full) : be < full)
+          expect(box(".c-scope .c-seg")["left"]).to be_within(0.5).of(box(".c-appbar__brand")["left"])
           expect(computed(".c-scope__note", "display")).to eq([ viewport < 640 ? "none" : "block" ])
+          expect(box(".c-scope__note")["top"]).to be < box(".c-scope .c-seg")["bottom"] if viewport >= 640
         end
+      end
+    end
+
+    it "keeps both buttons whole and 44px high under the coarse-pointer rules at 345px (the accessibility NFR)", :aggregate_failures do
+      in_frame(345) do
+        insert_before_status(switch_html(household: true))
+        apply_coarse_rules(needs: [ { sheet: "additions", selector: ".c-btn--sm, .c-filter, .c-seg button" } ])
+        expect(evaluate('return [ ...document.querySelectorAll(".c-scope button") ].map((b) => b.getBoundingClientRect().height)')).to all(be >= 44)
+        expect(cut_buttons).to be_empty
+        expect(page_fits_sideways?).to be(true)
       end
     end
 
@@ -152,6 +170,12 @@ RSpec.describe "Design system: households", type: :system do
       end
     end
 
+    it "gives the same markup no ground without the block's class (the colour measure can fail)" do
+      visit locations_path
+      insert_before_status(switch_html.gsub("c-scope", "x-scope"))
+      expect(computed(".x-scope", "background-color")).to eq([ "rgba(0, 0, 0, 0)" ])
+    end
+
     %w[light dark].each do |name|
       it "takes token colours in both states in the #{name} theme (AC-1.3)", :aggregate_failures do
         visit locations_path
@@ -166,6 +190,7 @@ RSpec.describe "Design system: households", type: :system do
         expect(computed(".c-scope [aria-pressed='true']", "background-color", "color")).to eq([ token("--brand"), token("--on-brand") ])
       end
 
+      # No new rule: the ring is `components.css`'s own `.c-seg button:focus-visible`, so this passes before the block exists.
       it "rings each button from the keyboard in the #{name} theme (AC-1.3)", :aggregate_failures do
         visit locations_path
         theme(name)
@@ -186,7 +211,9 @@ RSpec.describe "Design system: households", type: :system do
         %(<span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span></div>) +
         %(<details class="c-menu"><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions">…</summary></details></li></ul>) +
         %(<p class="c-code">#{'K' * 32}</p>) +
-        %(<div class="c-confirm"><h1>Remove #{'M' * 100} from #{'H' * 100}?</h1><p>#{'M' * 100} keeps their own collection.</p></div>)
+        %(<section class="c-confirm"><h1 class="c-pagehead__title">Remove #{'M' * 100} from #{'H' * 100}?</h1><p>#{'M' * 100} keeps their own collection.</p>) +
+        %(<div class="c-form__actions"><form class="button_to" method="post" action="#"><button class="c-btn c-btn--danger" type="submit">Remove #{'M' * 100}</button></form>) +
+        %(<a class="c-btn c-btn--secondary" href="#">Make #{'M' * 100} a manager</a></div></section>)
     end
 
     [ 345, 361 ].each do |viewport|
@@ -194,17 +221,27 @@ RSpec.describe "Design system: households", type: :system do
         in_frame(viewport, classes: "c-main c-page c-household") do
           add_to_main(page_html)
           expect(page_fits_sideways?).to be(true)
-          %w[.c-pagehead__title .c-members__name .c-members\ .c-menu .c-code .c-confirm\ h1 .c-confirm\ p].each do |part|
-            expect(box(part)["right"]).to be <= content_right("main") + 0.5
+          [ ".c-pagehead__title", ".c-members__name", ".c-members .c-menu", ".c-code", ".c-confirm h1", ".c-confirm p",
+            ".c-confirm button", ".c-confirm a" ].each do |part|
+            expect(box(part)["right"]).to be <= content_right + 0.5
           end
         end
       end
     end
 
-    it "scrolls the same page sideways without the block's classes (the measure can fail)" do
+    it "scrolls the same page sideways without the block's class on main (the measure can fail)" do
       in_frame(345) do
-        add_to_main(page_html.gsub(/c-(members__\w+|members|code)\b/, 'x-\1'))
+        add_to_main(page_html)
         expect(page_fits_sideways?).to be(false)
+      end
+    end
+
+    { "a member row" => /c-(members__\w+|members)\b/, "a code" => /c-(code)\b/ }.each do |part, classes|
+      it "scrolls sideways when #{part} loses its class (the measure can fail)" do
+        in_frame(345, classes: "c-main c-page c-household") do
+          add_to_main(page_html.gsub(classes, 'x-\1'))
+          expect(page_fits_sideways?).to be(false)
+        end
       end
     end
   end
@@ -214,14 +251,24 @@ RSpec.describe "Design system: households", type: :system do
       "Moved 2 × #{'N' * 141} (C21 · 263) to the household collection, #{'D' * 60} › #{'Z' * 60}, and 1 is still in your collection."
     end
 
-    def message_html = %(<div class="c-status__message"><span>#{sentence}</span></div>)
+    # The two shapes `shared/status_message` renders: a plain line, and a line with its Undo.
+    def message_html = %(<p class="c-status__message">#{sentence}</p>)
+
+    def action_html
+      %(<div class="c-status__message c-status__message--action"><span>#{sentence}</span>) +
+        %(<form class="c-status__action" method="post" action="#"><button class="c-btn c-btn--secondary c-btn--sm" type="submit">Undo</button></form></div>)
+    end
 
     [ 345, 361 ].each do |viewport|
       it "keeps a result line naming a long card and zone inside the status message at #{viewport}px", :aggregate_failures do
         in_frame(viewport) do
           fill_status(message_html)
           expect(page_fits_sideways?).to be(true)
+          expect(box("#status .c-status__message")["right"]).to be <= viewport
+          fill_status(action_html)
+          expect(page_fits_sideways?).to be(true)
           expect(box("#status .c-status__message span")["right"]).to be <= box("#status .c-status__message")["right"]
+          expect(box("#status .c-status__action .c-btn")["right"]).to be <= box("#status .c-status__message")["right"]
         end
       end
     end
@@ -269,7 +316,7 @@ end
   end
 ```
 
-Run `bin/rspec spec/system/design_system_households_spec.rb spec/design_system_files_spec.rb` and confirm the new examples FAIL (the "(the measure can fail)" examples may pass before the CSS exists; that is expected). Commit with T1 (a red commit would fail `bin/ci` at its own SHA only; keep the pair as two commits, `test(113): …` then `feat(113): …`).
+Run `bin/rspec spec/system/design_system_households_spec.rb spec/design_system_files_spec.rb`. Expected red: the three guard examples and every system example that asserts the block (the switch's widths, the coarse floor, the household name in the bar, the colours, the page and status-line wraps). Expected green before the CSS: the "(the measure can fail)" examples and the two ring examples. Commit with T1 (a red commit would fail `bin/ci` at its own SHA only; keep the pair as two commits, `test(113): …` then `feat(113): …`).
 
 ## Wave 1: CSS
 
@@ -277,7 +324,7 @@ Run `bin/rspec spec/system/design_system_households_spec.rb spec/design_system_f
 
 **Files:**
 - Modify: `app/app/assets/stylesheets/wyrms_hoard/additions.css` (new block directly above the "Reduced motion, app-wide" heading)
-- Modify: `app/spec/system/design_system_wish_list_spec.rb` (the control "scrolls the same status line sideways when main has no c-wishes" calls `add_style(".c-status__message { overflow-wrap:normal !important }")` first; its private `fill_status` goes, the probe's replaces it)
+- Modify: `app/spec/system/design_system_wish_list_spec.rb` (the control "scrolls the same status line sideways when main has no c-wishes" calls `add_style(".c-status__message { overflow-wrap:normal !important }")` inside its `in_wishes_frame` block, before `fill_status`; the file's private `fill_status` and `content_right` go, the probe's replace them)
 
 **Interfaces:**
 - Consumes: T0's markup contract and probe helpers.
@@ -286,10 +333,11 @@ Run `bin/rspec spec/system/design_system_households_spec.rb spec/design_system_f
 **Rules the block holds** (spec decision 12; comment each non-obvious one with its reason):
 - `.c-scope`: flex, wrapping, centred, gap `space-2`/`space-4`, padding `space-2`/`space-8`, bottom border `line`, ground `surface-raised`; `.c-scope--household` ground `brand-tint`; `.c-scope__form`: flex, no margin.
 - `.c-scope .c-seg button`: content centred, one line (`white-space:nowrap`).
-- `.c-scope__note`: no margin, `min-width:0`, `overflow-wrap:anywhere`, 13px/18px sans, `ink`.
+- `.c-scope__note`: `flex:1 1 0` (it sits beside the control from 640px and wraps there), no margin, `min-width:0`, `overflow-wrap:anywhere`, 13px/18px sans, `ink`.
 - Below 640px of the viewport: padding `space-2`/`space-4`; form and seg `width:100%` with `box-sizing:border-box`; buttons `flex:1 1 auto` with padding `0 space-2`; the note `display:none`.
 - `.c-household`: `.c-pagehead > div` shrinks; `.c-pagehead__title`, `.c-confirm :is(h1, p)` and `p` break inside a word.
-- `.c-members`: `.c-members__who` a column that grows and shrinks (`flex:1 1 auto; min-width:0`), gap `space-1`; `.c-members__name` breaks inside a word.
+- `.c-members`: `.c-members__who` a column that grows and shrinks (`flex:1 1 auto; min-width:0`), gap `space-1`; `.c-members__name` breaks inside a word; `.c-members__meta` a wrapping row, centred, gap `space-2`.
+- Confirmation buttons that hold a name: `.c-household .c-confirm .c-form__actions > *` shrinks (`min-width:0; max-width:100%`), and `.c-household .c-confirm .c-btn` wraps (`height:auto; min-height:36px; max-width:100%; white-space:normal; overflow-wrap:anywhere`), both with `box-sizing:border-box`; under `(pointer: coarse)` that button's `min-height` is `var(--touch-floor)`, since the 36px would otherwise beat the export's floor.
 - `.c-code`: no margin, 600 30px/36px mono, `letter-spacing:.08em`, `ink`, breaks inside a word.
 - `.c-status__message { overflow-wrap:anywhere; }`, unscoped, with the comment that spec 105's scoped rule is now redundant and stays.
 
@@ -311,7 +359,7 @@ Each task writes a document in the shape of `components/WishRow.md` or `ConfirmP
 **Interfaces:** Consumes: T0's markup. Produces: the document T5 links.
 
 **Test cases:**
-- `the document` — Given spec decisions 1 to 5, when read, then both states' markup, pages that carry the bar (with the scanner's "Adding to" forms), when households show, the landing table row for row, the drawn-for rule and its alert both ways, `return_to`, the 404 for a record of the other collection, and the "Working in:" menu line are there.
+- `the document` — Given spec decisions 1 to 5 and 2's Export link (it carries the kind; a mismatch gives the alert and no file), when read, then both states' markup, that sample URLs are not contracts, pages that carry the bar (with the scanner's "Adding to" forms), when households show, the landing table row for row, the drawn-for rule and its alert both ways, `return_to`, the 404 for a record of the other collection, and the "Working in:" menu line are there.
 - `the preview` — Given 1280px and a 390px frame, both themes, when opened, then both states, a household of one's page with no bar and a result line under the bar show, with no sideways scroll.
 
 **Implements:** FR-1 | **Satisfies:** AC-1.1, AC-1.4, AC-4.2
@@ -327,7 +375,7 @@ Each task writes a document in the shape of `components/WishRow.md` or `ConfirmP
 **Interfaces:** Consumes: T0's markup. Produces: the document T5 links.
 
 **Test cases:**
-- `the document` — Given decisions 6 to 8, when read, then the four states' markup, Rename, the five household confirmations, the first two refusals, both code errors and the household result lines are word for word the spec's, each part naming its issue (#381, #382, #383; Rename: no issue yet).
+- `the document` — Given decisions 6 to 8, when read, then the four states' markup, Rename, the five household confirmations, the first two refusals, both code errors and the household result lines are word for word the spec's, each part naming its issue (#381, #382, #383; Rename: no issue yet). It also says a household action names a member by a user id looked up in the signed-in user's household (another household's is a 404; #382 amends `multi-tenancy.md`) and that sample URLs are not contracts.
 - `the previews` — Given 1280px and 390px, both themes, when opened, then every part of AC-2.2 is drawn as a captioned part, with no sideways scroll.
 
 **Implements:** FR-1 | **Satisfies:** AC-2.1, AC-2.2, AC-2.4, AC-4.2
@@ -342,7 +390,7 @@ Each task writes a document in the shape of `components/WishRow.md` or `ConfirmP
 **Interfaces:** Consumes: T0's markup; `lots/moves/new.html.erb` and `collections/moves/new.html.erb` (the form shapes to follow). Produces: the document T5 links.
 
 **Test cases:**
-- `the document` — Given decisions 8, 10 and 11, when read, then the row menu item, the move page both ways, the bulk button and page, the deck menu item, confirmation (under `c-decks`) and two refusals, the field errors and result lines are word for word, and it says a move names its destination by direction and its place by an id looked up in the destination account.
+- `the document` — Given decisions 8, 10 and 11, when read, then the row menu item, the move page both ways, the bulk button and page, the deck menu item, confirmation (under `c-decks`, plus `c-household` for its buttons) and two refusals, the field errors and result lines are word for word, and it says a move names its destination by direction and its place by an id looked up in the destination account.
 - `the previews` — Given 1280px and 390px, both themes, when opened, then every part of AC-3.2 is drawn, the deck refusals too, with no sideways scroll.
 
 **Implements:** FR-1 | **Satisfies:** AC-3.1, AC-3.2, AC-4.2
@@ -355,15 +403,15 @@ Each task writes a document in the shape of `components/WishRow.md` or `ConfirmP
 
 **Files:**
 - Modify: `app/docs/design-system/README.md` (Who it's for, Color, Mobile and Hotwire, Navigation, a new "Households (spec 113)" section after Decks, Components, "App additions (spec 113)", Iconography)
-- Modify: `app/docs/design-system/components/AppHeader.md`, `MorePage.md`, `AdminUsers.md`, `CollectionPage.md`, `CollectionPagePhone.md`, `Scanner.md`, `BulkForm.md`, `DeckPage.md`, `ItemPage.md`, `StatusAction.md`, `Menu.md`
+- Modify: `app/docs/design-system/components/AppHeader.md`, `MorePage.md`, `AdminUsers.md`, `CollectionPage.md`, `CollectionPagePhone.md`, `Scanner.md`, `BulkForm.md`, `DeckPage.md`, `ItemPage.md`, `StatusAction.md`, `Menu.md`, `StatusMessage.md` (the wrap is now every page's), `WishlistPage.md` and `GotIt.md` (their wrap note says it is global since spec 113)
 - Modify: `app/docs/design-system/previews/MorePage.html` (a Household row after Wishlist, before Currency; "Household" first in its account menu)
 
 **Interfaces:** Consumes: the three documents' names (T2 to T4).
 
 **Test cases:**
-- `the README` — Given AC-4.1, when read, then each of its clauses is there, with "Who it's for" reading exactly the spec's sentences.
+- `the README` — Given AC-4.1, when read, then each of its clauses is there, "App additions (spec 113)" names the global status-line wrap, with "Who it's for" reading exactly the spec's sentences.
 - `each neighbouring document` — Given AC-4.3, when read, then it says in a line or two what households add and which issue builds it.
-- `the words` — Given decision 9's table, when the three documents and previews are searched for family, group, team, admin, owner, personal collection, private collection, shared collection, transfer, share, give, invite link, kick and hand over, then none names its thing with one (a word meaning something else is listed in `verification.md`).
+- `the words` — Given decision 9's table, when the three documents and previews are searched for family, group, team, admin, owner, personal collection, private collection, shared collection, user, transfer, share, give, invite link, kick and hand over, then none names its thing with one (a word meaning something else is listed in `verification.md`).
 
 **Implements:** FR-1 | **Satisfies:** AC-4.1, AC-4.2, AC-4.3
 **Depends on:** T2, T3, T4
