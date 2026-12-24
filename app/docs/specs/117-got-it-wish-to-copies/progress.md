@@ -30,3 +30,7 @@ Wave 6: complete — T8 and T9 committed; 151 system examples over 20 files, 0 f
 Phase: execute — complete — 2026-12-24
 Phase: review — started — 2026-12-24
 Ruling: The review's six Minor findings are fixed in the one fix pass, not deferred — spec 110 fixed its Minors and one of these is a 500 from a hand-made address — a few lines to revert
+Fix: M1-M3 — nested set and page read as text, a refused finish shown without a field, a redraw sends the wish as judged — 3 new examples red then green; bin/ci fast 5580 examples, 0 failures; bin/ci checks passed
+Fix: M4-M6 — area doc pointer, previews noted as placeholders, trailing space — read
+Ruling: The review is recorded in verification.md under Implementation review, not in evidence.md, and its rulings go to the coordinator for sign-off — project convention, and the coordinator is the approver in this run — the record would be moved
+Phase: review — complete — 2026-12-24 — evidence PASS
