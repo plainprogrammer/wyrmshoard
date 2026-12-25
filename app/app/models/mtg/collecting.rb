@@ -36,6 +36,12 @@ module MTG::Collecting
     in_order(MTG::Printing.joins(:entry).merge(searchable).pluck(:finishes).flatten.uniq)
   end
 
+  # The finishes of many printings, by entry id (spec 124 decision 8; the contract is `Catalog.collecting`'s).
+  #
+  # @param entry_ids [Array<Integer>]
+  # @return [Hash{Integer => Array<String>}]
+  def self.finishes_by_entry(entry_ids) = raise(NotImplementedError)
+
   # The finishes this instance knows for Magic (spec 116 decision 5; the contract is `Catalog.collecting`'s). One statement
   # over every printing, retired or not: a stored wish is never revalidated, so a finish a printing lost is still known while
   # any printing lists it.

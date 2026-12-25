@@ -80,6 +80,21 @@ RSpec.describe MTG::Collecting, type: :model do
     end
   end
 
+  describe ".finishes_by_entry (spec 124 decision 8)" do
+    it "lists many printings' finishes in the collectible's order, in one statement", :aggregate_failures do
+      both = create(:mtg_printing, finishes: %w[foil nonfoil]).entry
+      foil = create(:mtg_printing, finishes: %w[foil]).entry
+      bare = create(:catalog_entry)
+      statements = []
+      counter = ->(*, payload) { statements << payload[:sql] unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+
+      found = ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { described_class.finishes_by_entry([ both.id, foil.id, bare.id ]) }
+
+      expect(found).to eq(both.id => %w[nonfoil foil], foil.id => %w[foil])
+      expect(statements.size).to eq(1)
+    end
+  end
+
   describe ".searchable_entries_with (spec 117 decision 2)" do
     let(:identity) { create(:catalog_identity) }
 

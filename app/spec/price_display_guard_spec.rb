@@ -146,12 +146,13 @@ RSpec.describe "The price display's guards", type: :request do
 
     def files
       %w[app/models/prices/reader.rb app/models/prices/reading.rb app/helpers/market_price_helper.rb app/views/catalog/entries/_price.html.erb
-         app/views/collections/_price_note.html.erb app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb].map { Rails.root.join(it) }
+         app/views/collections/_price_note.html.erb app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb
+         app/models/wish/market_prices.rb].map { Rails.root.join(it) }
     end
 
     def code_of(file) = file.read.gsub(/<%#.*?%>/m, "").lines.grep_v(/\A\s*#/).join
 
-    it "names no currency unit, account, role or hosted setting in the reader, the helper and the price views (AC-1.3, AC-3.6)", :aggregate_failures do
+    it "names no currency unit, account, role or hosted setting in the reader, its caller for wishes, the helper and the price views (AC-1.3, AC-3.6)", :aggregate_failures do
       expect(files).to all(exist)
       expect(files.select { |file| code_of(file).match?(forbidden) }.map { it.relative_path_from(Rails.root).to_s }).to be_empty
     end
