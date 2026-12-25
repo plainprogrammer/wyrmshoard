@@ -17,3 +17,5 @@ Task T5: complete — commits 411cc8da..411cc8da — tests: batch 3's bin/ci fas
 Task T6: complete — commits d280bcf9..c0cb38ee — tests: same run; the grid line under Borrowed is 5edb13d2; bulk_mode, card_page_decks and design_system_deck_rules system specs passed against T4, 45 examples
 Task T7: complete — commits f1ab7ee5..f1ab7ee5 — tests: batch 4's bin/ci fast at c8484a2e, 7002 examples, 0 failures, 1 pending (implementer's run)
 Task T8: complete — commits c8484a2e..c8484a2e — tests: same run; system specs of the changed pages, 182 examples, 0 failures
+Task T9: complete — commits 824acb5b..824acb5b — tests: batch 5's bin/ci fast, 7052 examples, 0 failures, 1 pending (implementer's run)
+Task T10: complete — commits 05f7ef2c..05f7ef2c — tests: same run; system specs of the changed pages, 216 examples, 0 failures
