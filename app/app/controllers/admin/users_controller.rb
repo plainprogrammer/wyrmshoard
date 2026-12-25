@@ -4,9 +4,13 @@ class Admin::UsersController < ApplicationController
   before_action :set_user, only: %i[edit update destroy]
 
   def index
-    @users = User.order(:name)
-    # Admin-only cross-account read (spec 004 AC-5.1): copies per account, in one grouped query.
+    # One joined read: read apart, a join or a delete that commits between them would leave a user with no household.
+    @users = User.eager_load(membership: :household).order(:name).to_a
+    # Admin-only cross-account read (spec 004 AC-5.1, spec 131): copies per account, household collections included, in
+    # one grouped query.
     @copies = Lot.group(:account_id).sum(:quantity)
+    @household_sizes = @users.map { it.membership.household_id }.tally
+    @households = Household::Overview.list(@users, copies: @copies)
     @setting = InstanceSetting.current
   end
 
@@ -32,8 +36,13 @@ class Admin::UsersController < ApplicationController
     attributes = attributes.except(:password) if attributes[:password].blank?
     @user.assign_attributes(attributes)
     assign_admin
-    if @user.save
-      @user.end_sessions! if attributes.key?(:password)
+    # One write, so a new password is never stored while the sessions it should end stay alive (#571). Assigning it above
+    # made its hash, so none of that time is spent holding the database's write lock.
+    saved = User.transaction do
+      @user.save.tap { |valid| @user.end_sessions! if valid && attributes.key?(:password) }
+    end
+
+    if saved
       redirect_to admin_users_path, notice: "Saved.", status: :see_other
     else
       render :edit, status: :unprocessable_content

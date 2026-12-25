@@ -112,3 +112,5 @@
 - [Design previews are unrendered](design-previews-are-unrendered.md) — no spec renders design-system previews; screenshot a changed one with a throwaway system spec opening its file:// URL (spec 124)
 - [bin/ci fast counts are per worker](ci-fast-counts-are-per-worker.md) — add the worker lines before reporting a total (spec 123)
 - [An empty spec list runs the whole suite](empty-spec-list-runs-the-whole-suite.md) — guard the count before `bin/rspec $files`; in zsh one unmatched pattern empties the list (spec 126)
+- [bin/ci fast outruns the foreground limit](ci-fast-outruns-the-foreground-limit.md) — 7 to 17 min with two workers by load; run it in the background (spec 131)
+- [Check a changed table at 820px](check-a-changed-table-at-820px.md) — phone and desktop widths missed words broken mid-column between them (spec 131)

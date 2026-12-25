@@ -45,7 +45,7 @@ RSpec.describe "User administration", type: :request do
         expect(response.body).to include('<div class="c-pagehead">'), "#{path} has no page head"
       end
       get new_admin_user_deletion_path(bo)
-      expect(response.body).to include('<main class="c-main c-page">')
+      expect(response.body).to include('<main class="c-main c-page c-household">') # it wraps a long name (spec 131)
     end
 
     it "opens sign-up" do
@@ -92,13 +92,29 @@ RSpec.describe "User administration", type: :request do
       expect(bo.sessions).to be_empty
     end
 
+    # One write (#571): a new password is never stored while the sessions it should end stay alive.
+    it "saves nothing when the sessions can't be ended after a new password", :aggregate_failures do
+      bo = create(:user)
+      session = bo.sessions.create!
+      allow(User).to receive(:find).and_wrap_original do |find, *args|
+        find.call(*args).tap { |user| allow(user).to receive(:end_sessions!).and_raise(ActiveRecord::StatementTimeout) }
+      end
+
+      expect { patch admin_user_path(bo), params: { user: { name: "Bo B", email_address: bo.email_address, password: "brand new password" } } }
+        .to raise_error(ActiveRecord::StatementTimeout)
+
+      expect(User.where(id: bo.id).pick(:name, :password_digest)).to eq([ bo.name, bo.password_digest ])
+      expect(Session.where(id: session.id)).to exist
+    end
+
     it "deletes another user with their lots and sessions after confirmation, leaving others alone", :aggregate_failures do
       bo = create(:user, name: "Bo")
       create(:lot, account: bo.account, quantity: 2)
       bo.sessions.create!
       kept = create(:lot, account: admin.account)
       get new_admin_user_deletion_path(bo)
-      expect(response.body).to include("This permanently deletes Bo's account and all 2 copies in their collection. It can't be undone.")
+      expect(Nokogiri::HTML5(response.body).at_css(".c-confirm p").text.squish).to eq("This permanently deletes Bo's account and all 2 " \
+        "copies in their collection. Bo is the only member of Bo's household, so the household is deleted too. It can't be undone.")
       expect { delete admin_user_path(bo) }
         .to change(User, :count).by(-1).and change(Account, :count).by(-1).and change(Lot, :count).by(-1).and change(Session, :count).by(-1)
       expect(kept.reload.quantity).to eq(1)
@@ -266,7 +282,7 @@ RSpec.describe "User administration", type: :request do
       expect_household_invariants!
     end
 
-    it "lists users only on the users page, with their own copies and nothing of the household collection (spec 123 AC-1.4)", :aggregate_failures do
+    it "lists users in the users table with their own copies, the household collection no row of it (spec 123 AC-1.4)", :aggregate_failures do
       create(:lot, account: ada.account, quantity: 2)
 
       get admin_users_path

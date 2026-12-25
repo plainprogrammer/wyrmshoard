@@ -1,0 +1,20 @@
+<%# AdminUsers.md, spec 131: each household with a household collection, once, with that collection's copies and nothing
+    else of it, and no link into it. %>
+<section class="c-section c-admin__households">
+  <div class="c-section__head"><h2 class="c-section__title">Households</h2></div>
+  <div class="c-collection">
+    <table class="c-table c-admin__table">
+      <thead><tr><th>Household</th><th class="is-opt">Members</th><th class="is-num">Household copies</th></tr></thead>
+      <tbody>
+        <% households.each do |row| %>
+          <% names = members_list(row.members) %>
+          <tr>
+            <td><div><%= row.household.name %><span class="c-table__sub"><%= names %></span></div></td>
+            <td class="is-opt"><%= names %></td>
+            <td class="is-num"><%= number_with_delimiter(row.copies) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</section>
