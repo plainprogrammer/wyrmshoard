@@ -8,7 +8,8 @@
 ## Global Constraints
 
 - Every command runs from `app/`. One git operation per shell call. Commit: write the message to a file and run `git commit -F <file>` alone, ending `Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>`; subject `<type>(130): <message>`. Never `--no-verify`, never push.
-- Test first: each task's cases fail for the right reason before its code. Never two test runs at once (one shared test database). Run only targeted `bin/rspec <files>` and `bin/ci checks`; never `bin/ci`, `bin/ci rspec`, or all of `spec/system/`.
+- Test first: each task's cases fail for the right reason before its code, except a case marked "(pin)", which already passes and holds behaviour the task must not break. Never two test runs at once (one shared test database). Run only targeted `bin/rspec <files>` and `bin/ci checks` (Wave 10 also runs `bin/ci fast`); never `bin/ci`, `bin/ci rspec`, or all of `spec/system/`.
+- A `:committed` example is tagged `:aggregate_failures, :backup, :committed` (`:backup` brings `sqlite` and `instance_database`), builds every row in its own body, and sits in no group with a data-building `before` or `let!`: the tag empties the database in a hook that runs after the group's (`spec/support/backup_helpers.rb`). Follow `spec/models/household/leaving_spec.rb` "reads past the query cache".
 - Never run: `bin/rails console`/`c`, `dbconsole`, `db:rollback`, `db:migrate:down`, `db:seed`, anything with `RAILS_ENV=production` or `-e production`, `bundle update`, `bundle add`, `bin/importmap pin|unpin`, the `sqlite3` CLI, `curl` with a body or method, `kamal deploy|rollback|setup`. Never edit `Dockerfile`, `config/deploy*.yml`, `.github/workflows/**` or `.claude/settings*.json`. Never answer a permission prompt or change permission settings; if a step needs any of these, stop and report.
 - Never read `config/master.key`, `config/credentials/*`, `.env*`, `.kamal/secrets*`, `storage/**`, `tmp/local_secret.txt`, any `*.sqlite3*` file, or anything under the repository's `deploy/`.
 - No migration, no new token or CSS class, no export-format change (spec Non-Goals).
@@ -16,7 +17,7 @@
 - Public classes and methods added or changed carry a YARD summary (`.claude/rules/code-documentation.md`); a comment that a task makes false is fixed in that task.
 - Siblings: do not edit the admin users page, its controllers, its views or the admin deletion confirmation (spec 131), or any household-collection sentence.
 - UI copy is the spec's, word for word: sentence case, "you", no exclamation marks.
-- Questions P1, P2 and P3 are with the maintainer. Each lives in one place: P1 in task T7, P2 in `HouseholdsHelper#promotion_sentence` (T4), P3 in the `:only_manager` branch of the step-down page and write (T5).
+- Questions P1, P2 and P3 are with the maintainer. The code of each lives in one place: P1 in task T7 (`shows_household.rb`, and `_leave.html.erb` if the section ever states the refusal itself), P2 in `HouseholdsHelper#promotion_sentence` (T4), P3 in the `:only_manager` branch of the step-down page and write (T5). Tests and documents that follow a ruling: P1, T7's case, T8's hand-on-and-leave flow, T9's Leave paragraph, state 3 and the area doc's page table and leave paragraph; P2, T4's sentence assertions and T9's confirmations row and previews; P3, T5's refusal cases (AC-2.6, AC-2.8, AC-2.9), T8's step-down refusal and T9's refusals table and previews.
 
 ## Review Focus
 
@@ -43,21 +44,33 @@
 **Depends on:** nothing
 **Wave:** 0
 
-Stubs (comments are written with the code in T1):
+Stubs (T1 writes the full comments):
 
 ```ruby
 # app/models/membership.rb, beside may_remove?
+# Whether the holder may make the holder of another membership a manager (spec 130 decision 2).
 def may_promote?(other) = raise(NotImplementedError)
+
+# Whether the holder may stop being a manager, given the household's memberships (spec 130 decision 3).
 def may_step_down?(memberships) = raise(NotImplementedError)
 
 # app/models/household/roles.rb
 class Household
   # A role change in a household (spec 130): a manager makes a member a manager, or stops being one.
   class Roles
+    # @param user [User] the person acting, who must be signed in as themselves
     def initialize(user:) = @user = user
+
+    # The member the actor may make a manager (spec 130 decision 2).
     def promotable(member_id) = raise(NotImplementedError)
+
+    # Makes a member a manager.
     def promote!(member_id) = raise(NotImplementedError)
+
+    # What stepping down would answer now.
     def check_step_down = raise(NotImplementedError)
+
+    # Stops the actor being a manager.
     def step_down! = raise(NotImplementedError)
   end
 end
@@ -71,17 +84,19 @@ RSpec.describe Household::Roles, type: :model do
   let(:ada) { create(:user, name: "Ada") }
   let(:sam) { create(:user, name: "Sam") }
 
-  before { join_household(sam, of: ada) }
-
+  # No `before`: a later `:committed` example in this file must build its rows in its own body.
+  def household = join_household(sam, of: ada)
   def roles(user) = described_class.new(user:)
   def role_of(user) = Membership.find_by!(user_id: user.id).role
 
   it "makes a plain member a manager" do
+    household
     roles(ada).promote!(sam.id.to_s)
     expect(role_of(sam)).to eq("manager")
   end
 
   it "refuses the only manager's stepping down", :aggregate_failures do
+    household
     expect(roles(ada).step_down!).to eq(:only_manager)
     expect(role_of(ada)).to eq("manager")
   end
@@ -90,7 +105,7 @@ end
 
 Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `NotImplementedError`. Commit: `test(130): add contract tests`.
 
-## Wave 1: The model
+## Waves 1 to 3: The model
 
 ### Task T1: Who may promote and step down, and the writes
 
@@ -120,7 +135,7 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 - `steps down, writing the role and nothing else` — two managers; `:stepped_down`; only the actor's membership differs; a second call answers `:nothing`; the joined date is unchanged (AC-2.3, AC-2.7).
 - `lets one of two managers step down at once` — both answer `:ready` to `check_step_down`, then `[ :stepped_down, :only_manager ]`, and `expect_household_invariants!` (AC-2.8).
 - `refuses stepping down after the other left` — with a member `:only_manager`; with no one else `:nothing` (AC-2.9).
-- `decides stepping down on the roles as committed` — `:committed`; the other manager demoted by another connection after `check_step_down` inside the query cache, then `step_down!` is `:only_manager` (AC-2.10).
+- `decides stepping down on the roles as committed` — Tag `:aggregate_failures, :backup, :committed`; the other manager demoted by another connection after `check_step_down` inside the query cache, then `step_down!` is `:only_manager` (AC-2.10).
 
 **Implements:** FR-1 | **Satisfies:** AC-1.3, AC-1.5, AC-1.6, AC-1.8, AC-2.3, AC-2.7, AC-2.8, AC-2.9, AC-2.10
 **Depends on:** T0
@@ -134,12 +149,12 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 
 **Interfaces:**
 - Consumes: `Household::Roles#step_down!`, `Household::Leaving#leave!`, `User#destroy` (false when refused).
-- Produces: `User#members_stranded_by_delete` unchanged in signature, now reading the user's membership with `Membership.find_by(user_id: id)` and the other memberships inside `self.class.uncached`, never from the `membership` association; its comment says why (spec 130 decision 8: a role cached by the request would let the last manager be deleted). `keep_a_manager_for_the_others` still records `@leaving_household`.
+- Produces: `User#members_stranded_by_delete` unchanged in signature, now reading the user's membership with `Membership.find_by(user_id: id)` and the other memberships inside `self.class.uncached`, never from the `membership` association; its comment says why (spec 130 decision 8: a role cached by the request would let the last manager be deleted). `keep_a_manager_for_the_others` still records `@leaving_household` from the `membership` association: a role change moves no one between households, and its comment says that the role is read fresh by `members_stranded_by_delete`.
 
 **Test cases:**
-- `decides the delete on the roles as committed, past the query cache` — Tag `:aggregate_failures, :backup, :committed`; Given two managers Ada and Sam, when inside `ActiveRecord::Base.cache` `ada.members_stranded_by_delete` answers `[]`, another connection demotes Sam, and `ada.destroy` is called, then it returns false and Ada remains (AC-4.6). This fails before the change.
-- `lets either of two managers be deleted, and not the one left alone` — two managers and a member: `destroy` of one succeeds (two examples, one per manager); after one has stepped down, `destroy` of the remaining manager returns false and `members_stranded_by_delete` names the others (AC-4.2).
-- `Ada <write>, then Bo <write>: the second is refused` — nine examples generated from the three writes (steps down, leaves, is deleted by `User.find(id).destroy`) on two managers Ada and Bo with a plain member, in every ordered pair, the same one twice included: results `[ true, false ]` and `expect_household_invariants!` (AC-4.1).
+- `decides the delete on the roles as committed, past the query cache` — Tag `:aggregate_failures, :backup, :committed`, in `user_spec.rb` outside the `#members_stranded_by_delete` group, whose `before` joins members; Given two managers Ada and Sam, when inside `ActiveRecord::Base.cache` `ada.members_stranded_by_delete` answers `[]`, another connection demotes Sam, and `ada.destroy` is called, then it returns false and Ada remains (AC-4.6). This fails before the change.
+- `lets either of two managers be deleted, and not the one left alone` (pin) — two managers and a member: `destroy` of one succeeds (two examples, one per manager); after one has stepped down, `destroy` of the remaining manager returns false and `members_stranded_by_delete` names the others (AC-4.2).
+- `Ada <write>, then Bo <write>: the second is refused` (pin) — nine examples generated from the three writes (steps down, leaves, is deleted by `User.find(id).destroy`) on two managers Ada and Bo with a plain member, in every ordered pair, the same one twice included: results `[ true, false ]` and `expect_household_invariants!` (AC-4.1).
 
 **Implements:** FR-1 | **Satisfies:** AC-4.1, AC-4.2, AC-4.6
 **Depends on:** T1
@@ -158,8 +173,9 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 **Test cases:**
 - `withdraws the manager's household's code, and answers true with none to withdraw` — Given a manager with and without a code, then true and no invitation.
 - `keeps the code for a plain member and answers false` — Given a plain member, then false and the code is kept.
-- `keeps the code of a manager who stepped down since they were read` — Tag `:aggregate_failures, :backup, :committed`; Given two managers, when inside the query cache Ada's membership is read, another connection demotes Ada, and `withdraw_by!(ada)` is called, then false and the code is kept (AC-2.11).
-- The existing request case `answers 404 to a plain member's create and withdraw, an admin's too` still passes.
+- `keeps the code of a manager who stepped down since they were read` — Tag `:aggregate_failures, :backup, :committed`; Given two managers, when inside the query cache Ada's membership is read with `Membership.find_by(user_id: ada.id)`, the statement the write runs, another connection demotes Ada, and `withdraw_by!(ada)` is called, then false and the code is kept (AC-2.11).
+- `answers 404 and keeps the code when the manager stepped down after the request read their role` — a request case in `households_spec.rb`: two managers, Ada signed in, a live code; `allow(Household::Invitation).to receive(:withdraw_by!).and_wrap_original` demotes Ada by `Membership.where(user_id: ada.id).update_all(role: "member")` just before calling the original (the interleaving of `spec/models/password_reset/change_spec.rb`); `DELETE household_invitation_path` is 404 and the code is kept. It fails while the controller withdraws without calling `withdraw_by!`.
+- `answers 404 to a plain member's create and withdraw, an admin's too` (pin), the existing request case.
 
 **Implements:** FR-1 | **Satisfies:** AC-2.11
 **Depends on:** T1
@@ -218,9 +234,12 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 - `refuses the only manager with no button` and `sends the only manager's request to that page with nothing written` (AC-2.6).
 - `sends a plain member and a person alone to the household page with no message` — GET and POST (AC-2.7).
 - `lets one of two managers step down when both confirm` — two sessions (`open_session`, as `spec/requests/household_departures_spec.rb` does): the first steps down, the second's POST answers 303 to the refusal; one manager (AC-2.8).
+- `refuses stepping down once the other manager has left` — two managers and a member: the other leaves through the app, the actor's POST answers 303 to the refusal and one manager remains (AC-2.9).
+- `lets the only manager hand on and leave` — promote Sam through the app, then `DELETE household_membership_path`: "You left Ada's household.", Sam remains a manager (AC-3.2).
+- `lets the only manager hand on and stay as a member` — promote, step down: Ada a member of the same household, its page with a Leave section (AC-3.3).
 - `sends a visitor to sign in` (AC-4.3).
 
-**Implements:** FR-2 | **Satisfies:** AC-2.2, AC-2.3, AC-2.4, AC-2.6, AC-2.7, AC-2.8, AC-4.3
+**Implements:** FR-2 | **Satisfies:** AC-2.2, AC-2.3, AC-2.4, AC-2.6, AC-2.7, AC-2.8, AC-2.9, AC-3.2, AC-3.3, AC-4.3
 **Depends on:** T4
 **Wave:** 5
 
@@ -238,14 +257,15 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 - `gives a manager a menu to promote or remove each plain member` — items, hrefs, classes and the separator; no menu on another manager's row (AC-1.1).
 - `gives a promoted member the manager's page` — invitation section, both items on plain members, "Stop being a manager" on their own row, none on the other manager's (AC-1.4).
 - `offers stepping down on the manager's own row beside another manager, alone there` (AC-2.1).
-- `gives the only manager's own row no menu` (AC-2.5).
+- `gives the only manager's own row no menu` (pin) (AC-2.5).
+- `gives a stepped-down manager no row menu` (pin) (AC-2.4).
 - `gives the stepped-down member's row both items again` — after a step-down, the remaining manager's page (AC-2.3).
-- `draws a household of one with no menu` — with its collection showing and not (AC-3.4).
-- `gives a plain member no menu`.
-- `runs as many queries for three members as for two` — with a second manager among them (AC-4.5).
+- `draws a household of one with no menu` (pin) — with its collection showing and not (AC-3.4).
+- `gives a plain member no menu` (pin).
+- `runs as many queries for three members as for two` (pin) — with a second manager among them; `spec/requests/households_reads_spec.rb` (pin, unchanged; run it) holds that no other page reads a household table (AC-4.5).
 - Update the two existing specs: the removal spec's `menu_of` and its "plain member's row only" example (the own row now has a menu beside another manager: supersedes spec 122 AC-2.1 in part), and the households spec's row texts.
 
-**Implements:** FR-2 | **Satisfies:** AC-1.1, AC-1.4, AC-2.1, AC-2.3, AC-2.5, AC-3.4, AC-4.5
+**Implements:** FR-2 | **Satisfies:** AC-1.1, AC-1.4, AC-2.1, AC-2.3, AC-2.4, AC-2.5, AC-3.4, AC-4.5
 **Depends on:** T5
 **Wave:** 6
 
@@ -260,11 +280,9 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 
 **Test cases:**
 - `shows the only manager the Leave section, whose link is refused` — replaces "is not shown to the only manager (AC-1.6)" of spec 122: last section "Leave", the sentence, the link; following it shows "You're the only manager" (AC-3.1).
-- `lets the only manager hand on and leave` — promote Sam through the app, then DELETE the membership: "You left Ada's household.", Sam remains a manager (AC-3.2).
-- `lets the only manager hand on and stay as a member` — promote, step down: Ada a member of the same household, with a Leave section (AC-3.3).
 - Update the households spec's "shows a manager the members and the code" (headings gain "Leave"; the text may include "Leave").
 
-**Implements:** FR-2 | **Satisfies:** AC-3.1, AC-3.2, AC-3.3
+**Implements:** FR-2 | **Satisfies:** AC-3.1
 **Depends on:** T6
 **Wave:** 7
 
@@ -281,7 +299,7 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 - `promotes through the row menu` — "Actions for Sam", "Make manager", button, status line (AC-1.1 to AC-1.3).
 - `steps down through the row menu` (AC-2.1 to AC-2.3).
 - `lets the only manager hand on and leave` — "Leave household", refusal, "Back to the household", promote, leave (AC-3.1, AC-3.2).
-- `fits at 345px and 361px with names of 100 characters and no space` — household of two managers and a member: the page with the own row's menu open and with the member's open (menu's left edge at or right of 0); both confirmations; both refusals; the two result lines, reached by pressing the buttons inside the frame (AC-4.4). A part that does not fit is a defect to report, not a style to add without saying so.
+- `fits at 345px and 361px with names of 100 characters and no space` (AC-4.4), as separate examples with their own fixtures: (a) two managers and a member: the household page with the own row's menu open, then with the member's open, each menu found by its `summary[aria-label=…]` and its own `.c-menu__list` measured for a left edge at or right of 0; both confirmations; (b) one manager and a member: both refusals (leave and step down); (c) the two result lines, reached by pressing the button inside the frame, with the roles put back by the model (`Membership#update!`) before the second width. A part that does not fit is a defect to report, not a style to add without saying so.
 
 **Implements:** FR-2 | **Satisfies:** AC-4.4
 **Depends on:** T7
