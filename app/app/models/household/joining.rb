@@ -105,7 +105,8 @@ class Household
         # Empty, as `look_up` read inside this write. Through the model, which releases a stored upload's file.
         old.shared_account&.destroy!
         old.destroy! # raises, so everything rolls back, if anything is still in it; its own code goes with it
-        invitation.household.ensure_shared_account!
+        # Nothing of theirs from an earlier stay comes back with a rejoin (spec 123 decision 9).
+        @user.discard_working_state_in(invitation.household.ensure_shared_account!)
         # The making above resets every member's sessions; a collection that was there already needs the joiner's reset.
         Session.where(user_id: @user.id).update_all(shared_collection: false)
         invitation.destroy! # a code works once (spec 120 decision 3)

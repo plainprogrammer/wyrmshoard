@@ -9,7 +9,6 @@ class Session < ApplicationRecord
   belongs_to :user
   # The database removes these with the session (ON DELETE CASCADE): sessions also end through
   # delete_all (User#end_sessions!, user deletion), which runs no callbacks (spec 006 FR-4, FR-6; spec 117 AC-5.2).
-  has_one :bulk_selection
   has_many :bulk_removals
   has_many :wish_acquisitions, class_name: "Wish::Acquisition"
 

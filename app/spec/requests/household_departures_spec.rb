@@ -218,6 +218,53 @@ RSpec.describe "A member who departs", type: :request do
     end
   end
 
+  # A departure ends what the person could do in the household collection for good, so coming back starts clean.
+  describe "a member who departs and joins again" do
+    let!(:tab) { browser(sam, household: true) }
+
+    def rejoin
+      join_household(sam, of: ada)
+      tab.post working_collection_path, params: { kind: "shared", return_to: collection_path }
+    end
+
+    # A Got it and a bulk removal of household copies, and the addresses of their two Undos.
+    def make_something_to_undo
+      house = owned_printing("House Dragon", account: shared, quantity: 2)
+      wish = create(:wish, account: shared, entry: house.entry, finish: "foil", quantity: 2)
+      tab.post wish_acquisition_path(wish),
+        params: { lot: { quantity: "1", condition: "", price_paid: "" }, shown: Wish::GotIt.shown_for(wish), **drawn_for_household }
+      tab.post collection_selection_path, params: { q: "", **drawn_for_household }
+      tab.patch collection_selection_path, params: { go: "remove", q: "", rendered_q: "", all_rendered: "0",
+        shown_ids: [ house.id ], ticked_ids: [ house.id ], **drawn_for_household }
+      tab.post collection_bulk_removals_path, params: drawn_for_household
+      [ collection_bulk_removal_undo_path(BulkRemoval.sole), wish_acquisition_undo_path(Wish::Acquisition.sole) ]
+    end
+
+    it "can't send the Undos of before, and has no selection left", :aggregate_failures do
+      undos = make_something_to_undo
+      remove_sam
+      rejoin
+      before = shared.lots.order(:id).map(&:attributes)
+
+      undos.each { tab.post it, params: drawn_for_household }
+
+      expect(shared.lots.order(:id).map(&:attributes)).to eq(before)
+      expect(BulkRemoval.where(account: shared).undoable).to be_empty
+      expect(Wish::Acquisition.where(account: shared).usable).to be_empty
+      expect(BulkSelection.where(account: shared)).to be_empty
+    end
+
+    it "does not get back a list written while the removal was committing", :aggregate_failures do
+      card = create(:mtg_printing, finishes: %w[nonfoil]).entry
+      remove_sam
+      NumberEntry.add!(account: shared, user: sam, entry: card, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
+
+      rejoin
+
+      expect(shared.number_entry(sam)).to be_nil
+    end
+  end
+
   # Spec 122 O2: what a session holds of the household collection is found only through both.
   describe "a removed member's selection and Undos of household copies (AC-9.2)" do
     let!(:tab) { browser(sam, household: true) }
@@ -249,7 +296,8 @@ RSpec.describe "A member who departs", type: :request do
 
     it "answers 404 to each Undo, sent for their own collection or with no kind, and restores nothing", :aggregate_failures do
       before = held
-      expect(BulkSelection.sole.account).to eq(shared) # there to be asked for
+      expect(BulkRemoval.sole.account).to eq(shared) # there to be asked for, though the departure ended it
+      expect(BulkSelection.where(account: shared)).to be_empty
 
       undos.product([ drawn_for_own, {} ]).each do |path, kind|
         tab.post path, params: kind

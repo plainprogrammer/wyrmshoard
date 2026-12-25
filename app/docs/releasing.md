@@ -81,7 +81,7 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
     preview the file again. The copies added are kept.
   - **Going back stops at a household collection that holds something,** naming the household. Move or remove what it
     holds, or restore the backup you took before upgrading. Going back also removes every list, sitting and previewed
-    file of the household collections.
+    file of the household collections, and any left with no member beside the account's own.
 
 - **Leaving a household and removing a member (spec 122, #382).** One migration, `AddRemovedFromHouseholdToUsers`, runs
   on boot; it adds a nullable column, `removed_from_household`, to `users` and changes no existing value. It holds the

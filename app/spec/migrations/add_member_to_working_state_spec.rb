@@ -107,6 +107,19 @@ RSpec.describe AddMemberToWorkingState, :backup, :committed, type: :model do
     expect(blobs.map { [ ActiveStorage::Blob.exists?(it.id), it.service.exist?(it.key) ] }).to eq([ [ false, false ] ] * 2)
   end
 
+  # An old container can write a row with no member between the migration and the switch of containers (docs/releasing.md).
+  it "reverses past a row with no member beside the account's own, which it removes", :aggregate_failures do
+    user = create(:user)
+    fill_own(user)
+    before = rows
+    [ NumberEntry, Scanner::Sitting ].each { it.insert!({ account_id: user.account_id, created_at: Time.current, updated_at: Time.current }) }
+
+    down
+
+    expect(rows.slice("number_entries", "scanner_sittings")).to eq(before.slice("number_entries", "scanner_sittings"))
+    expect(rows.slice("number_entry_lines", "scanner_sitting_entries")).to eq(before.slice("number_entry_lines", "scanner_sitting_entries"))
+  end
+
   it "keeps the sitting's place and the account's keys going down and up", :aggregate_failures do
     user = create(:user)
     fill_own(user)

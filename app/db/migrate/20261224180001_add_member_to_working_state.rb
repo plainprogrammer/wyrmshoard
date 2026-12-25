@@ -25,9 +25,10 @@ class AddMemberToWorkingState < ActiveRecord::Migration[8.1]
 
   # The working state is the collector's in their own collection and goes back to one per account there. In a household
   # collection there is one row per member and no way to keep one, so all of it goes, working state being nothing a
-  # collector keeps; the column, and with it each account's single row's member, goes after.
+  # collector keeps; so does a row with no member that stands beside its account's own, which an old container can write
+  # during a deploy and which nothing reads. The column, and with it each account's single row's member, goes after.
   def down
-    remove_the_household_collections_working_state
+    remove_the_working_state_an_account_can_not_keep
     TABLES.each do |table|
       next unless column_exists?(table, :user_id)
 
@@ -41,11 +42,20 @@ class AddMemberToWorkingState < ActiveRecord::Migration[8.1]
   private
     # One transaction with foreign keys enforced, so the lines and entries go with their rows. An upload's attachment has no
     # key to it, so it goes first, and its blob, marked, is left for the sweep to release with its file.
-    def remove_the_household_collections_working_state
+    def remove_the_working_state_an_account_can_not_keep
       transaction do
         execute "DELETE FROM active_storage_attachments WHERE record_type = 'ImportUpload' AND record_id IN " \
-          "(SELECT import_uploads.id FROM import_uploads JOIN accounts ON accounts.id = import_uploads.account_id WHERE accounts.kind = 'shared')"
-        TABLES.each { execute "DELETE FROM #{it} WHERE account_id IN (SELECT id FROM accounts WHERE kind = 'shared')" } # Safe: a constant table name
+          "(SELECT id FROM import_uploads WHERE #{not_kept("import_uploads")})"
+        TABLES.each { execute "DELETE FROM #{it} WHERE #{not_kept(it)}" } # Safe: a constant table name
       end
+    end
+
+    # A column that is already gone, on a run that stopped part way, leaves no row without a member to look for.
+    def not_kept(table)
+      shared = "account_id IN (SELECT id FROM accounts WHERE kind = 'shared')"
+      return shared unless column_exists?(table, :user_id)
+
+      "#{shared} OR (user_id IS NULL AND EXISTS (SELECT 1 FROM #{table} AS other " \
+        "WHERE other.account_id = #{table}.account_id AND other.user_id IS NOT NULL))"
     end
 end

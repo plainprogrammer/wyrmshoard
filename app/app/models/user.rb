@@ -109,19 +109,33 @@ class User < ApplicationRecord
       .where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) = 1").exists?
   end
 
-  # Removes this user's number-entry list, scanner sitting and stored upload in +account+, through their models, so the
-  # upload's file goes too: what a departure from a household does with its collection (spec 123 decision 9). Safe to
-  # call twice and inside a transaction; the file is released when it commits.
+  # Ends what this user holds in +account+: removes their number-entry list, scanner sitting and stored upload, through
+  # their models, so the upload's file goes too, and ends what their sessions hold of it, the bulk selections and the chance
+  # to undo a bulk removal or a Got it. A departure from a household does it to the household collection (spec 123
+  # decisions 9 and 15), and so does a join to the collection joined, so that nothing left from before, or written by a
+  # request that was running when they departed, comes back. Safe to call twice and inside a transaction; the file is
+  # released when it commits.
   #
-  # @param account [Account] the collection to clear of them; no other member's rows are touched
+  # @param account [Account] the collection; no other member's rows, and nothing the collection holds, are touched
   # @return [void]
-  def discard_working_state_in(account) = discard_working_state(account_id: account.id)
+  def discard_working_state_in(account)
+    discard_working_state(account_id: account.id)
+    end_session_records_in(account)
+  end
 
   private
     # Every account this user has working state in unless +scope+ narrows it: a cross-account read by the member's own id,
     # which is the one owner of the rows.
     def discard_working_state(**scope)
       [ NumberEntry, Scanner::Sitting, ImportUpload ].each { |model| model.where(user_id: id, **scope).find_each(&:destroy!) }
+    end
+
+    # A session's records in one collection. A deleted user's go with their sessions, by the database.
+    def end_session_records_in(account)
+      held = { session_id: sessions.select(:id), account_id: account.id }
+      BulkSelection.where(held).destroy_all
+      BulkRemoval.where(held).undoable.find_each { it.update!(lots_data: nil) }
+      Wish::Acquisition.where(held).usable.find_each(&:spend!)
     end
 
     # The one path from a user to a household's shared account: the user's membership, on the user's id (spec 123 FR-1).
