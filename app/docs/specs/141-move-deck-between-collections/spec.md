@@ -8,6 +8,7 @@
 **Branch:** `141-move-deck-between-collections`
 **Issue:** [#387](https://github.com/plainprogrammer/wyrmshoard/issues/387)
 **Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) (#385, move copies between collections, v0.3.5, merged in #587) and its [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md) (Accepted); [spec 113](../113-households-design-system/spec.md) (the action, the pages and the words, ruled) and its [MoveBetweenCollections](../../design-system/components/MoveBetweenCollections.md) component; [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md); [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (a deck is a location whose zones are child locations).
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md) and [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
