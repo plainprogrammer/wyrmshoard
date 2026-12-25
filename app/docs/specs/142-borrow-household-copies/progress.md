@@ -12,3 +12,6 @@ Task T2: complete — commits f195175d..f195175d — tests: same run
 Task T3: complete — commits 340bf122..340bf122 — tests: batch 2's bin/ci fast, 6895 examples, 0 failures, 1 pending (implementer's run)
 Task T4: complete — commits 960c84a3..960c84a3 — tests: same run; a menu-label fix after it, 405 related specs green; bulk_mode, card_page_decks and design_system_deck_rules system specs still owed
 Ruling: the grid draws its place line under the Borrowed filter too — spec 142 decision 15 asks 'what is out, and with whom' in one look, and spec 037 decision 3 hides the line only because a filter names one place, which this one does not — one condition to take out
+Ruling: before the push, merge origin/main and add the deck-move guard test first (a deck holding borrowed copies is refused with 'Return the borrowed copies first.') — spec 141 merged first as PR #588, main 1a65fbee (coordinator msg_d9829d7e959b) — a missed guard would strand a loan across households
+Task T5: complete — commits 411cc8da..411cc8da — tests: batch 3's bin/ci fast, 6943 examples, 0 failures, 1 pending (implementer's run)
+Task T6: complete — commits d280bcf9..c0cb38ee — tests: same run; the grid line under Borrowed is 5edb13d2; bulk_mode, card_page_decks and design_system_deck_rules system specs passed against T4, 45 examples
