@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted (2026-12-24; the coordinator under the maintainer's delegation, at spec 126's Gate A). Decision 2's name and
-decision 3 await the maintainer's ruling (spec 126, P1 and P3).
+Accepted (2026-12-24; the coordinator under the maintainer's delegation, at spec 126's Gate A). The setting's name,
+the token in the fragment, its lifetime and the limits were ruled by the maintainer, 2026-12-25 (spec 126, P1 to P4).
 
 **Date:** 2026-12-24
 **Feature:** 126-reset-password-by-email

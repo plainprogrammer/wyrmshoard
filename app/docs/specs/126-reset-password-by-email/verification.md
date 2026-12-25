@@ -75,7 +75,7 @@ At `91b5edd6`:
 ## Rulings
 
 Every `Ruling:` line of [`progress.md`](progress.md). The coordinator approved both gates under the maintainer's
-delegation; rulings P1 to P4 are the maintainer's and are still open.
+delegation; rulings P1 to P4 were ruled by the maintainer, 2026-12-25, all as recommended.
 
 ## Deviations
 
@@ -87,8 +87,6 @@ delegation; rulings P1 to P4 are the maintainer's and are still open.
 
 ## Left for the maintainer
 
-- Rulings P1 (the name `WYRMS_HOARD_URL`), P2 (30 minutes), P3 (the token in the fragment) and P4 (500 asks an hour for
-  the instance). Each was built on the recommendation and sits in one place.
 - `config/deploy.yml`, under `env: clear:`, two commented lines:
   `# The address people use to reach this instance, for links in email (password reset needs it).` and
   `# WYRMS_HOARD_URL: https://hoard.example.com`.
@@ -97,6 +95,5 @@ delegation; rulings P1 to P4 are the maintainer's and are still open.
 
 ## Distillation
 
-Done on 2026-12-24, before the rulings: the area docs were written with the build (T8), and their Sources and
-Distillation logs name this spec; the index marks it frozen with its plan's retirement owed. A ruling that changes P1 to
-P4 changes the spec, the area docs and this record before the push.
+Done on 2026-12-24, before the rulings, which changed no rule: the area docs were written with the build (T8), and their Sources and
+Distillation logs name this spec; the index marks it frozen with its plan's retirement owed.

@@ -22,7 +22,7 @@
   carry summary text, not tags alone
   (`.claude/rules/code-documentation.md`). No migration, no new gem, no npm.
 - UI: the `AuthPage` pattern, existing `c-*` classes only; sentence case, "you", never "we"; no exclamation marks.
-- Pending rulings, each in one place: **P1** the name is `MailSettings::NAMES[:url]`; **P2** `PasswordReset::LIFETIME`;
+- Rulings (all as recommended, ruled by the maintainer, 2026-12-25), each in one place: **P1** the name is `MailSettings::NAMES[:url]`; **P2** `PasswordReset::LIFETIME`;
   **P3** `PasswordReset.link_for` and `reset_link_controller.js`; **P4** `PasswordResetLimits`' two new constants.
   Words that state the name or "30 minutes" are derived from those where code can; documents are written last (T8).
 - No non-comment line under `app/`, `config/`, `db/` or `lib/` holds the word `credentials` (spec 103's guard).

@@ -1,10 +1,10 @@
 # Feature 126: Reset a Password by Email
 
 **Type:** architectural
-**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24; rulings P1 to P4 pending the maintainer)
-**Version:** 1.2.2
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24; rulings P1 to P4 ruled by the maintainer, 2026-12-25)
+**Version:** 1.2.3
 **Created:** 2026-12-24
-**Last Updated:** 2026-12-24
+**Last Updated:** 2026-12-25
 **Branch:** `126-reset-password-by-email`
 **Issue:** [#395](https://github.com/plainprogrammer/wyrmshoard/issues/395)
 **Decision record:** [ADR 0037](../../adr/0037-password-reset-by-signed-link.md)
@@ -45,7 +45,7 @@ their mail app.
    (`WYRMS_HOARD_SMTP_ADDRESS`, spec 112 decision 3). Address: decision 2. One reader, `PasswordReset.available?`,
    answers for pages, controllers and jobs. When it is off, the sign-in page has no link and every reset route answers
    404.
-2. **The instance's address is a new setting, `WYRMS_HOARD_URL`** (pending ruling P1): the address people use to
+2. **The instance's address is a new setting, `WYRMS_HOARD_URL`** (ruling P1, ruled by the maintainer, 2026-12-25): the address people use to
    reach the instance. `WyrmsHoard::MailSettings` parses it, with the nine mail variables, at boot in production and
    development, and it sets Action Mailer's default protocol, host and port. Links in email are built from it alone,
    never from a request, so a forged `Host` header can't point a victim's link at another site.
@@ -62,9 +62,9 @@ their mail app.
 3. **The token is signed, expiring and single use, and nothing about it is stored.** It replaces the reset token Rails
    defines on `User`. It is signed with the instance's secret and holds the user's id and one digest of their password
    salt and email address, so neither is readable in it (the id is, which is accepted). It works for **30 minutes**
-   (pending ruling P2). It stops working when the password changes, by this link or any other way, when the address
+   (ruling P2, ruled by the maintainer, 2026-12-25). It stops working when the password changes, by this link or any other way, when the address
    changes, when the user is deleted, and when its time is up. Asking again doesn't cancel an earlier link.
-4. **The token travels in the link's fragment** (pending ruling P3), `…/password_reset/edit#token=…`, which a browser
+4. **The token travels in the link's fragment** (ruling P3, ruled by the maintainer, 2026-12-25), `…/password_reset/edit#token=…`, which a browser
    never sends to a server, so no web server or proxy log can hold it. The page moves it into the form with a small
    script and takes it out of the address bar. The page's "Reset link" field shows whenever it is empty (scripting
    off, or no fragment) and the person pastes the link from the email; holding a token, it is hidden where scripting
@@ -106,8 +106,8 @@ their mail app.
 
 ## Rulings
 
-Pending, asked at Gate A: **P1** (the address setting, decision 2), **P2** (the lifetime, decision 3), **P3** (the
-token in the fragment, decision 4), **P4** (the instance-wide limit, decision 6). The text holds the recommendation.
+Asked at Gate A, and each ruled by the maintainer, 2026-12-25, as recommended: **P1** (the address setting, decision 2), **P2** (the lifetime, decision 3), **P3** (the
+token in the fragment, decision 4), **P4** (500 askings an hour for the instance, with 20 an hour for one client, decision 6).
 
 ## User Stories
 
@@ -393,6 +393,7 @@ P1 to P4 under Rulings.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.3 | 2026-12-25 | Rulings P1 to P4 ruled by the maintainer, 2026-12-25, all as recommended; no rule changed |
 | 1.2.2 | 2026-12-24 | From the implementation review: a refused forgery token is answered with no run time too; a server error's page is the exception |
 | 1.2.1 | 2026-12-24 | The third review's smaller limits accepted in words: shared addresses, and a client in a trusted range |
 | 1.2.0 | 2026-12-24 | The coordinator's ruling: the reset pages state no run time (`X-Runtime` is `0`); AC-4.10 |

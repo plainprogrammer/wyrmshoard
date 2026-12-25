@@ -21,3 +21,4 @@ Task T8: complete — commits 413bb6a6..413bb6a6 — tests: design system and im
 Ruling: no separate full bin/ci before review — the pre-push hook runs it once, as the coordinator said (msg_6965fe44d656), and bin/ci fast with the new system spec covers the rest — a system spec elsewhere could fail only at push
 Phase: execute — complete — 2026-12-24
 Ruling: the implementation review goes in verification.md under '## Implementation review', with no evidence.md and no coverage figure — the project has no coverage tool and its documentation rules name verification.md — branch coverage is not measured
+Ruling: the maintainer ruled P1 to P4 on 2026-12-25, all as recommended — the name WYRMS_HOARD_URL, 30 minutes, the token in the fragment with the paste field, 500 asks an hour for the instance and 20 for a client — nothing built changes
