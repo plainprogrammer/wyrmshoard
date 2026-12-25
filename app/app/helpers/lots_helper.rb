@@ -19,12 +19,18 @@ module LotsHelper
   def lot_actions_label(lot) = "Actions for #{set_number(lot.entry)} #{lot_condition(lot)}#{lot.location ? " in #{lot.place_label}" : ", no location"}"
 
   # A lot's condition by its short name, for a table cell or a row's second line; "—" if unspecified.
+  #
+  # @param lot [Lot] its entry loaded, or one query for it
+  # @return [String]
   def lot_condition(lot) = lot.condition ? condition_words(lot).last : "—"
 
   # In the signed-in account's currency (spec 038 decision 8).
   def lot_price(lot) = lot.price_paid ? number_to_currency(lot.price_paid, unit: Current.account.currency_unit.symbol) : "—"
 
   # Names a lot for assistive technology: "Lightning Bolt M10 · 146 Foil NM" (spec 006 AC-2.5).
+  #
+  # @param lot [Lot] its entry and the entry's set loaded, or a query for each
+  # @return [String]
   def lot_label(lot)
     vocabulary = lot.vocabulary
     [ lot.entry.name, set_number(lot.entry), (vocabulary.finish_label(lot.finish) if lot.finish),
@@ -36,6 +42,9 @@ module LotsHelper
   def lot_line(lot) = [ lot_summary(lot), (lot_price(lot) if lot.price_paid_cents) ].compact.join(" · ")
 
   # The phone line under a row's name (spec 006 AC-2.8): set · number, finish, condition, language.
+  #
+  # @param lot [Lot] its entry and the entry's set loaded, or a query for each
+  # @return [String]
   def lot_summary(lot)
     [ set_number(lot.entry), (lot.vocabulary.finish_label(lot.finish) if lot.finish),
       (condition_words(lot).last if lot.condition), lot.entry.language.upcase ].compact.join(" · ")

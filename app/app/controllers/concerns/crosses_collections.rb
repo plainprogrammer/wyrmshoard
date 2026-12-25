@@ -29,7 +29,11 @@ module CrossesCollections
     # The destination's kind, `"personal"` or `"shared"`.
     def other_kind = Current.account.shared? ? "personal" : "shared"
 
-    def other_collection = @other_collection ||= Current.account.shared? ? Current.user.account : Current.user.household_collection
+    # A 404 when there is none: a member removed while the request runs has no household collection any more.
+    def other_collection
+      @other_collection ||= (Current.account.shared? ? Current.user.account : Current.user.household_collection) ||
+        raise(ActiveRecord::RecordNotFound)
+    end
 
     # What the page's form carries as `household_stamp` (spec 139 decision 4).
     def household_stamp = Household::Crossing.stamp(Current.account.shared? ? Current.account : other_collection)

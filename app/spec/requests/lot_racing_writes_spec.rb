@@ -91,6 +91,13 @@ RSpec.describe "Sending a lot's page after copies moved", type: :request do
     expect(field("shown_location")).to eq(box.id.to_s)
   end
 
+  it "puts the lot's quantity in the redraw of a send that shows none", :aggregate_failures do
+    save(shown_quantity: nil, quantity: "2", price_paid: "abc")
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect([ field("lot[quantity]"), field("shown_quantity") ]).to eq([ "2", "3" ])
+  end
+
   # A pin: the other pages that draw the lot's fields pass no shown place.
   it "adds no shown place to the page that adds a copy", :aggregate_failures do
     get new_catalog_entry_lot_path(entry)

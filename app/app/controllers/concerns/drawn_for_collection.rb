@@ -3,6 +3,10 @@
 # that writes is refused, before it reads a record of the working collection, when the session works in the other one, or
 # when it names none while households show.
 #
+# A crossing (spec 139) is checked here like any write, for the collection it moves from, and also writes the other
+# collection of the member's pair: the stamp its page was drawn with pins the household that one belongs to
+# ({Household::Crossing}).
+#
 # `ApplicationController` includes it, so a controller is checked unless it says it acts on no collection
 # (`acts_on_no_collection`): a new page is covered by default. A GET is a read and isn't checked unless the controller
 # names it (`drawn_for_reads`). A controller that answers a refusal in its own way overrides {#refuse_drawn_for}.

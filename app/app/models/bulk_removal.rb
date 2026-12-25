@@ -36,6 +36,12 @@ class BulkRemoval < ApplicationRecord
   # share an identity are one lot with the summed quantity, merging into the lot of that identity if there is one. All or
   # nothing (spec 006 AC-7.4, AC-7.5; spec 032 P5, AC-7.8). The record is read again inside the write, so two requests that
   # both read it restore once (spec 139 AC-6.4).
+  #
+  # @param sort [CollectionTable::Sort] the table's sort, which picks the lot the cap error names
+  # @return [Undone] how many saved lots came back unplaced
+  # @raise [NotUndoable] when it has been used or superseded, by another request too
+  # @raise [Lot::CapExceeded] when a restore would pass 9,999; nothing is restored
+  # @raise [ActiveRecord::RecordNotFound] when the record itself is gone
   def undo!(sort:)
     transaction do
       lock!

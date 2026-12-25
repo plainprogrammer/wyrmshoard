@@ -147,9 +147,25 @@ RSpec.describe "Moving a lot's copies to the other collection", type: :request d
       lot = own_lot
       shared
 
-      post working_collection_path, params: { kind: "shared", return_to: new_lot_crossing_path(lot) }
+      get new_lot_crossing_path(lot)
+      switch = page_html.at_css("form.c-scope__form")
+      expect(switch).to be_present
+      expect(switch.css('button[name="kind"]').map { it["value"] }).to eq(%w[personal shared])
+
+      post switch["action"], params: { kind: "shared", return_to: switch.at_css('input[name="return_to"]')["value"] }
 
       expect(response).to have_http_status(:see_other).and redirect_to(catalog_entry_path(entry))
+    end
+
+    # A member removed while the request runs: households showed when it asked, and the household collection is gone.
+    it "answers 404 when there is no household collection any more" do
+      lot = own_lot
+      shared.destroy!
+      allow(Current).to receive(:households_show?).and_return(true)
+
+      get new_lot_crossing_path(lot)
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 

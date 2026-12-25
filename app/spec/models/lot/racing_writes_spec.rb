@@ -130,11 +130,13 @@ RSpec.describe "A write of a lot that copies have moved from", type: :model do
 
   it "finds no lot whose row left the account", :aggregate_failures do
     edited, removed = read, read
+    moved = Lot::Move.new(lot: read, to: box, copies: "1")
     read.update_columns(account_id: create(:user).account.id)
     before = state
 
     expect { edited.revise!(quantity: 5) }.to raise_error(ActiveRecord::RecordNotFound)
     expect { removed.remove! }.to raise_error(ActiveRecord::RecordNotFound)
+    expect { moved.call! }.to raise_error(ActiveRecord::RecordNotFound)
     expect(state).to eq(before)
   end
 
