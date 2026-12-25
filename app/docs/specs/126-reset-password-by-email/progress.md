@@ -19,3 +19,5 @@ Task T7: complete — commits 6e034334..6e034334 — tests: batch run 4405 examp
 Ruling: the set-password page asks Turbo to replace, not morph, and the two links on the auth pages are secondary buttons — a morphed 422 showed the link field again, a bare link was browser blue — recorded in the AuthPage doc
 Task T8: complete — commits 413bb6a6..413bb6a6 — tests: design system and image publishing files 85 examples, 0 failures
 Ruling: no separate full bin/ci before review — the pre-push hook runs it once, as the coordinator said (msg_6965fe44d656), and bin/ci fast with the new system spec covers the rest — a system spec elsewhere could fail only at push
+Phase: execute — complete — 2026-12-24
+Ruling: the implementation review goes in verification.md under '## Implementation review', with no evidence.md and no coverage figure — the project has no coverage tool and its documentation rules name verification.md — branch coverage is not measured
