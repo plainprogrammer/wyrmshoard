@@ -1,5 +1,5 @@
 <%# locals: (prices:) %>
-<%# The note under the table (spec 101 decision 8): where the prices come from, once for the page, or why there are none; "not loaded" is said only when there is no source line to show, as on the card page. %>
+<%# The note under the table (spec 101 decision 8) and under the wish list (spec 124 decision 6): where the prices come from, once for the page, or why there are none; "not loaded" is said only when there is no source line to show, as on the card page. `prices` answers `loaded?` and `notes`: a `Prices::Reader`, or a list's summary of the rows it shows. %>
 <% if !prices.loaded? && prices.notes.empty? %>
   <p class="c-price__note">Market prices haven't been loaded yet.</p>
 <% elsif prices.notes.empty? %>

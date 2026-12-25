@@ -178,6 +178,51 @@ RSpec.describe "User administration", type: :request do
       expect([ User.exists?(ada.id), Household.exists?(household.id), Household::Invitation.count ]).to eq([ false, false, 0 ])
       expect_household_invariants!
     end
+
+    # Signs in as +user+ for the block, then as the admin again.
+    def signed_in_as(user)
+      delete session_path # signing in while signed in only redirects
+      sign_in_as(user)
+      yield
+      delete session_path
+      sign_in_as(admin)
+    end
+
+    it "lets an admin delete a manager once the others are removed (spec 122 AC-4.1)", :aggregate_failures do
+      household = ada.membership.reload.household
+      invitation_code_for(ada)
+      signed_in_as(ada) { delete household_member_path(sam.id) }
+
+      delete admin_user_path(ada)
+
+      expect(flash[:alert]).to be_nil
+      expect([ User.exists?(ada.id), Household.exists?(household.id), Household::Invitation.count, User.exists?(sam.id) ])
+        .to eq([ false, false, 0, true ])
+      expect_household_invariants!
+    end
+
+    it "deletes a removed member, or a leaver, with their new household only (spec 122 AC-4.2)", :aggregate_failures do
+      noor = join_household(create(:user, name: "Noor"), of: ada)
+      household = ada.membership.reload.household
+      signed_in_as(ada) { delete household_member_path(sam.id) }
+      signed_in_as(noor) { delete household_membership_path }
+      departed = [ sam, noor ].map { Membership.find_by!(user_id: it.id) }
+
+      [ sam, noor ].each { delete admin_user_path(it) }
+
+      expect(User.where(id: [ sam.id, noor.id ])).to be_empty
+      expect(Account.where(id: [ sam.account_id, noor.account_id ])).to be_empty
+      expect([ Membership.where(id: departed.map(&:id)), Household.where(id: departed.map(&:household_id)) ]).to all(be_empty)
+      expect(household.reload).to have_attributes(name: "Ada's household", users: [ ada ])
+      expect_household_invariants!
+    end
+
+    it "takes no removal notice from a request (spec 122)", :aggregate_failures do
+      patch admin_user_path(sam),
+        params: { user: { name: "Sam B", email_address: sam.email_address, password: "", removed_from_household: "Elsewhere" } }
+
+      expect(sam.reload).to have_attributes(name: "Sam B", removed_from_household: nil)
+    end
   end
 
   context "when signed in as a member" do

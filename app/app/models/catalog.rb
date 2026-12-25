@@ -13,6 +13,9 @@ module Catalog
   # - `finishes_across(identity)`: the finishes the card's searchable printings come in, each once, in that order, empty when
   #   there are none. One statement that reads only the finishes, not whole printings: a card can have hundreds (spec 110
   #   decision 7).
+  # - `finishes_by_entry(entry_ids)`: the finishes of many printings, given their entry ids, as a Hash from entry id to that
+  #   printing's finishes in `finish_order`; a printing with no record is absent. One statement that reads only the ids and
+  #   the finishes, and none for no id: a page asks it once per collectible type on it (spec 124 decision 8).
   # - `known_finishes`: every finish this instance knows for the collectible (spec 116 decision 5): its own (`finish_order`)
   #   and every one any of its catalog's printings lists, retired or not, each once, its own first in their order. One
   #   statement, no printing loaded: an import asks it once, whatever the file's size.

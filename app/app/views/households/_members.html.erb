@@ -1,5 +1,6 @@
 <%# locals: (memberships:, own:) %>
-<%# No email address and no count of anyone's copies (spec 120 decision 11). %>
+<%# No email address and no count of anyone's copies (spec 120 decision 11). A row has a menu only when the reader may
+    remove its member (spec 122 decision 6, HouseholdPage.md). %>
 <section class="c-section">
   <h2 class="c-section__title">Members</h2>
   <ul class="c-list c-members">
@@ -9,6 +10,14 @@
           <span class="c-members__name"><%= membership.user.name %><% if membership == own %> <span class="c-list__meta">(you)</span><% end %></span>
           <span class="c-members__meta"><span class="c-tag"><%= membership.role.capitalize %></span> <span class="c-list__meta"><%= member_joined_on(membership) %></span></span>
         </div>
+        <% if own.may_remove?(membership) %>
+          <details class="c-menu" data-controller="menu">
+            <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for <%= membership.user.name %>"><%= render "icons/more" %></summary>
+            <div class="c-menu__list">
+              <%= link_to "Remove from household", new_household_member_removal_path(membership.user_id), class: "c-menu__item c-menu__item--danger" %>
+            </div>
+          </details>
+        <% end %>
       </li>
     <% end %>
   </ul>

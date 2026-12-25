@@ -39,6 +39,15 @@ RSpec.describe Prices::Reader, type: :model do
     expect(described_class::Note.members).to include(:attribution)
   end
 
+  it "gives a reading's source line as a note (spec 124 decision 6)", :aggregate_failures do
+    line = { label: "Market price", source_name: "A source", source_url: "https://prices.example.test", attribution: "As reported.",
+             as_of: nov12, currency: "USD", asked_currency: "GBP" }
+    reading = Prices::Reading.new(cents: 142, twin: nil, twin_name: nil, **line)
+
+    expect(reading.note).to be_a(described_class::Note)
+    expect(reading.note.to_h).to eq(line)
+  end
+
   it "finds a price the spec helper seeded", :aggregate_failures do
     seed_market_price(entry, 142, finish: "nonfoil", currency: "USD")
     finish_price_run(on: nov12)

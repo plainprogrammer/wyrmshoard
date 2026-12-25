@@ -36,6 +36,18 @@ module MTG::Collecting
     in_order(MTG::Printing.joins(:entry).merge(searchable).pluck(:finishes).flatten.uniq)
   end
 
+  # The finishes of many printings, by entry id (spec 124 decision 8; the contract is `Catalog.collecting`'s). Plucks the id
+  # and the finishes only: the wish list asks about every printing of its any-printing wishes, so whole records are too much.
+  #
+  # @param entry_ids [Array<Integer>]
+  # @return [Hash{Integer => Array<String>}] each list in {FINISH_ORDER}; a printing with no extension record is absent
+  def self.finishes_by_entry(entry_ids)
+    return {} if entry_ids.empty?
+
+    MTG::Printing.where(catalog_entry_id: entry_ids).pluck(:catalog_entry_id, :finishes)
+      .to_h { |entry_id, finishes| [ entry_id, in_order(Array(finishes)) ] }
+  end
+
   # The finishes this instance knows for Magic (spec 116 decision 5; the contract is `Catalog.collecting`'s). One statement
   # over every printing, retired or not: a stored wish is never revalidated, so a finish a printing lost is still known while
   # any printing lists it.

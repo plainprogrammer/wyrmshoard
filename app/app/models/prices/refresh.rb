@@ -5,7 +5,7 @@
 #
 # Current prices are written for every printing at every history level; history rows only for the printings the level
 # covers (spec 119 decision 5): none at off, the tracked set (`Prices::TrackedPrintings`, which reads what is owned
-# across accounts) at tracked, every printing at full. The level is read once, when the refresh is built, so one run
+# or wished for across accounts) at tracked, every printing at full. The level is read once, when the refresh is built, so one run
 # has one level. A price that changes or goes away writes its row with it. Every other row a covered printing is owed is
 # written by catching up (`Prices::HistoryCatchUp`), once the file has been read to its end and before the removals.
 #

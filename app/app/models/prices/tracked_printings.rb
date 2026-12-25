@@ -1,4 +1,4 @@
-# The printings whose history the tracked level records (spec 119 decision 6): what the named parts of `PARTS` answer,
+# The printings whose history the tracked level records (spec 119 decision 6, spec 125): what the named parts of `PARTS` answer,
 # and each of those printings' twin (`Prices::Twins`), so history exists for the price a collector is shown. A printing
 # stays in the set beside its twin.
 #
@@ -15,6 +15,18 @@ module Prices::TrackedPrintings
       # Crosses accounts on purpose (spec 119 decision 8): the refresh has no `Current.account`, and what is owned by
       # anybody is what's tracked. Only the distinct printing of a lot is read, a key of the global catalog.
       Lot.where(catalog_entry_id: Catalog::Entry.where(collectible_type:).select(:id)).distinct.pluck(:catalog_entry_id)
+    end,
+    # The printings wishes name, and for a wish for any printing every searchable printing of its card, whatever finish
+    # the wish names (spec 125).
+    wished: ->(collectible_type) do
+      # Crosses accounts on purpose, as `owned` does (spec 125, beside spec 119 decision 8). Only the printing and the card
+      # of a wish are read, keys of the global catalog, and both as subqueries, so no list of them is bound.
+      entries = Catalog::Entry.where(collectible_type:)
+      named = Wish.where(catalog_entry_id: entries.select(:id)).distinct.pluck(:catalog_entry_id)
+      cards = Wish.where(catalog_entry_id: nil).select(:catalog_identity_id)
+      # SQLite reads every searchable printing of the catalog for this, once a run, wished cards or none: accepted
+      # (spec 125, Gate A) rather than naming an index in the statement.
+      named + entries.searchable.where(catalog_identity_id: cards).pluck(:id)
     end
   }.freeze
 

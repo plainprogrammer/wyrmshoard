@@ -3,6 +3,7 @@ class ApplicationController < ActionController::Base
   include Authentication
   include DrawnForCollection # after Authentication: it asks who is signed in (spec 123 decision 7)
   include CardContext
+  include HouseholdRemovalNotice
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern

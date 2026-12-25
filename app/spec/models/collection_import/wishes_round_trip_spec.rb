@@ -32,7 +32,7 @@ RSpec.describe "Wishes through an export and an import", type: :model do
     expect(listed(target.account)).to match_array(listed(source.account))
   end
 
-  def newest(account) = Wish::List.new(account: account.reload, sort: "newest").rows.map { |row| [ row.name, row.wish.created_at, row.wish.updated_at ] }
+  def newest(account) = Wish::List.new(account: account.reload, currency: "USD", sort: "newest").rows.map { |row| [ row.name, row.wish.created_at, row.wish.updated_at ] }
 
   it "restores both times, so the Newest order is the source's to the second", :aggregate_failures do
     { "Opt" => [ 3, 0.25 ], "Abrade" => [ 1, 0.5 ], "Shock" => [ 2, 0.75 ] }.each do |name, (hour, fraction)|

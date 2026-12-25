@@ -1,0 +1,5 @@
+<%# locals: (name:) %>
+<%# A removed member's alert, in the status line above the page's own message (spec 122 decision 7). Turbo takes it out of the
+    page it keeps (`data-turbo-temporary`), so Back doesn't say it again. No newline may follow the line: left behind in
+    that kept page, it would stop `.c-status:empty` and draw an empty strip. %>
+<%= tag.p removed_from_household_sentence(name), class: "c-status__message c-status__message--alert", data: { turbo_temporary: "" } -%>

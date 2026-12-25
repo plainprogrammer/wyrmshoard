@@ -11,6 +11,30 @@ RSpec.describe Household, type: :model do
     end
   end
 
+  describe ".of_one" do
+    it "builds a household of one unsaved, named for the user (spec 122 decision 1)", :aggregate_failures do
+      household = described_class.of_one("Ada")
+
+      expect(household).to be_new_record
+      expect(household.name).to eq(described_class.name_for("Ada"))
+    end
+  end
+
+  describe "#admit!" do
+    it "admits a user and keeps the household they left (spec 122 decision 1)", :aggregate_failures do
+      user = create(:user)
+      old = user.membership.household
+      household = create(:household)
+      households = described_class.count
+
+      expect(household.admit!(user, role: :manager)).to eq(old)
+
+      expect(Membership.where(user_id: user.id).pluck(:household_id, :role)).to eq([ [ household.id, "manager" ] ])
+      expect(Account.find(user.account_id).household).to eq(household)
+      expect([ described_class.count, described_class.exists?(old.id) ]).to eq([ households, true ])
+    end
+  end
+
   it "needs a name of 1 to 100 characters (AC-2.7)", :aggregate_failures do
     expect(build(:household, name: "").tap(&:validate).errors[:name]).to be_present
     expect(build(:household, name: "a" * 101).tap(&:validate).errors[:name]).to be_present

@@ -1026,8 +1026,9 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 /* Hidden for a container of 640 to 899px: the issue 208 and spec 048 sizing of the name column (above) leaves a table of this band no
    room for the Market column, and the widest realistic row (a 20-character name, a place, a paid price, a three-digit price with its
    currency code and the twin's tag) needs 860px of table, so the column and the note under the table drop out; below 640px the price
-   is in the phone line, and from 900px the column fits (decision 8, AC-2.8). */
-@container collection (min-width: 640px) and (max-width: 899px) { .c-table .c-table__market, .c-price__note { display:none; } }
+   is in the phone line, and from 900px the column fits (decision 8, AC-2.8). The note is named as the table's sibling: a list's
+   note, such as the wish list's, shows at every width (spec 124 FR-2). */
+@container collection (min-width: 640px) and (max-width: 899px) { .c-table .c-table__market, .c-table ~ .c-price__note { display:none; } }
 .c-price__source a, .c-price__note a { color:var(--brand); text-decoration:none; } /* the source's name is a brand link, not the browser's blue */
 .c-price__source a:hover, .c-price__note a:hover { text-decoration:underline; }
 .c-price__source a:focus-visible, .c-price__note a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
@@ -1148,6 +1149,11 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 /* Every status line, not only one page's: a result can name a card, a deck or a household with no space to break at.
    Spec 105's `body:has(.c-wishes)` rule is now redundant and stays. */
 .c-status__message { overflow-wrap:anywhere; }
+
+/* ---------- Household departures (spec 122) ---------- */
+/* A removed member's alert stands above the page's own result line or alert (spec 122 decision 7): two lines of one status
+   line, kept apart. */
+.c-status__message + .c-status__message { margin-top:var(--space-2); }
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal

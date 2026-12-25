@@ -38,6 +38,16 @@ RSpec.describe "Upgrade seeds", :upgrade do
       expect(Upgrade::SeedExceptions.load(seeds.join("../seed_exceptions.yml"), "next").entries).to be_empty
     end
 
+    it "gives the next seed an owed notice and keeps its household of two (spec 122 AC-4.4)", :aggregate_failures do
+      run_seed("next.rb")
+
+      expect(User.where.not(removed_from_household: nil).pluck(:email_address, :removed_from_household))
+        .to eq([ [ "joan@upgrade.example", Household.name_for(User.find_by!(email_address: "ada@upgrade.example").name) ] ])
+      two = Household.all.select { it.memberships.count == 2 }
+      expect(two.map { it.users.map(&:email_address).sort }).to eq([ %w[ada@upgrade.example mary@upgrade.example] ])
+      expect_household_invariants!
+    end
+
     it "fills every table db/schema.rb creates, except those listed under next (AC-2.6, FR-7)" do
       run_seed("next.rb")
       schema_tables = Rails.root.join("db/schema.rb").read.scan(/^  create_table "([^"]+)"/).flatten

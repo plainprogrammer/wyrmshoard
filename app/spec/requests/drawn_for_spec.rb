@@ -341,6 +341,10 @@ RSpec.describe "A write drawn for one collection", type: :request do
       expect(response).to redirect_to(household_path)
       expect(flash[:alert]).to be_nil
 
+      delete household_member_path(member) # spec 122's removal, with no kind
+      expect(response).to redirect_to(household_path)
+      expect(Membership.where(household_id: owner.membership.household_id).count).to eq(1)
+
       delete session_path
       expect(response).to redirect_to(new_session_path)
       expect(Session.where(user: owner)).to be_empty
@@ -365,7 +369,8 @@ RSpec.describe "A write drawn for one collection", type: :request do
         Admin::Catalogs::OperationRetriesController Admin::Catalogs::OperationStartsController Admin::CatalogsController
         Admin::Jobs::DiscardsController Admin::Jobs::RetriesController Admin::JobsController Admin::SignUpSettingsController
         Admin::Users::DeletionsController Admin::UsersController Households::InvitationsController
-        Households::JoinConfirmationsController Households::MembershipsController HouseholdsController LicencesController
+        Households::JoinConfirmationsController Households::Members::RemovalsController Households::MembersController
+        Households::Memberships::RemovalsController Households::MembershipsController HouseholdsController LicencesController
         RegistrationsController Scanner::Measurements::CapturesController Scanner::Measurements::EventsController
         Scanner::Measurements::FramingsController Scanner::Measurements::PhotosController Scanner::Measurements::ReplaysController
         Scanner::Measurements::SkipsController Scanner::Measurements::StripsController SessionsController WorkingCollectionsController
