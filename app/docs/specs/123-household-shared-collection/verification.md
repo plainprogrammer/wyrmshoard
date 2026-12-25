@@ -68,6 +68,14 @@ The full `bin/ci`, with every system spec, runs in the pre-push hook, and the im
 (`bin/image-smoke`, `bin/backup-smoke`, `bin/upgrade-smoke`) run in CI. Their figures are recorded in the pull request
 body.
 
+## Distillation
+
+Distilled on 2026-12-24, before the pull request (`distill-feature`): into
+[tenancy and accounts](../../architecture/tenancy-and-accounts.md), [data portability](../../architecture/data-portability.md),
+[collection and lots](../../architecture/collection-and-lots.md), [scanner](../../architecture/scanner.md) and
+[release and deploy](../../architecture/release-and-deploy.md), with the specs index and the spec's frozen line. The plan's
+retirement is owed after the merge.
+
 ## Rulings
 
 Pending the maintainer, built as the spec recommends: Q2 (every member edits the household collection), Q3 (its file's
