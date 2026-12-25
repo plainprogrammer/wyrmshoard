@@ -117,7 +117,7 @@ The words every deck screen uses (spec 057 FR-3). They name no format and no col
 
 Households (#381 to #389) put a second collection in front of a collector: the household collection, beside their own. These are the words every screen that speaks of it uses, and this section is their one home.
 
-**What is live** (spec 120, #381): the "Household" item, the household page with its members and the household of one, a manager's invitation code and joining with it (`HouseholdPage`, which says what the page holds and its words: the code's format, that it works once and lasts 7 days, who can join, and the household of one's shorter lead until #384). The household collection, its switch and the moves, leaving, removal and roles are not live (#382 to #389); `CollectionSwitch` and `MoveBetweenCollections` are drawn only.
+**What is live** (spec 120, #381; spec 122, #382): the "Household" item, the household page with its members and the household of one, a manager's invitation code and joining with it, leaving a household and a manager's removal of a plain member, with their confirmations and the removed member's alert (`HouseholdPage`, which says what the page holds and its words: the code's format, that it works once and lasts 7 days, who can join, who may leave or remove, and the household of one's shorter lead until #384). The household collection, its switch and the moves, and roles are not live (#383 to #389); `CollectionSwitch` and `MoveBetweenCollections` are drawn only.
 
 | Thing | Words | Not as a name for it |
 |---|---|---|
@@ -196,6 +196,8 @@ App additions (spec 105, in `wyrms_hoard/additions.css`): `WishRow` (`c-wishlist
 App additions (issue #536, in `wyrms_hoard/additions.css`): no new component: `c-table--collection`, the collection table's modifier, whose cells take `space-1` side padding for `space-3` in a container of 700 to 819px (`CollectionTable`).
 
 App additions (spec 113, in `wyrms_hoard/additions.css`): `CollectionSwitch` (`c-scope`, `c-scope--household`, `c-scope__form`, `c-scope__note`, and its `c-seg` buttons on one line, sharing the full width below 640px); the household pages' class `c-household` on `main`, which breaks long names inside a word and lets a confirmation button holding one wrap, with `c-members` (`c-members__who`, `__name`, `__meta`) and `c-code` (`HouseholdPage`, `MoveBetweenCollections`); `c-menu__note`, the account menu's "Working in:" line; and one global rule, `.c-status__message { overflow-wrap:anywhere; }`, so every page's status line breaks inside a word (`StatusMessage`).
+
+App additions (spec 122, in `wyrms_hoard/additions.css`): no new component or class: one rule, `.c-status__message + .c-status__message`, sets `space-2` between a removed member's alert and the page's own line (`StatusMessage`).
 
 ## Logo
 
