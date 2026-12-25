@@ -2,10 +2,10 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable). Decisions 6, 8 and 9 were ruled by the maintainer, 2026-12-25
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
-**Depends on:** spec 139 with ADR 0038 ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), moving one lot's copies between collections; built in parallel and not on `main`, read at its draft 0.2.0), [spec 006](../006-collection-list-view/spec.md) (bulk mode and its selection), [spec 041](../041-move-many-lots/spec.md) (bulk "Move to…"), [spec 113](../113-households-design-system/spec.md) (decisions 8, 9, 11: the action, the page and the words), [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the working collection, the drawn-for rule, what a session holds), [spec 127](../127-household-collection-wording/spec.md) (the words and the standing checks)
+**Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) with [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md) ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), moving one lot's copies between collections; merged, read as built at `4d06908b`), [spec 006](../006-collection-list-view/spec.md) (bulk mode and its selection), [spec 041](../041-move-many-lots/spec.md) (bulk "Move to…"), [spec 113](../113-households-design-system/spec.md) (decisions 8, 9, 11: the action, the page and the words), [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the working collection, the drawn-for rule, what a session holds), [spec 127](../127-household-collection-wording/spec.md) (the words and the standing checks)
 **Branch:** `140-bulk-move-between-collections`
 **Issue:** [#386](https://github.com/plainprogrammer/wyrmshoard/issues/386), households lane
 
@@ -49,7 +49,7 @@ A collector whose "house" cards are a large part of their own collection can put
 Decisions 6, 8 and 9 were product questions, each ruled by the maintainer, 2026-12-25.
 
 1. **The action is its own, beside "Move to…"** (spec 113 decision 11). Bulk mode's bar and its "More bulk actions" menu offer "Move to household…" from the own collection and "Move to my collection…" from the household collection, after "Move to…" where that shows and after "Set condition…" otherwise, and before "Remove". It shows when households show, whether or not either collection has a place.
-2. **The page** (spec 113 decisions 10, 11; `MoveBetweenCollections.md`) is titled "Move 12 items to the household collection" (or "… to your collection"; "1 item"), with the destination's grouped place picker labelled "Place in the household collection" (or "Place in your collection"), "No location" first and chosen, the hint "Everyone in the household can see, change and remove them there." (or "Only you can see them there."), no Copies field, the primary button "Move to household" (or "Move to my collection") and "Cancel". Its `main` carries `c-household`. A destination with no place still moves, to "No location".
+2. **The page** (spec 113 decisions 10, 11; `MoveBetweenCollections.md`) is headed "Move 12 items to the household collection" (or "… to your collection"; "1 item"; the document title is "Move items · Wyrm's Hoard", as bulk Move's), with the destination's grouped place picker labelled "Place in the household collection" (or "Place in your collection"), "No location" first and chosen, the hint "Everyone in the household can see, change and remove them there." (or "Only you can see them there."), no Copies field, the primary button "Move to household" (or "Move to my collection") and "Cancel". Its `main` carries `c-household`. A destination with no place still moves, to "No location".
 3. **Whole lots, all of them.** Every copy of each selected lot moves, lots in deck zones included, which leave the deck. The deck stays, as do its proxies. Nothing is "already there": the two collections share no lot.
 4. **What crosses, and what arrives,** are spec 139's and ADR 0038's: printing, finish, condition, price paid as the number it is, and the count. No place and no lot id crosses. Copies join the destination lot of their identity in the destination place, or make one new row per identity, so selected lots that differed in their source place alone arrive as one lot. A new row is added at the time of the move and a lot that gains copies keeps its added time (spec 139 decision 7); either way its changed time is the move's (this spec). The source rows are removed.
 5. **All or nothing, one crossing.** The whole move is one `Household::Crossing.write`. The membership check, the household stamp, the write lock and the order of reads are spec 139's, in `Household::Crossing` alone: this spec's mover runs inside its block and repeats none of them. In the block it reads the source's selected lots, then the destination's place and lots, and writes only after every check passes. Lots are not moved one at a time: the move is set-based (Measured).
@@ -140,7 +140,7 @@ As a member of a shared household, I want a stale page or a hand-made request to
 
 - [ ] **AC-6.1** Given a browser without scripting When the collector ticks lots, presses the action, picks a place and presses the button Then the lots move and the table shows the line.
 - [ ] **AC-6.2** Given bulk mode with households showing at 360px, 640px, 800px and 1280px, in both collections Then the action is reachable (in the bar or its menu), and neither the bar nor the move page scrolls the page sideways.
-- [ ] **AC-6.3** Given spec 127's standing checks and the form crawl (spec 123 AC-5.2) When the suite runs Then the move page is crawled and swept through spec 139's `crossing_pages`, only where households show; these sentences, which name the reader's own collection from inside the household collection, are listed with that reason: "Move to my collection…", "Move 12 items to your collection" (heading and title), "Place in your collection", "Only you can see them there.", "Move to my collection"; the line into the household collection is in the table of result lines, and the line into the reader's own, "Moved 12 items to your collection, Blue binder.", is pinned beside it, since a crossing's line names the collection the copies went to (as spec 139 does).
+- [ ] **AC-6.3** Given spec 127's standing checks and the form crawl (spec 123 AC-5.2) When the suite runs Then the move page is in `crossing_pages`, so it is crawled and swept only where households show, and its form carries the household stamp; the sweep gains one sentence that names the reader's own collection from inside the household collection, the heading "Move 12 items to your collection" ("Move to my collection…", "Place in your collection", "Only you can see them there.", "Move to my collection" and the line "Moved … to your collection…" are listed already, spec 139); and since a move made in the household collection always goes to the reader's own, its write route is in the result-line check's list of routes with a reason, with its line, "Moved 12 items to your collection, Blue binder.", pinned beside it.
 
 ## Functional Requirements
 
@@ -156,8 +156,8 @@ As a member of a shared household, I want a stale page or a hand-made request to
 ### FR-2: The move
 
 **Must:**
-- Write only through `Household::Crossing.write` and the two accounts it yields, with the query cache off and every row read by id inside the block (ADR 0038, spec 139); never rescue inside it.
-- Carry and merge as decision 4 says, with each key equal to `Lot.key_for`'s (ADR 0025), proved by a parity spec; the area doc's count of key builders is updated.
+- Write only through `Household::Crossing.write` and the two accounts it yields, every row read by id inside the block (ADR 0038, spec 139); never rescue inside it.
+- Carry and merge as decision 4 says, with every destination key built by `Lot.key_for` (ADR 0025).
 - Refuse in decision 12's order, with nothing written.
 
 **Must not:**
@@ -180,24 +180,26 @@ No schema change. The export format, its version and the import are unchanged.
 - One page (GET) and one write (POST) for the move, and one more value of the bulk form's action (`go`). Names are the plan's and follow spec 139's.
 - The write carries `kind` (spec 123 decision 7), `direction` (the destination's kind), `household_stamp` (both spec 139), the place (`move[location_id]`, blank for none, else a place or zone id of the destination) and the counted digest. No account id.
 - The counted digest is an opaque SHA-256 of the selected lots' (id, quantity) pairs in id order. The server recomputes it from the source's lots inside the crossing and only compares it, so a client can't use it to move anything else; it is not a record and nothing is stored.
-- The page is added to the landing table with the bulk pages (spec 113 decision 4): a switch or a refused write lands where the other bulk pages do, the bulk table.
+- The page is added to `CollectionLanding` with the bulk pages (spec 113 decision 4): a switch or a refused write or crossing lands where the other bulk pages do, the bulk table.
 
 ### Consumed from spec 139
 
-Read at its draft 0.2.0 and ADR 0038 (Proposed). Re-checked against what is built before the plan (Gate B); a change there is traced here.
+Re-checked against what was built (`main` at `4d06908b`, ADR 0038 Accepted). A change there is traced here.
 
 | What | Used by |
 |---|---|
 | `Household::Crossing.stamp(household_collection)`, carried as `household_stamp` | decision 12; AC-5.7 |
-| `Household::Crossing.write(user:, to:, stamp:) { \|source, destination\| … }`: one transaction holding the write lock from its start, query cache off, membership and both accounts read inside, `Household::Crossing::Refused`, rollback on raise | decisions 5, 12; FR-2; AC-5.7, AC-5.9 |
+| `Household::Crossing.write(user:, to:, stamp:) { \|source, destination\| … }`: one transaction, the write lock taken by its first statement, the query cache off, the membership and both accounts read inside, `Household::Crossing::Refused`, rollback on raise | decisions 5, 12; FR-2; AC-5.7, AC-5.9 |
 | ADR 0038: only the two yielded accounts are read and written; no lot id crosses; no record of the source refers to a row of the destination; the move fits the busy timeout | decisions 4, 9; AC-4.1 to AC-4.3 |
 | Spec 139 decisions 6 to 8: what crosses, what stays, added times, the cap | decisions 4, 7; AC-3.1 to AC-3.5 |
-| `Lot::Crossing`, the one-lot mover. **Not looped here** (Measured; spec 139 allows a mover of one's own inside `Household::Crossing.write`) | AC-3.5 (parity) |
-| `CrossesCollections`: 404 unless households show; the other kind and collection for the picker, currency and stamp; 404 for a wrong `direction`; where a `Refused` lands | decisions 11, 12 |
-| Its place picker for the destination, and the price-paid line's rule | decision 2; AC-2.1, AC-2.4 |
-| Its refusal of a lot that can't be saved | decision 7 |
+| `Lot::Crossing`, the one-lot mover. **Not looped here** (Measured); it stays the reference for what arrives | AC-3.5 (parity) |
+| `CrossesCollections`: 404 unless households show; a write whose `direction` isn't `other_kind` is a 404; `other_kind`, `other_collection` and `household_stamp` for the page; a `Refused` lands by the request's address through `CollectionLanding`, with the reload alert | decisions 11, 12 |
+| `Location::Choices.new(other_collection)` as the picker, `locations.find_placeable!` on the destination, and the move page's markup, hints and price condition | decision 2; AC-2.1, AC-2.4 |
+| `Lot`'s finish and condition validations, which `Lot::Crossing` refuses by saving. The set-based mover saves no model, so it asks the vocabulary the same two questions | decision 7; AC-3.8 |
 | No Undo for one lot | decision 8 |
-| `CollectionPagesHelpers#crossing_pages` and the way a crossing's lines meet the standing checks | AC-6.3 |
+| `CollectionPagesHelpers#crossing_pages` and `#crossing_write_routes`, the sweep's `allowed_sentences`, the result-line check's two tables | AC-6.3 |
+
+Also built by spec 139 and relied on, not called: `Lot#revise!` and `Lot#remove!` read the lot again inside their write, so a page drawn before a bulk crossing can't put moved copies back.
 
 ### Measured
 
@@ -259,10 +261,11 @@ None. Ruled by the maintainer, 2026-12-25:
 
 ## Documents that change
 
-`docs/architecture/collection-and-lots.md` (bulk mode, the key builders), `tenancy-and-accounts.md` (the accepted limit that copies can't move; the crossing, with spec 139's), `docs/design-system/components/BulkForm.md` and `MoveBetweenCollections.md`, `docs/specs/README.md`, `docs/roadmap.md`, `CLAUDE.md`'s status and key-builder sentences. No ADR of its own: ADR 0038 covers the write.
+`docs/architecture/collection-and-lots.md` (bulk mode, moving to the other collection), `tenancy-and-accounts.md` (the crossing's second mover), `docs/design-system/components/BulkForm.md` and `MoveBetweenCollections.md`, `docs/specs/README.md`, `docs/roadmap.md`, `CLAUDE.md`'s status sentence. No ADR of its own: ADR 0038 covers the write.
 
 ## Out of Scope (Future Considerations)
 
+- Borrowed lots. Spec 142 (borrowing) keeps borrowed copies in a loan location and adds the guard that leaves them out of `BulkSelection#lots`, from which this move takes its lots and nowhere else.
 - Part of a lot in bulk; wishes moved in bulk; a destination place per lot; remembering the source places for a move back.
 
 ## Changelog
@@ -274,3 +277,4 @@ None. Ruled by the maintainer, 2026-12-25:
 | 0.3.0 | 2026-12-25 | Review round 2 (0 blocking, 2 major, 9 minor) and spec 139's draft 0.2.0: the GET over the cap; the counted digest defined; the household stamp closes the changed-household case; crawl and sweep through `crossing_pages`; testable forms of AC-3.5, 3.8, 3.9, 4.3 and 4.5; the lock's duration and stacking; the check and lock order stay in `Household::Crossing` (coordinator) |
 | 1.0.0 | 2026-12-25 | Gate A |
 | 1.0.1 | 2026-12-25 | The maintainer's rulings on P1 to P3: no Undo with the added line, at most 5,000 lots (was 20,000 as recommended), refuse a changed selection. No new review round |
+| 1.0.2 | 2026-12-25 | Re-checked against spec 139 as merged: AC-6.3 matched to the built standing checks (a bulk move in the household collection can't be in the result-line table); keys through `Lot.key_for`; the heading and the document title told apart; spec 142's guard noted |
