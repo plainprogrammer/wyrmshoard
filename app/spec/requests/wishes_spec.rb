@@ -53,7 +53,8 @@ RSpec.describe "Wishes", type: :request do
         expect(html.at_css("main.c-main.c-page.c-wishes h1").text).to eq("Wishlist")
         expect(html.at_css(".c-pagehead__stats").text).to eq("2 cards")
         expect(html.at_css("form.c-filterbar[action='#{wishes_path}'][method=get] input[type=search][name=q][aria-label='Filter by name']")).to be_present
-        expect(html.css("select[name=sort] option").map { [ it.text, it["value"] ] }).to eq([ %w[Name name], %w[Newest newest] ])
+        expect(html.css("select[name=sort] option").map { [ it.text, it["value"] ] })
+          .to eq([ %w[Name name], [ "Market price", "market" ], %w[Newest newest] ])
         expect(html.at_css(".c-filterbar input[type=submit]")["value"]).to eq("Filter")
         expect(rows.map { lines(it) }).to eq([
           [ "Lightning Bolt", "Any printing · Any finish", "Want 2 · You own 1", "No market price" ],
@@ -408,6 +409,113 @@ RSpec.describe "Wishes", type: :request do
 
         expect(rows.map { it.at_css(".c-wish__printing .c-tag")&.text }).to eq(%w[Retired Retired])
         expect(listed_prices).to eq("Shock" => [ "No market price" ], "Sol Ring" => [ "Market $3.10" ])
+      end
+    end
+
+    describe "sorting by market price (spec 124)" do
+      around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+      def nov12 = Date.new(2026, 11, 12)
+      def notes = html.css("p.c-price__note").map { it.text.squish }
+      def chosen_sort = html.at_css("select[name=sort] option[selected]")["value"]
+
+      def priced(name, cents)
+        entry = printing(card(name))
+        seed_market_price(entry, cents, finish: "foil")
+        wish(entry:, finish: "foil")
+      end
+
+      # Named so that the Name order differs from the price order.
+      def three_wishes
+        priced("Alpha", 500)
+        wish(identity: card("Beta"))
+        priced("Gamma", 100)
+        finish_price_run(on: nov12)
+      end
+
+      it "orders cheapest first with unpriced last, and keeps the choice", :aggregate_failures do # AC-2.1
+        three_wishes
+
+        get wishes_path(sort: "market")
+
+        expect(names).to eq(%w[Gamma Alpha Beta])
+        expect(chosen_sort).to eq("market")
+      end
+
+      it "reads any other sort as name", :aggregate_failures do # AC-2.4
+        three_wishes
+
+        get wishes_path(sort: "price")
+
+        expect(names).to eq(%w[Alpha Beta Gamma])
+        expect(chosen_sort).to eq("name")
+      end
+
+      it "pages the sorted list and keeps the sort", :aggregate_failures do # AC-2.3
+        priced("Card 120", 100)
+        priced("Card 000", 500)
+        (1..119).each { wish(identity: card(format("Card %03d", it))) }
+        finish_price_run(on: nov12)
+
+        get wishes_path(q: "Card", sort: "market")
+        expect([ rows.size, *names.first(3) ]).to eq([ 120, "Card 120", "Card 000", "Card 001" ])
+        expect(html.at_css(".c-pager a[rel=next]")["href"]).to eq(wishes_path(page: 2, q: "Card", sort: "market"))
+
+        get wishes_path(page: 2, q: "Card", sort: "market")
+        expect(names).to eq([ "Card 119" ])
+        expect(html.at_css(".c-pager a[rel=prev]")["href"]).to eq(wishes_path(page: 1, q: "Card", sort: "market"))
+      end
+
+      it "returns to the sorted list after an edit, a removal and Got it", :aggregate_failures do # AC-2.5
+        three_wishes
+        first = priced("Delta", 50)
+        back = wishes_path(sort: "market")
+
+        get back
+        expect(rows.first.css(".c-menu__list a").map { it["href"] }).to eq([
+          new_wish_acquisition_path(first, return_to: back),
+          edit_wish_path(first, printing: first.entry.external_key, return_to: back),
+          new_wish_removal_path(first, return_to: back) ])
+
+        save(first, printing: first.entry, return_to: back, quantity: "2")
+        follow_redirect!
+        expect(names).to eq(%w[Delta Gamma Alpha Beta])
+
+        delete wish_path(first, return_to: back)
+        follow_redirect!
+        expect(names).to eq(%w[Gamma Alpha Beta])
+      end
+
+      it "keeps the name order over the limit, says why and still prices each row", :aggregate_failures do # AC-2.6
+        stub_const("Wish::List::PRICE_SORT_LIMIT", 2)
+        priced("Card A", 500)
+        priced("Card B", 300)
+        priced("Other", 100)
+        finish_price_run(on: nov12)
+
+        get wishes_path(sort: "market")
+        expect(names).to eq([ "Card A", "Card B", "Other" ])
+        expect(chosen_sort).to eq("market")
+        expect(html.at_css(".c-collection > p.c-price__note + ul.c-wishlist")).to be_present
+        expect(notes).to eq([ "Sorting by market price works for up to 2 wishes. Filter by name to sort these.",
+                              "TCGplayer market price via Scryfall · as of Nov 12" ])
+        expect(rows.map { it.at_css(".c-wish__market").text.squish }).to eq([ "Market $5.00", "Market $3.00", "Market $1.00" ])
+
+        get wishes_path(q: "Card", sort: "market")
+        expect(names).to eq([ "Card B", "Card A" ])
+        expect(notes).to eq([ "TCGplayer market price via Scryfall · as of Nov 12" ])
+      end
+
+      it "builds the note from the page shown", :aggregate_failures do # AC-1.10
+        stub_const("Wish::List::PER_PAGE", 1)
+        wish(identity: card("Alpha"))
+        priced("Beta", 500)
+        finish_price_run(on: nov12)
+
+        get wishes_path(sort: "market", page: 2)
+
+        expect(names).to eq([ "Alpha" ]) # the name order would put the priced card here
+        expect(notes).to eq([ "No market price for the rows on this page." ])
       end
     end
 

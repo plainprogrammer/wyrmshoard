@@ -65,7 +65,7 @@ RSpec.describe Wish::List, type: :model do
       zulu = wish(card("Zulu"))
       alpha = wish(card("Alpha"))
 
-      [ nil, "", "market", "NEWEST" ].each do |sort|
+      [ nil, "", "price", "MARKET", "NEWEST" ].each do |sort|
         expect([ list(sort:).sort, ids(sort:) ]).to eq([ "name", [ alpha.id, zulu.id ] ]), sort.inspect
       end
       expect(list(sort: "newest").sort).to eq("newest")
@@ -199,6 +199,92 @@ RSpec.describe Wish::List, type: :model do
       none = list(query: "zzz")
 
       expect(statements_on("prices") { none.load }).to be_empty
+    end
+  end
+
+  describe "the market price order (spec 124 decision 7)" do
+    around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+    def finished = finish_price_run(on: Date.new(2026, 11, 12))
+
+    def priced(name, cents, language: "en", number: "1", currency: "USD")
+      entry = printing(card(name), number:, language:)
+      seed_market_price(entry, cents, currency:)
+      wish(entry:, finish: "nonfoil")
+    end
+
+    def by_price(**options) = list(sort: "market", **options)
+
+    def names(**options) = by_price(**options).rows.map(&:name)
+
+    it "orders cheapest first with unpriced last", :aggregate_failures do # AC-2.1
+      priced("Alpha", 500)
+      wish(card("Beta"))
+      priced("Gamma", 100)
+      finished
+
+      expect(by_price.sort).to eq("market")
+      expect(names).to eq(%w[Gamma Alpha Beta])
+      expect(by_price.rows.map { it.market.reading&.cents }).to eq([ 100, 500, nil ])
+    end
+
+    it "keeps the name order among equal and unpriced wishes", :aggregate_failures do # AC-2.2
+      wish(card("Delta"))
+      priced("Gamma", 100)
+      wish(card("Beta"))
+      priced("Alpha", 100)
+      expect(names).to eq(%w[Alpha Beta Delta Gamma]) # no finished run, so none has a price
+
+      finished
+      expect(names).to eq(%w[Alpha Gamma Beta Delta])
+    end
+
+    it "leaves a twin's price in the name order among equal amounts" do # AC-2.2
+      twin = card("Alpha")
+      seed_market_price(printing(twin, number: "7"), 100)
+      wish(entry: printing(twin, number: "7", language: "ja"), finish: "nonfoil")
+      priced("Beta", 100, number: "8")
+      finished
+
+      expect(by_price.rows.map { [ it.name, it.market.reading.twin.present? ] }).to eq([ [ "Alpha", true ], [ "Beta", false ] ])
+    end
+
+    it "orders all the kept wishes before it takes the page, and filters first", :aggregate_failures do # AC-2.3
+      stub_const("Wish::List::PER_PAGE", 2)
+      priced("Card A", 500)
+      priced("Card B", 300)
+      priced("Card C", 100)
+      priced("Other", 1)
+      finished
+
+      expect(names(query: "card")).to eq([ "Card C", "Card B" ])
+      expect(names(query: "card", page: "2")).to eq([ "Card A" ])
+      expect(names(query: "card", page: "9")).to eq([ "Card A" ])
+      expect(names(query: "zzz")).to eq([])
+    end
+
+    it "gives the page's rows their printing and the copies owned" do
+      shown = printing(card("Alpha"), number: "7")
+      wish(shown.identity)
+      Lot.add!(account:, entry: shown, quantity: 3)
+
+      expect(by_price.rows.map { [ it.name, it.printing, it.owned ] }).to eq([ [ "Alpha", shown, 3 ] ])
+    end
+
+    it "keeps the name order over the limit and still prices each row", :aggregate_failures do # AC-2.6
+      expect(described_class::PRICE_SORT_LIMIT).to eq(1_200)
+      stub_const("Wish::List::PRICE_SORT_LIMIT", 2)
+      priced("Card A", 500)
+      priced("Card B", 300)
+      priced("Other", 100)
+      finished
+
+      expect(by_price).to be_over_price_sort_limit
+      expect(names).to eq([ "Card A", "Card B", "Other" ])
+      expect(by_price.rows.map { it.market.reading.cents }).to eq([ 500, 300, 100 ])
+      expect(by_price(query: "card")).not_to be_over_price_sort_limit
+      expect(names(query: "card")).to eq([ "Card B", "Card A" ])
+      expect(list(sort: "name")).not_to be_over_price_sort_limit
     end
   end
 

@@ -1,11 +1,20 @@
-# One page of an account's wish list, filtered and sorted (spec 110 decisions 5, 6 and 11). Sorting, filtering and paging are
-# SQL; the page's printings, owned counts and market prices (`Wish::MarketPrices`, spec 124 decision 8) are each read once, so
-# the statements don't grow with the rows.
+# One page of an account's wish list, filtered and sorted (spec 110 decisions 5, 6 and 11). Filtering, and the Name and Newest
+# orders with their paging, are SQL; the page's printings, owned counts and market prices (`Wish::MarketPrices`, spec 124
+# decision 8) are each read once, so the statements don't grow with the rows.
+#
+# The market price order can't be SQL: the price lives in another database file. It reads every wish the filter keeps with its
+# price, orders them here and takes the page, so it has a limit (`PRICE_SORT_LIMIT`, spec 124 decision 7).
 #
 # @see file:collection-and-lots.md
 class Wish::List
   PER_PAGE = 120 # as the collection's pages (spec 110 decision 11)
-  SORTS = %w[name newest].freeze
+  SORTS = %w[name market newest].freeze
+  # The most wishes the filter may keep for the market price order, ten pages: each request reads the price of every one of
+  # them (spec 124 decision 7). Above it the list is in the name order.
+  PRICE_SORT_LIMIT = 1_200
+  # 1 orders by market price cheapest first, -1 dearest first; wishes with no price are last either way (spec 124 decision 7,
+  # Open Question 2).
+  PRICE_DIRECTION = 1
 
   # A wish as the page shows it: the printing whose image and card page the row uses (the wish's own, or
   # `Wish::ShownPrintings`', nil when the card has none), with `set` loaded; the card name (the printing's display name for a
@@ -19,13 +28,13 @@ class Wish::List
 
   # @return [String] the name filter, trimmed and cut as the collection's is; "" for none
   attr_reader :query
-  # @return [String] "name" or "newest"
+  # @return [String] one of `SORTS`
   attr_reader :sort
 
   # @param account [Account] whose list it is
   # @param currency [String] the ISO 4217 code prices are read in (spec 124 FR-1)
   # @param query [String, nil]
-  # @param sort [String, nil] "newest", anything else for the name order
+  # @param sort [String, nil] one of `SORTS`, anything else for the name order
   # @param page [String, nil] read as `Catalog::Pagination` reads it
   def initialize(account:, currency:, query: nil, sort: nil, page: nil)
     @account = account
@@ -49,6 +58,12 @@ class Wish::List
   #
   # @return [Boolean] whether a name filter is on
   def filtered? = query.present?
+
+  # Says whether the market price order was asked for and the filter keeps too many wishes for it, so the rows are in the
+  # name order instead (spec 124 AC-2.6). At most one query, the count.
+  #
+  # @return [Boolean]
+  def over_price_sort_limit? = sort == "market" && matching_count > PRICE_SORT_LIMIT
 
   # The requested page within the matching wishes, clamped as the catalog's pages are.
   #
@@ -75,15 +90,16 @@ class Wish::List
     @prices.summary(shown)
   end
 
-  # The requested page's rows in the chosen order, each with the wish's card, printing, set and market price.
+  # The requested page's rows in the chosen order, each with the wish's card, printing, set and market price. In the market
+  # price order this loads every wish the filter keeps and reads their prices; only the page's printings and owned counts are
+  # read.
   #
   # @return [Array<Row>] at most `PER_PAGE`
   def rows
     @rows ||= begin
-      wishes = ordered.preload(:identity, entry: :set).offset(pagination.offset).limit(PER_PAGE).to_a
+      wishes = sort == "market" && !over_price_sort_limit? ? page_by_price : page_in_sql_order
       shown = Wish::ShownPrintings.for(wishes.reject(&:catalog_entry_id).map(&:catalog_identity_id))
       owned = Wish::OwnedCounts.for(@account, wishes)
-      @prices = Wish::MarketPrices.read(wishes, currency: @currency)
       wishes.map { row(it, shown, owned) }
     end
   end
@@ -99,8 +115,32 @@ class Wish::List
         .or(entries[:name].matches(pattern, "\\")).or(entries[:localized_name].matches(pattern, "\\")))
     end
 
-    # Name: any printing before a printing of one name, then set code, collector number by value and then text, language,
-    # finish ("any" is NULL, which sorts first), the oldest and the id.
+    # Both set `@prices` to what was read for them, so that every wish of the page is among its wishes.
+    def page_in_sql_order
+      wishes = loaded(ordered.offset(pagination.offset).limit(PER_PAGE))
+      @prices = Wish::MarketPrices.read(wishes, currency: @currency)
+      wishes
+    end
+
+    # The sort keeps each wish's place in the name order, which orders equal prices and the wishes with none (AC-2.2).
+    def page_by_price
+      wishes = loaded(ordered)
+      @prices = Wish::MarketPrices.read(wishes, currency: @currency)
+      sorted = wishes.each_with_index.sort_by { |wish, place| [ price_key(@prices.for(wish)&.reading), place ] }.map(&:first)
+      sorted.drop(pagination.offset).first(PER_PAGE)
+    end
+
+    # The order of spec 124 decision 3 without its twin flag, so that equal amounts keep the name order; no price is last.
+    def price_key(reading)
+      return [ 1 ] unless reading
+
+      [ 0, reading.fallback? ? 1 : 0, reading.currency, PRICE_DIRECTION * reading.cents ]
+    end
+
+    def loaded(scope) = scope.preload(:identity, entry: :set).to_a
+
+    # Newest, else by name, which the market price order starts from: any printing before a printing of one name, then set code,
+    # collector number by value and then text, language, finish ("any" is NULL, which sorts first), the oldest and the id.
     def ordered
       wishes = Wish.arel_table
       return matching.order(wishes[:created_at].desc, wishes[:id].desc) if sort == "newest"
