@@ -12,7 +12,7 @@ handled. One fix pass:
 |---|---|---|
 | M1 | No test failed if the delete judged the deleted user's own role from the `membership` association | A committed example swaps both roles after the association is loaded (`spec/models/user_spec.rb`) |
 | M2 | The specs index did not record every supersession in both directions | Row 130 names 122 AC-2.1 and ruling P2's page; row 113 says 130 ends 122's supersession of decision 6 |
-| M3 | An admin's refused delete can raise if a promotion commits between the refusal and the words for it: nothing is written, and the admin sees an error page. A member leaving in the same gap already did this | Not changed here: the admin users controller is spec 131's this wave. Owed to the maintainer |
+| M3 | An admin's refused delete can raise if a promotion commits between the refusal and the words for it: nothing is written, and the admin sees an error page. A member leaving in the same gap already did this | Not changed here: the admin users controller was spec 131's this wave. Filed as [#577](https://github.com/plainprogrammer/wyrmshoard/issues/577) |
 | M4 | No example asserts the separator added to the design proof's sample markup | Not changed: the real separator is asserted by `spec/requests/household_roles_page_spec.rb` |
 | M5 | A header comment in `spec/system/design_system_households_spec.rb` said no household view exists | Corrected |
 
@@ -81,5 +81,13 @@ Before the push, with `origin/main` at `e92cf4e8` merged in (2026-12-25):
 | `bin/rspec` on `user_spec`, the household, design-system and touch-floor system specs, before the last merge | 116 examples, 1 failure (a selector in the new browser spec) |
 | `bin/rspec spec/system/household_roles_spec.rb` after the fix | 8 examples, 0 failures |
 | The delete's own-role example with `User#members_stranded_by_delete` changed to read the association | 1 failure, as it should |
+
+After `main` at `fe04360a` (specs 131 and 132) was merged in, the conflicts being in documents and in the list of
+controllers in `spec/requests/drawn_for_spec.rb`, both sides kept:
+
+| Run | Result |
+|---|---|
+| `bin/ci checks` | passed |
+| `bin/rspec` on the household, drawn-for, admin, model and helper specs and the household system specs, one process | 650 examples, 0 failures |
 
 The pre-push hook's full `bin/ci` and GitHub CI's run are in the pull request's body.
