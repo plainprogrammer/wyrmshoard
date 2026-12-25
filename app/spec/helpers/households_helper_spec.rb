@@ -9,6 +9,14 @@ RSpec.describe HouseholdsHelper, type: :helper do
     end
   end
 
+  describe "#removal_sentence (spec 122 decision 5)" do
+    it "says the member keeps their collection, and since when they were in" do
+      membership = Membership.new(user: User.new(name: "Sam"), created_at: Time.utc(2026, 12, 12))
+
+      expect(helper.removal_sentence(membership)).to eq("Sam keeps their own collection. Sam joined 12 December 2026.")
+    end
+  end
+
   describe "#stranded_household_sentence (spec 120 decision 14)" do
     def sentence(*names) = helper.stranded_household_sentence(User.new(name: "Ada"), names.map { User.new(name: it) })
 

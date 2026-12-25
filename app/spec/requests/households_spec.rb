@@ -144,11 +144,13 @@ RSpec.describe "The household page", type: :request do
       expect(main.at(".c-pagehead__stats").text).to eq("2 members")
       expect(main.css("h2").map(&:text)).to eq([ "Members", "Invitation code" ])
       expect(main.css(".c-members li").map { it.text.squish })
-        .to eq([ "Ada (you) Manager joined 1 December 2026", "Sam Member joined 2 December 2026" ])
+        .to eq([ "Ada (you) Manager joined 1 December 2026", "Sam Member joined 2 December 2026 Remove from household" ])
       expect(main.css(".c-members .c-tag").map(&:text)).to eq(%w[Manager Member])
       expect(main.at(".c-code").text.delete("-")).to eq(code)
       expect(buttons).to eq([ "Withdraw code" ])
-      expect(main.css("#invitation_code, .c-menu")).to be_empty
+      expect(main.at("#invitation_code")).to be_nil
+      expect(main.css(".c-menu").size).to eq(1)
+      expect(main.css(".c-members li").last.at(".c-menu summary")["aria-label"]).to eq("Actions for Sam")
       expect(main.text).not_to include("Leave", "Rename", "Your collection is private", "Join a household")
     end
 
