@@ -84,3 +84,18 @@ Spec files are under `spec/`. "Pages", "entry", "import" and "result lines" are 
 | AC-4.2 | `system/household_wording_phone_spec.rb`, headless Firefox at a 360px viewport, light theme. Not tried on a real phone |
 | AC-5.1 | `docs/releasing.md` read: it holds no release hold; the paragraph was removed in 6075a6cb |
 | AC-5.2 | Read in 6075a6cb: the area docs (`tenancy-and-accounts.md`, `collection-and-lots.md`, `data-portability.md`, `scanner.md`, and two quotations in `catalog-core.md`), `docs/design-system/README.md` and the component pages that quote a changed sentence, and `docs/releasing.md`. `docs/specs/README.md` already carries the supersessions both ways (rows 113, 123 and 127); row 127's status is left for the distillation step. A reading, not a mechanical search of every quotation |
+
+## Implementation review
+
+**SPEC-ALIGNED.** A read-only review on Opus, high effort, 2026-12-25, of head `5fd586f4` against merge base `0fb3500e`. It ran no tests and no coverage command; it read the diff, the code and the specs. No Blocking finding.
+
+| Finding | What it was | Disposition |
+|---|---|---|
+| Major 1 | The sweep drew no market price, empty sitting, changed line or entry, or empty state, so AC-4.1 was weaker than recorded | Fixed in `d1a5a5d0`: the data and pages were added. It turned up three sentences, all kept by decisions 4 and 5 and now listed with their reasons |
+| Minor 1 | Rows 113 and 123 of the specs index wrote the supersession the wrong way round | Fixed in `aaec7267` |
+| Minor 2 | Some pairs of readings were written out more than once (FR-1) | Fixed in `d1a5a5d0`. `NumberEntry::LineForm` and `Lot`'s location error keep their own: a model chooses by its record's account (decision 6) |
+| Minor 3 | `Deck::Creation`'s comment named `Location::FULL` | Fixed in `d1a5a5d0` |
+| Minor 4 | A sitting ended just before an upgrade would show a bare number | Fixed in `d1a5a5d0`, with an example |
+| Minor 5 | An example's name claimed titles it didn't check | Fixed in `d1a5a5d0` |
+
+The fixes were not reviewed again: one review and one fix pass. Left for the maintainer: the placeholder "Search the household collection" is cut by about a pixel in a 360px window that also draws a classic scrollbar (a narrow desktop window); at a 360px viewport, which AC-4.2 names, it fits.

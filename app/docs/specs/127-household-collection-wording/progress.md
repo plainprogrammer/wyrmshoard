@@ -7,3 +7,13 @@ Ruling: Execution mode Native — the tasks share one test database and several 
 Phase: plan — complete — 2026-12-25
 Ruling: Gate B approved by the coordinator under delegation (2026-12-25, msg_6b3b392bb3f1), the round-2 plan fixes read by the coordinator — build with one sonnet implementer at a time — the maintainer may veto before the merge
 Phase: execute — started — 2026-12-25
+Task T0: complete — commits f41a1118..8c216d83 — tests: helper, standing checks and drawn-for specs 52 examples, 0 failures
+Task T1: complete — commits 8c216d83..f7bdf422 — tests: request and helper specs 578 examples, 0 failures; system specs 48, 0
+Task T2: complete — commits f7bdf422..f53261a0 — tests: request, model and helper specs 566 examples, 0 failures; system specs 63, 0
+Task T3: complete — commits f53261a0..904db359 — tests: request, model, helper and core specs 625 examples, 1 failure fixed and rerun 37, 0; system specs 39, 0
+Task T4: complete — commits 904db359..7153b3c7 — tests: import, currency and standing-check specs 498 examples, 0 failures
+Task T5: complete — commits 7153b3c7..786aebee — tests: bin/ci fast 6524 examples, 0 failures, 1 pending; bin/ci checks exit 0
+Task T6: complete — commits 786aebee..6075a6cb — tests: none (documents, read)
+Task T7: complete — commits 6075a6cb..5fd586f4 — tests: phone spec 1 example, 0 failures; bin/ci fast 6524 examples, 0 failures, 1 pending; bin/ci checks exit 0
+Phase: execute — complete — 2026-12-25
+Phase: review — complete — 2026-12-25
