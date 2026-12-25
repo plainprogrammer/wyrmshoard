@@ -16,3 +16,7 @@ Ruling: Execution mode Native — the tasks run in order on shared specs and one
 Ruling: Every subagent dispatch carries the brief's prompt-command list, and never a command with hooksPath in it, even a read (coordinator, 2026-12-25) — read the hooks with the Read tool — a subagent stalls at a prompt nobody sees
 Ruling: Plan review, two Fable rounds (round 1: 3 major, 7 minor; round 2: 1 blocking, 1 minor), all taken; the round-two fixes are unreviewed — the two-round cap — a mistake there surfaces in T2's crawl specs
 Handoff: none — done: plan committed and reviewed, nothing pushed — next: wait for Gate B, then T0+T1, T2, T3+T4 on sonnet implementers — open: Gate B
+Ruling: Gate B approved by the coordinator under the maintainer's delegation, 2026-12-25 — keep the BulkSelection#mark! fix in its own commit, test first from a lot removal; show drawn_for_forms_spec passing twice in a row in T2 — merge main after spec 140 (141 merges second)
+Ruling: Implementers are sonnet subagents in this worktree, batches T0+T1, T2, T3+T4 (the brief over the skill's Native mode), each batch's diff checked here — one test database — a slower build if wrong
+Phase: execute — started — 2026-12-25
+Ruling: No baseline run — the branch differs from main 4d06908b in documents only, and main's App and Root workflows passed at that SHA — a broken baseline would show in the first batch's targeted runs

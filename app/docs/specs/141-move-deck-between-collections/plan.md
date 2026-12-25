@@ -228,7 +228,7 @@ In `spec/requests/deck_crossings_spec.rb`.
 - `leaves the deck's old addresses answering 404` — Given a moved deck, when its show, edit, format, removal, check, new proxy, proxy edit, selection and crossing addresses are requested in either collection, then each 404. (AC-1.9)
 - `lets a household of one take its deck` — Given a household of one with a household collection, then the move to own works; where that empties the household collection, the own collection's deck page then has no move item and `new_deck_crossing_path` is 404. (AC-2.5)
 
-Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_forms_spec.rb spec/requests/household_result_lines_spec.rb spec/requests/household_wording_spec.rb spec/requests/household_privacy_spec.rb spec/requests/households_reads_spec.rb spec/requests/household_wording_pages_spec.rb spec/requests/decks_spec.rb spec/requests/deck_pages_spec.rb spec/deck_core_spec.rb`.
+Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_forms_spec.rb spec/requests/household_result_lines_spec.rb spec/requests/household_wording_spec.rb spec/requests/household_privacy_spec.rb spec/requests/households_reads_spec.rb spec/requests/household_wording_pages_spec.rb spec/requests/decks_spec.rb spec/requests/deck_pages_spec.rb spec/deck_core_spec.rb`. Then run `bin/rspec spec/requests/drawn_for_forms_spec.rb` again: it passes twice in a row (the coordinator's condition at Gate B), and both results go in the report.
 
 **Implements:** FR-2, FR-3 | **Satisfies:** AC-1.1 to AC-1.4, AC-1.6, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.5, AC-3.1, AC-3.2, AC-3.5 to AC-3.10, AC-3.12, AC-5.2
 **Depends on:** T1
@@ -245,6 +245,10 @@ Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_for
 **Interfaces:**
 - Consumes: `Deck::Crossing` (T1).
 - Produces: nothing.
+
+**Two commits** (the coordinator's condition at Gate B): first the bulk ticks' fix alone, with its test, since spec 140 also works around `BulkSelection` and merges before this; then the three controllers.
+
+**The bulk ticks' fix, test first:** reproduce the error as it happens on `main` today after a lot removal, with no deck move: a request that ticks a lot which is removed between the read of the shown rows and the write fails with `ActiveRecord::InvalidForeignKey` (a 500). See the test fail that way before changing `mark!`. Its cases go in `spec/models/bulk_selection_spec.rb` and a request spec of the bulk selection; the deck move's case stays in the racing spec.
 
 **How:** A spec makes the race with `allow(<collaborator>).to receive(<method>).and_wrap_original`, which runs the real move after the controller's read and before its write: `Deck::Proxy::Addition.new`, `NumberEntry.add!`, `Scanner::Sitting.choose!`. Move from the household collection into the own one or back with `Deck::Crossing`, not by deleting rows by hand.
 - Proxies: `rescue_from(ActiveRecord::InvalidForeignKey) { raise ActiveRecord::RecordNotFound }`, as `LotsController` does. If the add returns false instead because the zone's deck read found nothing, answer 404 there too.
