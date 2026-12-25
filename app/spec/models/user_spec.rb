@@ -280,6 +280,23 @@ RSpec.describe User, type: :model do
       expect(described_class.exists?(ada.id)).to be(true)
     end
 
+    # The roles swap after the request loaded this user's own membership: its `role` there is the old one.
+    it "judges the deleted user's own role as committed, not as the association read it", :aggregate_failures, :backup, :committed do
+      join_household(sam, of: ada)
+      make_manager(sam)
+      Membership.where(user_id: ada.id).update_all(role: "member")
+      person = described_class.find(ada.id)
+
+      expect(person.membership.role).to eq("member")
+      sqlite(instance_database) do |database|
+        database.execute("UPDATE memberships SET role = 'manager' WHERE user_id = ?", [ ada.id ])
+        database.execute("UPDATE memberships SET role = 'member' WHERE user_id = ?", [ sam.id ])
+      end
+
+      expect(person.destroy).to be(false)
+      expect(described_class.exists?(ada.id)).to be(true)
+    end
+
     %w[Ada Sam].each do |deleted|
       it "lets either of two managers be deleted, and not the one left alone: #{deleted} (AC-4.2)", :aggregate_failures do
         join_household(sam, of: ada)
