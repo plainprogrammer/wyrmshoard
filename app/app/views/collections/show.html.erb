@@ -11,7 +11,7 @@
     <div class="c-pagehead__actions"><%= link_to "Add by number", collection_number_entry_path, class: "c-btn c-btn--secondary" %><%= link_to scanner_path, class: "c-btn c-btn--secondary", data: { turbo_prefetch: false } do %><%= render "icons/scan" %>Scan cards<% end %><%= link_to catalog_entries_path, class: "c-btn c-btn--primary" do %><%= render "icons/plus" %>Add items<% end %></div>
   </div>
   <% if @listing.empty_collection? %>
-    <p class="c-empty">No cards in your collection yet. Search for a card or <%= link_to "add cards by number", collection_number_entry_path %> to start adding. <%= link_to "Search cards", catalog_entries_path %></p>
+    <p class="c-empty"><%= by_collection("No cards in your collection yet.", "No cards in the household collection yet.") %> Search for a card or <%= link_to "add cards by number", collection_number_entry_path %> to start adding. <%= link_to "Search cards", catalog_entries_path %></p>
   <% elsif @bulk %>
     <%= render "collections/bulk", table: @listing, state: @selection_state, prices: @prices %>
   <% else %>

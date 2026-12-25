@@ -4,15 +4,27 @@
 #
 # @see file:tenancy-and-accounts.md
 module CollectionWordsHelper
+  # Whether the request's sentences take the household reading. A view asks it where a sentence has an apostrophe or a
+  # quotation mark of its own: written as the template's text in each branch, the own one stays byte for byte what it was,
+  # which {#by_collection}'s escaped string would not.
+  #
+  # @return [Boolean] false to a visitor
+  def household_words? = Current.account&.shared? || false
+
   # The reading the working collection gets of a sentence that has two.
   #
   # @param own [String] what an own collection, and a visitor, reads
   # @param household [String] what the household collection reads
   # @return [String]
-  def by_collection(own, household) = Current.account&.shared? ? household : own
+  def by_collection(own, household) = household_words? ? household : own
 
   # The words a result line that names no collection gains (decision 3).
   #
   # @return [String] " in the household collection", or ""
   def in_household_collection = by_collection("", " in the household collection")
+
+  # The placeholder and accessible name of the collection page's search field, in both its modes.
+  #
+  # @return [String]
+  def collection_search_label = by_collection("Search your collection", "Search the household collection")
 end

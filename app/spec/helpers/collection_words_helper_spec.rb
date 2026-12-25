@@ -32,6 +32,32 @@ RSpec.describe CollectionWordsHelper, type: :helper do
     end
   end
 
+  describe "#household_words?" do
+    it "says whether the sentences take the household reading", :aggregate_failures do
+      expect(helper.household_words?).to be(false)
+
+      work_in_own_collection
+
+      expect(helper.household_words?).to be(false)
+
+      work_in_household_collection
+
+      expect(helper.household_words?).to be(true)
+    end
+  end
+
+  describe "#collection_search_label" do
+    it "names the collection the search field searches", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.collection_search_label).to eq("Search your collection")
+
+      work_in_household_collection
+
+      expect(helper.collection_search_label).to eq("Search the household collection")
+    end
+  end
+
   describe "#in_household_collection" do
     it "names the household collection in a household collection session" do
       work_in_household_collection

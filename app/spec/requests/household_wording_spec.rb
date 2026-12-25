@@ -29,16 +29,6 @@ RSpec.describe "The words of the household collection's pages", type: :request d
 
   # Sentences a later task of the plan words, by that task; each goes as its task words it.
   def not_yet_sentences = {
-    /\ASearch your collection\z/ => "T1",
-    /\ANo cards in your collection yet\.\z/ => "T1",
-    /\AYour copies\z/ => "T1",
-    /\AOn your wishlist: want \d+\z/ => "T1",
-    /You own \d+\z/ => "T1",
-    /\AAdd .+ to your wishlist( · Household · Wyrm's Hoard)?\z/ => "T1",
-    /\AEdit your wish for / => "T1",
-    /\ARemove .+ from your wishlist\?\z/ => "T1",
-    /\ARemove from your wishlist · / => "T1",
-    /\AIt doesn't change your collection\.\z/ => "T1",
     /\AMy copies \(/ => "T2",
     /\AThis removes the whole lot from your collection\.\z/ => "T2",
     /\AThis removes [\d,]+ items? in [\d,]+ lots? from your collection\.\z/ => "T2",
