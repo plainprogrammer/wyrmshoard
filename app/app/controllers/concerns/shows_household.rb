@@ -5,13 +5,15 @@ module ShowsHousehold
 
   private
     # Reads what the page shows: a fixed number of queries, however many members. The live invitation is read only for a
-    # manager, so a plain member's page never holds the code (decision 6).
+    # manager, so a plain member's page never holds the code (decision 6). Who is shown the Leave section is
+    # `Household::Leaving`'s to say, so the page offers what the write would do (spec 122 decision 6).
     def load_household_page
       @membership = Current.user.membership
       @household = @membership.household
       @memberships = @household.memberships.includes(:user).order(:created_at, :id).to_a
       @alone = @memberships.one?
       @can_join = Household::Joining.open_to?(Current.user)
+      @may_leave = Household::Leaving.new(user: Current.user).check == :ready
       @invitation = Household::Invitation.live.find_by(household: @household) if @membership.manager?
     end
 

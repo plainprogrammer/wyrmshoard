@@ -38,6 +38,16 @@ RSpec.describe Membership, type: :model do
     expect(manager.membership.reload.update(role: "member")).to be(true)
   end
 
+  it "lets a manager remove a member and nobody else (spec 122 decision 3, AC-2.5, AC-2.6)", :aggregate_failures do
+    second = join(create(:user), manager)
+    second.membership.update!(role: "manager")
+    stranger = join(create(:user), create(:user))
+
+    expect(manager.membership.may_remove?(member.membership)).to be(true)
+    expect(member.membership.may_remove?(manager.membership)).to be(false)
+    expect([ second, manager, stranger ].map { manager.membership.may_remove?(it.membership) }).to eq([ false, false, false ])
+  end
+
   it "keeps a user from being deleted when they are the last manager of a household with others (AC-2.3, decision 7)", :aggregate_failures do
     member
     expect { manager.destroy! }.to raise_error(ActiveRecord::RecordNotDestroyed)

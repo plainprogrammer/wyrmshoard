@@ -1,6 +1,8 @@
 # Reads the market prices a page shows, from the prices database by printing id, in a fixed number of statements whatever
-# the page holds (spec 101 decision 1, FR-1). A controller builds it with `.read` from the page's `[entry, finish]`
-# pairs; a view only looks readings up and runs no statement.
+# the page holds (spec 101 decision 1, FR-1). A controller, or the object that prepares a page's rows for it (such as
+# `Wish::MarketPrices`, spec 124 decision 8), builds it with `.read` from the page's `[entry, finish]` pairs before the page
+# renders; a view only looks readings up and runs no statement. An entry may be a partial record that holds only
+# `Prices::Twins::COLUMNS`.
 #
 # `.read` runs at most five statements: (1) the twins of the printings (`Prices::Twins`), from the primary database (spec 101 decision 5),
 # one `catalog_set_id IN … AND number IN … AND language IN …` statement on the composite index, narrowed in Ruby to the
@@ -102,7 +104,7 @@ class Prices::Reader
 
         @readings[[ entry.id, finish ]] ||= @sources_by_type.fetch(entry.collectible_type).lazy.filter_map { |source| reading_from(source, entry, finish) }.first
       end
-      @notes = @readings.values.compact.map { |reading| Note.new(**reading.to_h.slice(*Note.members)) }.uniq
+      @notes = @readings.values.compact.map(&:note).uniq
     end
 
     # Statement 1: the twin of each entry that needs one, by entry id, by `Prices::Twins`' rule.

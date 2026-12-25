@@ -100,7 +100,7 @@ RSpec.describe "The export format's document" do
         decks.id decks.account_id decks.location_id decks.created_at decks.updated_at
         deck_proxies.id deck_proxies.account_id deck_proxies.created_at deck_proxies.updated_at
         lots.id lots.account_id lots.lot_key
-        users.id users.account_id users.password_digest users.admin users.created_at users.updated_at
+        users.id users.account_id users.password_digest users.admin users.created_at users.updated_at users.removed_from_household
         wishes.id wishes.account_id
       ])
     end

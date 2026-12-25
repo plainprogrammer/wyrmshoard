@@ -164,7 +164,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       create(:deck_proxy, zone: create(:deck, account:, name: "Izzet Tempo").zone("main"), entry: second_printing)
       2.times { |i| NumberEntry.add!(account:, entry: i.zero? ? entry : second_printing, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16)) }
       [ entry, second_printing ].each { |printing| Scanner::Sitting.add!(account:, printing:, finish: "nonfoil", reading_key: SecureRandom.hex(16)) }
-      create(:user)
+      join_household(create(:user), of: user) # a second user, and a plain member, so the household page draws a row menu (spec 122)
       create(:wish, account:, entry:, finish: "foil") # spec 110: two rows, so the Wishlist draws its filter bar and "…" menus
       create(:wish, account:, identity: entry.identity)
       2.times { fail_job(queue_job(MTG::Art::BuildJob)) } # two failed, so the failed list has a second page
@@ -222,7 +222,8 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
           wide: [ [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-wishlist summary.c-btn--sm.c-btn--icon", nil ] ] },
         "got it chooser" => { path: new_wish_acquisition_path(any_wish), # spec 117: its filter row, its rows' "Choose" and its pager
           wide: [ [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-list__end .c-btn--sm", "Choose" ], [ ".c-pager .c-btn--sm", "Next" ] ] },
-        "got it form" => { path: new_wish_acquisition_path(printing_wish), no_small: true } } # spec 117
+        "got it form" => { path: new_wish_acquisition_path(printing_wish), no_small: true }, # spec 117
+        "household" => { path: household_path, wide: [ [ ".c-members summary.c-btn--sm.c-btn--icon", nil ] ] } } # spec 122: a member row's menu
     end
 
     # Runs the block on the page: in the window at 1280px, or in a frame `width` px wide (the frame is the document the block

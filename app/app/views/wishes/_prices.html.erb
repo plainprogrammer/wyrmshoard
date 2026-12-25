@@ -1,0 +1,17 @@
+<%# locals: (wish:, market:) %>
+<%# A wish row's prices block (`WishRow`, spec 124 decision 5). `market` is nil when the wish's collectible type has no price source. It was read before the page rendered, so this runs no statement (spec 124 FR-2). %>
+<div class="c-wish__prices">
+  <% if market %>
+    <% if (reading = market.reading) %>
+      <span class="c-wish__market">Market <%= "from " if market.from? %><span class="is-data"><%= market_price(reading) %></span><% if (tag = market_price_twin_tag(reading)) %> <span class="c-price__tag"><%= tag %></span><% end %></span>
+    <% else %>
+      <span class="c-wish__market is-muted">No market price</span>
+    <% end %>
+  <% end %>
+  <% if wish.max_price_cents %>
+    <span class="c-wish__pay">You'd pay <span class="is-data"><%= wish_price(wish.max_price_cents) %></span></span>
+  <% end %>
+  <% if market&.at_or_under? %>
+    <span class="c-badge c-badge--success"><%= render "icons/check" %>At or under your price</span>
+  <% end %>
+</div>

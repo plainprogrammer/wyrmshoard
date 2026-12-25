@@ -162,7 +162,7 @@ Runs beside the main line. Wishlists were parked until after 1.0 by ruling 14; t
 - [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) Wishes in the export and import (after #489). It raises the export format to version 5, and no release is cut before it merges (ruling 49).
 - [#491](https://github.com/plainprogrammer/wyrmshoard/issues/491) Prices on the wish list (after #489 and #369).
 - [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492) Got it: a wished card moves into the collection (after #489).
-- [#493](https://github.com/plainprogrammer/wyrmshoard/issues/493) Tracked price history covers wishes (after #489 and #368).
+- [#493](https://github.com/plainprogrammer/wyrmshoard/issues/493) Tracked price history covers wishes (after #489 and #368). Done: [spec 125](../app/docs/specs/125-tracked-history-covers-wishes/spec.md).
 - [#494](https://github.com/plainprogrammer/wyrmshoard/issues/494) Add by number to the wish list (after #489).
 
 ## Housekeeping lane

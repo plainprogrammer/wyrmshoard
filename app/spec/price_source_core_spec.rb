@@ -6,9 +6,12 @@ RSpec.describe "the price source contract is core", type: :model do
   let(:matcher) { /mtg|magic|scryfall|tcgplayer|cardmarket/i }
   # Spec 101 decision 8: the helper and the price views are core too, so a source's words reach a page only through the reading.
   # The two collection views name no collectible today and stay in the list so a later edit that does is caught.
+  # Spec 124 FR-4: the wish list's price object reads through the reader, and its partial writes what it read, so both are held to
+  # the same rule.
   let(:price_display_files) do
     %w[app/helpers/market_price_helper.rb app/views/catalog/entries/_price.html.erb app/views/collections/_price_note.html.erb
-       app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb]
+       app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb app/models/wish/market_prices.rb
+       app/views/wishes/_prices.html.erb]
   end
   let(:core_files) do
     %w[app/models/prices.rb app/models/prices/**/*.rb app/models/price_source.rb app/models/price_series.rb app/models/current_price.rb app/models/price_change.rb app/models/price_refresh_run.rb app/jobs/prices/**/*.rb

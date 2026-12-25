@@ -13,6 +13,33 @@ module HouseholdsHelper
   # @return [String]
   def member_joined_on(membership) = "joined #{membership.created_at.utc.strftime("%-d %B %Y")}"
 
+  # What the leaver is told before they leave: they keep their collection, and how many copies are in it (spec 122
+  # decision 5). Only ever the reader's own count: no page states a figure from another's collection.
+  #
+  # @param copies [Integer] the reader's own copies
+  # @return [String]
+  def leave_sentence(copies)
+    return "You keep your own collection." if copies.zero?
+
+    "You keep your own collection, #{pluralize(number_with_delimiter(copies), "copy")}."
+  end
+
+  # What a manager is told before they remove a member: the member keeps their collection, and since when they were in,
+  # which tells two members with one name apart (spec 122 decision 5). Nothing of the member's collection is stated.
+  #
+  # @param membership [Membership] the member's
+  # @return [String]
+  def removal_sentence(membership)
+    name = membership.user.name
+    "#{name} keeps their own collection. #{name} #{member_joined_on(membership)}."
+  end
+
+  # What a removed member is told, once (spec 122 decision 7).
+  #
+  # @param name [String] the name of the household they were removed from
+  # @return [String]
+  def removed_from_household_sentence(name) = "You're no longer in #{name}."
+
   # Why an admin can't delete a household's only manager (spec 120 decision 14; the maintainer's ruling of 2026-12-24). It names two of the others at most and counts the rest, so it stays short enough to carry to the next page.
   #
   # @param user [User] the manager
