@@ -583,6 +583,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `users.password_digest` | Left out | A credential. |
 | `users.admin` | Left out | A role on one instance, not the collector's data. |
 | `users.collection_view` | `collection_view` | |
+| `users.removed_from_household` | Left out | The name of a household the user was removed from, kept until they are told: a fact about a group, not about the collection. |
 | `users.created_at` | Left out | A fact about the instance, not about the collection. |
 | `users.updated_at` | Left out | A fact about the instance, not about the collection. |
 
