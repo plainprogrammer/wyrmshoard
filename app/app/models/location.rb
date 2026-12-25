@@ -19,6 +19,10 @@ class Location < ApplicationRecord
   }.freeze
   # The one refusal of the limit, for a place and for a deck: it says decks count, wherever it shows (spec 062 AC-1.7a).
   FULL = "You can have at most #{MAX_PER_ACCOUNT} places and decks together.".freeze
+  # The field error of a form whose chosen location went, or was never the collection's, in the own collection's words and
+  # the household collection's (spec 127 decision 1).
+  GONE = "That location isn't one of yours any more. Choose again.".freeze
+  HOUSEHOLD_GONE = "That location isn't one of the household collection's any more. Choose again.".freeze
   # An id as text: at most 18 digits, no leading zero (a longer id overflows SQLite's 64-bit bind; spec 037 0.2.2). The one
   # definition for a filter value and for a write's location id.
   ID_TEXT = /\A[1-9]\d{0,17}\z/
@@ -54,6 +58,13 @@ class Location < ApplicationRecord
 
     placeable.includes(:parent).find(id)
   end
+  # The sentence for a location that isn't the account's any more, by whose collection it is (spec 127 decision 6): number
+  # entry's field error and the scanner's "Set".
+  #
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.gone_message(account) = account&.shared? ? HOUSEHOLD_GONE : GONE
+
   # What the collector names and what the 500 limit counts: places and decks, never a zone.
   scope :top_level, -> { where(parent_id: nil) }
 

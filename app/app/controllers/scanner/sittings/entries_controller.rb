@@ -8,6 +8,7 @@ class Scanner::Sittings::EntriesController < ApplicationController
     undone: "You added this card, then undid it. Scan it again to add it.",
     changed: "You added this card, and it has since changed in your collection."
   }.freeze
+  HOUSEHOLD_REPLAYED = REPLAYED.merge(changed: "You added this card, and it has since changed in the household collection.").freeze
 
   def create
     attributes = params.expect(entry: %i[printing finish reading_key])
@@ -28,7 +29,8 @@ class Scanner::Sittings::EntriesController < ApplicationController
     # An add empties the pane and the status line and says so on the after-add line, focus on the main button; a replay of an
     # undone or changed entry keeps the pane open with its sentence and no add button (spec 009 AC-1.5; spec 082 AC-4.8).
     def answer_for(entry)
-      return [ say_in("status", REPLAYED.fetch(entry.state), alert: true) ] unless entry.state == :added
+      replayed = helpers.household_words? ? HOUSEHOLD_REPLAYED : REPLAYED
+      return [ say_in("status", replayed.fetch(entry.state), alert: true) ] unless entry.state == :added
 
       [ turbo_stream.update("status", ""), turbo_stream.update("scanner_status_text", ""),
         *added_line(helpers.scanner_added(entry.printing, entry.finish), entry:, focus: :main) ]

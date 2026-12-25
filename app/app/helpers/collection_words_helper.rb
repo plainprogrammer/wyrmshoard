@@ -23,6 +23,20 @@ module CollectionWordsHelper
   # @return [String] " in the household collection", or ""
   def in_household_collection = by_collection("", " in the household collection")
 
+  # What a wish is now said to want, after a line that added to it or took from it.
+  #
+  # @param quantity [Integer] what the wish wants now
+  # @return [String] "You now want 1,200." or "The household now wants 1,200."
+  def now_wants(quantity)
+    number = quantity.to_fs(:delimited)
+    by_collection("You now want #{number}.", "The household now wants #{number}.")
+  end
+
+  # The tag of an added copy that has since changed, so its line can't be undone: number entry's and the scanner's.
+  #
+  # @return [String]
+  def changed_in_collection = by_collection("Changed in your collection", "Changed in the household collection")
+
   # The placeholder and accessible name of the collection page's search field, in both its modes.
   #
   # @return [String]

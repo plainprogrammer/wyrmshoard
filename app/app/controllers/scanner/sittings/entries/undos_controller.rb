@@ -8,6 +8,7 @@ class Scanner::Sittings::Entries::UndosController < ApplicationController
     "undone" => "That card was already undone.",
     "changed" => "That copy has changed in your collection, so it can't be undone here."
   }.freeze
+  HOUSEHOLD_REFUSED = REFUSED.merge("changed" => "That copy has changed in the household collection, so it can't be undone here.").freeze
 
   def create
     entry = member_sitting&.entries&.includes(printing: :set)&.find_by(id: params[:entry_id])
@@ -15,10 +16,10 @@ class Scanner::Sittings::Entries::UndosController < ApplicationController
 
     copy = helpers.scanner_copy(entry.printing, entry.finish)
     BulkRemoval.supersede!(Current.session) if entry.undo!
-    message = "Removed 1 × #{copy} from your collection."
+    message = "Removed 1 × #{copy} from #{helpers.by_collection("your collection", "the household collection")}."
     render turbo_stream: [ say_in("scanner_list_status", message), *added_line(message), *sitting_redraw(focus: :heading) ]
   rescue Scanner::SittingEntry::NotUndoable => error
-    refusal = REFUSED.fetch(error.message)
+    refusal = (helpers.household_words? ? HOUSEHOLD_REFUSED : REFUSED).fetch(error.message)
     render turbo_stream: [ say_in("scanner_list_status", refusal, alert: true), *added_line(refusal), *sitting_redraw(focus: :heading) ],
       status: :unprocessable_content
   end

@@ -186,8 +186,6 @@ RSpec.describe "The household collection's result lines", type: :request do
     "collections/bulk_removals#create" => "T5",
     "collections/bulk_removals/undos#create" => "T5",
     "collections/imports#create" => "T4",
-    "collections/number_entries/lines#create" => "T3",
-    "collections/number_entries/lines/undos#create" => "T3",
     "currencies#update" => "T4",
     "locations#create" => "T5",
     "locations#update" => "T5",
@@ -206,9 +204,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "wishes#update" => "T5",
     "wishes#destroy" => "T5",
     "wishes/acquisitions#create" => "T5",
-    "wishes/acquisitions/undos#create" => "T5",
-    "scanner/sittings/entries/undos#create" => "T3",
-    "scanner/sittings/endings#create" => "T3"
+    "wishes/acquisitions/undos#create" => "T5"
   }
 
   let(:member) { household_of_two.last }

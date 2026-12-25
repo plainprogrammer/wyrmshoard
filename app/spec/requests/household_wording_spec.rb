@@ -23,15 +23,14 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     /\AThey keep their amounts and are shown in the currency you choose\.\z/,
     # The reader acting (decision 4).
     /\AYou can undo this right afterwards\.\z/,
+    # The reader acting (decision 4): the sitting's end.
+    /\AYou added \d+ cards? to the household collection in this sitting\.\z/,
     # The reader as a person, here their connection (decision 4): the scanner's notice that it couldn't load.
     /\ACheck your connection and load it again\.\z/
   ]
 
   # Sentences a later task of the plan words, by that task; each goes as its task words it.
   def not_yet_sentences = {
-    /\AAdded \d+ × .+ to your collection\.\z/ => "T3",
-    /\AYou added \d+ cards? in this sitting\.\z/ => "T3",
-    /\AThey stay in your collection; / => "T3",
     /\APreviewing (shows what importing it would do and changes|changed) nothing in your collection\.\z/ => "T4",
     /\ADownload your current collection first\.\z/ => "T4",
     /\AThis file was written before .+, so your \w+ would stay/ => "T4",

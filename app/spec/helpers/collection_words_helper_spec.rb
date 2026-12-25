@@ -65,4 +65,28 @@ RSpec.describe CollectionWordsHelper, type: :helper do
       expect(helper.in_household_collection).to eq(" in the household collection")
     end
   end
+
+  describe "#now_wants" do
+    it "says who now wants, the number delimited", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.now_wants(1_200)).to eq("You now want 1,200.")
+
+      work_in_household_collection
+
+      expect(helper.now_wants(1_200)).to eq("The household now wants 1,200.")
+    end
+  end
+
+  describe "#changed_in_collection" do
+    it "names the collection a copy changed in", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.changed_in_collection).to eq("Changed in your collection")
+
+      work_in_household_collection
+
+      expect(helper.changed_in_collection).to eq("Changed in the household collection")
+    end
+  end
 end

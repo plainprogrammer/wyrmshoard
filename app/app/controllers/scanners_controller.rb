@@ -15,8 +15,9 @@ class ScannersController < ApplicationController
     # What the after-add line shows on a page load (spec 082 decision 10): the end of a sitting's summary with a link to the
     # collection (spec 009 AC-3.5), or a flash from a page the scanner was left for (Edit copy), with its Undo; else nothing.
     def scanner_line
-      if (count = flash[:sitting_summary])
-        { message: "Added #{helpers.pluralize(count, "card")} in this sitting.", link: [ "Open your collection", collection_path ] }
+      if (summary = flash[:sitting_summary])
+        # The summary says where the sitting was; the link says what it opens, which is the working collection.
+        { message: summary, link: [ helpers.by_collection("Open your collection", "Open the household collection"), collection_path ] }
       elsif (message = flash[:alert] || flash[:notice])
         { message:, alert: flash[:alert].present?, removal_undo: (flash[:undo] unless flash[:alert]) }
       end
