@@ -25,7 +25,7 @@ RSpec.describe PasswordReset, type: :model do
     end
 
     it "reads nothing from what is no text", :aggregate_failures do
-      [ nil, [ "a" ], { "a" => "b" }, "", "%zz", "%ff%fe" ].each do |entered|
+      [ nil, [ "a" ], { "a" => "b" }, "", "%zz", "%ff%fe", "abc\xff\xfe", "\xff".b ].each do |entered|
         expect(described_class.token_in(entered)).to eq(""), entered.inspect
       end
     end

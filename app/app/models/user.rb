@@ -4,7 +4,13 @@ class User < ApplicationRecord
   EMAIL_FORMAT = /\A[^@\s]+@[^@\s]+\z/
   COLLECTION_VIEWS = %w[grid table].freeze
 
-  has_secure_password
+  # Rails' own reset token, 15 minutes over part of the salt, is replaced by the one below (spec 126 decision 3).
+  has_secure_password reset_token: false
+  # What a password reset link carries: signed, expiring and stored nowhere. Its payload can be read by whoever holds it,
+  # so it takes one digest of the salt and the address, never either; a change of one of them ends the token.
+  generates_token_for :password_reset, expires_in: PasswordReset::LIFETIME do
+    Digest::SHA256.hexdigest("#{password_salt}\n#{email_address}").first(16)
+  end
   # Deleted without callbacks (Membership refuses a direct destroy; the database would cascade it anyway), before the user's row.
   has_one :membership, dependent: :delete, inverse_of: :user, autosave: true
   belongs_to :account, dependent: :destroy

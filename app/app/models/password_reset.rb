@@ -25,17 +25,29 @@ module PasswordReset
   #
   # @param token [String]
   # @return [String] a full address, built from the instance's setting and never from a request
-  def self.link_for(token) = raise(NotImplementedError)
+  def self.link_for(token) = Rails.application.routes.url_helpers.edit_password_reset_url(**url_options, anchor: "token=#{token}")
 
   # Reads the token out of what a person sent, a pasted link and its wrappings included.
   #
   # @param entered [Object] what the "Reset link" field sent: the token or a whole link
   # @return [String] the token, tidied, or "" when there is nothing usable
-  def self.token_in(entered) = raise(NotImplementedError)
+  def self.token_in(entered)
+    return "" unless entered.is_a?(String) && entered.valid_encoding?
+
+    text = entered.strip.delete("<>")
+    text = text.split("#token=", 2).last.to_s[/\A\S*/]
+    # Not `decode_www_form_component`: a token may hold a "+", which must not become a space.
+    decoded = URI.decode_uri_component(text)
+    decoded.valid_encoding? ? decoded : ""
+  rescue ArgumentError
+    ""
+  end
 
   # Finds whose live token this is; "" runs no query.
   #
   # @param token [String]
   # @return [User, nil]
-  def self.user_for(token) = raise(NotImplementedError)
+  def self.user_for(token)
+    User.find_by_token_for(:password_reset, token) unless token.empty?
+  end
 end
