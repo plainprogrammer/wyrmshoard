@@ -20,3 +20,20 @@ Ruling: Gate B approved by the coordinator under the maintainer's delegation, 20
 Ruling: Implementers are sonnet subagents in this worktree, batches T0+T1, T2, T3+T4 (the brief over the skill's Native mode), each batch's diff checked here — one test database — a slower build if wrong
 Phase: execute — started — 2026-12-25
 Ruling: No baseline run — the branch differs from main 4d06908b in documents only, and main's App and Root workflows passed at that SHA — a broken baseline would show in the first batch's targeted runs
+Task T0: complete — commits a7d7f66..debade8 — tests: crossing and deck_core specs 19 examples, 0 failures (at T1's head)
+Task T1: complete — commits debade8..e1d2913 — tests: crossing and deck_core specs 19 examples, 0 failures
+Task T2: complete — commits e1d2913..fcb773c — tests: run list 220 examples, 0 failures; drawn_for_forms_spec passed twice in a row (implementer's runs)
+Task T3: complete — commits fcb773c..23644c8 — tests: 195 examples, 0 failures at T4's head (implementer's run); bulk ticks reproduced as a 500 from a plain lot removal first, fixed in its own commit 6f59bbd
+Task T4: complete — commits 23644c8..e5bb420 — tests: 195 examples, 0 failures (implementer's run)
+Finding: Add to deck as a proxy racing a move answers 422 'isn't of the deck's collectible' (writes nothing, as for a removed deck today, AC-4.8 allows it) — noted
+Finding: number entry's 422 may draw no Location field, so no sentence, when the only location has gone (pre-existing for a removed location) — noted
+Phase: execute — complete — 2026-12-25
+Ruling: The final review is recorded in verification.md under Implementation review, with no evidence.md or coverage gate, as spec 139's was — the project's rule and the brief name that place and no coverage command is declared — branch coverage is unmeasured
+Phase: review — started — 2026-12-25
+Ruling: The one fix pass takes review minors 3 to 8 (comments, index row, test gaps), against the skill's rule that minors are deferred, as spec 139 did — they change no behaviour and two are project-rule breaks — a small widening of the diff
+Finding: Add to deck as a proxy racing a move answers 422 with a wrong fragment (review minor 2; deck/addition.rb; AC-4.8 allows it) — deferred
+Fix: M3 — stale header comments, BATCH's value, the index row's plan column (901f43e) — 35 examples, 0 failures
+Fix: M4 — test gaps: batching past one slice (seen to fail with the slicing broken), rich round trip, zone-filter Select all, Add a new copy race (901f43e) — 35 examples, 0 failures
+Finding: number entry's 422 shows no sentence when the only location has gone, review minor 1 (the spec allows it, the same for a removed location; _line_form.html.erb:36), owed its own issue — deferred
+Finding: Add to deck as a proxy racing a move answers 422 with a wrong fragment, review minor 2 (deck/addition.rb; AC-4.8 allows it) — deferred
+Phase: review — complete — 2026-12-25 — evidence FAIL
