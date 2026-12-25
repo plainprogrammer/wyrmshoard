@@ -49,6 +49,11 @@
     "rule": "pattern",
     "at": "/profile/name"
   },
+  "invalid/profile-both-forms.json": {
+    "why": "The profile names a household and a person, so it is neither form.",
+    "rule": "schema",
+    "at": "/profile/name"
+  },
   "invalid/currency-lower-case.json": {
     "why": "The currency isn't three upper-case letters.",
     "rule": "pattern",

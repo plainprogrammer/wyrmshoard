@@ -30,6 +30,25 @@ module ImportPreviewsHelper
     [ named, any_finish ? "Any finish" : finish&.humanize ].compact.join(" · ")
   end
 
+  # Whose collection the file holds, said before anything is written (spec 123 decision 13): a household's file is
+  # introduced by its household's name, and a file whose kind isn't the working collection's says which one applying it
+  # replaces. Empty for a person's file going to the person's own collection, the only case outside a household.
+  #
+  # @param import [CollectionImport] a file that wasn't refused
+  # @param account [Account] the working collection, the one applying would replace
+  # @return [Array<String>] the sentences, in the order the page says them
+  def import_whose_file(import, account)
+    household = import.household_name
+    sentences = []
+    sentences << "This file holds a household collection, “#{household}”." if household
+    if household && account.personal?
+      sentences << "This file holds a household collection. Applying it replaces your collection."
+    elsif !household && account.shared?
+      sentences << "This file holds your collection. Applying it replaces the household collection."
+    end
+    sentences
+  end
+
   def import_copies(count) = pluralize(number_with_delimiter(count), "copy")
 
   # "6 copies become 9", "1 copy becomes 2".

@@ -176,6 +176,12 @@ class CollectionImport
 
   def currency = @data["currency"]
 
+  # The name of the household whose collection the file holds (spec 123 decision 13), which an import shows and never
+  # applies. Read from version 5 only: an earlier version doesn't define the field, so there it is ignored.
+  #
+  # @return [String, nil] nil for a person's file
+  def household_name = (@data.dig("profile", "household_name") if @version >= 5)
+
   # What applying would do to the account's currency: the file's code when it isn't the account's, else nil.
   def currency_change = (CurrencyChange.new(from: @account.currency, to: currency) if currency != @account.currency)
 

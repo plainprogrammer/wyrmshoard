@@ -831,6 +831,21 @@ RSpec.describe CollectionImport, type: :model do
       expect(read.replan.view_change).to be_nil
     end
 
+    it "names the household of a household's file, and compares it with no person (spec 123 decision 13)", :aggregate_failures do
+      data = import_file_v5(user, [], profile: { "household_name" => "Ada's household" })
+      read = described_class.new(account: user.account, file: StringIO.new(JSON.generate(data)))
+
+      expect(read.household_name).to eq("Ada's household")
+      expect([ read.other_name, read.other_email_address, read.view_change ]).to eq([ nil, nil, nil ])
+    end
+
+    it "names no household for a person's file, one of an earlier version with that field included", :aggregate_failures do
+      person = { "name" => user.name, "email_address" => user.email_address, "collection_view" => user.collection_view }
+
+      expect(preview(person).household_name).to be_nil
+      expect(preview(person.merge("household_name" => "Ada's household")).household_name).to be_nil
+    end
+
     it "compares the file's name and email address with the signed-in user's", :aggregate_failures do
       same = preview("name" => user.name, "email_address" => user.email_address, "collection_view" => other_view)
       other = preview("name" => "Sam", "email_address" => "sam@example.test", "collection_view" => other_view)

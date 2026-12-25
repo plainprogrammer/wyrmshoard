@@ -37,7 +37,8 @@ module ExportFormatRules
   # (from version 4 a zone's is the pair of its deck's comparison key and its zone key).
   def self.identity(lot, version = ExportFormat::Rules::VERSION) = ExportFormat::Rules.identity(lot, version)
 
-  # Whether two well-formed files of one version hold the same collection (spec 017 FR-7; from version 4 the decks are
+  # Whether two well-formed files of one version hold the same collection (spec 017 FR-7; a household's file is compared by
+  # its household's name, spec 123 decision 13; from version 4 the decks are
   # compared as sets of name, collectible type and format exactly as written, spec 062 AC-6.13; from version 4 the proxies
   # are compared as sets of deck name as written, zone key, entry identity, finish and quantity, spec 068; from version 5 the
   # wishes are compared as sets of wish identity, quantity, price, note and both times as written, spec 116). Callers check
@@ -75,7 +76,7 @@ module ExportFormatRules
 
   def self.compared(file)
     version = file["format_version"]
-    [ file.fetch("profile").slice("name", "email_address", "collection_view"), file["currency"],
+    [ file.fetch("profile").slice("name", "email_address", "collection_view", "household_name"), file["currency"],
       file.fetch("lots").to_h { |lot| [ compared_identity(lot, version), lot.values_at("quantity", "added_at", "changed_at") ] },
       file["locations"]&.map { |location| location["name"] }&.to_set,
       file["decks"]&.map { |deck| deck.values_at("name", "collectible_type", "format") }&.to_set,

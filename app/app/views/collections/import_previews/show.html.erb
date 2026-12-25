@@ -13,6 +13,9 @@
     <% else %>
       <p class="c-status__message c-status__message--alert">This file can't be applied: <% problem_total = @import.problem_rows.size + @import.proxy_problem_rows.size + @import.wish_problem_rows.size %><%= pluralize(number_with_delimiter(problem_total), "row") %> <%= problem_total == 1 ? "has" : "have" %> problems. Previewing changed nothing in your collection.</p>
     <% end %>
+    <% import_whose_file(@import, Current.account).each do |sentence| %>
+      <p class="c-import__note"><%= sentence %></p>
+    <% end %>
     <% unless @import.places? %>
       <p class="c-import__note" id="places_note">This file was written before lots could be in a location, so its lots would be in none.</p>
     <% end %>

@@ -5,6 +5,9 @@
 # zone's key, the entry, a finish and a quantity, read from `deck_proxies` and never from the lots. Version 5 adds `wishes`,
 # the wish list: the card, the printing or null, a finish, a quantity, the price the collector would pay, a note and when it
 # was added and changed.
+# The household collection has no user, so its file's `profile` is the household's name, `{ "household_name" => … }`, and
+# names no member (spec 123 decision 12; its Q3 and Q4 are pending). Everything about that form is here, the version 5
+# schema and the format's document.
 # Collectible-agnostic: every field comes from a core column, and the registry is never asked about a type or a format, so a
 # lot or a deck of a type the instance no longer has still exports. The lots are read in one statement, one consistent
 # snapshot, so a change made during the export can't put two lots of one identity in the file (decision 8).
@@ -33,15 +36,15 @@ class CollectionExport
     @at = at
   end
 
-  # The whole export as a Hash ready for JSON: the profile, the currency, the places, the decks, the proxies and every lot, one
+  # The whole export as a Hash ready for JSON: the profile (the user's, or the household's name for the household
+  # collection), the currency, the places, the decks, the proxies and every lot, one
   # consistent read of the account (see `places_decks_and_lots`), then the wishes, which name no place and so need no second read.
   # @return [Hash{String => Object}] the version 5 document
   # @raise [Unsettled] when the account's places and decks kept changing through every read
   def to_h
-    user = @account.user
     locations, decks, proxies, lots = places_decks_and_lots
     { "format" => FORMAT, "format_version" => FORMAT_VERSION, "exported_at" => time(@at),
-      "profile" => { "name" => user.name, "email_address" => user.email_address, "collection_view" => user.collection_view },
+      "profile" => profile,
       "currency" => @account.currency,
       "locations" => locations,
       "decks" => decks,
@@ -52,9 +55,21 @@ class CollectionExport
 
   def to_json(*) = JSON.generate(to_h)
 
-  def filename = "collector-export-#{@at.getutc.to_date.iso8601}.json"
+  # The name the download is given, with the date in UTC. The household collection's says it is the household's, so the
+  # two files of one day don't share a name (spec 123 decision 12).
+  #
+  # @return [String]
+  def filename = [ "collector-export", ("household" if @account.shared?), @at.getutc.to_date.iso8601 ].compact.join("-") + ".json"
 
   private
+    # Whose file it is. The household collection has no user, and its file names the household and nobody in it.
+    def profile
+      return { "household_name" => @account.household.name } if @account.shared?
+
+      user = @account.user
+      { "name" => user.name, "email_address" => user.email_address, "collection_view" => user.collection_view }
+    end
+
     # The lots, with their place from the same statement, then the proxies in one statement of their own, then the places and
     # the decks: the names only for a place, the name, type and format for a deck, in the order of spec 029 decision 2
     # (comparison key, then name, in code-point order), so two exports of one collection are the same file apart from their
