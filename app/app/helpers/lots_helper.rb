@@ -18,7 +18,8 @@ module LotsHelper
   # Names a row's actions menu; a split leaves two rows of one printing and condition, so the place tells them apart.
   def lot_actions_label(lot) = "Actions for #{set_number(lot.entry)} #{lot_condition(lot)}#{lot.location ? " in #{lot.place_label}" : ", no location"}"
 
-  def lot_condition(lot) = lot.condition ? lot.vocabulary.conditions.fetch(lot.condition).last : "—"
+  # A lot's condition by its short name, for a table cell or a row's second line; "—" if unspecified.
+  def lot_condition(lot) = lot.condition ? condition_words(lot).last : "—"
 
   # In the signed-in account's currency (spec 038 decision 8).
   def lot_price(lot) = lot.price_paid ? number_to_currency(lot.price_paid, unit: Current.account.currency_unit.symbol) : "—"
@@ -27,7 +28,7 @@ module LotsHelper
   def lot_label(lot)
     vocabulary = lot.vocabulary
     [ lot.entry.name, set_number(lot.entry), (vocabulary.finish_label(lot.finish) if lot.finish),
-      (vocabulary.conditions.fetch(lot.condition).last if lot.condition) ].compact.join(" ")
+      (condition_words(lot).last if lot.condition) ].compact.join(" ")
   end
 
   # A lot in a list that has no table around it (the refusal page): the phone line plus the price paid, the one value that
@@ -37,7 +38,7 @@ module LotsHelper
   # The phone line under a row's name (spec 006 AC-2.8): set · number, finish, condition, language.
   def lot_summary(lot)
     [ set_number(lot.entry), (lot.vocabulary.finish_label(lot.finish) if lot.finish),
-      (lot.vocabulary.conditions.fetch(lot.condition).last if lot.condition), lot.entry.language.upcase ].compact.join(" · ")
+      (condition_words(lot).last if lot.condition), lot.entry.language.upcase ].compact.join(" · ")
   end
 
   # The line under a table row's name: the phone line, then the row's market price when it has one, then, when the account has
@@ -51,4 +52,9 @@ module LotsHelper
   # @param reading [Prices::Reading, nil] the row's price, from the page's `Prices::Reader`
   # @return [String]
   def lot_row_summary(lot, places:, reading: nil) = [ lot_summary(lot), ([ market_price(reading), market_price_twin_tag(reading) ].compact.join(" ") if reading), (lot.place_label if places) ].compact.join(" · ")
+
+  private
+    # A lot's condition as its collectible's vocabulary names it, long and short; the humanised key for one the vocabulary
+    # no longer lists, so that its pages still draw (spec 139 AC-3.10).
+    def condition_words(lot) = lot.vocabulary.conditions.fetch(lot.condition) { [ lot.condition.humanize, lot.condition.humanize ] }
 end

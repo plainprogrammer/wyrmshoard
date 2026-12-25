@@ -145,6 +145,8 @@ Rails.application.routes.draw do
   resources :lots, only: %i[edit update destroy] do
     resource :removal, only: :new, module: :lots
     resource :move, only: %i[new create], module: :lots
+    # Spec 139: copies moved between the member's own collection and the household's; `direction` names the kind.
+    resource :crossing, only: %i[new create], module: :lots
   end
 
   # The self-hosted OCR engine for the card scanner (spec 007, ADR 0001).
