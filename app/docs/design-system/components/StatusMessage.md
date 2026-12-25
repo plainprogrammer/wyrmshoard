@@ -28,3 +28,5 @@ A one-line message under the header that confirms what just happened ("Added 1 �
 - A link inside a message is a brand link: `brand` colour, semibold, underlined on hover, with the `focus` ring. The catalog notice (spec 015) gives admins the link and tells everyone else who to ask.
 - Use the inline notice only for a state the page is in; never put action results outside the live region, or they won't be announced.
 - Padding follows the page gutter: `space-8` on wide screens, `space-4` below 640px.
+
+**In the household collection** (spec 127). Every result line of a write names the collection, such as "Added 1 × Lightning Bolt (M10 · 146) to the household collection.", "Removed 3 × Opt (XLN · 65) from the household collection." and "Saved in the household collection."; the full lot's alert is "The household collection already holds the most copies one lot can hold (9,999)." (decision 3, AC-2.1, AC-2.2).

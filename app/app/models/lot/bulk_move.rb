@@ -12,6 +12,7 @@
 class Lot::BulkMove
   CHOOSE = "Choose where to move them.".freeze
   NO_LOCATIONS = "You have no locations yet.".freeze
+  HOUSEHOLD_NO_LOCATIONS = "The household collection has no locations yet.".freeze
   BATCH = 1_000 # ids per statement, well inside SQLite's bound-variable limit
 
   # +ids+: the lots now holding the moved copies; +moved+: the copies that moved; +already_there+: the selected copies that
@@ -33,8 +34,16 @@ class Lot::BulkMove
 
   # The selection selects no lot any more (removed in another tab): not "already there" (spec 041 decision 6 (3)).
   class NoLotsLeft < StandardError
-    def initialize = super(BulkSelection::NONE_LEFT)
+    # @param account [Account, nil] whose selection it was, which chooses the sentence (spec 127 decision 6)
+    def initialize(account) = super(BulkSelection.none_left_message(account))
   end
+
+  # The sentence for an account that has no location or deck to move copies to, by whose collection it is (spec 127
+  # decision 6).
+  #
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.no_locations_message(account) = account&.shared? ? HOUSEHOLD_NO_LOCATIONS : NO_LOCATIONS
 
   # +to+ is a place or a zone of +account+, or nil for none, never a deck's own row: the writes below skip validations, so the
   # caller's lookup is what keeps a lot out of a deck. Both callers look it up through the account: the collection's Move to…
@@ -47,10 +56,16 @@ class Lot::BulkMove
     @account, @lots, @to, @sort = account, lots, to, sort
   end
 
+  # Moves the copies in one write transaction, so that every check is of the lots as they are written.
+  #
+  # @return [Result]
+  # @raise [NoLotsLeft] when the relation selects no lot of the account any more
+  # @raise [NothingToMove] when every selected lot is already in the destination
+  # @raise [Lot::CapExceeded] when a merge would pass 9,999; in each case nothing is written
   def apply!
     Lot.transaction do
       lots = @sort.apply(@lots.where(account_id: @account.id).joins(entry: :set)).to_a # the account's lots only, in the bulk table's order, read under the write lock
-      raise NoLotsLeft if lots.empty?
+      raise NoLotsLeft.new(@account) if lots.empty?
 
       movers, stayers = lots.partition { |lot| lot.location_id != @to&.id }
       raise NothingToMove, @to if movers.empty?

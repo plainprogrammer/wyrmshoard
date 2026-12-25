@@ -49,3 +49,5 @@ The page that adds a card to a deck zone, from the card page's "Add to deck" but
 ```html
 <p class="c-empty">You have no decks yet. Add a deck first. <a href="/decks/new">New deck</a></p>
 ```
+
+**In the household collection** (spec 127). The first radio reads "Household copies (3 free: …)", the empty state "The household collection has no decks yet. Add a deck first.", the refusal "The household collection has no free copy of Lightning Bolt to use." (AC-1.4, AC-1.5, AC-2.2), and the card page's result line ends "… in the household collection." (decision 3, AC-2.1).

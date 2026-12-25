@@ -9,7 +9,7 @@ class CurrenciesController < ApplicationController
   def update
     @account = Current.account
     if @account.update(params.expect(account: [ :currency ]))
-      redirect_to more_path, notice: "Prices are now shown in #{@account.currency}.", status: :see_other
+      redirect_to more_path, notice: shown_notice, status: :see_other
     else
       @messages = @account.errors.messages_for(:currency)
       @account.restore_attributes # Current.account must not keep the rejected code, and the select shows the saved one
@@ -19,6 +19,12 @@ class CurrenciesController < ApplicationController
   end
 
   private
+    # The household collection is named in the middle of the sentence, not after it (spec 127 decision 3).
+    def shown_notice
+      prices = helpers.by_collection("Prices", "Prices in the household collection")
+      "#{prices} are now shown in #{@account.currency}."
+    end
+
     # One COUNT for the page's second sentence (spec 038 decision 5).
     def priced_lots = @account.lots.where.not(price_paid_cents: nil).count
 end

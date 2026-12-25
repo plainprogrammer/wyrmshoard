@@ -23,7 +23,7 @@ class DecksController < ApplicationController
   def create
     @creation = Deck::Creation.new(account: Current.account, name: deck_params[:name], format: deck_params[:format])
     if @creation.save
-      redirect_to decks_path, notice: "Added “#{@creation.deck.name}”.", status: :see_other
+      redirect_to decks_path, notice: "Added “#{@creation.deck.name}”#{helpers.in_household_collection}.", status: :see_other
     else
       render :new, status: :unprocessable_content
     end
@@ -35,7 +35,7 @@ class DecksController < ApplicationController
   def update
     before = @deck.name
     if @deck.rename(deck_name)
-      redirect_to decks_path, notice: "Renamed “#{before}” to “#{@deck.name}”.", status: :see_other
+      redirect_to decks_path, notice: "Renamed “#{before}” to “#{@deck.name}”#{helpers.in_household_collection}.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -49,7 +49,7 @@ class DecksController < ApplicationController
     return refuse(holdings) if holdings.any?
 
     @deck.remove!
-    redirect_to decks_path, notice: "Removed “#{@deck.name}”.", status: :see_other
+    redirect_to decks_path, notice: "Removed “#{@deck.name}”#{helpers.in_household_collection}.", status: :see_other
   rescue ActiveRecord::InvalidForeignKey
     refuse(@deck.holdings) # a fresh read, which is the point: a lot landed after the check above
   end

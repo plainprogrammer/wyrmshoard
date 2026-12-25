@@ -23,5 +23,5 @@
     <% end %>
   </section>
 <% else %>
-  <p class="c-import__note" id="locations_stay">This file was written before locations existed, so your locations would stay as they are.</p>
+  <p class="c-import__note" id="locations_stay">This file was written before locations existed, so <%= by_collection("your locations", "the household collection's locations") %> would stay as they are.</p>
 <% end %>

@@ -11,7 +11,7 @@
     <div class="c-field<%= " c-field--invalid" if messages.any? %>">
       <%= form.label :currency, "Currency", class: "c-field__label" %>
       <%= form.select :currency, currency_options, {}, { "aria-describedby": [ "account_currency-hint", field_error_describedby("account_currency-error", messages) ].compact.join(" ") } %>
-      <p class="c-field__hint" id="account_currency-hint">Changing the currency doesn't convert the prices you've entered. They keep their amounts and are shown in the currency you choose.<% if @priced.positive? %> <%= @priced == 1 ? "1 lot has" : "#{number_with_delimiter(@priced)} lots have" %> a price paid.<% end %></p>
+      <p class="c-field__hint" id="account_currency-hint"><% if household_words? %>Changing the currency doesn't convert the prices entered in the household collection.<% else %>Changing the currency doesn't convert the prices you've entered.<% end %> They keep their amounts and are shown in the currency you choose.<% if @priced.positive? %> <%= @priced == 1 ? "1 lot has" : "#{number_with_delimiter(@priced)} lots have" %> a price paid.<% end %></p>
       <%= render "shared/field_errors", messages:, id: "account_currency-error" %>
     </div>
     <div class="c-form__actions">

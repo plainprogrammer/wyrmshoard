@@ -19,9 +19,10 @@ class Decks::Proxies::ReplacementsController < ApplicationController
   def create
     @replacement = Deck::Proxy::UseCopies.new(proxy: @proxy, typed: submitted[:lots], shown: submitted[:shown])
     if @replacement.save
+      owned = helpers.by_collection("copies you own", "copies the household collection holds")
       redirect_to deck_path(@deck), status: :see_other,
         notice: "Replaced #{helpers.pluralize(helpers.number_with_delimiter(@replacement.used), "proxy", "proxies")} of #{helpers.proxy_name(@proxy)} " \
-                "in #{helpers.proxy_zone_label(@deck, @proxy.zone)} with copies you own."
+                "in #{helpers.proxy_zone_label(@deck, @proxy.zone)} with #{owned}."
     else
       render :new, status: :unprocessable_content
     end

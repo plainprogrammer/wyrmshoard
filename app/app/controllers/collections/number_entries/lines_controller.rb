@@ -22,13 +22,14 @@ class Collections::NumberEntries::LinesController < ApplicationController
 
   private
     # Said from the stored line, so a replayed request answers as the first did. A wish line adds what is now wanted when
-    # that is more than the line itself (spec 118 AC-2.3).
+    # that is more than the line itself (spec 118 AC-2.3). The household collection is named where the line went there
+    # (spec 127 AC-2.1).
     def added_notice(line)
       added = "Added #{line.quantity} × #{helpers.number_entry_copy(line)}"
-      return "#{added}#{helpers.number_entry_place(line)} to your collection." unless line.to_wishlist?
+      return "#{added}#{helpers.number_entry_place(line)} to #{helpers.collection_words}." unless line.to_wishlist?
 
       wish = Current.account.wishes.find_by(id: line.wish_id)
-      "#{added} to your wishlist.#{now_wanted(wish) if wish && wish.quantity > line.quantity}"
+      "#{added} to #{helpers.wishlist_words}.#{now_wanted(wish) if wish && wish.quantity > line.quantity}"
     end
 
     def line_params = params.expect(line: %i[number quantity finish line_key pick location]).to_h.symbolize_keys

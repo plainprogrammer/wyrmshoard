@@ -157,3 +157,5 @@ Three states of the band, one element whose form, icon and sentence `selection` 
 
 - The `.c-scanner__status` line is still used by the measurement replay page, and `.c-scanner__photo`'s 44px rule and `.c-scanner__failure`'s flex rule by the page above. The older `c-scanner__*` rules of spec 009's result page (`__candidate`, `__adds`, `__add`, `__evidence`, `__printings`, `__result`, `__read`, `__mono`) were removed by spec 088.
 - On a coarse pointer the sitting's Condition and Location selects (`c-field`) and the measurement panel's "Card to capture" select are at least the touch floor (44px) high (`Form`, spec 072).
+
+**In the household collection** (spec 127). A changed add's tag is "Changed in the household collection"; an Undo says "Removed 1 × … from the household collection."; after Done the line reads "Added 12 cards to the household collection in this sitting." with "Open the household collection" (AC-1.6, AC-2.1). The add's own after-add line and "Cards you scan now: …" are the same in either collection (decision 5).
