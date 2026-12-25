@@ -12,3 +12,4 @@ Task 2: long names on both admin pages (AC-1.9) — complete — 4cf0cd2d
 Task 3: the household's sentence on the delete confirmation (AC-2.1 to AC-2.3) — complete — c30f48e7
 Ruling: Between 640 and 899px of container both admin tables keep the narrow layout — five columns broke "Admin" and an email address mid-word at 820px, seen in screenshots — the maintainer may want the columns at that width
 Phase: execute — complete — 2026-12-25
+Handoff: none — done: built, verified and reviewed, wrap saved — next: distill-feature, the slot, merge main, one push, draft PR — open: slot queued after PR 571
