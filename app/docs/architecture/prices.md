@@ -250,3 +250,4 @@ There is no prices page until #367, so a daily failure shows in three places and
 | 2026-12-24 | Spec 119 (decisions 1 to 10: the history levels and their setting, the hosted rule, history only for covered printings, catching up, the reads by primary key, the tracked set, the twin rule's one home, what a run records of history, the upgrade's effect; #368) | #556 |
 | 2026-12-24 | Spec 125 (wished printings in the tracked set, the second cross-account read, what a wish for any printing costs; #493) | #563 |
 | 2026-12-24 | Spec 124 (the wish list as a further caller of the reader, its statements and lists, the price sort within its limit; #491) | #564 |
+| 2026-12-25 | 134, a direct fix with no spec (the removal walk reads the catalog by its primary key, beside the catch-up walk and the twin lookup; #551) | spec 134's pull request |

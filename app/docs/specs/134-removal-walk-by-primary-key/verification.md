@@ -49,3 +49,7 @@ One read-only review on Opus of `0fb3500e..8fee56d5`. It ran no tests and no pla
 - Nit: no example in the absences group would fail if the walk lost its type filter. Done (`3b329a63`).
 - Nit: the new example's comment said the walk "asks about" printings the method's comment says it does not ask about. Reworded (`3b329a63`).
 - Nit: `docs/lessons/2026-12-24-check-a-query-plan-with-a-full-slice-of-ids.md` says the removal walk still has this on `main`. Left: a lesson is dated.
+
+## Distillation
+
+`distill-feature` ran before the pull request: the rule, its source (#551) and a log row are in `docs/architecture/prices.md`. There is no spec to freeze and no plan to retire, so the index row stays "Approved", as 076's does. No ADR is proposed.
