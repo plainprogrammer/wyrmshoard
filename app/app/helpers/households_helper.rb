@@ -61,6 +61,17 @@ module HouseholdsHelper
       "#{name} #{member_joined_on(membership)}."
   end
 
+  # What a manager is told before they make a member a manager (spec 130 decision 4, ruling P2): what a manager can do,
+  # that the reader can't take the role back, and since when the member was in, which tells two members with one name apart.
+  #
+  # @param membership [Membership] the member's
+  # @return [String]
+  def promotion_sentence(membership)
+    name = membership.user.name
+    "A manager can create invitation codes, remove members and make other members managers. " \
+      "You stay a manager, and only #{name} can give up the role. #{name} #{member_joined_on(membership)}."
+  end
+
   # What a removed member is told, once (spec 122 decision 7).
   #
   # @param name [String] the name of the household they were removed from

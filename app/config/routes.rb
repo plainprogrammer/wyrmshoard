@@ -41,9 +41,10 @@ Rails.application.routes.draw do
   # The switch between a user's own collection and the household's (spec 123 decision 5): it posts the kind, never an id.
   resource :working_collection, only: :create
 
-  # The household (specs 120, 122): its page, the manager's invitation code and the two steps each of joining, leaving
-  # and removing a member. No path names a household or a membership: all are the signed-in user's own. A removal alone
-  # names a member, by a user's id looked up in that household (spec 122, superseding spec 120 decision 11 in part).
+  # The household (specs 120, 122, 130): its page, the manager's invitation code and the two steps each of joining,
+  # leaving, removing a member and making one a manager. No path names a household or a membership: all are the signed-in
+  # user's own. A removal and a promotion alone name a member, by a user's id looked up in that household (spec 122,
+  # superseding spec 120 decision 11 in part; spec 130 decision 2).
   resource :household, only: :show do
     scope module: :households do
       resource :invitation, only: %i[create destroy]
@@ -53,6 +54,7 @@ Rails.application.routes.draw do
       end
       resources :members, only: :destroy do # spec 122: a manager removes a member
         resource :removal, only: :new, module: :members
+        resource :promotion, only: %i[new create], module: :members # spec 130: a manager makes a member a manager
       end
     end
   end
