@@ -97,7 +97,7 @@ RSpec.describe Prices::Refresh, type: :model do
       entry = ->(number, language) { widget_entry("#{number}-#{language}", set:, number:, language:) }
       japanese, english, other = entry.call("5", "ja"), entry.call("5", "en"), entry.call("6", "en")
       use_bilingual_widgets(records: [ japanese, english, other ].map { widget_quote(it.external_key, 100) })
-      stub_const("Prices::TrackedPrintings::PARTS", Prices::TrackedPrintings::PARTS.merge(wished: ->(_) { [ japanese.id ] }))
+      stub_const("Prices::TrackedPrintings::PARTS", Prices::TrackedPrintings::PARTS.merge(extra: ->(_) { [ japanese.id ] }))
 
       run = refresh.call
 
