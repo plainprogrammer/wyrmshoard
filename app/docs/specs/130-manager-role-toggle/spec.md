@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) (a household always has a manager), [spec 123](../123-household-shared-collection/spec.md) (household pages act on no collection), [spec 120](../120-join-household-with-code/spec.md) (joining, the household page), [spec 122](../122-leave-or-be-removed/spec.md) (leaving and removal), [spec 113](../113-households-design-system/spec.md) (the role actions, their confirmations and words), [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (roles; a household always has a manager)
@@ -47,7 +47,7 @@ This feature lets a manager make a plain member a manager, and lets a manager st
 Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 below, which are with the maintainer; each is built on the recommendation until ruled.
 
 1. **Two writes, one rule each.** A *promotion* changes a plain member's role to `manager`; *stepping down* changes the actor's own role to `member`. No other role change exists in the app. Each changes that one membership's `role` and `updated_at` and nothing else: not its date ("joined …"), not an account, a user, a session, the household, its code or its collection.
-2. **Who may promote:** a manager, and only a plain member of their own household. The admin flag gives nothing here.
+2. **Who may promote:** a manager, and only a plain member of their own household. The admin flag gives nothing here. The actor's role is decided first: whoever isn't a manager gets a 404. A manager's promotion that names another manager of their own household (a second send, or two managers promoting one person at once) answers 303 to the household page with no message and writes nothing: the actor already sees every role, and a 404 would follow a promotion that succeeded.
 3. **Who may step down:** a manager whose household has another manager. The only manager can't, whether the household has other members or not.
 4. **Each takes two steps:** a confirmation page, then its button, a primary button (nothing is destroyed) that sends a `POST`. Both pages are detail pages whose back arrow and "Cancel" go to the household page.
 
@@ -57,7 +57,7 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
    | Stepping down | Stop being a manager? | You stay in the household as a member. The other managers can still manage it. | Stop being a manager, Cancel | Stop being a manager | You're no longer a manager. |
 
    The result lines and the step-down sentence are spec 113 decision 8's. The Make manager sentence drops its "and rename the household", which no page does yet (#555 puts it back), and adds what ruling P1 of spec 122 made true: whoever promotes can never remove or demote the new manager. It ends with when the member joined, as the Remove confirmation does, since two members with one name are told apart by it and a wrong promotion can't be taken back.
-5. **The member rows.** For a manager: a plain member's row has the menu "Actions for Sam" with "Make manager", a separator, "Remove from household"; the manager's own row, when another manager exists, has "Actions for Ada" with "Stop being a manager"; another manager's row has no menu. A plain member sees no menu. A promotion that finds the named member already a manager (a second send, or two managers promoting one person at once) answers 303 to the household page with no message and writes nothing: the actor already sees every role, and a 404 would follow a promotion that succeeded.
+5. **The member rows.** For a manager: a plain member's row has the menu "Actions for Sam" with "Make manager", a separator, "Remove from household"; the manager's own row, when another manager exists, has "Actions for Ada" with "Stop being a manager"; another manager's row has no menu. A plain member sees no menu.
 6. **The only manager of a household with others sees the Leave section** like every member (**P1**). Its "Leave household" link leads to the page spec 122 built, "You're the only manager" / "Make another member a manager before you leave.", which they can now act on. So the Leave section is shown on every household page of a household with others, and on none of a household of one.
 7. **The only manager's request to step down** (**P3**). Nothing links to it: the row menu offers it only beside another manager. It happens when two managers step down at once, one leaves as the other steps down, or an admin deletes the other manager. In a household with others, the confirmation's address shows "You're the only manager" / "Make another member a manager before you stop being one." with "Back to the household", and the write answers 303 to that address with nothing written. That page is a detail page back to the household page, and its `<title>` is its heading, "You're the only manager", as the leave refusal's is; two refusals sharing a title is intended. Where there is nothing to give up (the actor is a plain member, or alone), both answer 303 to the household page with no message, as a second send of the button finds them.
 8. **The writes read their own preconditions.** Who is a manager, who is a member and whether another manager remains are read inside the write's transaction, past the query cache. Writes are serialized, so a household never loses its last manager: of two managers who step down at once, or one who steps down as the other leaves, one is refused. An admin's delete of a user is a writer of this rule too (spec 090 decision 7), and this feature is what makes a second manager to race it: it reads that user's membership and the other managers from the database, past the query cache, inside the delete's transaction, and never from an association read before it.
@@ -68,7 +68,7 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
 | # | Question | Recommendation (built on) | Other options |
 |---|---|---|---|
 | P1 | What does the only manager of a household with others see? Spec 122 ruling P2 hid the Leave section and left this to #383 | The Leave section, leading to the refusal page (decision 6) | No Leave section, as today; the section with the refusal's sentence and no link |
-| P2 | The Make manager sentence | As decision 4 | Spec 113's sentence without the rename clause; spec 113's sentence unchanged |
+| P2 | The Make manager sentence (the joined date stands whichever is ruled) | As decision 4 | Spec 113's sentence without the rename clause; spec 113's sentence unchanged |
 | P3 | What answers the only manager's step-down request? | The refusal page (decision 7) | 303 to the household page with an alert |
 
 ## User Stories
@@ -92,7 +92,7 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
 
 - [ ] **AC-2.1** Given a manager beside another manager When they open the household page Then their own row has a menu "Actions for Ada" with "Stop being a manager" alone.
 - [ ] **AC-2.2** Given that menu When they follow it Then a page asks "Stop being a manager?" with decision 4's sentence, a primary "Stop being a manager" button and "Cancel", and nothing is written.
-- [ ] **AC-2.3** Given that page When they press the button Then they land on the household page (303) with "You're no longer a manager."; their row says "Member"; only their membership changes, in `role` and `updated_at`; they stay signed in, and the household's code, collection and other memberships are as before.
+- [ ] **AC-2.3** Given that page When they press the button Then they land on the household page (303) with "You're no longer a manager."; their row says "Member"; only their membership changes, in `role` and `updated_at`; they stay signed in, and the household's code, collection and other memberships are as before; and a remaining manager's page gives their row "Make manager" and "Remove from household".
 - [ ] **AC-2.4** Given a manager who has stepped down When they open the household page Then it has no invitation code section and no row menu; and when they send a request to create or withdraw a code, remove a member or promote one Then 404 and nothing is written.
 - [ ] **AC-2.5** Given the only manager of a household with others When they open the household page Then their own row has no menu.
 - [ ] **AC-2.6** Given that manager When they ask for the step-down page Then it says "You're the only manager", "Make another member a manager before you stop being one." and "Back to the household", with no button; and when the request is sent anyway Then it answers 303 to that page and nothing is written.
@@ -100,6 +100,7 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
 - [ ] **AC-2.8** Given two managers, each with the confirmation open When both press the button Then one steps down, the other gets AC-2.6's answer, and the household has one manager.
 - [ ] **AC-2.9** Given two managers and a member When one leaves and the other then presses "Stop being a manager" Then the second gets AC-2.6's answer and the household has one manager; and given two managers and no one else When one leaves and the other then presses it Then the second is alone and gets AC-2.7's answer.
 - [ ] **AC-2.10** Given another process changed the roles after a request first read them When the write runs Then it decides on the new roles.
+- [ ] **AC-2.11** Given a manager whose stepping down was written by another process after their request read their role When they withdraw the code Then 404 and the code is kept.
 
 ### Story 3: The only manager hands the role on and leaves
 
@@ -114,7 +115,7 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
 
 **As an** admin and operator **I want** role changes to keep the instance safe **so that** no household is left unmanaged.
 
-- [ ] **AC-4.1** Given managers Ada and Bo and a plain member When two of these are made at once, one on Ada and one on Bo, in either order: stepping down, leaving, an admin's delete Then the first happens, the second is refused, and the household has a manager (spec 090's invariants hold).
+- [ ] **AC-4.1** Given managers Ada and Bo and a plain member When two of these are made at once, one on Ada and one on Bo, in either order: stepping down, leaving, an admin's delete, the same one twice included Then the first happens, the second is refused, and the household has a manager (spec 090's invariants hold).
 - [ ] **AC-4.2** Given two managers of a household with a plain member Then either manager's user can be deleted; and after one has stepped down, deleting the remaining manager is refused as spec 120 decision 14 says.
 - [ ] **AC-4.3** Given a visitor When any role address is requested Then they are sent to sign in and nothing is written.
 - [ ] **AC-4.4** Given household and member names of 100 characters with no space When the household page with each row menu open, both confirmations, the refusal and each result line are drawn 345px and 361px wide Then nothing scrolls sideways.
@@ -125,7 +126,7 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
 
 ### FR-1: Role changes
 
-Decisions 1 to 3 and 8.
+Decisions 1 to 3, 8 and 9.
 
 **Must:** each be one transaction that reads its own preconditions; keep spec 090's invariants; live in one model object, `Household::Roles`, beside `Household::Leaving`, which answers what a promotion or a step-down would do (stepped down or ready, the only manager, nothing to give up; already a manager) and does it. Who may promote and who may step down are stated once, on `Membership` beside `may_remove?`, and the page and the object ask there. The user's delete reads as decision 8 says.
 **Must not:** take a role, household or account from a request; write anything but the one membership's role; lower another person's role.
@@ -195,13 +196,13 @@ No shipped spec's text is edited; `docs/specs/README.md` records both directions
 
 ## Documents that change
 
-- [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md): role changes and the delete's read; the page table and the only manager's Leave section; "no role can be changed"; the three remedies for a manager who can't be deleted; a promotion beside a removal as the requests that name a user; the two households with one name, now reachable.
+- [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md): role changes, the delete's read and a withdrawal's read inside its write; the page table and the only manager's Leave section; "no role can be changed"; the three remedies for a manager who can't be deleted; a promotion beside a removal as the requests that name a user; the two households with one name, now reachable.
 - `.claude/rules/multi-tenancy.md`: a promotion names a member by user id too.
 - `docs/design-system/components/HouseholdPage.md` and its two previews: the roles are live; the new Make manager sentence; the step-down refusal, which they don't draw yet; state 3 for an only manager; the two-manager part, which still draws a removal on another manager's row, against spec 122 ruling P1. The design system's proof spec changes with the previews. The design-system README's "What is live".
 - `CLAUDE.md`'s Project Status.
 - Every comment that becomes false, among them those of `config/routes.rb`, `HouseholdsController`, `ShowsHousehold`, `households/_leave` and `_members`, `Membership`, `User`, `Household::Invitation.create_or_keep_by!` and `Households::InvitationsController`.
 
-**Accepted limits:** a stepped-down manager may still know the live code, which works once and for at most 7 days; a manager can't take the role back from someone they promoted; and spec 122's limit becomes reachable, that a manager who hands on and leaves keeps the old household's name on their new one, so two households can be called "Ada's household" until #555 lets one be renamed.
+**Accepted limits:** a stepped-down manager may still know the live code, which works once and for at most 7 days; a manager can't take the role back from someone they promoted; and spec 122's limit becomes reachable, that a manager who hands on and leaves, or is removed after stepping down, keeps the old household's name on their new one, so two households can be called "Ada's household" until #555 lets one be renamed.
 
 ## Open Questions
 
@@ -218,3 +219,4 @@ P1 to P3 above, with the maintainer. None blocks planning.
 |---------|------|--------|
 | 0.1.0 | 2026-12-25 | First draft from #383, specs 090, 113, 120, 122 and 123 and ADR 0030; routing (architectural, no ADR) confirmed by the coordinator; P1 to P3 on the recommendations |
 | 0.2.0 | 2026-12-25 | Review round 1 (Fable; approve with changes: 0 blocking, 1 major, 9 minor, 3 nits, 3 questions) fixed: the admin's delete reads past the query cache, with criteria; withdrawing a code reads the role in its write; the model object named; a promotion of a manager is sent to the page quietly; the joined date on the Make manager confirmation (P2); supersessions, documents and limits completed |
+| 0.3.0 | 2026-12-25 | Review round 2 (Fable; approve: 0 blocking, 0 major, 2 minor, 4 nits) fixed: the quiet answer to a promotion scoped to a manager's and moved to decision 2; a criterion for a withdrawal that reads its role in its write (AC-2.11); AC-4.1, AC-2.3, P2 and the limit sharpened. No third round |
