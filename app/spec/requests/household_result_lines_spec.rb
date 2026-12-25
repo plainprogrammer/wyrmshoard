@@ -183,7 +183,8 @@ RSpec.describe "The household collection's result lines", type: :request do
     "scanner/readings#create" => "shows what was read and writes nothing",
     "scanner/sittings#update" => "a running line of the scanner, which stays (spec 127 decision 5)",
     "scanner/sittings/entries#create" => "a running line of the scanner, which stays (spec 127 decision 5)",
-    "decks/proxies/borrowings#create" => "a borrow from the member's own collection: 404 in the household collection (spec 142)"
+    "decks/proxies/borrowings#create" => "a borrow from the member's own collection: 404 in the household collection (spec 142)",
+    "decks/returns#create" => "a return from the member's own deck: 404 in the household collection (spec 142)"
   }
 
   # The line each of `writes` answers with.

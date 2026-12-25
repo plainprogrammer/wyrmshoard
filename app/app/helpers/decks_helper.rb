@@ -112,18 +112,21 @@ module DecksHelper
 
   # A free lot's row text on Use my copy (spec 070 decision 4): the printing, the finish and the condition as the vocabulary
   # labels them (each only when the lot has one), "paid $1.25" in the currency of the lot's collection when it has a price, the
-  # place ("No location" when unplaced) and "×N free". It names the row's number field.
+  # place ("No location" when unplaced) and "×N free". It names the row's number field. The page that returns borrowed copies
+  # (spec 142 AC-5.1) says where they go back to and that they are borrowed, through +place+ and +tally+.
   #
   # @param lot [Lot] with its entry and location loaded
   # @param account [Account] the collection the lot is of, whose currency its price is read in; a page that lists the lots of
   #   another collection than the working one passes it (spec 142: the household's copies for a proxy)
+  # @param place [String, nil] what stands for the place; nil names the lot's own
+  # @param tally [String] the word after "×N"
   # @return [ActiveSupport::SafeBuffer]
-  def lot_pick_label(lot, account: Current.account)
+  def lot_pick_label(lot, account: Current.account, place: nil, tally: "free")
     vocabulary = lot.vocabulary
     finish = vocabulary.finish_label(lot.finish) if lot.finish
     condition = vocabulary.conditions.fetch(lot.condition) { [ lot.condition.humanize ] }.first if lot.condition
     price = "paid #{number_to_currency(lot.price_paid, unit: account.currency_unit.symbol)}" if lot.price_paid
-    rest = [ condition, price, lot.place_label || "No location", "×#{number_with_delimiter(lot.quantity)} free" ].compact.join(", ")
+    rest = [ condition, price, place || lot.place_label || "No location", "×#{number_with_delimiter(lot.quantity)} #{tally}" ].compact.join(", ")
     safe_join([ tag.span(deck_set_line(lot.entry), class: "is-data"), (" #{finish}" if finish), ", ", rest ])
   end
 

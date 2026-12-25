@@ -15,6 +15,7 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "lots/moves#create" => "404",
     "lots/crossings#create" => "404",
     "lots/returns#create" => "returns it: the one route that changes it",
+    "decks/returns#create" => "the borrower's return from their own deck: a 404 in the household collection",
     "decks/proxies/replacements#create" => "takes free lots only, so a borrowed one is refused",
     # The writers of many lots.
     "collections/selections#create" => "starts a selection, which holds no borrowed lot (BulkSelection#lots)",
@@ -196,6 +197,15 @@ RSpec.describe "A borrowed lot is closed", type: :request do
           expect(response).to have_http_status(:not_found)
         end
         expect(loan.location.reload.name).to eq("Sam")
+      end
+
+      it "is a 404 to return from a deck in the household collection" do
+        deck = create(:deck, account: member.account)
+
+        expect_not_found do
+          post deck_zone_returns_path(deck, "main"), params: { entry: card.external_key, lots: { borrowed.id => "1" },
+            direction: "personal", household_stamp: Household::Crossing.stamp(shared), **drawn_for_household }
+        end
       end
 
       it "is returned by Mark returned" do

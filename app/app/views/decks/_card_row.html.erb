@@ -14,5 +14,5 @@
   <% if borrowed %><td class="is-num is-opt"><%= row.borrowed.positive? ? borrowed_tag(row.borrowed) : tag.span("–", class: "is-muted") %></td><% end %>
   <td class="is-num is-opt"><%= row.proxy.positive? ? proxy_tag(row.proxy) : tag.span("–", class: "is-muted") %></td>
   <td class="is-num"><%= number_with_delimiter(row.total) %></td>
-  <td class="c-table__actions"><%= render "decks/proxy_menu", deck: @deck, row: %></td>
+  <td class="c-table__actions"><%= render "decks/proxy_menu", deck: @deck, row:, zone: %></td>
 </tr>

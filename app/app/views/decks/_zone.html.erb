@@ -29,7 +29,7 @@
             <% if group.name %>
               <tr class="c-zone__group"><th scope="rowgroup" colspan="<%= borrowed ? 7 : 6 %>"><%= group.name %><span class="c-zone__groupcount"><%= number_with_delimiter(group.total) %></span></th></tr>
             <% end %>
-            <%= render partial: "decks/card_row", collection: group.rows, as: :row, locals: { borrowed: } %>
+            <%= render partial: "decks/card_row", collection: group.rows, as: :row, locals: { borrowed:, zone: zone.location.zone } %>
           </tbody>
         <% end %>
       </table>

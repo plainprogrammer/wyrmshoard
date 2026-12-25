@@ -102,6 +102,10 @@ Rails.application.routes.draw do
   get "decks/:deck_id/zones/:zone/proxies/new", to: "decks/proxies#new", as: :new_deck_zone_proxy
   post "decks/:deck_id/zones/:zone/proxies", to: "decks/proxies#create", as: :deck_zone_proxies
 
+  # Spec 142: return the copies borrowed for one printing in a zone.
+  get "decks/:deck_id/zones/:zone/returns/new", to: "decks/returns#new", as: :new_deck_zone_return
+  post "decks/:deck_id/zones/:zone/returns", to: "decks/returns#create", as: :deck_zone_returns
+
   # The card scanner (spec 007; spec 009 adds the sitting and Other printings, and links it from the navigation).
   resource :scanner, only: :show
   namespace :scanner do

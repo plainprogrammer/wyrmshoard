@@ -43,16 +43,20 @@ module CollectionPagesHelpers
   # @return [Array<String>]
   def household_loan_pages(records) = [ new_lot_marked_return_path(records[:lent] || records[:lot]) ]
 
-  # A borrower's pages, in their own collection and only while households show: a household copy for a proxy.
+  # A borrower's pages, in their own collection and only while households show: a household copy for a proxy, and the return
+  # of the copies borrowed for a deck's zone.
   #
   # @param records [Hash] what {#fill} returned
   # @return [Array<String>]
-  def own_loan_pages(records) = [ new_deck_proxy_borrowing_path(records[:deck], records[:proxy]) ]
+  def own_loan_pages(records)
+    [ new_deck_proxy_borrowing_path(records[:deck], records[:proxy]),
+      new_deck_zone_return_path(records[:deck], "main", entry: records[:card].external_key) ]
+  end
 
   # The routes that write a loan, by the kind of collection whose forms post to them.
   #
   # @return [Hash{String => Array<String>}]
-  def loan_write_routes = { "shared" => %w[lots/returns#create], "personal" => %w[decks/proxies/borrowings#create] }
+  def loan_write_routes = { "shared" => %w[lots/returns#create], "personal" => %w[decks/proxies/borrowings#create decks/returns#create] }
 
   # The routes of {#loan_write_routes} that no form of the collection of +records+ posts to: the other kind's, and every one
   # while households don't show.
