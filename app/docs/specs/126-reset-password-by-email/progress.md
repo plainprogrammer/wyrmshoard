@@ -7,3 +7,4 @@ Phase: plan — started — 2026-12-24
 Ruling: Execution mode Native — the waves are a chain over one test database; one sonnet implementer at a time takes 2 to 4 consecutive tasks — slower than running wave 1 side by side
 Ruling: Gate B approved by the coordinator under the maintainer's delegation (2026-12-24) after a third, narrow review found nothing blocking or major — coordinator msg_643c98af6437 — P1 to P4 stay pending, nothing is pushed before them
 Phase: plan — complete — 2026-12-24
+Phase: execute — started — 2026-12-24
