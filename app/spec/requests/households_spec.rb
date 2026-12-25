@@ -196,6 +196,22 @@ RSpec.describe "The household page", type: :request do
       expect(invitation.invitation_code).to eq(code)
     end
 
+    # The stepping down lands between the request's first read of the role and the withdrawal's write (spec 130 AC-2.11).
+    it "answers 404 and keeps the code when the manager stepped down after the request read their role", :aggregate_failures do
+      Membership.find_by!(user_id: sam.id).update!(role: "manager")
+      code = invitation_code_for(manager)
+      sign_in_as(manager)
+      allow(Household::Invitation).to receive(:withdraw_by!).and_wrap_original do |withdraw, user|
+        Membership.where(user_id: manager.id).update_all(role: "member")
+        withdraw.call(user)
+      end
+
+      delete household_invitation_path
+
+      expect(response).to have_http_status(:not_found)
+      expect(Household::Invitation.pluck(:invitation_code)).to eq([ code ])
+    end
+
     it "shows no other household's members and no email address (AC-3.5)", :aggregate_failures do
       other = create(:user, name: "Olga")
       join_household(create(:user, name: "Pim"), of: other)

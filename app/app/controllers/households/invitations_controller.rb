@@ -3,11 +3,13 @@
 class Households::InvitationsController < ApplicationController
   acts_on_no_collection
 
-  before_action :require_manager
+  # Create only: a withdrawal asks once, inside its write.
+  before_action :require_manager, only: :create
 
   # A live code is kept, so a double submit changes nothing and says nothing.
   def create
-    # Asked again inside the write, since the person's own join in another tab may have committed after the check above.
+    # Asked again inside the write, since the person may have stepped down, or joined another household in another tab,
+    # after the check above.
     invitation = Household::Invitation.create_or_keep_by!(Current.user)
     raise ActiveRecord::RecordNotFound, "not a manager" unless invitation
 
@@ -16,13 +18,13 @@ class Households::InvitationsController < ApplicationController
 
   # Removes the code, live or expired; with none it answers the same.
   def destroy
-    @membership.household.invitation&.destroy!
+    raise ActiveRecord::RecordNotFound, "not a manager" unless Household::Invitation.withdraw_by!(Current.user)
+
     redirect_to household_path, notice: "Withdrew the invitation code.", status: :see_other
   end
 
   private
     def require_manager
-      @membership = Current.user.membership
-      raise ActiveRecord::RecordNotFound, "not a manager" unless @membership.manager?
+      raise ActiveRecord::RecordNotFound, "not a manager" unless Current.user.membership.manager?
     end
 end
