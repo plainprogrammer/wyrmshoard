@@ -11,6 +11,7 @@
 **Builds on:** spec 094 (decisions 3, 9 and 10; Story 2), [spec 110](../110-keep-a-wish-list/spec.md) (the Wishlist page as built), [spec 101](../101-market-price-display/spec.md) (`Prices::Reader`, the twin rule, the currency rules, what is no price), [spec 105](../105-wish-list-design-system/spec.md), whose design is in the [design system](../../design-system/README.md): `WishRow`, `WishlistPage`, `MarketPrice`
 **Areas it will change:** [collection and lots](../../architecture/collection-and-lots.md) (the wish list), [prices](../../architecture/prices.md) (a second caller of the reader), [catalog core](../../architecture/catalog-core.md) (the vocabulary's new question), the design system (`WishRow`, `WishlistPage`, `MarketPrice`)
 **ADR:** none. No choice here has a cost beyond this feature.
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`prices.md`](../../architecture/prices.md) and [`catalog-core.md`](../../architecture/catalog-core.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
