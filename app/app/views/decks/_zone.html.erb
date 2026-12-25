@@ -1,7 +1,9 @@
+<%# The Borrowed column is in every zone's table while the deck holds a borrowed copy, so the columns stay at one x (spec 142 AC-3.1). %>
+<% borrowed = @page.borrowed.positive? %>
 <section class="c-zone">
   <div class="c-section__head">
     <h2 class="c-section__title" id="zone-<%= zone.id %>"><%= zone.name %></h2>
-    <span class="c-section__count"><%= deck_counts_line(zone.owned, zone.proxy) %></span>
+    <span class="c-section__count"><%= deck_counts_line(zone.owned, zone.proxy, zone.borrowed) %></span>
     <div class="c-section__actions">
       <%= link_to new_deck_zone_proxy_path(@deck, zone.location.zone), class: "c-btn c-btn--ghost c-btn--sm" do %><%= render "icons/plus" %>Add a proxy<span class="c-sr"> to <%= zone.name %></span><% end %>
     </div>
@@ -10,12 +12,13 @@
     <p class="c-zone__empty">No cards in <%= zone.name %> yet.</p>
   <% else %>
     <div class="c-collection">
-      <table class="c-table" aria-labelledby="zone-<%= zone.id %>">
+      <table class="<%= class_names("c-table", "c-table--borrowed": borrowed) %>" aria-labelledby="zone-<%= zone.id %>">
         <thead>
           <tr>
             <th>Card</th>
             <th class="c-zone__c-cost">Cost</th>
             <th class="c-zone__c-owned is-num is-opt">Owned</th>
+            <% if borrowed %><th class="c-zone__c-borrowed is-num is-opt">Borrowed</th><% end %>
             <th class="c-zone__c-proxy is-num is-opt">Proxy</th>
             <th class="c-zone__c-total is-num">Total</th>
             <th class="c-zone__c-menu"><span class="c-sr">Actions</span></th>
@@ -24,9 +27,9 @@
         <% zone.groups.each do |group| %>
           <tbody>
             <% if group.name %>
-              <tr class="c-zone__group"><th scope="rowgroup" colspan="6"><%= group.name %><span class="c-zone__groupcount"><%= number_with_delimiter(group.total) %></span></th></tr>
+              <tr class="c-zone__group"><th scope="rowgroup" colspan="<%= borrowed ? 7 : 6 %>"><%= group.name %><span class="c-zone__groupcount"><%= number_with_delimiter(group.total) %></span></th></tr>
             <% end %>
-            <%= render partial: "decks/card_row", collection: group.rows, as: :row %>
+            <%= render partial: "decks/card_row", collection: group.rows, as: :row, locals: { borrowed: } %>
           </tbody>
         <% end %>
       </table>

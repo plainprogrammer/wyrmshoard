@@ -1,5 +1,5 @@
 # What a deck page's Check deck answers (spec 079): the deck's size and copy limits judged by the collectible's own rules, and
-# every card with owned copies and proxies in one zone, which needs no rule and runs for every deck. Like
+# every card with copies, owned or borrowed, and proxies in one zone, which needs no rule and runs for every deck. Like
 # `Catalog::DeckShape`, an optional answer on the collecting vocabulary (`Catalog.collecting_for`), so the core counts and
 # words the results and never names a collectible, a format or a zone key but `Catalog::Formats::CONSIDERING`.
 #
@@ -17,7 +17,9 @@
 # the one given with the lowest number (the first printing in page order on a tie). A card of another collectible than the
 # deck's is left out of every check. A size or copy rule counts only the zones it names, and the core never counts
 # Considering for one, even when a rule names its key (decision 3): such a rule still names it in a size line's subject.
-# The owned-plus-proxy check judges every zone, Considering included (decision 5).
+# The copies-and-proxy check judges every zone, Considering included (decision 5). A borrowed copy counts for every check as
+# an owned one does; the copies-and-proxy lines alone name the two apart, and say "owned" only while the deck has no borrowed
+# copy (spec 142 AC-3.4).
 # A vocabulary without `deck_rules`, a nil answer, a type no longer registered and a deck whose format is no longer registered
 # have no size or copy rules.
 # @see file:collection-and-lots.md
@@ -90,7 +92,7 @@ module Catalog::DeckChecks
   end
   private_class_method :rule_lines
 
-  # The copy check (decisions 1, 3, 4): copies by catalog identity over the rule's zones, owned plus proxy; one finding per
+  # The copy check (decisions 1, 3, 4): cards by catalog identity over the rule's zones, owned, borrowed and proxy; one finding per
   # card over its limit, ordered by the first zone that holds it, then its name, then its identity; or one pass line. A card
   # is held to the lowest number its printings answer; `min_by` keeps the first printing in page order on a tie.
   # @api private
@@ -155,22 +157,36 @@ module Catalog::DeckChecks
   def self.delimited(number) = ActiveSupport::NumberHelper.number_to_delimited(number)
   private_class_method :delimited
 
-  # The owned-plus-proxy check (decision 5): each zone alone, any printing of the card; findings ordered by the zone's
-  # position, then the card's name, then its identity; or one pass line.
+  # The copies-and-proxy check (decision 5, spec 142 AC-3.4): each zone alone, any printing of the card; findings ordered by
+  # the zone's position, then the card's name, then its identity; or one pass line. A card with no borrowed copy in the zone
+  # is "Owned and proxy"; with some it is "Copies and proxy". The pass line speaks of copies while the deck has a borrowed one.
   # @api private
   def self.split_lines(counted)
     findings = counted.group_by { [ it.position, it.row.entry.catalog_identity_id ] }.filter_map do |(position, identity_id), cards|
-      owned = cards.sum { it.row.owned }
-      proxy = cards.sum { it.row.proxy }
-      next unless owned.positive? && proxy.positive?
+      counts = %i[owned borrowed proxy].index_with { |kind| cards.sum { it.row.public_send(kind) } }
+      next unless (counts[:owned] + counts[:borrowed]).positive? && counts[:proxy].positive?
 
-      [ position, cards.first.row.entry.name, identity_id, cards.first.zone.name, owned, proxy ]
+      [ position, cards.first.row.entry.name, identity_id, cards.first.zone.name, counts ]
     end
-    return [ Line.new(status: "Pass", sentence: "No card has both owned copies and proxies in one zone.", fault: false) ] if findings.empty?
+    return [ split_pass_line(counted) ] if findings.empty?
 
-    findings.sort_by { it.first(3) }.map do |_position, name, _identity_id, zone_name, owned, proxy|
-      Line.new(status: "Owned and proxy", sentence: "#{name} in #{zone_name}: #{delimited(owned)} owned, #{delimited(proxy)} proxy.", fault: true)
-    end
+    findings.sort_by { it.first(3) }.map { |_position, name, _identity_id, zone_name, counts| split_line(name, zone_name, counts) }
   end
   private_class_method :split_lines
+
+  # @api private
+  def self.split_pass_line(counted)
+    what = counted.any? { it.row.borrowed.positive? } ? "copies" : "owned copies"
+    Line.new(status: "Pass", sentence: "No card has both #{what} and proxies in one zone.", fault: false)
+  end
+  private_class_method :split_pass_line
+
+  # "Lightning Bolt in Main: 1 owned, 2 borrowed, 1 proxy.", leaving out an owned or borrowed count of none.
+  # @api private
+  def self.split_line(name, zone_name, counts)
+    status = counts[:borrowed].positive? ? "Copies and proxy" : "Owned and proxy"
+    split = counts.filter_map { |kind, count| "#{delimited(count)} #{kind}" if count.positive? }.join(", ")
+    Line.new(status:, sentence: "#{name} in #{zone_name}: #{split}.", fault: true)
+  end
+  private_class_method :split_line
 end

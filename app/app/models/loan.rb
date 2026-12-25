@@ -7,6 +7,11 @@
 # borrower and no zone is unlinked: its copies stay marked with the borrower's name until a member marks them returned.
 # Collectible-agnostic.
 class Loan < ApplicationRecord
+  # In {.deck_lots}, the zone a lot counts in: the loan's for a borrowed lot, the lot's own location for an owned one.
+  ZONE_ID = Arel.sql("COALESCE(loans.zone_id, lots.location_id)")
+  # In {.deck_lots}, 1 for a borrowed lot and 0 for an owned one.
+  BORROWED = Arel.sql("loans.id IS NOT NULL")
+
   belongs_to :account # the household collection
   belongs_to :location # of kind "loan"; its name is the borrower's
   belongs_to :borrower, class_name: "User", optional: true
@@ -16,14 +21,29 @@ class Loan < ApplicationRecord
   # The loans a member's own decks may read (spec 142 FR-3): linked to one of +zones+, borrowed by the user of +owner+, in
   # the household collection of the household that user is in now. One statement; reads nothing until it is loaded.
   #
-  # @param owner [Account] the signed-in member's own account; a household collection matches nothing
+  # @param owner [Account, Integer] the signed-in member's own account or its id; a household collection matches nothing
   # @param zones [ActiveRecord::Relation<Location>, Array<Integer>] zones of +owner+, or their ids
   # @return [ActiveRecord::Relation<Loan>]
   def self.linked(owner:, zones:)
-    own = Account.personal.where(id: owner.id)
+    own = Account.personal.where(id: owner)
     # Across two accounts on purpose: both are found from the owner's own account, inside this statement.
     where(zone_id: zones, borrower_id: User.where(account_id: own.select(:id)).select(:id),
       account_id: Account.shared.where(household_id: own.select(:household_id)).select(:id))
+  end
+
+  # The lots that +owner+'s decks count in +zones+: the ones they own there, and the household's lots of the loans linked to
+  # them (spec 142 AC-3.1), so that one grouped statement reads both and a member with no household pays nothing more for the
+  # loans. Group by {ZONE_ID} and {BORROWED} to tell the zones and the two apart; each lot is in the relation once. Reads
+  # nothing until it is used. A borrowed lot here is another account's row: read it for a deck of +owner+ only.
+  #
+  # @param owner [Account, Integer] the signed-in member's own account or its id; a household collection's own lots in its
+  #   own zones are read, and no loan
+  # @param zones [ActiveRecord::Relation<Location>, Array<Integer>] zones of +owner+, or a relation selecting their ids
+  # @return [ActiveRecord::Relation<Lot>]
+  def self.deck_lots(owner:, zones:)
+    owned = Lot.where(account_id: owner, location_id: zones)
+    borrowed = Lot.where(location_id: linked(owner:, zones:).select(:location_id))
+    owned.or(borrowed).joins("LEFT JOIN loans ON loans.location_id = lots.location_id")
   end
 
   # The copies in the locations of those loans. One statement.

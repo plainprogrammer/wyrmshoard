@@ -1,7 +1,7 @@
 # The Decks pages' words (spec 062 FR-4); the markup is in `app/views/decks`.
 module DecksHelper
-  # "6 decks · 379 cards" for the Decks page's head: the decks, then their cards, owned plus proxy, in all their zones
-  # (Considering included).
+  # "6 decks · 379 cards" for the Decks page's head: the decks, then their cards, owned, borrowed and proxy, in all their
+  # zones (Considering included).
   #
   # @param listing [Deck::Listing]
   # @return [String]
@@ -10,25 +10,30 @@ module DecksHelper
     "#{pluralize(number_with_delimiter(listing.count), "deck")} · #{pluralize(number_with_delimiter(cards), "card")}"
   end
 
-  # "Format name · 58 owned": the line a narrow table shows under a deck's name; the proxy tag follows it in the view.
+  # "Format name · 58 owned": the line a narrow table shows under a deck's name; the borrowed and proxy tags follow it in the
+  # view.
   #
   # @param row [Deck::Listing::Row]
   # @return [String]
   def deck_sub_line(row) = "#{row.deck.format_name} · #{number_with_delimiter(row.owned)} owned"
 
-  # "60 cards · 52 owned · 8 proxy": a zone's counts and the tail of the page head (spec 068 decision 7). Cards are owned plus
-  # proxy, and "proxy" has no plural.
+  # "60 cards · 52 owned · 8 proxy": a zone's counts and the tail of the page head (spec 068 decision 7), with "· 2 borrowed"
+  # after the owned count while there are borrowed copies (spec 142 decision 6). Cards are all three, and "proxy" has no plural.
   #
   # @param owned [Integer] the copies counted
   # @param proxy [Integer] the proxies counted (quantities)
+  # @param borrowed [Integer] the household's copies borrowed into the zones counted
   # @return [String]
-  def deck_counts_line(owned, proxy = 0) = "#{pluralize(number_with_delimiter(owned + proxy), "card")} · #{number_with_delimiter(owned)} owned · #{number_with_delimiter(proxy)} proxy"
+  def deck_counts_line(owned, proxy = 0, borrowed = 0)
+    [ pluralize(number_with_delimiter(owned + borrowed + proxy), "card"), "#{number_with_delimiter(owned)} owned",
+      ("#{number_with_delimiter(borrowed)} borrowed" if borrowed.positive?), "#{number_with_delimiter(proxy)} proxy" ].compact.join(" · ")
+  end
 
   # The deck page's muted head line: the format's name (its key when no longer registered), then the counts of every zone.
   #
   # @param page [Deck::Page]
   # @return [String]
-  def deck_page_line(page) = "#{page.deck.format_name} · #{deck_counts_line(page.owned, page.proxy)}"
+  def deck_page_line(page) = "#{page.deck.format_name} · #{deck_counts_line(page.owned, page.proxy, page.borrowed)}"
 
   # "4 copies in 2 decks · 2 proxy": the count beside the card page's "In decks" (spec 073 decision 5). The copies and the decks
   # come first, only when copies are in decks; the proxies follow, as the deck pages count them ("proxy" has no plural).
@@ -47,6 +52,13 @@ module DecksHelper
   # @param count [Integer]
   # @return [ActiveSupport::SafeBuffer]
   def proxy_tag(count) = tag.span(class: "c-proxy") { safe_join([ "Proxy ", tag.b(number_with_delimiter(count)) ]) }
+
+  # The tag of a count of borrowed copies, the proxy tag's shape with a solid outline:
+  # `<span class="c-borrowed">Borrowed <b>2</b></span>` (ProxyTag, spec 142 decision 6).
+  #
+  # @param count [Integer]
+  # @return [ActiveSupport::SafeBuffer]
+  def borrowed_tag(count) = tag.span(class: "c-borrowed") { safe_join([ "Borrowed ", tag.b(number_with_delimiter(count)) ]) }
 
   # "Izzet Tempo › Main": a zone as the pages say it, from the deck's name and the zone's own, without loading the parent.
   #

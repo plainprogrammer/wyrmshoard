@@ -35,7 +35,7 @@ A deck whose format has no rules starts its list with a plain row, then owned pl
 **States** (spec 079 decision 6, AC-6.2)
 
 - `c-deckcheck__row--pass`: the word "Pass" with `icons/check` in `success`.
-- `c-deckcheck__row--fault`: a finding, its word "Short", "Over", "Over the limit" or "Owned and proxy", with `icons/alert` in `warning`. A finding is advice, never an error: the check blocks nothing, so it is never `danger`.
+- `c-deckcheck__row--fault`: a finding, its word "Short", "Over", "Over the limit", "Owned and proxy" or "Copies and proxy", with `icons/alert` in `warning`. Borrowed copies count for every check as owned ones do (spec 142). A card with borrowed copies and proxies in one zone is "Copies and proxy", "<name> in <zone>: 1 owned, 2 borrowed, 1 proxy." (a count of none is left out), and while the deck has a borrowed copy the pass line reads "No card has both copies and proxies in one zone."; with none every line reads as before. A finding is advice, never an error: the check blocks nothing, so it is never `danger`.
 - `c-deckcheck__row--plain`: no status, only the sentence ("Casual has no rules to check."), across the row's full width.
 
 **Colour is never the only signal.** The status word says pass or fault and the icon's shape repeats it (a tick or a triangle); the icon's colour only repeats both. The word stays `ink`, so it reads at 4.5:1 on `surface-raised` in both themes.

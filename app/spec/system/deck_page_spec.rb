@@ -273,4 +273,42 @@ RSpec.describe "Deck page", type: :system do
       expect(boxes["heights"]).to all(be >= 36) # the 44px floor is the design system's coarse-pointer rule; a fine-pointer run measures 36px
     end
   end
+
+  # Spec 142 AC-3.1: the Borrowed column beside Owned and Proxy, in the worst case of spec 066's with 1,234 borrowed copies too.
+  describe "with borrowed copies (spec 142)" do
+    let!(:user) { system_sign_in_as(household_of_two.last) }
+
+    before do
+      worst = account.lots.order(:id).first.entry
+      lend_to_zone(user, deck, "main", entry: worst, quantity: 1234)
+    end
+
+    def borrowed_cell
+      page.evaluate_script(<<~JS)
+        (() => { const row = [...document.querySelectorAll(".c-zone tbody tr")].find((tr) => tr.textContent.includes("W".repeat(60)))
+          const shown = (el) => el.getClientRects().length > 0, cell = row.querySelectorAll("td")[3]
+          return { column: shown(cell), sub: shown(row.querySelector(".c-table__sub .c-borrowed")),
+                   spills: shown(cell) && cell.scrollWidth > cell.clientWidth, name: row.querySelector("td").getBoundingClientRect().width } })()
+      JS
+    end
+
+    [ 360, 640, 768, 900, 1100, 1280 ].each do |width|
+      it "fits #{width}px, with the count in its column or under the name and room for the name", :aggregate_failures do
+        open_deck_page_at(width)
+        within_narrow_frame do
+          expect(page_fits_sideways?).to be(true)
+          cell = borrowed_cell
+          expect(cell.values_at("column", "sub").count(true)).to eq(1)
+          expect(cell["spills"]).to be(false)
+          expect(cell["name"]).to be >= 96 if width > 360
+        end
+      end
+    end
+
+    it "keeps every column at one x in every zone from 1280px" do
+      open_deck_page_at(1280)
+
+      within_narrow_frame { expect(column_boxes.uniq.size).to eq(1) }
+    end
+  end
 end

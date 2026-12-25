@@ -182,6 +182,69 @@ RSpec.describe Deck::Page, type: :model do
     end
   end
 
+  describe "borrowed copies (spec 142)" do
+    let(:member) { household_of_two.last }
+    let(:account) { member.account }
+    let(:deck) { create(:deck, account:, name: "Izzet Tempo") }
+    let(:bolt) { create(:mtg_printing).entry }
+
+    def lend(zone, entry, quantity, deck: self.deck, **attributes) = lend_to_zone(member, deck, zone, entry:, quantity:, **attributes)
+    def rows_of(zone) = zone_named(page_of(deck), zone).groups.flat_map(&:rows)
+
+    it "shows owned, borrowed and proxy apart, and totals them in the row, group, zone and deck (AC-3.1)", :aggregate_failures do
+      create_lot_in_zone(deck, "main", entry: bolt, quantity: 1)
+      lend("main", bolt, 2)
+      create(:deck_proxy, zone: deck.zone("main"), account:, entry: bolt, quantity: 1)
+      page = page_of(deck)
+      main = zone_named(page, "Main")
+
+      expect(rows_of("Main").map { [ it.owned, it.borrowed, it.proxy, it.total ] }).to eq([ [ 1, 2, 1, 4 ] ])
+      expect(main.groups.map { [ it.owned, it.borrowed, it.total ] }).to eq([ [ 1, 2, 4 ] ])
+      expect([ main.owned, main.borrowed, main.total ]).to eq([ 1, 2, 4 ])
+      expect([ page.owned, page.borrowed, page.proxy, page.total ]).to eq([ 1, 2, 1, 4 ])
+    end
+
+    it "makes a row of a printing that is only borrowed, summing its loans from every source and finish", :aggregate_failures do
+      household = household_collection_of(member)
+      lend("sideboard", bolt, 2, location: create(:location, account: household, name: "Binder"), finish: "foil")
+      lend("sideboard", bolt, 1, finish: "nonfoil")
+      zone = zone_named(page_of(deck), "Sideboard")
+
+      expect(zone.empty?).to be(false)
+      expect(rows_of("Sideboard").map { [ it.entry, it.owned, it.borrowed, it.total ] }).to eq([ [ bolt, 0, 3, 3 ] ])
+      expect(zone_named(page_of(deck), "Main").borrowed).to eq(0)
+    end
+
+    it "shows no borrowed copy of another deck, and none once the loan is unlinked from the borrower (FR-3)", :aggregate_failures do
+      lend("main", bolt, 2)
+      other = create(:deck, account:, name: "Other")
+      lend("main", bolt, 5, deck: other)
+
+      expect(page_of(deck).borrowed).to eq(2)
+      expect(page_of(other).borrowed).to eq(5)
+
+      Loan.update_all(borrower_id: nil, zone_id: nil)
+      expect(page_of(deck).zones.flat_map(&:groups)).to be_empty
+    end
+
+    it "shows no loan of a household the borrower is no longer in (FR-3)" do
+      lend("main", bolt, 2)
+      account.update_columns(household_id: Household.create!(name: "Elsewhere").id) # as a join moves a person's own collection
+
+      expect(page_of(deck).borrowed).to eq(0)
+    end
+
+    it "reads the borrowed copies in the lots' own statement, however many loans there are", :aggregate_failures do
+      create_lot_in_zone(deck, "main", entry: bolt)
+      lend("main", bolt, 1)
+      one = page_of(deck).then { |page| count_queries { page.zones } }
+      4.times { |n| lend(%w[main sideboard][n % 2], create(:mtg_printing).entry, 1) }
+      five = page_of(deck).then { |page| count_queries { page.zones } }
+
+      expect([ one, five ]).to eq([ 6, 6 ]) # as without loans: the zones, the copies owned and borrowed, the proxies, the entries, their sets, the one extension read
+    end
+  end
+
   describe "statements (AC-2.10)" do
     def seed(zones:, printings:)
       printings.times do |i|

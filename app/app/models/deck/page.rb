@@ -1,24 +1,26 @@
-# One deck's page (spec 066, spec 068): its zones in the format's order, each with the printings the account owns in it, or has
-# a proxy of in it, grouped as the collectible's vocabulary groups them, and the counts. Reads only; needs the deck, which came
+# One deck's page (spec 066, spec 068, spec 142): its zones in the format's order, each with the printings the account owns in
+# it, has borrowed from the household into it, or has a proxy of in it, grouped as the collectible's vocabulary groups them, and the counts. Reads only; needs the deck, which came
 # from the signed-in account's decks, so every read is scoped to it by value and costs no extra statement.
 #
-# Reads in a bounded number of statements however many zones, rows, lots and proxies the deck has: the zones, the lots' copies
-# summed per zone and printing, the proxies, the printings with their sets, and the extension records once per collectible
+# Reads in a bounded number of statements however many zones, rows, lots, loans and proxies the deck has: the zones, the lots'
+# copies owned and borrowed summed per zone and printing, the proxies, the printings with their sets, and the extension records once per collectible
 # type (at most 6 statements with the deck's location loaded, 3 for a deck with no lots and no proxies; spec 068 AC-2.10). A row
-# is one printing in one zone: its lots of every finish, condition and price are summed, and its proxies of every finish are
-# listed as lines (spec 066 decision 2).
+# is one printing in one zone: its lots of every finish, condition and price are summed, owned and borrowed apart, and its
+# proxies of every finish are listed as lines (spec 066 decision 2).
 # @see file:collection-and-lots.md
 class Deck::Page
   # One proxy of a card row: its id (the menu's links), its finish (nil when the printing lists none) and its quantity.
   Line = Data.define(:id, :finish, :quantity)
-  # One printing in one zone: the entry (its set and extension loaded), the copies owned, the zone's proxies of it (one line
-  # per finish) and the vocabulary's answer.
-  Row = Data.define(:entry, :owned, :lines, :answer) do
+  # One printing in one zone: the entry (its set and extension loaded), the copies owned, the household's copies borrowed into
+  # the zone, the zone's proxies of it (one line per finish) and the vocabulary's answer.
+  Row = Data.define(:entry, :owned, :borrowed, :lines, :answer) do
+    def initialize(entry:, owned:, lines:, answer:, borrowed: 0) = super
+
     # The proxies of the printing in the zone, every finish added up.
     def proxy = lines.sum(&:quantity)
 
-    # Owned plus proxy: the Total column.
-    def total = owned + proxy
+    # Owned plus borrowed plus proxy: the Total column.
+    def total = owned + borrowed + proxy
 
     # Whether the replacement items of a proxy row are offered: they need the printing's collectible's vocabulary (spec 070
     # decision 1), so a printing whose collectible the instance no longer registers has Change and Remove only.
@@ -26,14 +28,17 @@ class Deck::Page
   end
   # The rows under one group's name; a nil name is the flat group of a collectible that answers nothing.
   Group = Data.define(:name, :rows) do
-    # The copies in the group.
+    # The owned copies in the group.
     def owned = rows.sum(&:owned)
+
+    # The borrowed copies in the group.
+    def borrowed = rows.sum(&:borrowed)
 
     # The proxies in the group.
     def proxy = rows.sum(&:proxy)
 
-    # Owned plus proxy: the group row's count.
-    def total = owned + proxy
+    # Owned plus borrowed plus proxy: the group row's count.
+    def total = owned + borrowed + proxy
   end
   # One zone: its location and its groups in the extension's order.
   Zone = Data.define(:location, :groups) do
@@ -43,16 +48,19 @@ class Deck::Page
     # The zone's shown name.
     def name = location.name
 
-    # The copies in the zone.
+    # The owned copies in the zone.
     def owned = groups.sum(&:owned)
+
+    # The borrowed copies in the zone.
+    def borrowed = groups.sum(&:borrowed)
 
     # The proxies in the zone.
     def proxy = groups.sum(&:proxy)
 
-    # Owned plus proxy.
-    def total = owned + proxy
+    # Owned plus borrowed plus proxy.
+    def total = owned + borrowed + proxy
 
-    # Whether the zone holds no lot and no proxy.
+    # Whether the zone holds no lot, borrowed or owned, and no proxy.
     def empty? = groups.empty?
   end
 
@@ -69,20 +77,25 @@ class Deck::Page
   # @return [Array<Zone>]
   def zones = @zones ||= build_zones
 
-  # The copies in every zone, Considering included.
+  # The owned copies in every zone, Considering included.
   #
   # @return [Integer]
   def owned = zones.sum(&:owned)
+
+  # The household's copies borrowed into any zone, Considering included (spec 142). Never counted as owned.
+  #
+  # @return [Integer]
+  def borrowed = zones.sum(&:borrowed)
 
   # The proxies in every zone, Considering included (quantities).
   #
   # @return [Integer]
   def proxy = zones.sum(&:proxy)
 
-  # The deck's cards: owned copies plus proxies (spec 060 decision 12).
+  # The deck's cards: owned and borrowed copies plus proxies (spec 060 decision 12, spec 142 decision 6).
   #
   # @return [Integer]
-  def total = owned + proxy
+  def total = owned + borrowed + proxy
 
   # Whether the household of the deck's owner holds a free copy of the card, in any printing, so that a proxy row offers "Use a
   # household copy" (spec 142 AC-2.1). One statement for all the page's rows, made when first asked.
@@ -117,9 +130,14 @@ class Deck::Page
       deck.zones.to_a.sort_by { |zone| [ keys.index(zone.zone) || keys.size, zone.id ] }
     end
 
-    # One grouped statement: { [zone id, entry id] => copies }. The account is the deck's, by value.
+    # One grouped statement: { [zone id, entry id] => [owned, borrowed] }. The account is the deck's, by value; the borrowed
+    # copies are the household's lots of the loans linked to these zones ({Loan.deck_lots}).
     def copies_by_zone_and_entry(locations)
-      Lot.where(account_id: deck.account_id, location_id: locations.map(&:id)).group(:location_id, :catalog_entry_id).sum(:quantity)
+      lots = Loan.deck_lots(owner: deck.account_id, zones: locations.map(&:id))
+      sums = lots.group(Loan::ZONE_ID, "lots.catalog_entry_id", Loan::BORROWED).sum("lots.quantity")
+      sums.each_with_object({}) do |((zone_id, entry_id, borrowed), count), copies|
+        (copies[[ zone_id, entry_id ]] ||= [ 0, 0 ])[borrowed] = count
+      end
     end
 
     # One statement: { [zone id, entry id] => [Line] }, the proxies of the deck's zones by value (the account and the zones'
@@ -145,14 +163,15 @@ class Deck::Page
     end
 
     # The zone's rows in the printings' order, grouped by the vocabulary's position (a row with none last), each group
-    # named by its answer. A printing with a proxy and no copy has a row too.
+    # named by its answer. A printing with a proxy or a borrowed copy and no owned one has a row too.
     def groups_for(location, entries, copies, proxies)
       rows = entries.filter_map do |entry|
-        owned = copies[[ location.id, entry.id ]]
+        held = copies[[ location.id, entry.id ]]
         lines = proxies.fetch([ location.id, entry.id ], [])
-        next if owned.nil? && lines.empty?
+        next if held.nil? && lines.empty?
 
-        Row.new(entry:, owned: owned.to_i, lines:, answer: Catalog::DeckCards.answer(deck.collectible_type, entry, deck.format))
+        owned, borrowed = held || [ 0, 0 ]
+        Row.new(entry:, owned:, borrowed:, lines:, answer: Catalog::DeckCards.answer(deck.collectible_type, entry, deck.format))
       end
       rows.group_by { it.answer.position }.sort_by { |position, _| position || Float::INFINITY }
         .map { |_position, in_group| Group.new(name: in_group.first.answer.group, rows: in_group) }

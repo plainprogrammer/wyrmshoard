@@ -1,5 +1,6 @@
-<%# "In decks" (spec 073 decisions 4 and 5): a row per deck zone that holds a copy or a proxy of the card, for a collector. Owned counts copies, Proxy counts proxies, each across the card's printings. A proxy never counts as owned. %>
+<%# "In decks" (spec 073 decisions 4 and 5): a row per deck zone that holds a copy or a proxy of the card, for a collector. Owned counts copies, Proxy counts proxies, each across the card's printings, and Borrowed, there only while a copy of the card is borrowed into a deck, counts the household's (spec 142 AC-3.5). Neither a proxy nor a borrowed copy counts as owned. %>
 <% uses = overview.uses %>
+<% borrowed = uses.borrowed.positive? %>
 <section id="in-decks">
   <div class="c-section__head">
     <h2 class="c-section__title" id="in-decks-title">In decks</h2>
@@ -10,13 +11,16 @@
   <% else %>
     <div class="c-collection">
       <table class="c-table" aria-labelledby="in-decks-title">
-        <thead><tr><th>Deck</th><th class="is-opt">Zone</th><th class="is-num">Owned</th><th class="is-num">Proxy</th></tr></thead>
+        <thead><tr><th>Deck</th><th class="is-opt">Zone</th><th class="is-num">Owned</th><% if borrowed %><th class="is-num">Borrowed</th><% end %><th class="is-num">Proxy</th></tr></thead>
         <tbody>
           <% uses.rows.each do |row| %>
             <tr>
               <td><div class="c-table__item"><div><%= link_to row.deck.name, deck_path(row.deck) %><span class="is-opt is-muted"> · <%= row.deck.format_name %></span><span class="c-table__sub"><%= row.deck.format_name %> · <%= row.zone.name %></span></div></div></td>
               <td class="is-opt"><%= row.zone.name %></td>
               <td class="is-num"><%= number_with_delimiter(row.owned) %></td>
+              <% if borrowed %>
+                <% if row.borrowed.zero? %><td class="is-num is-muted">—</td><% else %><td class="is-num"><%= number_with_delimiter(row.borrowed) %></td><% end %>
+              <% end %>
               <% if row.proxy.zero? %><td class="is-num is-muted">—</td><% else %><td class="is-num"><%= number_with_delimiter(row.proxy) %></td><% end %>
             </tr>
           <% end %>

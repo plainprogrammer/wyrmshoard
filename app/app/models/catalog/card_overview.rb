@@ -7,8 +7,11 @@ class Catalog::CardOverview
 
   attr_reader :entry
 
-  def initialize(account:, entry:)
-    @account, @entry = account, entry
+  # @param account [Account, nil] whose copies are read; nil for a visitor
+  # @param entry [Catalog::Entry] the shown printing
+  # @param households [Boolean] false when the caller knows households don't show, so that {#uses} asks for no borrowed copy
+  def initialize(account:, entry:, households: true)
+    @account, @entry, @households = account, entry, households
   end
 
   def identity = entry.identity
@@ -72,7 +75,7 @@ class Catalog::CardOverview
   # count.
   #
   # @return [Deck::CardUses]
-  def uses = @uses ||= Deck::CardUses.new(account: @account, entry:, lots: deck_lots)
+  def uses = @uses ||= Deck::CardUses.new(account: @account, entry:, lots: deck_lots, households: @households)
 
   def rows
     @rows ||= begin
