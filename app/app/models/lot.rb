@@ -8,6 +8,8 @@
 class Lot < ApplicationRecord
   MAX_QUANTITY = 9_999
   FULL_MESSAGE = "One lot can hold at most 9,999 copies.".freeze
+# Said when the quantity an edit's page showed is no longer the lot's (spec 139 decision 10).
+CHANGED = "This lot changed. Check the quantity and try again.".freeze
 
   belongs_to :account
   belongs_to :entry, class_name: "Catalog::Entry", foreign_key: :catalog_entry_id
@@ -83,9 +85,28 @@ class Lot < ApplicationRecord
 
   # Edits this lot. If the new identity matches another lot of the same printing, the two merge and
   # the other survives with the summed quantity (spec 004 AC-10.2). Errors always end up on self.
-  def revise!(attributes)
+  #
+  # Before assigning anything it reads the lot again inside its write, so copies moved away since the caller read it are
+  # not put back (spec 139 decision 10). Call it on a record with no unsaved change.
+  #
+  # @param attributes [Hash] what to change; the same may be given as keywords
+  # @param shown_quantity [String, Integer, nil] the quantity the caller's page showed; blank is not checked
+  # @return [Lot] the lot that now holds the copies: this one, or the one it merged into
+  # @raise [ActiveRecord::RecordInvalid] with this lot: a value is refused, the merge would pass the cap, or the quantity
+  #   is no longer the one shown ({CHANGED} under `quantity`, of type `:stale`)
+  # @raise [ActiveRecord::RecordNotFound] when the lot is gone or is no longer the account's
+  def revise!(attributes = {}, shown_quantity: nil, **more)
     transaction do
-      assign_attributes(attributes)
+      owner = account_id
+      lock!
+      raise ActiveRecord::RecordNotFound unless account_id == owner
+
+      if shown_quantity.present? && shown_quantity.to_s != quantity.to_s
+        errors.add(:quantity, :stale, message: CHANGED)
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      assign_attributes(attributes.merge(more))
       validate!
       other = self.class.where(account_id:, catalog_entry_id:, lot_key:).where.not(id:).first
       next tap(&:save!) unless other
@@ -98,6 +119,20 @@ class Lot < ApplicationRecord
   rescue ActiveRecord::RecordInvalid => error
     errors.merge!(error.record.errors) unless error.record == self
     raise ActiveRecord::RecordInvalid, self
+  end
+
+  # Removes the whole lot as it is now: it is read again inside the write, so a lot that has lost copies since the caller
+  # read it gives up only what is left (spec 139 decision 10, AC-6.3).
+  #
+  # @return [Integer] the copies removed
+  # @raise [ActiveRecord::RecordNotFound] when the lot is gone or is no longer the account's
+  def remove!
+    owner = account_id # before with_lock, which reads the lot again before it yields
+    with_lock do
+      raise ActiveRecord::RecordNotFound unless account_id == owner
+
+      quantity.tap { destroy! }
+    end
   end
 
   # Where the lot is, for people: nil when unplaced, the place's name, or "Deck › Zone" for a zone. The one reader of a lot's

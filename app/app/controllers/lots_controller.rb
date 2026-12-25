@@ -29,22 +29,29 @@ class LotsController < ApplicationController
   end
 
   def update
-    place = lot_params.key?(:location_id) ? chosen_location : @lot.location # absent keeps the place; blank is "No location" (spec 032 O3)
+    # A location not sent keeps the place the write finds the lot in; blank is "No location" (spec 032 O3).
+    place = lot_params.key?(:location_id) ? { location: chosen_location } : {}
     @form = Lot::Form.new(**{ location_id: @lot.location_id&.to_s }.merge(lot_params.to_h.symbolize_keys), entry: @lot.entry)
     return render(:edit, status: :unprocessable_content) unless @form.valid?
 
-    @lot.revise!(@form.lot_attributes.merge(location: place))
+    @lot.revise!(@form.lot_attributes.merge(place), shown_quantity: params[:shown_quantity])
     redirect_to lot_return_path(@lot.entry), status: :see_other, notice: "Saved#{helpers.in_household_collection}."
   rescue ActiveRecord::RecordInvalid
+    if @lot.errors.of_kind?(:quantity, :stale)
+      # The page is redrawn with what the lot holds now, and the next send is judged against that (spec 139 AC-6.1).
+      @form.quantity = @lot.quantity.to_s
+      @shown_quantity = @lot.quantity
+    end
     @form.absorb(@lot)
     render :edit, status: :unprocessable_content
   end
 
   def destroy
-    @lot.destroy!
+    entry = @lot.entry # read before the removal, which reads the lot again and forgets what was loaded with it
+    removed = @lot.remove!
     BulkRemoval.supersede!(Current.session)
-    redirect_to lot_return_path(@lot.entry), status: :see_other,
-      notice: "Removed #{@lot.quantity} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) from #{helpers.collection_words}."
+    redirect_to lot_return_path(entry), status: :see_other,
+      notice: "Removed #{removed} × #{entry.name} (#{helpers.set_number(entry)}) from #{helpers.collection_words}."
   end
 
   private

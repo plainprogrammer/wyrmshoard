@@ -34,11 +34,13 @@ class BulkRemoval < ApplicationRecord
 
   # Puts back the removed lots, each in the location it was in if the account still has it, else in none; saved lots that then
   # share an identity are one lot with the summed quantity, merging into the lot of that identity if there is one. All or
-  # nothing (spec 006 AC-7.4, AC-7.5; spec 032 P5, AC-7.8).
+  # nothing (spec 006 AC-7.4, AC-7.5; spec 032 P5, AC-7.8). The record is read again inside the write, so two requests that
+  # both read it restore once (spec 139 AC-6.4).
   def undo!(sort:)
-    raise NotUndoable unless undoable?
-
     transaction do
+      lock!
+      raise NotUndoable unless undoable?
+
       entries = Catalog::Entry.where(id: lots_data.pluck("catalog_entry_id")).index_by(&:id)
       Catalog::Entry.preload_extensions(entries.values)
       # Every kind of location, keyed by id: the lots are followed to where they were, and that can be a zone (spec 062 AC-5.7). A
