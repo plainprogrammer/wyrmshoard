@@ -58,6 +58,6 @@ class WishAdditionsController < ApplicationController
     def notice_for(wish)
       return helpers.now_wants(wish.quantity) unless wish.previously_new_record?
 
-      "Added #{wish.card_name} to #{helpers.by_collection("your wishlist", "the household wishlist")}."
+      "Added #{wish.card_name} to #{helpers.wishlist_words}."
     end
 end

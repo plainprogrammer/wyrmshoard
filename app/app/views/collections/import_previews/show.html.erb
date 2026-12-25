@@ -8,7 +8,7 @@
     </div>
   </div>
   <div class="c-import">
-    <% held = by_collection("your collection", "the household collection") %>
+    <% held = collection_words %>
     <% if @import.applicable? %>
       <p class="c-status__message">This file can be applied. Previewing changed nothing in <%= held %>.</p>
     <% else %>

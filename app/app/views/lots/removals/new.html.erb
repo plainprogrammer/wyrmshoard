@@ -3,7 +3,7 @@
 <main class="c-main c-page">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Remove <%= @lot.quantity %> × <%= @lot.entry.name %>?</h1>
-    <p><%= set_number(@lot.entry) %> · <%= @lot.entry.language.upcase %>. This removes the whole lot from <%= by_collection("your collection", "the household collection") %>.</p>
+    <p><%= set_number(@lot.entry) %> · <%= @lot.entry.language.upcase %>. This removes the whole lot from <%= collection_words %>.</p>
     <div class="c-form__actions">
       <%= button_to "Remove", lot_path(@lot, **card_params, **lot_return_params), method: :delete, class: "c-btn c-btn--danger" %>
       <%= link_to "Cancel", lot_return_path(@lot.entry), class: "c-btn c-btn--secondary" %>

@@ -34,7 +34,7 @@ class WishesController < ApplicationController
 
   def destroy
     @wish.destroy!
-    redirect_to @back_path, status: :see_other, notice: "Removed #{@wish.card_name} from #{helpers.by_collection("your wishlist", "the household wishlist")}."
+    redirect_to @back_path, status: :see_other, notice: "Removed #{@wish.card_name} from #{helpers.wishlist_words}."
   end
 
   private

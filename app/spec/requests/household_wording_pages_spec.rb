@@ -71,7 +71,7 @@ RSpec.describe "The household collection's words on its pages", type: :request d
     expect(text(".c-wish__onlist")).to eq([ "On the household wishlist: want 3" ])
   end
 
-  it "names the household on the wishlist and its wish pages, titles among them (AC-1.3)", :aggregate_failures do
+  it "names the household in the empty wishlist and a wish row's counts (AC-1.3)", :aggregate_failures do
     work_in_the_household_collection
     get wishes_path
 

@@ -18,6 +18,11 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     # The reader acting or choosing (decision 4): the price a member would pay for a wished card, on the wish's form.
     /\APrice you'd pay \([A-Z]{3}\)\z/,
     /\AThe most you would pay for one copy\.\z/,
+    # The reader acting or choosing (decision 4): the same price on a wish's row, and the tag that judges a price by it.
+    /\AYou'd pay .+\z/,
+    /\AAt or under your price\z/,
+    # The scanner's running line, which stays (decision 5): what cards get, on a sitting with nothing scanned yet.
+    /\ACards you scan now: .+\.\z/,
     # The reader choosing (decision 4): the printing of a Got it.
     /\AWhich printing did you get\?\z/,
     # The reader choosing (decision 4): the currency.
@@ -30,8 +35,11 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     /\ACheck your connection and load it again\.\z/
   ]
 
-  # Elements that carry on a sentence; any other one ends it, as does a link styled as a control of its own.
+  # Elements that carry on a sentence; any other one ends it, as does a link styled as a control of its own and each item
+  # of a wish's prices, which are spans laid out apart with no full stop between them.
   def inline_elements = %w[a abbr b bdi code em i kbd mark q s small span strong sub sup time u wbr]
+
+  def items_of_their_own = %w[c-wish__market c-wish__pay c-badge]
 
   def html = Nokogiri::HTML5(response.body)
 
@@ -40,7 +48,8 @@ RSpec.describe "The words of the household collection's pages", type: :request d
       next runs.last << child.text if child.text?
       next unless child.element?
 
-      inline = inline_elements.include?(child.name) && !(child.name == "a" && child["class"])
+      inline = inline_elements.include?(child.name) && !(child.name == "a" && child["class"]) &&
+        !child["class"].to_s.split.intersect?(items_of_their_own)
       runs << +"" unless inline
       runs_of_text(child, runs)
       runs << +"" unless inline
@@ -63,16 +72,55 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     sentences_of_the_reader.each { found[it] ||= name }
   end
 
+  # Judges the page, and makes sure it drew the state it was opened for: a state that stopped being drawn would be swept
+  # no longer, and nothing else would say so.
+  def judge_state(name, drawn, found)
+    judge(name, found)
+    expect(html.at_css("body").text.squish).to include(drawn), "#{name} didn't draw \"#{drawn}\""
+  end
+
+  # What {CollectionPagesHelpers#fill} leaves no room for, so it is asked before: the collection's empty states, and a
+  # sitting with a condition set and nothing scanned.
+  def sweep_the_empty_states(found)
+    { collection_path => "No cards in the household collection yet.",
+      wishes_path => "The household wishlist lists the cards the household wants.",
+      decks_path => "No decks yet.",
+      locations_path => "No locations yet." }.each do |path, drawn|
+      get path
+      judge_state(path, drawn, found)
+    end
+    patch scanner_sitting_path, params: { kind: "shared", sitting: { condition: "near_mint" } },
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    get scanner_path
+    judge_state("an empty sitting with a condition set", "Cards you scan now: Near mint.", found)
+  end
+
+  # A number-entry line and a scanner entry whose copies have gone since they were added.
+  def sweep_the_changed_lines(records, found)
+    records[:account].lots.destroy_all
+    { collection_number_entry_path(type: "mtg", set: records[:set].code, language: "en") => "main li .c-tag",
+      scanner_path => "#scanner_sitting .c-tag" }.each do |path, tag|
+      get path
+      judge(path, found)
+      expect(html.css(tag).map { it.text.squish }).to include("Changed in the household collection"), "#{path} drew no changed line"
+    end
+  end
+
   def expect_the_households_words(user)
-    records = fill(household_collection_of(user))
+    account = household_collection_of(user)
     use_household_collection(user)
-    work_in(user, records)
     found = {}
+    sweep_the_empty_states(found)
+    records = fill(account)
+    work_in(user, records)
     pages(records).each do |path|
       get path
       judge(path, found)
     end
+    get wishes_path
+    [ "You'd pay $3.00", "At or under your price" ].each { judge_state("a wish within its limit", it, found) }
     pages_after_a_write(user, records) { judge(it, found) }
+    sweep_the_changed_lines(records, found)
     expect_only_listed(found)
   end
 

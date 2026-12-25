@@ -44,7 +44,7 @@ class LotsController < ApplicationController
     @lot.destroy!
     BulkRemoval.supersede!(Current.session)
     redirect_to lot_return_path(@lot.entry), status: :see_other,
-      notice: "Removed #{@lot.quantity} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) from #{helpers.by_collection("your collection", "the household collection")}."
+      notice: "Removed #{@lot.quantity} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) from #{helpers.collection_words}."
   end
 
   private

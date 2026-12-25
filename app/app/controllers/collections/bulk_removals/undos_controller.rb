@@ -7,7 +7,7 @@ class Collections::BulkRemovals::UndosController < ApplicationController
   def create
     removal = Current.session.bulk_removals.where(account: Current.account).find(params[:bulk_removal_id])
     undone = removal.undo!(sort: return_sort)
-    held = helpers.by_collection("your collection", "the household collection")
+    held = helpers.collection_words
     redirect_to return_path, status: :see_other,
       notice: "Restored #{helpers.items_count(removal.copies)} to #{held}.#{helpers.restored_without_location(undone.unplaced)}"
   rescue BulkRemoval::NotUndoable

@@ -12,7 +12,7 @@ class Collections::BulkRemovalsController < ApplicationController
     return refuse(BulkSelection.none_left_message(Current.account)) unless selection?
 
     removal = BulkRemoval.remove!(@selection)
-    held = helpers.by_collection("your collection", "the household collection")
+    held = helpers.collection_words
     redirect_to @bulk_path, status: :see_other, notice: "Removed #{helpers.items_count(removal.copies)} from #{held}.",
       flash: { undo: removal.id }
   end

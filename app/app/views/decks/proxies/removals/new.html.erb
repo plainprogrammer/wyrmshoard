@@ -3,7 +3,7 @@
 <main class="c-main c-page c-decks">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Remove the proxies of <%= proxy_name(@proxy) %> from <%= proxy_zone_label(@deck, @proxy.zone) %>?</h1>
-    <p>This removes <%= pluralize(number_with_delimiter(@proxy.quantity), "proxy", "proxies") %> from this zone. No copy in <%= by_collection("your collection", "the household collection") %> is removed or changed.</p>
+    <p>This removes <%= pluralize(number_with_delimiter(@proxy.quantity), "proxy", "proxies") %> from this zone. No copy in <%= collection_words %> is removed or changed.</p>
     <div class="c-form__actions">
       <%= button_to "Remove", deck_proxy_path(@deck, @proxy), method: :delete, class: "c-btn c-btn--danger" %>
       <%= link_to "Cancel", deck_path(@deck), class: "c-btn c-btn--secondary" %>

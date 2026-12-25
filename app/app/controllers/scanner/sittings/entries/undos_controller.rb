@@ -16,7 +16,7 @@ class Scanner::Sittings::Entries::UndosController < ApplicationController
 
     copy = helpers.scanner_copy(entry.printing, entry.finish)
     BulkRemoval.supersede!(Current.session) if entry.undo!
-    message = "Removed 1 × #{copy} from #{helpers.by_collection("your collection", "the household collection")}."
+    message = "Removed 1 × #{copy} from #{helpers.collection_words}."
     render turbo_stream: [ say_in("scanner_list_status", message), *added_line(message), *sitting_redraw(focus: :heading) ]
   rescue Scanner::SittingEntry::NotUndoable => error
     refusal = (helpers.household_words? ? HOUSEHOLD_REFUSED : REFUSED).fetch(error.message)

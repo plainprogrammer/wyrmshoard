@@ -153,6 +153,30 @@ RSpec.describe "The household collection's words on Add by number and the scanne
     expect(text("#scanner_added_action a")).to eq([ "Open your collection" ])
   end
 
+  # A flash as a request before an upgrade left it, written into the session cookie: no request of this build keeps one.
+  def keep_in_the_flash(values)
+    jar = ActionDispatch::TestRequest.create(Rails.application.env_config.dup).cookie_jar
+    key = Rails.application.config.session_options.fetch(:key)
+    jar.encrypted[key] = { value: { "session_id" => SecureRandom.hex(16), "flash" => { "discard" => [], "flashes" => values } } }
+    cookies[key] = jar[key]
+  end
+
+  # A sitting ended just before an upgrade left its count, not its sentence: it reads as that release wrote it, which named
+  # no collection.
+  it "words a sitting's count kept from before the upgrade as it was worded then", :aggregate_failures do
+    work_in_the_household_collection
+
+    keep_in_the_flash("sitting_summary" => 3)
+    get scanner_path
+
+    expect(text("#scanner_added_text")).to eq([ "Added 3 cards in this sitting." ])
+
+    keep_in_the_flash("sitting_summary" => 1)
+    get scanner_path
+
+    expect(text("#scanner_added_text")).to eq([ "Added 1 card in this sitting." ])
+  end
+
   it "says a gone location in the household's words (AC-2.2)", :aggregate_failures do
     work_in_the_household_collection
     gone = "That location isn't one of the household collection's any more. Choose again."

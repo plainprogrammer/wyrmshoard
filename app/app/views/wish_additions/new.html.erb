@@ -1,4 +1,4 @@
-<% heading = by_collection("Add #{@identity.name} to your wishlist", "Add #{@identity.name} to the household wishlist") %>
+<% heading = "Add #{@identity.name} to #{wishlist_words}" %>
 <% content_for :title, "#{heading} · Wyrm's Hoard" %>
 <%= render "layouts/appbar", section: nil, detail: true, back_path: @back_path %>
 <main class="c-main c-page c-wishes">

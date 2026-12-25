@@ -17,9 +17,13 @@ class ScannersController < ApplicationController
     def scanner_line
       if (summary = flash[:sitting_summary])
         # The summary says where the sitting was; the link says what it opens, which is the working collection.
-        { message: summary, link: [ helpers.by_collection("Open your collection", "Open the household collection"), collection_path ] }
+        { message: sitting_summary(summary), link: [ "Open #{helpers.collection_words}", collection_path ] }
       elsif (message = flash[:alert] || flash[:notice])
         { message:, alert: flash[:alert].present?, removal_undo: (flash[:undo] unless flash[:alert]) }
       end
     end
+
+    # The sentence the sitting's end wrote. A release before spec 127 kept the count of cards instead, so a sitting ended
+    # just before an upgrade arrives as an Integer: it reads as that release wrote it, which named no collection.
+    def sitting_summary(kept) = kept.is_a?(Integer) ? "Added #{helpers.pluralize(kept, "card")} in this sitting." : kept
 end

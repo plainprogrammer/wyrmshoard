@@ -18,6 +18,22 @@ module CollectionWordsHelper
   # @return [String]
   def by_collection(own, household) = household_words? ? household : own
 
+  # The working collection as a sentence names it (spec 127 FR-1), the one definition of the pair; a sentence that has
+  # one in it is built from this. A model says its own by its record's account (decision 6).
+  #
+  # @return [String] "your collection" or "the household collection"
+  def collection_words = by_collection("your collection", "the household collection")
+
+  # The working collection's wishlist as a sentence names it, the one definition of the pair.
+  #
+  # @return [String] "your wishlist" or "the household wishlist"
+  def wishlist_words = by_collection("your wishlist", "the household wishlist")
+
+  # The name of swapping a proxy for a free copy (spec 070): the deck's row menu, and the title and heading of its page.
+  #
+  # @return [String] "Use my copy" or "Use a household copy"
+  def use_copy_label = by_collection("Use my copy", "Use a household copy")
+
   # The words a result line that names no collection gains (decision 3).
   #
   # @return [String] " in the household collection", or ""
@@ -29,7 +45,7 @@ module CollectionWordsHelper
   # @param location [Location, nil] a place, or a zone with its parent loaded
   # @return [String] the words that follow "to"
   def added_to(location)
-    location ? "#{location.label}#{in_household_collection}" : by_collection("your collection", "the household collection")
+    location ? "#{location.label}#{in_household_collection}" : collection_words
   end
 
   # The refusal of an add past the lot cap: the card search's quick add and the scanner's.
@@ -49,15 +65,15 @@ module CollectionWordsHelper
   # The tag of an added copy that has since changed, so its line can't be undone: number entry's and the scanner's.
   #
   # @return [String]
-  def changed_in_collection = by_collection("Changed in your collection", "Changed in the household collection")
+  def changed_in_collection = "Changed in #{collection_words}"
 
   # The link from the import's preview and its failure back to the collection page.
   #
   # @return [String]
-  def back_to_collection_label = by_collection("Back to your collection", "Back to the household collection")
+  def back_to_collection_label = "Back to #{collection_words}"
 
   # The placeholder and accessible name of the collection page's search field, in both its modes.
   #
   # @return [String]
-  def collection_search_label = by_collection("Search your collection", "Search the household collection")
+  def collection_search_label = "Search #{collection_words}"
 end

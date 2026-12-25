@@ -422,6 +422,29 @@ RSpec.describe "The household collection's result lines", type: :request do
 
       expect(text(".c-field__error")).to eq([ "A wish can hold at most 9,999. The household already wants 9,999." ])
     end
+
+    # The two ways a Got it's Undo fails in its write: the wish would pass 9,999, or the lot no longer saves.
+    it "for a Got it's Undo that would take the wish past 9,999" do
+      got_it(wish)
+      acquisition = flash[:got_it]
+      wish.reload.update!(quantity: Wish::MAX_QUANTITY)
+
+      post wish_acquisition_undo_path(acquisition), params: { return_to: wishes_path, **drawn_for_household }
+
+      expect(flash[:alert]).to eq("A wish can hold at most 9,999. The household already wants 9,999.")
+    end
+
+    it "for a Got it's Undo of a lot a catalog refresh left with a finish its printing no longer has", :aggregate_failures do
+      create(:lot, account: shared, entry: card, quantity: 1, finish: "foil") # stays, so the Undo saves it
+      got_it(wish)
+      acquisition = flash[:got_it]
+      MTG::Printing.find_by!(entry: card).update!(finishes: %w[nonfoil])
+
+      post wish_acquisition_undo_path(acquisition), params: { return_to: wishes_path, **drawn_for_household }
+
+      expect(flash[:alert]).to eq("Those copies have changed in the household collection, so this can't be undone.")
+      expect(shared.lots.sole.quantity).to eq(2)
+    end
   end
 end
 # rubocop:enable RSpec/MultipleMemoizedHelpers

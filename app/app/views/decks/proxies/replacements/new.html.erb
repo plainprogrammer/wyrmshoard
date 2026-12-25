@@ -1,10 +1,9 @@
-<% use_copy = by_collection("Use my copy", "Use a household copy") %>
-<% content_for :title, "#{use_copy} of #{@proxy.entry.name} · Wyrm's Hoard" %>
+<% content_for :title, "#{use_copy_label} of #{@proxy.entry.name} · Wyrm's Hoard" %>
 <%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(@deck) %>
 <main class="c-main c-page c-decks">
   <div class="c-pagehead">
     <div>
-      <h1 class="c-pagehead__title"><%= use_copy %> of <%= @proxy.entry.name %></h1>
+      <h1 class="c-pagehead__title"><%= use_copy_label %> of <%= @proxy.entry.name %></h1>
       <p class="c-pagehead__stats"><%= replaces_line(@deck, @proxy) %></p>
     </div>
   </div>

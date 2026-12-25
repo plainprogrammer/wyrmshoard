@@ -3,7 +3,7 @@
 <main class="c-main c-page">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">End this sitting?</h1>
-    <p>You added <%= pluralize(@count, "card") %><%= by_collection("", " to the household collection") %> in this sitting. They stay in <%= by_collection("your collection", "the household collection") %>; the list of adds and its Undo buttons go.</p>
+    <p>You added <%= pluralize(@count, "card") %><%= by_collection("", " to the household collection") %> in this sitting. They stay in <%= collection_words %>; the list of adds and its Undo buttons go.</p>
     <div class="c-form__actions">
       <%= button_to "End sitting", scanner_sitting_ending_path, class: "c-btn c-btn--danger", form: { data: { turbo: false } } %>
       <%= link_to "Cancel", scanner_path, class: "c-btn c-btn--secondary" %>

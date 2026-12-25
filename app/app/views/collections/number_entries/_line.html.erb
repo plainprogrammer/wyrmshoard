@@ -1,13 +1,13 @@
 <%# locals: (line:, page_params:) %>
 <li>
   <span><%= line.entry.name %></span>
-  <span class="c-list__meta"><span class="c-numentry__data"><%= set_number(line.entry) %> · ×<%= line.quantity %></span> · <%= number_entry_finish(line) %><% if (place = line.lot&.place_label) %> · in <%= place %><% end %><% if line.to_wishlist? %> · on <%= by_collection("your wishlist", "the household wishlist") %><% end %></span>
+  <span class="c-list__meta"><span class="c-numentry__data"><%= set_number(line.entry) %> · ×<%= line.quantity %></span> · <%= number_entry_finish(line) %><% if (place = line.lot&.place_label) %> · in <%= place %><% end %><% if line.to_wishlist? %> · on <%= wishlist_words %><% end %></span>
   <span class="c-list__end">
     <% if line.undoable? %>
       <%= button_to "Undo", collection_number_entry_line_undo_path(line), params: page_params, class: "c-btn c-btn--secondary c-btn--sm",
-            "aria-label": "Undo #{line.quantity} × #{number_entry_copy(line)}#{line.to_wishlist? ? " on #{by_collection("your wishlist", "the household wishlist")}" : number_entry_place(line)}" %>
+            "aria-label": "Undo #{line.quantity} × #{number_entry_copy(line)}#{line.to_wishlist? ? " on #{wishlist_words}" : number_entry_place(line)}" %>
     <% else %>
-      <span class="c-tag"><%= line.to_wishlist? ? by_collection("Changed in your wishlist", "Changed in the household wishlist") : changed_in_collection %></span>
+      <span class="c-tag"><%= line.to_wishlist? ? "Changed in #{wishlist_words}" : changed_in_collection %></span>
     <% end %>
   </span>
 </li>

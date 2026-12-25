@@ -28,7 +28,7 @@ class Collections::NumberEntries::Lines::UndosController < ApplicationController
       return "#{undone}#{helpers.in_household_collection}." unless line.to_wishlist?
 
       wish = Current.account.wishes.find_by(id: line.wish_id)
-      "#{undone} from #{helpers.by_collection("your wishlist", "the household wishlist")}.#{now_wanted(wish) if wish}"
+      "#{undone} from #{helpers.wishlist_words}.#{now_wanted(wish) if wish}"
     end
 
     def refuse(message, status:)

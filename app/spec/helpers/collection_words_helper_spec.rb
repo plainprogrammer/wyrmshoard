@@ -46,6 +46,42 @@ RSpec.describe CollectionWordsHelper, type: :helper do
     end
   end
 
+  describe "#collection_words" do
+    it "names the collection a sentence speaks of", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.collection_words).to eq("your collection")
+
+      work_in_household_collection
+
+      expect(helper.collection_words).to eq("the household collection")
+    end
+  end
+
+  describe "#wishlist_words" do
+    it "names the wishlist a sentence speaks of", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.wishlist_words).to eq("your wishlist")
+
+      work_in_household_collection
+
+      expect(helper.wishlist_words).to eq("the household wishlist")
+    end
+  end
+
+  describe "#use_copy_label" do
+    it "names whose copy a proxy is swapped for", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.use_copy_label).to eq("Use my copy")
+
+      work_in_household_collection
+
+      expect(helper.use_copy_label).to eq("Use a household copy")
+    end
+  end
+
   describe "#collection_search_label" do
     it "names the collection the search field searches", :aggregate_failures do
       work_in_own_collection

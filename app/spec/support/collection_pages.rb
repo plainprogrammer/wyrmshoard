@@ -40,7 +40,10 @@ module CollectionPagesHelpers
     create(:lot, account:, entry: printing("Zoned Card #{account.id}"), location: deck.zone("main"))
     empty_deck = create(:deck, account:, name: "Empty deck")
     proxy = create(:deck_proxy, account:, zone: deck.zone("main"), entry: card)
-    wish = create(:wish, account:, entry: card, quantity: 3)
+    # A limit over the market price, so that its row says both "You'd pay" and "At or under your price".
+    wish = create(:wish, account:, entry: card, quantity: 3, max_price_cents: 300)
+    seed_market_price(card, 100)
+    finish_price_run(on: Date.new(2026, 11, 12)) unless PriceRefreshRun.exists? # once: a second call of this has its run
     any_wish = create(:wish, account:, identity: printing("Wanted #{account.id}").identity)
     { account:, set:, card:, twins:, place:, empty_place:, lot:, deck:, empty_deck:, proxy:, wish:, any_wish: }
   end

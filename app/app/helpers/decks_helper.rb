@@ -77,8 +77,7 @@ module DecksHelper
     finish = line.finish && row.lines.size > 1 ? "#{proxy_finish_label(row.entry, line.finish)} " : ""
     case verb
     when "Use"
-      use = by_collection("Use my copy", "Use a household copy")
-      finish.empty? ? use : "#{use} for #{finish}proxy"
+      finish.empty? ? use_copy_label : "#{use_copy_label} for #{finish}proxy"
     when "Add" then finish.empty? ? "Add a new copy" : "Add a new copy for #{finish}proxy"
     when "Change" then "Change #{finish}proxy count"
     else "Remove #{finish}proxy"
@@ -187,6 +186,6 @@ module DecksHelper
   # @return [String]
   def deck_removal_sentence(proxies)
     what = proxies.positive? ? "its zones and its #{pluralize(number_with_delimiter(proxies), "proxy", "proxies")} are" : "its zones are"
-    "This removes the deck, and #{what} removed with it. No copy in #{by_collection("your collection", "the household collection")} is removed or changed."
+    "This removes the deck, and #{what} removed with it. No copy in #{collection_words} is removed or changed."
   end
 end
