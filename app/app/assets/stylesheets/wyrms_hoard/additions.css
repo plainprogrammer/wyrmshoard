@@ -1155,6 +1155,21 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
    line, kept apart. */
 .c-status__message + .c-status__message { margin-top:var(--space-2); }
 
+/* ---------- Households on the admin users page (spec 131) ---------- */
+/* The export's `.c-table td` is nowrap, and a user's or a household's name can be 100 characters with no space, so the cells
+   of the two admin tables wrap. A count stays whole, and the "…" menu's cell is left alone, so its items don't break. */
+.c-admin__table td:not(.is-num):not(.c-table__actions) { white-space:normal; overflow-wrap:anywhere; }
+.c-admin__table td.c-admin__role { white-space:nowrap; }
+/* The users table has five columns of text and figures: from 640 to 899px of container they don't fit without breaking a
+   word or an address in the middle, so it keeps the narrow layout there, the facts under the name. Below 640px the export's
+   own rules give the same. The Households table's three columns fit. */
+@container collection (min-width: 640px) and (max-width: 899px) {
+  .c-admin__users .is-opt { display:none; }
+  .c-admin__users .c-table__sub { display:block; font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+}
+.c-admin__households { margin-top:var(--space-6); }
+.c-admin__households .c-section__title { margin-bottom:var(--space-2); }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations
