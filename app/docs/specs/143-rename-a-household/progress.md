@@ -6,3 +6,5 @@ Ruling: Gate A approved by the coordinator under the maintainer's delegation, P1
 Phase: specify — complete — 2026-12-25
 Ruling: Baseline is bin/ci fast with two workers, not the full suite — the full run needs a coordinator slot and is taken before the push — a system spec already failing on the base would show only then
 Phase: execute — started — 2026-12-25
+Ruling: Spec 1.0.1, AC-3.3 checks the line under the collection switch at 700px instead of 345 and 361px — the design system hides it below 640px — the maintainer may want that line on phones, which is CollectionSwitch's to change
+Task 1: complete — commits c6f79390..31b4a8df — tests: 141 model, migration and upgrade-check examples, 0 failures

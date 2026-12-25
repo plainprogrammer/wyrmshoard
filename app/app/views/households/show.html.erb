@@ -12,6 +12,10 @@
       <% if @named %><p class="c-pagehead__stats"><%= household_stats_line(@memberships.size, @shared_copies) %></p><% end %>
     </div>
   </div>
+  <%# Spec 143 decision 1: a manager's, where the page shows the name. %>
+  <% if @named && @membership.manager? %>
+    <p><%= link_to "Rename", edit_household_path, class: "c-btn c-btn--secondary c-btn--sm" %></p>
+  <% end %>
   <% if @named %>
     <%# The join's steps answer with this page too, so its partials are named by their full path. %>
     <%= render "households/members", memberships: @memberships, own: @membership %>

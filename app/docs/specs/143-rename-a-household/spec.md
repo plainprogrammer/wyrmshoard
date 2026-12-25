@@ -2,7 +2,7 @@
 
 **Type:** bounded
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-25 (one review round); P1 to P4 ruled by the coordinator as recommended, the maintainer may veto before the merge
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-25
 **Branch:** `143-rename-a-household`
 **Issue:** [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555), households lane
@@ -72,7 +72,7 @@ A household of one made by a departure is named for its user, as before, whateve
 
 - [ ] **AC-3.1** Given a manager about to make a member a manager When they open the confirmation Then it says decision 7's sentence.
 - [ ] **AC-3.2** Given a manager working in the household collection When they open the Rename page Then it has no collection bar and its form no `kind`, and saving renames the household and says decision 5's line with nothing about a collection.
-- [ ] **AC-3.3** Given a household name of 100 characters with no space When the household page, the Rename page (with its longest error), the result line, the join's confirmation and the line under the collection switch are drawn 345px and 361px wide Then nothing scrolls sideways.
+- [ ] **AC-3.3** Given a household name of 100 characters with no space When the household page, the Rename page (with its longest error), the result line and the join's confirmation are drawn 345px and 361px wide, and the line under the collection switch, which is hidden below 640px, is drawn 700px wide Then nothing scrolls sideways.
 
 ## Contracts
 
@@ -112,3 +112,4 @@ Shipped examples this changes: `spec/requests/households_spec.rb` (the manager's
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-25 | First draft from #555 and specs 090, 113, 120, 123, 130 and 131 |
+| 1.0.1 | 2026-12-25 | AC-3.3 corrected during the build: the line under the collection switch is not drawn below 640px (`CollectionSwitch.md`), so it is checked at 700px; no behaviour changed |
