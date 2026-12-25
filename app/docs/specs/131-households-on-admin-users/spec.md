@@ -1,7 +1,7 @@
 # Feature 131: Households on the Admin Users Page
 
 **Type:** bounded
-**Status:** Draft
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-25 (one review round); P1 to P3 ruled by the coordinator as written, the maintainer may veto before the merge
 **Version:** 1.0.0
 **Created:** 2026-12-25
 **Branch:** `131-households-on-admin-users`
@@ -16,7 +16,7 @@ Several people can share one household since spec 120, and an admin who creates 
 
 ## Decisions
 
-P1 to P3 are product calls put to the coordinator at Gate A, each written here on its recommendation.
+P1 to P3 are product calls, ruled by the coordinator at Gate A on 2026-12-25 as written here; the maintainer may veto them before the merge.
 
 1. **Two places (P1).** The users table gains a "Household" column with the name of each user's household, followed by a muted "only member" when the user is alone in it. The mark tells "Ada's household" of someone alone from a shared one of the same name. Under the table a section, "Households", has a table with the columns "Household", "Members" and "Household copies", one row per listed household. A count is read there once per household, and two households with the same name (spec 122, an accepted limit) are told apart by their members.
 2. **Which households are listed (P2):** those with a household collection, which is every household of two or more and a household of one that had company (spec 123 decision 1). With none, the page has no "Households" section. Every user's row names their household either way, on an instance where no one shares one too.
