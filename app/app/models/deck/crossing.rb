@@ -5,7 +5,8 @@
 #
 # @see file:collection-and-lots.md
 class Deck::Crossing
-  # Rows written or deleted by one statement, so that a move's statements don't grow one per lot or proxy.
+  # Rows written or deleted by one statement, so that a move's statements don't grow one per lot or proxy. Half of
+  # {Lot::BulkMove}'s batch of ids, since an insert here carries whole rows; neither figure is measured.
   BATCH = 500
 
   # The destination can't take the deck: its name or its limit. Nothing was written.

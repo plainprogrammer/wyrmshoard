@@ -183,6 +183,19 @@ RSpec.describe Deck::Crossing, type: :model do
     rows = [ shared.locations, shared.decks, shared.lots, shared.deck_proxies ].flat_map(&:to_a)
     expect(rows.flat_map { [ it.created_at, it.updated_at ] }).to eq([ Time.current ] * 22)
     expect(shared.lots.map(&:lot_key)).to eq(shared.lots.map { Lot.key_for(it.finish, it.condition, it.price_paid_cents, it.location_id) })
+    crossing(shared.decks.sole, to: "personal").call!
+    expect(contents(own)).to eq(was)
+  end
+
+  it "moves a deck larger than a batch whole", :aggregate_failures do
+    stub_const("Deck::Crossing::BATCH", 2)
+    deck = stocked(name: "Many", size: 5)
+    was = contents(own, "Many")
+
+    crossing(deck).call!
+
+    expect(contents(shared, "Many")).to eq(was)
+    expect([ own.lots.count, own.deck_proxies.count ]).to eq([ 0, 0 ])
   end
 
   it "gives every row a new id", :aggregate_failures do

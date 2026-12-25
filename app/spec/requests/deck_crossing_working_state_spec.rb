@@ -136,7 +136,8 @@ RSpec.describe "What a deck's move leaves behind", type: :request do
     set_sitting(browsers[third], location_id: zone.id)
     select_under(browsers[member], "", shown_ids: [ shared.lots.where(location: zone).first.id ], ticked_ids: [ shared.lots.where(location: zone).first.id ])
     select_under(browsers[owner], "deck:#{deck.location_id}", all: "1", header_toggled: "1")
-    expect([ member, owner ].map { BulkSelection.find_by!(session: Session.find_by!(user: it)).lots.count }).to eq([ 1, 4 ])
+    select_under(browsers[third], zone.id.to_s, all: "1", header_toggled: "1")
+    expect([ member, owner, third ].map { BulkSelection.find_by!(session: Session.find_by!(user: it)).lots.count }).to eq([ 1, 4, 4 ])
     wish_lines = NumberEntry::Line.to_wishlist.order(:id).map(&:attributes)
 
     move(deck, to: "personal", session: browsers[member])
@@ -149,6 +150,7 @@ RSpec.describe "What a deck's move leaves behind", type: :request do
       expect_nothing_to_act_on(browsers[user], place)
       expect_sitting_and_list_let_go(browsers[user], user, card)
     end
+    expect_nothing_to_act_on(browsers[third], place)
   end
 
   it "Got it's Undo is refused", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- Got it, the move, the Undo

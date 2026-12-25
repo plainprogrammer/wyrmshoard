@@ -137,6 +137,7 @@ RSpec.describe "Writes that race a deck's move", type: :request do
       "Got it" => -> { post wish_acquisition_path(wish), params: { lot: { quantity: "1", finish: "nonfoil", location_id: zone.id }, shown: Wish::GotIt.shown_for(wish), **drawn_for_own } },
       "format change" => -> { patch deck_format_path(deck), params: { deck: { format: "mtg/commander" }, **drawn_for_own } },
       "Use my copy" => -> { post deck_proxy_replacement_path(deck, proxy), params: { lots: { loose.id => "1" }, shown: { loose.id => "2" }, **drawn_for_own } },
+      "Add a new copy" => -> { post deck_proxy_copy_path(deck, proxy), params: { lot: { quantity: "1", finish: "nonfoil" }, shown_quantity: "1", **drawn_for_own } },
       "proxy count change" => -> { patch deck_proxy_path(deck, proxy), params: { proxy: { quantity: "4" }, **drawn_for_own } }
     }
     writes.each do |name, write|
