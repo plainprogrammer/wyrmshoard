@@ -258,6 +258,46 @@ RSpec.describe User, type: :model do
     end
   end
 
+  # No `before`: the `:committed` example builds its rows in its own body.
+  describe "the delete of a manager where there can be two (spec 130 decision 8)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let(:sam) { create(:user, name: "Sam") }
+
+    def make_manager(user) = Membership.find_by!(user_id: user.id).update!(role: "manager")
+
+    # A request has the query cache on, and may have asked who is stranded before another process changed the roles.
+    it "decides the delete on the roles as committed, past the query cache", :aggregate_failures, :backup, :committed do
+      join_household(sam, of: ada)
+      make_manager(sam)
+      manager = described_class.find(ada.id)
+
+      ActiveRecord::Base.cache do
+        expect(manager.members_stranded_by_delete).to eq([])
+        sqlite(instance_database) { it.execute("UPDATE memberships SET role = 'member' WHERE user_id = ?", [ sam.id ]) }
+
+        expect(manager.destroy).to be(false)
+      end
+      expect(described_class.exists?(ada.id)).to be(true)
+    end
+
+    %w[Ada Sam].each do |deleted|
+      it "lets either of two managers be deleted, and not the one left alone: #{deleted} (AC-4.2)", :aggregate_failures do
+        join_household(sam, of: ada)
+        make_manager(sam)
+        noor = join_household(create(:user, name: "Noor"), of: ada)
+        manager, other = deleted == "Ada" ? [ ada, sam ] : [ sam, ada ]
+
+        expect(Household::Roles.new(user: other).step_down!).to eq(:stepped_down)
+        expect(described_class.find(manager.id).destroy).to be(false)
+        expect(described_class.find(manager.id).members_stranded_by_delete).to contain_exactly(other, noor)
+
+        make_manager(other)
+        expect(described_class.find(manager.id).destroy).to be_destroyed
+        expect_household_invariants!
+      end
+    end
+  end
+
   describe "#members_stranded_by_delete (spec 120 decision 14)" do
     let(:ada) { create(:user, name: "Ada") }
     let(:sam) { create(:user, name: "Sam") }

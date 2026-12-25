@@ -151,6 +151,24 @@ RSpec.describe Household::Roles, type: :model do
     expect_household_invariants!
   end
 
+  # The three writes that take a manager away, each answering whether it was made (AC-4.1). Writes are serialized, so two
+  # at once are one after the other, in either order.
+  {
+    "steps down" => ->(user) { described_class.new(user:).step_down! == :stepped_down },
+    "leaves" => ->(user) { Household::Leaving.new(user:).leave! == :left },
+    "is deleted" => ->(user) { User.find(user.id).destroy != false }
+  }.to_a.repeated_permutation(2) do |(first, write_first), (second, write_second)|
+    it "Ada #{first}, then Bo #{second}: the second is refused", :aggregate_failures do
+      bo = create(:user, name: "Bo")
+      join_household(bo, of: ada)
+      make_manager(bo)
+      join_sam
+
+      expect([ instance_exec(ada, &write_first), instance_exec(bo, &write_second) ]).to eq([ true, false ])
+      expect_household_invariants!
+    end
+  end
+
   # A request has the query cache on: a demotion by another process after the first read must still be seen.
   it "decides stepping down on the roles as committed", :aggregate_failures, :backup, :committed do
     join_sam
