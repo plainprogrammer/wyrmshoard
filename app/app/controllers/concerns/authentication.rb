@@ -62,8 +62,9 @@ module Authentication
       session.delete(:return_to_after_authenticating) || collection_path
     end
 
+    # Signs +user+ in: the session and its cookie. Nil, with neither, when {User#start_session} refuses.
     def start_new_session_for(user)
-      user.sessions.create!.tap do |new_session|
+      user.start_session&.tap do |new_session|
         Current.session = new_session
         set_session_cookie(new_session)
       end

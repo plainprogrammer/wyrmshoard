@@ -11,8 +11,9 @@ class SessionsController < ApplicationController
   end
 
   def create
-    if (user = User.authenticate_by(email_address: params[:email_address].to_s, password: params[:password].to_s))
-      start_new_session_for(user)
+    user = User.authenticate_by(email_address: params[:email_address].to_s, password: params[:password].to_s)
+    # A password changed since it was checked makes no session, and is answered as a wrong one (#561).
+    if user && start_new_session_for(user)
       redirect_to after_authentication_url, status: :see_other
     else
       render_new("Email or password is incorrect.", :unprocessable_content)
