@@ -1,8 +1,8 @@
 class Household
   # Joining another household with its invitation code (spec 120 decisions 7 to 10): the one write that moves a person and
-  # their account there, and the one place a membership is replaced. Leaving (#382) is to reuse it. Both of a join's steps ask
-  # here, `check` before the confirmation and `join!` on its button, so they refuse alike and in one order: whether the
-  # person is alone, which says nothing about the code, then the code, then whose it is.
+  # their account there. The membership is replaced by `Household#admit!`, which a departure (`Household::Leaving`) uses too.
+  # Both of a join's steps ask here, `check` before the confirmation and `join!` on its button, so they refuse alike and in
+  # one order: whether the person is alone, which says nothing about the code, then the code, then whose it is.
   #
   # @see file:tenancy-and-accounts.md
   class Joining
@@ -77,11 +77,7 @@ class Household
       end
 
       def move(invitation)
-        membership = Membership.find_by!(user_id: @user.id)
-        old = membership.household
-        membership.delete # without callbacks: a membership refuses to be destroyed on its own
-        Membership.create!(household: invitation.household, user: @user, role: :member)
-        @user.account.reload.update!(household: invitation.household)
+        old = invitation.household.admit!(@user, role: :member)
         old.destroy! # raises, so everything rolls back, if anything is still in it; its own code goes with it
         invitation.destroy! # a code works once (spec 120 decision 3)
       end

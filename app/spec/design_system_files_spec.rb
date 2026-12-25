@@ -79,6 +79,19 @@ RSpec.describe "Design system files" do
     end
   end
 
+  describe "the household departures block (spec 122)" do
+    let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
+    let(:block) { additions[%r{/\* -+ Household departures \(spec 122\).*?(?=\n\n/\* -|\z)}m] }
+
+    it "keeps the spacing rule in a block of its own, above the reduced-motion block", :aggregate_failures do
+      expect(additions.scan("/* ---------- Household departures (spec 122)").size).to eq(1)
+      expect(block.to_s.gsub(%r{/\*.*?\*/}m, "").strip).to eq(".c-status__message + .c-status__message { margin-top:var(--space-2); }")
+      expect(block.to_s.scan(/spec \d+/).uniq).to eq([ "spec 122" ])
+      expect(additions.index("Household departures (spec 122)").to_i).to be > additions.index("Households (spec 113)")
+      expect(additions.index("Household departures (spec 122)").to_i).to be < additions.index("Reduced motion, app-wide (spec 080")
+    end
+  end
+
   describe "the licences page's block (spec 087)" do
     let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
     let(:block) { additions[%r{/\* -+ Licences \(spec 087\).*?(?=\n\n/\* -|\z)}m] }

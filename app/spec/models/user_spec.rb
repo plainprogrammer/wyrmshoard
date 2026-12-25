@@ -89,6 +89,45 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "#claim_household_removal (spec 122 decision 7)" do
+    let(:user) { create(:user).tap { it.update!(removed_from_household: "Ada's household") } }
+
+    def statements(&)
+      seen = []
+      ActiveSupport::Notifications.subscribed(->(*, payload) { seen << payload[:sql] }, "sql.active_record", &)
+      seen
+    end
+
+    it "claims the notice once (AC-3.6)", :aggregate_failures do
+      first = described_class.find(user.id)
+      second = described_class.find(user.id)
+      updated_at = first.updated_at
+      travel 1.day
+
+      expect([ first.claim_household_removal, second.claim_household_removal ]).to eq([ "Ada's household", nil ])
+      expect(described_class.find(user.id)).to have_attributes(removed_from_household: nil, updated_at:)
+      expect([ first, second ].map(&:removed_from_household)).to eq([ nil, nil ])
+      expect([ first, second ].map(&:changed?)).to eq([ false, false ])
+    end
+
+    it "runs no query for a user owed nothing (AC-3.8)", :aggregate_failures do
+      nothing = create(:user)
+
+      expect(statements { expect(nothing.claim_household_removal).to be_nil }).to be_empty
+    end
+
+    [ ActiveRecord::StatementTimeout, SQLite3::BusyException ].each do |error|
+      it "says nothing and leaves it owed when the database is busy (#{error})", :aggregate_failures do
+        claimant = described_class.find(user.id)
+        allow(described_class).to receive(:where).and_raise(error)
+
+        expect(claimant.claim_household_removal).to be_nil
+        expect(claimant.removed_from_household).to eq("Ada's household")
+        expect(described_class.find(user.id).removed_from_household).to eq("Ada's household")
+      end
+    end
+  end
+
   describe "#members_stranded_by_delete (spec 120 decision 14)" do
     let(:ada) { create(:user, name: "Ada") }
     let(:sam) { create(:user, name: "Sam") }

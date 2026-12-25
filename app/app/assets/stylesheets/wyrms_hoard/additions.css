@@ -1150,6 +1150,11 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
    Spec 105's `body:has(.c-wishes)` rule is now redundant and stays. */
 .c-status__message { overflow-wrap:anywhere; }
 
+/* ---------- Household departures (spec 122) ---------- */
+/* A removed member's alert stands above the page's own result line or alert (spec 122 decision 7): two lines of one status
+   line, kept apart. */
+.c-status__message + .c-status__message { margin-top:var(--space-2); }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

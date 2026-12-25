@@ -1,0 +1,27 @@
+<%= render "layouts/appbar", section: nil, detail: true, back_path: household_path %>
+<% if @only_manager %>
+  <%# Spec 122 decision 4 (HouseholdPage.md, Confirmations and refusals): a household never loses its last manager. %>
+  <% content_for :title, "You're the only manager · Wyrm's Hoard" %>
+  <main class="c-main c-page c-household">
+    <section class="c-confirm">
+      <h1 class="c-pagehead__title">You're the only manager</h1>
+      <p>Make another member a manager before you leave.</p>
+      <div class="c-form__actions">
+        <%= link_to "Back to the household", household_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    </section>
+  </main>
+<% else %>
+  <% content_for :title, "Leave household · Wyrm's Hoard" %>
+  <main class="c-main c-page c-household">
+    <section class="c-confirm">
+      <h1 class="c-pagehead__title">Leave <%= @household_name %>?</h1>
+      <p><%= leave_sentence(@copies) %></p>
+      <div class="c-form__actions">
+        <%= button_to "Leave household", household_membership_path, method: :delete, class: "c-btn c-btn--danger" %>
+        <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    </section>
+  </main>
+<% end %>
+<%= render "layouts/tabbar", section: nil %>
