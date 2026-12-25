@@ -48,7 +48,8 @@ class Location < ApplicationRecord
   scope :placeable, -> { where(kind: %w[place deck_zone]) }
 
   # The place or zone with this id, for a write that names one, its parent loaded so a message can read its label. Call it on
-  # the account's relation (`Current.account.locations.find_placeable!(id)`), so another account's id is not found either.
+  # the account's relation (`Current.account.locations.find_placeable!(id)`; a crossing calls it on the destination's
+  # locations, {Household::Crossing}), so another account's id is not found either.
   # Text is checked before it is cast: `find("12abc")` would read it as 12.
   #
   # @param id [Integer, String, nil]

@@ -20,6 +20,6 @@ A `StatusMessage` that offers one follow-up action, such as the one-time Undo af
 - The layout shows an alert in preference to a notice, and never offers an Undo beside an alert, so a refusal is never hidden behind an older confirmation.
 - A removed member's alert (`StatusMessage`, spec 122 decision 7) is the one alert that can stand beside an Undo: it is a line of its own above the page's line, whose Undo stays and works. It is about the household, not the action, so it hides nothing.
 - Got it's result with Undo is one sentence, as above (spec 105 decision 15): "Added 2 × Sol Ring (C21 · 263) to Blue binder, and you still want 1." (`GotIt`). Its button posts to `/wishlist/acquisitions/:id/undo` with the Wishlist page as `return_to`, and once it can't be used answers "This can no longer be undone." (spec 117 decision 8, AC-3.5, AC-3.12).
-- **Households (spec 113).** A move between collections is drawn with no Undo: #385 decides for one lot and #386 for many. If #385 adds it, the lot's result is one sentence, as `MoveBetweenCollections` writes it.
+- **Households (spec 113).** A move between collections has no Undo: one lot has none (spec 139) and #386 decides for many. Were one added, the lot's result is one sentence, as `MoveBetweenCollections` writes it.
 
 **In the household collection** (spec 127). The sentence names the collection: "Removed 312 items from the household collection.", and Got it's "Added 2 × Sol Ring (C21 · 263) to Blue binder in the household collection, and the household still wants 1." (decisions 2 and 3, AC-2.1).

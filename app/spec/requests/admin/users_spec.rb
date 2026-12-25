@@ -293,6 +293,113 @@ RSpec.describe "User administration", type: :request do
     end
   end
 
+  # The refusal is worded after the model's transaction has ended, so the household can have changed by then (#577).
+  context "when the household changes between a refused delete and the words for it (#577)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let(:words) { "Ada's household changed just now, so nothing was deleted. Try again." }
+
+    before { sign_in_as(admin) }
+
+    def alert = Nokogiri::HTML5(response.body).at_css(".c-status__message--alert")
+
+    def rows = [ User.count, Account.count, Membership.count, Household.count, Lot.count ]
+
+    # Runs +change+ once the delete has been refused and before the controller words the refusal.
+    def after_refusal(change)
+      allow(User).to receive(:find).and_wrap_original do |find, *args|
+        find.call(*args).tap do |user|
+          allow(user).to receive(:destroy).and_wrap_original { |destroy| destroy.call.tap { change.call } }
+        end
+      end
+    end
+
+    # A change may add or remove rows of its own, so "nothing was deleted" is the user, their account and their membership
+    # still being there.
+    def expect_nothing_deleted
+      expect(response).to redirect_to(admin_users_path).and have_http_status(:see_other)
+      expect(flash[:alert]).to eq(words)
+      expect([ User.exists?(ada.id), Account.exists?(ada.account_id), Membership.exists?(user_id: ada.id) ]).to all(be(true))
+      expect_household_invariants!
+    end
+
+    it "asks the admin to try again when the other member has left", :aggregate_failures do
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      after_refusal(-> { Household::Leaving.new(user: User.find_by!(id: sam.id)).leave! })
+
+      delete admin_user_path(ada)
+
+      expect_nothing_deleted
+    end
+
+    it "asks the admin to try again when the user has made the other member a manager", :aggregate_failures do
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      after_refusal(-> { Household::Roles.new(user: User.find_by!(id: ada.id)).promote!(sam.id) })
+
+      expect { delete admin_user_path(ada) }.not_to change { rows }
+
+      expect_nothing_deleted
+    end
+
+    it "asks the admin to try again when the household collection has been emptied", :aggregate_failures do
+      held = create(:lot, account: ada.membership.household.ensure_shared_account!)
+      after_refusal(-> { held.destroy! })
+
+      delete admin_user_path(ada)
+
+      expect_nothing_deleted
+    end
+
+    # A collection's refusal comes before anything has read the user's household, so it is read while the delete is refused.
+    it "names the household that refused, though another admin has deleted the user since", :aggregate_failures do
+      held = create(:lot, account: ada.membership.household.ensure_shared_account!)
+      after_refusal(lambda do
+        held.destroy!
+        User.find_by!(id: ada.id).destroy!
+      end)
+
+      delete admin_user_path(ada)
+
+      expect(response).to redirect_to(admin_users_path).and have_http_status(:see_other)
+      expect(flash[:alert]).to eq(words)
+    end
+
+    it "names the household that refused, though the user has joined another since", :aggregate_failures do
+      noor = create(:user, name: "Noor")
+      held = create(:lot, account: ada.membership.household.ensure_shared_account!)
+      after_refusal(lambda do
+        held.destroy!
+        join_household(User.find_by!(id: ada.id), of: noor)
+      end)
+
+      delete admin_user_path(ada)
+
+      expect(flash[:alert]).to eq(words)
+      expect(User.exists?(ada.id)).to be(true)
+    end
+
+    it "names the household by its stored name, which the users page shows as text", :aggregate_failures do
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      ada.membership.reload.household.update!(name: "The <b>Vault</b>")
+      after_refusal(-> { Household::Leaving.new(user: User.find_by!(id: sam.id)).leave! })
+
+      delete admin_user_path(ada)
+      follow_redirect!
+
+      expect(alert.text).to eq("The <b>Vault</b> changed just now, so nothing was deleted. Try again.")
+      expect(alert.css("b")).to be_empty
+    end
+
+    it "raises for a refusal that is neither of the two, as before", :aggregate_failures do
+      bo = create(:user, name: "Bo")
+      allow(User).to receive(:find).and_wrap_original do |find, *args|
+        find.call(*args).tap { |user| allow(user).to receive(:destroy).and_return(false) }
+      end
+
+      expect { delete admin_user_path(bo) }.to raise_error(ActiveRecord::RecordNotDestroyed)
+      expect(User.exists?(bo.id)).to be(true)
+    end
+  end
+
   context "when signed in as a member" do
     before { sign_in_as(create(:user)) }
 

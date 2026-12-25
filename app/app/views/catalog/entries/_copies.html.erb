@@ -26,6 +26,7 @@
                   <div class="c-menu__list">
                     <%= link_to "Edit copy", edit_lot_path(lot, **card_params), class: "c-menu__item" %>
                     <%= link_to "Move copies", new_lot_move_path(lot, **card_params), class: "c-menu__item" %>
+                    <% if Current.households_show? %><%= link_to by_collection("Move to household collection…", "Move to my collection…"), new_lot_crossing_path(lot, **card_params), class: "c-menu__item" %><% end %>
                     <div class="c-menu__sep"></div>
                     <%= link_to "Remove", new_lot_removal_path(lot, **card_params), class: "c-menu__item c-menu__item--danger" %>
                   </div>
