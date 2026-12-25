@@ -41,6 +41,8 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     /\AOnly you can see them there\.\z/,
     # The member's own collection, the destination, seen from the household's (spec 139).
     /\AMove to my collection\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139): the card page's row menu item.
+    /\AMove to my collection…\z/,
     # The member's own collection, the destination, seen from the household's (spec 139).
     /\AMoved .+ to your collection.*\z/
   ]

@@ -49,6 +49,42 @@ RSpec.describe "Moving a lot's copies to the other collection", type: :request d
     expect(texts(".c-form__actions a")).to eq([ "Cancel" ])
   end
 
+  describe "the row menu" do
+    def menu_links = page_html.css("#copies .c-menu__list a").map { [ it.text, it["href"] ] }
+
+    def links_of(lot, move:, **address)
+      [ [ "Edit copy", edit_lot_path(lot, **address) ], [ "Move copies", new_lot_move_path(lot, **address) ],
+        [ move, new_lot_crossing_path(lot, **address) ], [ "Remove", new_lot_removal_path(lot, **address) ] ]
+    end
+
+    it "offers the move after Move copies when households show", :aggregate_failures do
+      sign_in_as(member)
+      mine = own_lot
+
+      get catalog_entry_path(entry)
+      expect(menu_links).to eq(links_of(mine, move: "Move to household collection…"))
+
+      use_household_collection(member)
+      theirs = lot_in(shared)
+      get catalog_entry_path(entry, from: "collection")
+      expect(menu_links).to eq(links_of(theirs, move: "Move to my collection…", from: "collection"))
+    end
+
+    it "offers nothing where households do not show", :aggregate_failures, :public_catalog do
+      loner = create(:user)
+      mine = lot_in(loner.account)
+
+      get catalog_entry_path(entry)
+      expect(response).to have_http_status(:ok)
+      expect(menu_links).to eq([])
+
+      sign_in_as(loner)
+      get catalog_entry_path(entry)
+      expect(menu_links.map(&:first)).to eq([ "Edit copy", "Move copies", "Remove" ])
+      expect(menu_links.map(&:last)).not_to include(new_lot_crossing_path(mine))
+    end
+  end
+
   describe "the page" do
     before { sign_in_as(member) }
 
