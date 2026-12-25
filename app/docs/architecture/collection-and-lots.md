@@ -571,4 +571,4 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 | 2026-12-24 | Spec 118 (Add by number to the wish list: the destination control and its address, wish lines through `Wish.add!`, their Undo and its refusal, one list for both kinds, number entry as the third way to add a wish; #494): scope, glossary, number entry, the wish list, named constants, the finish-and-Location decision's exception and sources updated | #552 |
 | 2026-12-24 | Spec 116 (the wish list is in the export and an applied file replaces it, ending the number-entry list; #490): invariants, the wish list and sources | #557 |
 | 2026-12-24 | Spec 117 (Got it: its pages, the chooser, the one write, the Got it record and its Undo, and what an import apply ends; #492) | #554 |
-
+| 2026-12-24 | Spec 124 (the wish list's market price: which price a wish reads, the tag, the note, the price sort and its limit, its constants; #491) | spec 124's pull request |
