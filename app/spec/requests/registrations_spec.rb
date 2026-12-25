@@ -92,4 +92,27 @@ RSpec.describe "Sign-up", type: :request do
     get new_registration_path
     expect(response).to redirect_to(collection_path)
   end
+
+  # Sign-up makes its session as sign-in does, so a change between the two is refused here too (#561).
+  describe "a password changed between the new user's save and the session" do
+    before do
+      create(:admin)
+      InstanceSetting.current.update!(sign_up_open: true)
+      allow(Registration).to receive(:new).and_wrap_original do |build, *args|
+        build.call(*args).tap do |registration|
+          allow(registration).to receive(:save).and_wrap_original do |save|
+            save.call.tap { User::Command.call(email: "ann@example.test", password: "the next password") }
+          end
+        end
+      end
+    end
+
+    it "keeps the account and sends the person to sign in, with no session", :aggregate_failures do
+      expect { post registration_path, params: params }.to change(User, :count).by(1)
+      expect(response).to redirect_to(new_session_path)
+      expect(response).to have_http_status(:see_other)
+      expect(Session.count).to eq(0)
+      expect(cookies[:session_id]).to be_blank
+    end
+  end
 end
