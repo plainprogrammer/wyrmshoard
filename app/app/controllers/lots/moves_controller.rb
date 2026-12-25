@@ -20,7 +20,8 @@ class Lots::MovesController < ApplicationController
   end
 
   private
-    def set_lot = @lot = Current.account.lots.includes({ location: :parent }, entry: :set).find(params[:lot_id])
+    # A borrowed lot is closed (spec 142 AC-4.3).
+    def set_lot = @lot = Current.account.lots.not_borrowed.includes({ location: :parent }, entry: :set).find(params[:lot_id])
 
     # The To field's choices: "No location" first unless the lot is already unplaced, then Places and Decks, the lot's own place or
     # zone left out (spec 065 decision 7). @offered says whether there is anything to move to.

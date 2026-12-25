@@ -35,7 +35,7 @@ module CollectionLanding
       when %r{\Alocations(/|\z)} then locations_path
       when %r{\Awishes(/|\z)} then wishlist_landing(path, query)
       when "catalog/entries", "catalog/identities" then [ path, query_string ].compact.join("?") # the same page: the catalog is global
-      when "lots", "lots/removals", "lots/moves", "lots/crossings", "deck_additions", "wish_additions", "catalog/quick_adds"
+      when "lots", "lots/removals", "lots/moves", "lots/crossings", "lots/returns", "deck_additions", "wish_additions", "catalog/quick_adds"
         card_landing(route, query, account)
       when %r{\Acollections/number_entries(/|\z)} then collection_number_entry_path
       when "currencies" then edit_currency_path

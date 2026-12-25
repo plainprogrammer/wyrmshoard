@@ -45,9 +45,10 @@ class BulkSelection < ApplicationRecord
   def context?(query, sort, location: "") = self.query == query && sort_key == sort.key && location_filter == location
 
   # The selected lots, always within the account, the filter and the place (AC-8.1, AC-8.2). A removed or foreign location
-  # matches no lot, so nothing is selected (spec 037 decision 7).
+  # matches no lot, so nothing is selected (spec 037 decision 7). A borrowed lot is never among them, whatever the filter
+  # holds, so no bulk action reaches one (spec 142 AC-4.4).
   def lots
-    matching = CollectionFilter.lots(account, query, location_filter)
+    matching = CollectionFilter.lots(account, query, location_filter).not_borrowed
     all_matching? ? matching.where.not(id: marks.select(:lot_id)) : matching.where(id: marks.select(:lot_id))
   end
 

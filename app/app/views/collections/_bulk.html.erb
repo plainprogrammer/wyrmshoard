@@ -1,7 +1,7 @@
 <%# locals: (table:, state:, prices:) %>
 <%# Bulk mode (spec 006 Stories 4–5, FR-4): one PATCH form. The filter input, the Location select (spec 037) and the Filter button sit in the filter bar and join the form by its id; Filter is the first submit button, so Enter filters. It is visible beside the select, and only for screen readers without one. The view switch stays outside the form. The filter bar and the bulk bar share one sticky block below the app header, so the bulk bar's buttons also join by id. %>
 <div class="c-collection" data-controller="search-shortcut bulk-selection"
-     data-bulk-selection-matching-value="<%= table.matching_quantity %>" data-bulk-selection-base-value="<%= state.copies_off_page %>">
+     data-bulk-selection-matching-value="<%= table.selectable_quantity %>" data-bulk-selection-base-value="<%= state.copies_off_page %>">
   <div class="c-bulkhead">
     <div class="c-filterbar" role="search">
       <label class="c-input"><%= render "icons/search" %><%= search_field_tag :q, table.query, form: "bulk", id: nil, placeholder: collection_search_label,
@@ -14,7 +14,7 @@
       <div class="c-filterbar__end"><%= render "collections/view_switch", view: "table", bulk: true %></div>
     </div>
     <div class="c-bulkbar" role="region" aria-label="Bulk actions">
-      <div class="c-bulkbar__count" data-bulk-selection-target="count"><%= selection_count(state, table.matching_quantity) %></div>
+      <div class="c-bulkbar__count" data-bulk-selection-target="count"><%= selection_count(state, table.selectable_quantity) %></div>
       <div class="c-bulkbar__extra">
         <%= button_tag "Set condition…", type: "submit", form: "bulk", name: "go", value: "set_condition", class: "c-btn c-btn--secondary c-btn--sm" %>
         <% if table.choices? %><%= button_tag "Move to…", type: "submit", form: "bulk", name: "go", value: "move", class: "c-btn c-btn--secondary c-btn--sm" %><% end %>
@@ -30,6 +30,9 @@
         </div>
       </details>
       <%= button_tag "Done", type: "submit", form: "bulk", name: "go", value: "done", class: "c-btn c-btn--primary c-btn--sm", data: { bulk_selection_target: "done" } %>
+      <% if (borrowed = table.borrowed_quantity).positive? %>
+        <p class="c-bulkbar__note"><%= number_with_delimiter(borrowed) %> borrowed <%= borrowed == 1 ? "copy" : "copies" %> can't be selected.</p>
+      <% end %>
     </div>
   </div>
   <%= form_with url: collection_selection_path, method: :patch, id: "bulk" do %>

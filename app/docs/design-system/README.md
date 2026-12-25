@@ -205,7 +205,7 @@ App additions (spec 131, in `wyrms_hoard/additions.css`): no new component. `c-a
 
 App additions (spec 132, #367, in `wyrms_hoard/additions.css`): `PriceRefreshLog` (`c-runlog`, `c-runlog__list`, `__run`, `__gap`, `__head`, `__status`, `__reason`, `__counts`, `__size`, `__details`), the admin's price refresh log: a row per run in a `c-list`, its other figures in a disclosure, and a sunken row for days with no run.
 
-App additions (spec 142, #388, in `wyrms_hoard/additions.css`): `BorrowedCopies`, what the household collection shows of copies lent to members: "Borrowed by <name>" where a place is written, the card page's fourth stat (`c-stats--four`, `ItemPage`) and the location filter's "Borrowed" choice (`FilterSelect`).
+App additions (spec 142, #388, in `wyrms_hoard/additions.css`): `BorrowedCopies`, what the household collection shows of copies lent to members: "Borrowed by <name>" where a place is written, the card page's fourth stat (`c-stats--four`, `ItemPage`) the location filter's "Borrowed" choice (`FilterSelect`), bulk mode's line of what it can't select (`c-bulkbar__note`, `BulkForm`) and the "Mark returned" page.
 
 ## Logo
 

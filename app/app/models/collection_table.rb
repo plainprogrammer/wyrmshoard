@@ -26,4 +26,15 @@ class CollectionTable
     @lots ||= sort.apply(matching_lots.joins(entry: :set)).preload({ location: :parent }, entry: :set)
       .offset(pagination.offset).limit(PER_PAGE).to_a
   end
+
+  # The matching copies that are lent to members: shown in bulk mode and never selectable (spec 142 AC-4.4). One query for
+  # a collection that lends, none otherwise.
+  #
+  # @return [Integer]
+  def borrowed_quantity = @borrowed_quantity ||= borrowed? ? matching_lots.borrowed.sum(:quantity) : 0
+
+  # The matching copies bulk mode can select, which its count is of.
+  #
+  # @return [Integer]
+  def selectable_quantity = matching_quantity - borrowed_quantity
 end

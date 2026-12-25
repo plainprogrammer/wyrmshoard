@@ -18,8 +18,12 @@ What a page shows of household copies that are lent to a member (spec 142). A bo
 </dl>
 ```
 
-`c-stats--four` is the four-up strip, two by two below 640px, with `space-3` side padding in place of `space-4` so that four fit beside the card's image.
+`c-stats--four` is the four-up strip, two by two below 800px of the page container: beside the card's image four columns are too narrow for "Free to use" on a page under that.
 
 **The filter.** While a copy is lent, the household collection's location filter offers "Borrowed" after "No location" (`FilterSelect`), even with no place and no deck. A search under it that matches nothing reads `No borrowed cards in the household collection match "<q>".`
+
+**A lent lot is closed.** Its row menu, on the card page and in the table, holds only "Mark returned…": no Edit copy, Move copies, Move to my collection or Remove. In bulk mode it has no checkbox and the bar says how many copies can't be selected (`BulkForm`).
+
+**Mark returned** is `Move copies`' form on a page of its own, `main.c-page.c-household` (a borrower's long name wraps): the heading "Mark copies of <name> (SET · number) returned", the lot's line with "Borrowed by <name>" and its quantity, a "Copies" number field prefilled with all, the primary "Mark returned" and a secondary "Cancel" back to the card. A count out of range reads "Choose from 1 to N copies." under the field.
 
 **Words.** Never "you" for the borrower on a household page, and never the borrower's deck or zone.

@@ -147,6 +147,8 @@ Rails.application.routes.draw do
     resource :move, only: %i[new create], module: :lots
     # Spec 139: copies moved between the member's own collection and the household's; `direction` names the kind.
     resource :crossing, only: %i[new create], module: :lots
+    # Spec 142: "Mark returned" on a borrowed lot. Named apart from `lot_return_path`, which is `CardContext`'s helper.
+    resource :return, only: %i[new create], module: :lots, as: :marked_return
   end
 
   # The self-hosted OCR engine for the card scanner (spec 007, ADR 0001).

@@ -210,9 +210,17 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
 }
 
 /* ---------- Four-stat strip (spec 142): the card page with a Borrowed count ---------- */
-/* The export's strip is four across, and two by two below 640px; beside the card's image the four are narrow, so their side
-   padding is one step down and "Free to use" stays on one line. */
-.c-stats--four .c-stat { padding-left:var(--space-3); padding-right:var(--space-3); }
+/* The export's strip is four across, and two by two below 640px. Beside the card's image a page under 800px leaves each of
+   four too little room, and "Free to use" broke in two, so the strip turns two by two there too. */
+@container page (max-width: 799px) {
+  .c-stats.c-stats--four { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .c-stats.c-stats--four .c-stat + .c-stat { border-left:0; }
+  .c-stats.c-stats--four .c-stat:nth-child(even) { border-left:1px solid var(--line); }
+  .c-stats.c-stats--four .c-stat:nth-child(n+3) { border-top:1px solid var(--line); }
+}
+
+/* ---------- Bulk bar note (spec 142): what bulk mode can't select, on a line of its own under the bar's controls ---------- */
+.c-bulkbar__note { flex-basis:100%; margin:0; font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
 
 /* ---------- Card page "In decks" (spec 073): a deck's name wraps ---------- */
 /* The export's `.c-table td` is nowrap, and the only rule that lets a deck's name wrap is the Decks pages' (`.c-decks td:first-child`),

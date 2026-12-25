@@ -58,7 +58,7 @@ RSpec.describe "The collection a page's forms carry", type: :request do
     end
     pages_after_a_write(user, records) { expect_drawn_for(account.kind, it, found, stamp:) }
     # A person households don't show for has no crossing page to crawl: the route is 404 to them (spec 139).
-    missed = write_routes - found.uniq - script_sent - (crossings_show?(records) ? [] : crossing_write_routes)
+    missed = write_routes - found.uniq - script_sent - (crossings_show?(records) ? [] : crossing_write_routes) - other_loan_write_routes(records)
     expect(missed).to be_empty, "no crawled form posts to #{missed.join(", ")}"
   end
 

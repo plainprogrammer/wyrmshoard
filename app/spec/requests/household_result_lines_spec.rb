@@ -39,6 +39,10 @@ RSpec.describe "The household collection's result lines", type: :request do
         move: { copies: "1", location_id: "" }, **drawn_for_household }
       flash[:notice]
     },
+    "lots/returns#create" => -> {
+      post lot_marked_return_path(borrowed), params: { return: { copies: "1" }, **drawn_for_household }
+      flash[:notice]
+    },
     "collections/condition_changes#create" => -> {
       select_owned
       post collection_condition_change_path, params: { condition: "", **drawn_for_household }
@@ -189,6 +193,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "lots#destroy" => -> { "Removed 2 × #{shown} from the household collection." },
     "lots/moves#create" => -> { "Moved 1 × #{shown} to Binder in the household collection." },
     "lots/crossings#create" => -> { "Moved 1 × #{shown} to your collection, and 1 is still in the household collection." },
+    "lots/returns#create" => -> { "Returned 1 × #{shown} to the household collection." },
     "collections/condition_changes#create" => -> { "Cleared the condition of 2 items in the household collection." },
     "collections/moves#create" => -> { "Moved 2 items to Binder in the household collection." },
     "collections/bulk_removals#create" => -> { "Removed 2 items from the household collection." },
@@ -237,6 +242,12 @@ RSpec.describe "The household collection's result lines", type: :request do
   def work_in_the_household_collection
     sign_in_as(member)
     use_household_collection(member)
+  end
+
+  # A lot of the card lent to the member.
+  def borrowed
+    loan = create(:loan, member:)
+    create(:lot, account: loan.account, entry: card, location: loan.location, quantity: 2, finish: "nonfoil")
   end
 
   def select_owned
