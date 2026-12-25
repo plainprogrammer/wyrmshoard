@@ -388,16 +388,17 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
       expect(CurrentPrice.where(catalog_entry_id: [ absent.id, retired.id ])).to be_empty
     end
 
-    it "leaves a price whose printing is in a language the run did not read, or the primary lacks, and does not count it (AC-3.7)", :aggregate_failures do
+    it "leaves a price whose printing is in a language the run did not read or of another type, or the primary lacks, and does not count it (AC-3.7)", :aggregate_failures do
       seed_candidates(10)
       japanese = widget_entry("ja-1", language: "ja").tap { seed_price(it, 100) }
+      other_type = widget_entry("gizmo-1", collectible_type: "gizmos").tap { seed_price(it, 100) }
       CurrentPrice.insert_all!([ { catalog_entry_id: 9_999_999, price_source_id: price_source_row.id, price_series_id: series_row.id, cents: 5, reported_on: Date.new(2026, 11, 12), changed_on: Date.new(2026, 11, 12) } ])
       use_widget_sources(records: keep_quotes(10))
 
       run = refresh.call
 
-      expect(run).to have_attributes(removed: 0, removals_withheld: 0)
-      expect(CurrentPrice.where(catalog_entry_id: [ japanese.id, 9_999_999 ]).count).to eq(2)
+      expect(run).to have_attributes(removed: 0, removals_withheld: 0, removal_candidates: 10)
+      expect(CurrentPrice.where(catalog_entry_id: [ japanese.id, other_type.id, 9_999_999 ]).count).to eq(3)
     end
 
     it "leaves a price of a series the source no longer declares, and does not count it (AC-3.7)", :aggregate_failures do
@@ -555,7 +556,7 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
     end
 
     # A full slice of ids: with a few, SQLite picks the primary key whatever the statement says (#551). The 999 other
-    # prices name printings the primary lacks, which the walk asks about all the same.
+    # prices name printings the primary lacks, whose ids are in the lookup all the same.
     it "reads the catalog by its primary key in the removal walk, so a slice doesn't read the whole catalog (#551)", :aggregate_failures, price_history: :off do
       entry = widget_entry("w-1")
       seed_price(entry, 100)
