@@ -17,3 +17,6 @@ Task T6: complete — commits 786aebee..6075a6cb — tests: none (documents, rea
 Task T7: complete — commits 6075a6cb..5fd586f4 — tests: phone spec 1 example, 0 failures; bin/ci fast 6524 examples, 0 failures, 1 pending; bin/ci checks exit 0
 Phase: execute — complete — 2026-12-25
 Phase: review — complete — 2026-12-25
+Finding: final review on opus SPEC-ALIGNED, 0 blocking, 1 major and 5 minor, all fixed in d1a5a5d0 and aaec7267 — noted
+Phase: review — complete — 2026-12-25
+Handoff: review — done: built, reviewed and fixed, lessons saved, all local — next: distil, merge origin/main, one push, draft PR, CI, ready; after the merge retire spec 127's plan and fill its pull request number into the area docs' distillation logs — open: Gate A rulings 1 to 3 for the maintainer
