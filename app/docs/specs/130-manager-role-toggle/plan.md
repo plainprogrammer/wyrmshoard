@@ -23,7 +23,7 @@
 
 1. **The delete reads a role cached by the request.** A household would be left with no manager. Pinned in T2: test case "decides the delete on the roles as committed, past the query cache".
 2. **A manager stepped down by another process still promotes.** Pinned in T1: test case "refuses a promotion by an actor demoted since the request read them".
-3. **A stepped-down manager still withdraws the code.** The old check sits outside the write. Pinned in T3: test case "keeps the code of a manager who stepped down since they were read".
+3. **A stepped-down manager still withdraws the code.** The old check sits outside the write. Pinned in T3: test cases "keeps the code of a manager who stepped down since they were read" (the model) and "answers 404 and keeps the code when the manager stepped down after the request read their role" (the controller).
 4. **Two role writes at once, in either order, delete included.** Pinned in T2: test case "Ada <write>, then Bo <write>: the second is refused".
 5. **The quiet answer to an already-promoted member leaks to a plain member.** A plain member naming a manager must get 404. Pinned in T4: test case "answers 404 to whoever isn't a manager".
 
@@ -85,18 +85,18 @@ RSpec.describe Household::Roles, type: :model do
   let(:sam) { create(:user, name: "Sam") }
 
   # No `before`: a later `:committed` example in this file must build its rows in its own body.
-  def household = join_household(sam, of: ada)
+  def join_sam = join_household(sam, of: ada) # once per example
   def roles(user) = described_class.new(user:)
   def role_of(user) = Membership.find_by!(user_id: user.id).role
 
   it "makes a plain member a manager" do
-    household
+    join_sam
     roles(ada).promote!(sam.id.to_s)
     expect(role_of(sam)).to eq("manager")
   end
 
   it "refuses the only manager's stepping down", :aggregate_failures do
-    household
+    join_sam
     expect(roles(ada).step_down!).to eq(:only_manager)
     expect(role_of(ada)).to eq("manager")
   end
@@ -235,7 +235,7 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 - `sends a plain member and a person alone to the household page with no message` — GET and POST (AC-2.7).
 - `lets one of two managers step down when both confirm` — two sessions (`open_session`, as `spec/requests/household_departures_spec.rb` does): the first steps down, the second's POST answers 303 to the refusal; one manager (AC-2.8).
 - `refuses stepping down once the other manager has left` — two managers and a member: the other leaves through the app, the actor's POST answers 303 to the refusal and one manager remains (AC-2.9).
-- `lets the only manager hand on and leave` — promote Sam through the app, then `DELETE household_membership_path`: "You left Ada's household.", Sam remains a manager (AC-3.2).
+- `lets the only manager hand on and leave` (pin) — promote Sam through the app, then `DELETE household_membership_path`: "You left Ada's household.", Sam remains a manager (AC-3.2).
 - `lets the only manager hand on and stay as a member` — promote, step down: Ada a member of the same household, its page with a Leave section (AC-3.3).
 - `sends a visitor to sign in` (AC-4.3).
 
@@ -272,7 +272,7 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 ### Task T7: The only manager sees the Leave section (P1)
 
 **Files:**
-- Modify: `app/controllers/concerns/shows_household.rb`, `app/views/households/show.html.erb`, `app/views/households/_leave.html.erb` (comment), `spec/requests/household_leaving_spec.rb`, `spec/requests/households_spec.rb`, `spec/requests/household_roles_page_spec.rb`
+- Modify: `app/controllers/concerns/shows_household.rb`, `app/views/households/show.html.erb`, `app/views/households/_leave.html.erb` (comment), `spec/requests/household_leaving_spec.rb`, `spec/requests/households_spec.rb`
 
 **Interfaces:**
 - Consumes: `Household::Leaving#check -> :ready | :alone | :only_manager`.
@@ -299,7 +299,7 @@ Run `bin/rspec spec/models/household/roles_spec.rb` and confirm both FAIL with `
 - `promotes through the row menu` — "Actions for Sam", "Make manager", button, status line (AC-1.1 to AC-1.3).
 - `steps down through the row menu` (AC-2.1 to AC-2.3).
 - `lets the only manager hand on and leave` — "Leave household", refusal, "Back to the household", promote, leave (AC-3.1, AC-3.2).
-- `fits at 345px and 361px with names of 100 characters and no space` (AC-4.4), as separate examples with their own fixtures: (a) two managers and a member: the household page with the own row's menu open, then with the member's open, each menu found by its `summary[aria-label=…]` and its own `.c-menu__list` measured for a left edge at or right of 0; both confirmations; (b) one manager and a member: both refusals (leave and step down); (c) the two result lines, reached by pressing the button inside the frame, with the roles put back by the model (`Membership#update!`) before the second width. A part that does not fit is a defect to report, not a style to add without saying so.
+- `fits at 345px and 361px with names of 100 characters and no space` (AC-4.4), as separate examples with their own fixtures: (a) two managers and a member: the household page with the own row's menu open, then with the member's open, each menu found by its `summary[aria-label=…]` and its own `.c-menu__list` measured for a left edge at or right of 0; both confirmations; (b) one manager and a member: both refusals (leave and step down); (c) the two result lines, reached by pressing the button inside the frame (the landing page may gain or lose a scrollbar, so assert its `document.documentElement.clientWidth` there and reopen with the measured scrollbar if it differs, as `spec/system/household_departures_spec.rb` does), with the roles put back by the model (`Membership#update!`) before the second width. A part that does not fit is a defect to report, not a style to add without saying so.
 
 **Implements:** FR-2 | **Satisfies:** AC-4.4
 **Depends on:** T7
