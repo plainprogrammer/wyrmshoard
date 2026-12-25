@@ -5,3 +5,5 @@ Phase: specify — complete — 2026-12-25
 Phase: plan — started — 2026-12-25
 Ruling: Execution mode Native — the tasks run in sequence on one test database, in batches given to implementer subagents as the coordinator's brief says — a slower run if two tasks could have run apart
 Phase: plan — complete — 2026-12-25
+Ruling: Baseline is the targeted specs of the areas the plan touches, not the whole suite — the branch is main at eb36d0e5 plus documents, sibling runs hold the load near 35, and the whole suite needs a slot — a failure elsewhere would show first in the integration wave
+Phase: execute — started — 2026-12-25
