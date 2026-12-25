@@ -94,3 +94,10 @@ Run on this machine, 2026-12-24:
 ## Not done
 
 - No browser check against a real catalog's card images.
+
+## Distillation
+
+2026-12-24: the current rules are in [collection and lots](../../architecture/collection-and-lots.md) (the wish list's
+market price, tag, note and price sort), [prices](../../architecture/prices.md) (the wish list as a caller of the reader) and
+[catalog core](../../architecture/catalog-core.md) (the vocabulary's `finishes_by_entry`), each with its Distillation log row.
+The design system's documents were changed with the code. The specs index reads Frozen, plan retirement owed.
