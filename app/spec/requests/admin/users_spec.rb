@@ -21,7 +21,7 @@ RSpec.describe "User administration", type: :request do
       create_lot_in_zone(deck, Catalog::Formats::CONSIDERING, quantity: 2)
       words = [ "Izzet Tempo", "Modern", "Sideboard", "Considering", "Main", "Deck" ]
 
-      [ admin_users_path, admin_catalog_path, admin_jobs_path ].each do |path|
+      [ admin_users_path, admin_catalog_path, admin_price_refreshes_path, admin_jobs_path ].each do |path|
         get path
         expect(response).to have_http_status(:ok)
         text = Nokogiri::HTML5(response.body).at_css("main").text
