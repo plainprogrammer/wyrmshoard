@@ -86,7 +86,6 @@ class Household
       write do
         removed = removable(member_id).user
         part(removed)
-        removed.association(:membership).reset # or the save below would validate, and save, the membership that was replaced
         removed.update!(removed_from_household: @household_name)
         removed
       end

@@ -13,3 +13,9 @@ Task T3: complete — commits db0aa192..8d3052de — tests: targeted 87 request 
 Task T4: complete — commits 8d3052de..78915599 — tests: in T3's line
 Ruling: T6 also adds the household page to spec/system/small_controls_touch_floor_spec.rb — the design system README asks it of a page with a new small control and the plan missed it — one more page measured in a system spec
 Ruling: One push only, no records-only second push; verification.md says the full bin/ci runs in the pre-push hook and the image and upgrade checks in CI, figures go in the PR body and worker_done — coordinator msg_6e77a05ba0bb — a figure missing from the repository's record
+Task T5: complete — commits 78915599..613d9ab0 — tests: in T7's line
+Task T6: complete — commits 65e7294e..6b978be0 — tests: system departures and households 16, design system households 32, touch floor 24, 0 failures (implementer)
+Task T7: complete — commits 1931ce98..cd659766 — tests: household request, model, helper and document specs 284 examples, 0 failures (implementer)
+Phase: execute — complete — 2026-12-24
+Phase: review — started — 2026-12-24
+Ruling: The review is recorded in verification.md with no evidence.md, coverage figure or chat sign-off — the coordinator's brief and the project's convention (documentation.md) say so, the project declares no coverage command, and a worker cannot ask in chat — an untested branch is found by the reviewer's reading alone

@@ -66,6 +66,8 @@ RSpec.describe "The alert of a removed member", type: :request do
   def unshown_requests
     {
       "a HEAD" => [ -> { head collection_path }, 200 ],
+      # turbo-rails draws a frame's answer in its own layout, with no status line, which is what keeps the alert here; the
+      # concern's `turbo_frame_request?` guards a frame layout of the app's own.
       "a Turbo frame's request" => [ -> { get collection_path, headers: { "Turbo-Frame" => "results" } }, 200 ],
       "the scanner" => [ -> { get scanner_path }, 200 ],
       "a redirecting GET" => [ -> { get new_household_membership_removal_path }, 302 ],

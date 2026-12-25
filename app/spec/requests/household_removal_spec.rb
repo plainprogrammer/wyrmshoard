@@ -110,6 +110,7 @@ RSpec.describe "Removing a member from a household", type: :request do
 
     [ sam, noor ].each do |member|
       switch_to(member)
+      expect(row_menus).to be_empty, "#{member.name} is drawn a row menu"
       [ ada, sam, noor ].each { expect_not_found(it.id) }
     end
 
