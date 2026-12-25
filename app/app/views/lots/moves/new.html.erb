@@ -8,7 +8,7 @@
     </div>
   </div>
   <% if !@offered %>
-    <p class="c-empty">You have no locations yet. <%= link_to "Add a location", locations_path %></p>
+    <p class="c-empty"><%= Lot::BulkMove.no_locations_message(Current.account) %> <%= link_to "Add a location", locations_path %></p>
     <div class="c-form__actions">
       <%= link_to "Cancel", catalog_entry_path(@lot.entry, **card_params), class: "c-btn c-btn--secondary" %>
     </div>

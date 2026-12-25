@@ -3,7 +3,7 @@
 <main class="c-main c-page c-locations">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Remove <%= @location.name %>?</h1>
-    <p>This removes the location from your list. No lot or copy in your collection is removed or changed.</p>
+    <p>This removes the location from <%= by_collection("your list", "the household collection") %>. No lot or copy in <%= by_collection("your collection", "the household collection") %> is removed or changed.</p>
     <div class="c-form__actions">
       <%= button_to "Remove", location_path(@location), method: :delete, class: "c-btn c-btn--danger" %>
       <%= link_to "Cancel", locations_path, class: "c-btn c-btn--secondary" %>

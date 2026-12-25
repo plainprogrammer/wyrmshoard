@@ -29,13 +29,6 @@ RSpec.describe "The words of the household collection's pages", type: :request d
 
   # Sentences a later task of the plan words, by that task; each goes as its task words it.
   def not_yet_sentences = {
-    /\AMy copies \(/ => "T2",
-    /\AThis removes the whole lot from your collection\.\z/ => "T2",
-    /\AThis removes [\d,]+ items? in [\d,]+ lots? from your collection\.\z/ => "T2",
-    /\AThis removes the location from your list\.\z/ => "T2",
-    /\ANo (lot or )?copy in your collection is removed or changed\.\z/ => "T2",
-    /a proxy is a card the deck needs that you don't own\.\z/i => "T2",
-    /\AUse my copy( of .+)?\z/ => "T2",
     /\AAdded \d+ × .+ to your collection\.\z/ => "T3",
     /\AYou added \d+ cards? in this sitting\.\z/ => "T3",
     /\AThey stay in your collection; / => "T3",

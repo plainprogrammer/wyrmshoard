@@ -66,7 +66,8 @@ module DecksHelper
 
   # A row menu item's words (spec 068 decision 5, spec 070 decision 1): "Use my copy", "Add a new copy", "Change proxy count",
   # "Remove proxy", with the finish named when the row has proxies of more than one finish: "Use my copy for Foil proxy",
-  # "Add a new copy for Foil proxy", "Change Foil proxy count", "Remove Foil proxy".
+  # "Add a new copy for Foil proxy", "Change Foil proxy count", "Remove Foil proxy". In the household collection the first is
+  # "Use a household copy" (spec 127).
   #
   # @param verb [String] "Use", "Add", "Change" or "Remove"
   # @param line [Deck::Page::Line]
@@ -75,7 +76,9 @@ module DecksHelper
   def proxy_item_label(verb, line, row)
     finish = line.finish && row.lines.size > 1 ? "#{proxy_finish_label(row.entry, line.finish)} " : ""
     case verb
-    when "Use" then finish.empty? ? "Use my copy" : "Use my copy for #{finish}proxy"
+    when "Use"
+      use = by_collection("Use my copy", "Use a household copy")
+      finish.empty? ? use : "#{use} for #{finish}proxy"
     when "Add" then finish.empty? ? "Add a new copy" : "Add a new copy for #{finish}proxy"
     when "Change" then "Change #{finish}proxy count"
     else "Remove #{finish}proxy"
@@ -184,6 +187,6 @@ module DecksHelper
   # @return [String]
   def deck_removal_sentence(proxies)
     what = proxies.positive? ? "its zones and its #{pluralize(number_with_delimiter(proxies), "proxy", "proxies")} are" : "its zones are"
-    "This removes the deck, and #{what} removed with it. No copy in your collection is removed or changed."
+    "This removes the deck, and #{what} removed with it. No copy in #{by_collection("your collection", "the household collection")} is removed or changed."
   end
 end

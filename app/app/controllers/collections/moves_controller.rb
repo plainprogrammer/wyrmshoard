@@ -53,7 +53,7 @@ class Collections::MovesController < ApplicationController
     # The order of answers (decision 6): BulkSelected has answered a GET with nothing selected; an account with no place and
     # no deck has nothing to move to, whatever was submitted. The selection is kept.
     def require_choices
-      redirect_to @bulk_path, status: :see_other, alert: Lot::BulkMove::NO_LOCATIONS unless @choices.any?
+      redirect_to @bulk_path, status: :see_other, alert: Lot::BulkMove.no_locations_message(Current.account) unless @choices.any?
     end
 
     # What the To field offers: the prompt, "No location" (left out under the "No location" filter), Places and Decks, the

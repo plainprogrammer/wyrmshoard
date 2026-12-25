@@ -17,6 +17,16 @@ class Deck::Addition
   # One radio of "What to use": its value (`copies`, `proxy:<finish key>` or `proxy`), its kind and the finish key for a proxy.
   Use = Data.define(:value, :kind, :finish)
 
+  # The sentence when there is no copy to use, by whose collection it is (spec 127 decision 6): the model's error here and
+  # the Use my copy page's empty state.
+  #
+  # @param name [String] the card's name
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.no_free_copy_message(name, account)
+    account&.shared? ? "The household collection has no free copy of #{name} to use." : "You have no free copy of #{name} to use."
+  end
+
   attribute :zone_id, :string
   attribute :quantity, :string, default: "1"
   attribute :use, :string
@@ -104,7 +114,7 @@ class Deck::Addition
         total = fresh.total
         wanted = Integer(quantity.to_s.strip, 10, exception: false)
         if total.zero?
-          errors.add(:use, "You have no free copy of #{entry.name} to use.")
+          errors.add(:use, self.class.no_free_copy_message(entry.name, account))
         elsif wanted.nil? || !wanted.between?(1, total)
           errors.add(:quantity, "Enter a number from 1 to #{ActiveSupport::NumberHelper.number_to_delimited(total)}.")
         else

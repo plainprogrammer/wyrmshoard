@@ -12,6 +12,7 @@
 class Lot::BulkMove
   CHOOSE = "Choose where to move them.".freeze
   NO_LOCATIONS = "You have no locations yet.".freeze
+  HOUSEHOLD_NO_LOCATIONS = "The household collection has no locations yet.".freeze
   BATCH = 1_000 # ids per statement, well inside SQLite's bound-variable limit
 
   # +ids+: the lots now holding the moved copies; +moved+: the copies that moved; +already_there+: the selected copies that
@@ -35,6 +36,13 @@ class Lot::BulkMove
   class NoLotsLeft < StandardError
     def initialize = super(BulkSelection::NONE_LEFT)
   end
+
+  # The sentence for an account that has no location or deck to move copies to, by whose collection it is (spec 127
+  # decision 6).
+  #
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.no_locations_message(account) = account&.shared? ? HOUSEHOLD_NO_LOCATIONS : NO_LOCATIONS
 
   # +to+ is a place or a zone of +account+, or nil for none, never a deck's own row: the writes below skip validations, so the
   # caller's lookup is what keeps a lot out of a deck. Both callers look it up through the account: the collection's Move to…
