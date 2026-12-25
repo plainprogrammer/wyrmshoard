@@ -634,7 +634,7 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   .c-zone .c-zone__c-total { width:1%; } /* the auto layout shares spare width among auto columns; Total keeps its content's; the menu column keeps at least 4rem (spec 074's floor block at the end of this file) */
 }
 /* Under the name, the Borrowed tag may put its number on a second line: "Borrowed 1,234" on one is wider than a 360px phone's name column has (spec 142). */
-.c-zone .c-table__sub .c-borrowed { flex-wrap:wrap; height:auto; min-height:20px; white-space:normal; }
+.c-zone .c-table__sub .c-borrowed { flex-wrap:wrap; height:auto; min-height:20px; white-space:normal; margin-block:2px; } /* the margin: stacked over the proxy tag, on 16px lines, the two borders would touch */
 .c-zone td:first-child { white-space:normal; overflow-wrap:anywhere; } /* every width: the Card column is 128px with the menu column (spec 060, built by spec 068), so a name would spill into Cost under the export's nowrap */
 .c-zone .c-cost { flex-wrap:wrap; min-width:94px; } /* four pips (4 x 22px + 3 x 2px) never wrap: the auto layout shrinks a cell to its min-content, one wrapped pip, so a phone's Cryptic Command cost took two lines (spec 060 final visual review) */
 

@@ -288,7 +288,10 @@ RSpec.describe "Deck page", type: :system do
         (() => { const row = [...document.querySelectorAll(".c-zone tbody tr")].find((tr) => tr.textContent.includes("W".repeat(60)))
           const shown = (el) => el.getClientRects().length > 0, cell = row.querySelectorAll("td")[3]
           return { column: shown(cell), sub: shown(row.querySelector(".c-table__sub .c-borrowed")),
-                   spills: shown(cell) && cell.scrollWidth > cell.clientWidth, name: row.querySelector("td").getBoundingClientRect().width } })()
+                   spills: shown(cell) && cell.scrollWidth > cell.clientWidth, name: row.querySelector("td").getBoundingClientRect().width,
+                   touches: [...row.querySelectorAll(".c-table__sub .c-borrowed")].some((a) => [...row.querySelectorAll(".c-table__sub .c-proxy")].some((b) => {
+                     const x = a.getBoundingClientRect(), y = b.getBoundingClientRect()
+                     return shown(a) && shown(b) && x.left < y.right && y.left < x.right && x.top < y.bottom + 1 && y.top < x.bottom + 1 })) } })()
       JS
     end
 
@@ -300,6 +303,7 @@ RSpec.describe "Deck page", type: :system do
           cell = borrowed_cell
           expect(cell.values_at("column", "sub").count(true)).to eq(1)
           expect(cell["spills"]).to be(false)
+          expect(cell["touches"]).to be(false)
           expect(cell["name"]).to be >= 96 if width > 360
         end
       end
