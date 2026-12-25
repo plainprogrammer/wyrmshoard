@@ -97,4 +97,6 @@ delegation; rulings P1 to P4 are the maintainer's and are still open.
 
 ## Distillation
 
-Owed at session end.
+Done on 2026-12-24, before the rulings: the area docs were written with the build (T8), and their Sources and
+Distillation logs name this spec; the index marks it frozen with its plan's retirement owed. A ruling that changes P1 to
+P4 changes the spec, the area docs and this record before the push.
