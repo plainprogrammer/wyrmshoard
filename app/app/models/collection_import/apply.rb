@@ -110,14 +110,24 @@ class CollectionImport::Apply
       condition = lot["condition"].presence
       cents = lot["price_paid"]&.delete(".")&.to_i
       { account_id: @account.id, catalog_entry_id: import.entry_id(row), quantity: lot["quantity"], finish:, condition:,
-        price_paid_cents: cents, location_key: row.identity.last, # the comparison key; resolved to an id once the locations are written
+        price_paid_cents: cents, **where(row),
         created_at: Time.iso8601(lot["added_at"]), updated_at: Time.iso8601(lot["changed_at"]) }
+    end
+
+    # Where the row's lot goes, resolved to an id once the places, decks and loans are written: the comparison key of its
+    # place or zone, or, for a borrowed lot, `:loan`, the borrower's name as the file writes it and the source's key, which
+    # says which loan the apply makes for it (spec 142; the identity's folded name would merge two spellings).
+    def where(row)
+      location = row.lot["location"]
+      return { location_key: row.identity.last } unless Location::Placement.borrowed?(location)
+
+      { loan: [ location["borrowed_by"], row.identity.last.from ] }
     end
 
     # Delete the removed lots and proxies (those of a removed place, deck or zone are among them, so the foreign key never
     # fires), write the places, decks and zones in `DeckChanges`' order (every removal before any addition), read the places and
     # the zones once (at most 500 places and decks, a few zones each), then upsert the lots with their place and key and the
-    # proxies with their zone. One statement per BATCH_SIZE lots or proxies, never one per row (FR-4). The upsert is on the lot's identity, so a changed lot keeps its id (FR-9)
+    # proxies with their zone. A household's borrowed lots get their loans between the two (`LoanChanges`, spec 142). One statement per BATCH_SIZE lots or proxies, never one per row (FR-4). The upsert is on the lot's identity, so a changed lot keeps its id (FR-9)
     # and a renamed location's lots stay where they are; the rows were validated by the reader, so the bulk statements skip
     # Lot's callbacks and validations on purpose (spec 028 FR-3, ruled 2026-10-20; AC-2.4 checks the rows against Lot). Then
     # the view (spec 032 research R3). The currency goes first, so any later statement's failure rolls it back with the lots
@@ -130,8 +140,10 @@ class CollectionImport::Apply
       plan.proxies.removed.map(&:id).each_slice(CollectionImport::BATCH_SIZE) { |ids| @account.deck_proxies.where(id: ids).delete_all } # Safe: scoped to the account, bound ids; before the zones and decks they sit in
       CollectionImport::DeckChanges.write!(@account, plan.locations, plan.decks)
       places, zones = place_ids, zone_ids
-      (plan.added_rows + plan.changed_rows).each_slice(CollectionImport::BATCH_SIZE) do |slice|
-        upsert_lots!(slice.map { |row| placed(rows.fetch(row.number), places, zones) })
+      written = (plan.added_rows + plan.changed_rows).map { |row| rows.fetch(row.number) }
+      loans = CollectionImport::LoanChanges.write!(@account, written, places)
+      written.each_slice(CollectionImport::BATCH_SIZE) do |slice|
+        upsert_lots!(slice.map { |attributes| placed(attributes, places, zones, loans) })
       end
       (plan.proxies.added + plan.proxies.changed).each_slice(CollectionImport::BATCH_SIZE) do |slice|
         upsert_proxies!(slice.map { |row| proxies.fetch(row.number) }, zones)
@@ -214,10 +226,10 @@ class CollectionImport::Apply
       Wish.connection.execute(Wish.sanitize_sql_array([ sql, *rows.flatten ]))
     end
 
-    # One pass over the built attributes: the place's or zone's id and the key that carries it (`Location::Placement`).
-    def placed(attributes, places, zones)
-      location_id = Location::Placement.resolve(attributes[:location_key], places:, zones:)
-      attributes.except(:location_key).merge(location_id:,
+    # One pass over the built attributes: the place's, zone's or loan's id and the key that carries it (`Location::Placement`).
+    def placed(attributes, places, zones, loans)
+      location_id = attributes[:loan] ? loans.fetch(attributes[:loan]) : Location::Placement.resolve(attributes[:location_key], places:, zones:)
+      attributes.except(:location_key, :loan).merge(location_id:,
         lot_key: Lot.key_for(attributes[:finish], attributes[:condition], attributes[:price_paid_cents], location_id))
     end
 end

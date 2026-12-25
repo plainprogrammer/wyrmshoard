@@ -7,7 +7,10 @@
 #
 # The refusals of the whole file come in one order (spec 062 AC-7.4e): the header's (an export, its version, its well-formedness,
 # decks' names included), then `unsupported_currency`, then `unknown_format` (version 4), then, for a version 1 to 3 file that
-# meets the collector's decks, `deck_name_taken` and `too_many_with_decks`.
+# meets the collector's decks, `deck_name_taken` and `too_many_with_decks`, and last those of borrowed copies (spec 142):
+# `borrowed_file`, a file with a borrowed lot in a collection of one's own, or `borrowed_copies`, any file while the household
+# collection lends. The apply judges them again ({#replan}), with `deck_borrows` for a deck or zone it would remove while it
+# borrows. Nothing an import does changes a loan (spec 142 decision 13).
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
@@ -48,6 +51,11 @@ class CollectionImport
   TOO_MANY_WITH_DECKS = "This file and your decks together would have more than #{Location::MAX_PER_ACCOUNT} locations.".freeze
   HOUSEHOLD_TOO_MANY_WITH_DECKS = "This file and the household collection's decks together would have more than #{Location::MAX_PER_ACCOUNT} locations.".freeze
   UNKNOWN_FORMAT = "This instance doesn't know the format “%s” of %s.".freeze
+  # The refusals of borrowed copies (spec 142 AC-7.4 to AC-7.6).
+  BORROWED_FILE = "This file has borrowed copies, which only a household collection can hold.".freeze
+  BORROWED_COPY = "1 copy is borrowed. Mark it returned before applying a file.".freeze
+  BORROWED_COPIES = "%s copies are borrowed. Mark them returned before applying a file.".freeze
+  DECK_BORROWS = "The deck “%s” holds borrowed copies. Return them to the household before applying this file.".freeze
 
   # The refusal of an older file that names a place like a deck the account has, by whose collection it is.
   #
@@ -97,10 +105,15 @@ class CollectionImport
     def name = text(entry["name"])
 
     # What the file says the row is, using only the values it gives as strings (decision 9).
+    # A borrowed lot's +place+ is under +borrowed+, not +location+: it reads "Borrowed by Sam", in no place (spec 142).
     def described
-      { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]),
-        finish: field("finish"), condition: field("condition"), price_paid: field("price_paid"), location: place }
+      described = { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]),
+                    finish: field("finish"), condition: field("condition"), price_paid: field("price_paid"), location: place }
+      borrowed? ? described.merge(location: nil, borrowed: place) : described
     end
+
+    # Whether the row says its copies are borrowed, well-formed or not (spec 142).
+    def borrowed? = lot.is_a?(Hash) && Location::Placement.borrowed?(lot["location"])
 
     def entry = lot.is_a?(Hash) && lot["entry"].is_a?(Hash) ? lot["entry"] : {}
 
@@ -154,7 +167,9 @@ class CollectionImport
   # decision 11). It replaces the memoized plan, outcomes, locations, decks, proxies and wishes, so that the page an apply renders afterwards shows what the apply decided.
   # It also judges again the two refusals of an older file that depend on the collector's decks (`deck_name_taken`,
   # `too_many_with_decks`, spec 062 AC-7.4d): the apply asks {#refused?} right after, so a deck made after the preview never
-  # reaches the unique name index.
+  # reaches the unique name index. And those of borrowed copies (spec 142): a household collection that lends by now, and, in
+  # a collection of one's own, a deck or zone the plan would remove while copies are borrowed for it, which only this asks,
+  # since a preview shows the plan.
   def replan
     @account.reload
     user.reload
@@ -165,7 +180,8 @@ class CollectionImport
     @held_proxies = nil
     @proxies = nil
     @wishes = nil
-    @refusal = held_decks_refusal if @refusal.nil? # a file refused when it was read has no rows to replan (the apply never gets here for one)
+    # a file refused when it was read has no rows to replan (the apply never gets here for one)
+    @refusal = held_decks_refusal || household_lends_refusal || deck_borrows_refusal if @refusal.nil?
     @outcomes = outcomes_for(held_lots)
     @plan = Plan.new(@outcomes, view_change, locations, decks, proxies, wishes, currency_change)
   end
@@ -304,7 +320,46 @@ class CollectionImport
       @data, problem = ExportFormat::Rules.parse(file.read)
       return refuse(problem.rule, "", NOT_JSON) if problem
 
-      header_refusal || currency_refusal || format_refusal || held_decks_refusal
+      header_refusal || currency_refusal || format_refusal || held_decks_refusal || borrowed_file_refusal || household_lends_refusal
+    end
+
+    # A person's collection has no borrowed copies, so a file that lists any is refused there whole (spec 142 decision 14).
+    # Read from version 5, the one version that has the form.
+    def borrowed_file_refusal
+      return unless @account.personal? && @version >= 5
+      return unless @data["lots"].any? { |lot| lot.is_a?(Hash) && Location::Placement.borrowed?(lot["location"]) }
+
+      refuse("borrowed_file", "/lots", BORROWED_FILE)
+    end
+
+    # A household collection that lends takes no file: applying one would replace lots the loans hold (spec 142 decision 13).
+    # One query, and none for a collection of one's own.
+    def household_lends_refusal
+      return unless @account.shared?
+
+      copies = @account.lots.borrowed.sum(:quantity)
+      return if copies.zero?
+
+      reason = copies == 1 ? BORROWED_COPY : format(BORROWED_COPIES, ActiveSupport::NumberHelper.number_to_delimited(copies))
+      refuse("borrowed_copies", "", reason)
+    end
+
+    # In a collection of one's own, the first deck the apply would remove, or whose zone its change of format would drop,
+    # while copies borrowed for that zone are there: removing the zone would cut the loan from it (spec 142 AC-7.6). Judged on
+    # what the plan removes, as `DeckChanges` removes it, and only inside the apply's write.
+    def deck_borrows_refusal
+      return unless @account.personal? && decks.counted?
+
+      lent = Loan.linked(owner: @account, zones: @account.locations.zones_of_decks).select(:zone_id)
+      zones = @account.locations.where(id: lent).pluck(:parent_id, :zone).group_by(&:first)
+      deck = decks.removed.find { zones.key?(it.id) } || decks.format_changed.find { drops_any?(it, zones.fetch(it.held.id, [])) }&.held
+      deck && refuse("deck_borrows", "", format(DECK_BORROWS, deck.name))
+    end
+
+    # Whether the new format of +change+ lacks one of +zones+, pairs of a deck's id and a zone key.
+    def drops_any?(change, zones)
+      keys = Catalog::Formats.zones_for(change.collectible_type, change.format).map(&:key)
+      zones.any? { |_deck_id, key| keys.exclude?(key) }
     end
 
     # Decision 10's checks in order: an export, its version (read before the schema), then the schema and the time
@@ -468,18 +523,22 @@ class CollectionImport
       end
     end
 
-    # How a person reads the lot's place in the file, or nil: a place's name, or "Deck › Zone" for a version 4 zone, the deck
-    # as the file spells it and the zone by the name its deck's format registers (its key when the format has none).
+    # How a person reads the lot's place in the file, or nil: a place's name, "Deck › Zone" for a version 4 zone, the deck
+    # as the file spells it and the zone by the name its deck's format registers (its key when the format has none), or
+    # "Borrowed by Sam" for a version 5 borrowed lot.
     def place_label(lot)
       location = lot["location"] if lot.is_a?(Hash)
       case location
       when String then location if @version >= 3
       when Hash
+        return borrowed_label(location["borrowed_by"]) if Location::Placement.borrowed?(location)
         return unless @version >= 4 && location["deck"].is_a?(String) && location["zone"].is_a?(String)
 
         Location::Placement.label(zone_name(location) || location["zone"], location["deck"])
       end
     end
+
+    def borrowed_label(name) = (Location.borrowed_label(name) if @version >= 5 && name.is_a?(String))
 
     # The name the deck's format registers for the zone a lot's location names, nil when the deck, its format or the zone
     # isn't known.
@@ -492,6 +551,10 @@ class CollectionImport
       if problem.rule == "duplicate_lot"
         of, summary = @version >= 3 ? [ DUPLICATE_OF_PLACED, DUPLICATE_PLACED ] : [ DUPLICATE_OF, DUPLICATE ]
         return Problem.new(rule: problem.rule, at: problem.at, reason: format(of, earlier), summary:)
+      end
+      if problem.rule == "unknown_location" && Location::Placement.borrowed?(lot["location"])
+        return Problem.new(rule: problem.rule, at: problem.at, reason: "Its source “#{lot["location"]["from"]}” isn't one of the file's locations.",
+          summary: "Its source isn't one of the file's locations.")
       end
       if problem.rule == "unknown_location" && lot["location"].is_a?(Hash)
         return Problem.new(rule: problem.rule, at: problem.at, reason: "Its deck “#{lot["location"]["deck"]}” isn't one of the file's decks.",
@@ -526,7 +589,7 @@ class CollectionImport
     # registrations (spec 062 AC-6.11).
     def zone_problem(lot, index)
       location = lot["location"]
-      return unless location.is_a?(Hash)
+      return unless location.is_a?(Hash) && !Location::Placement.borrowed?(location)
 
       pair = file_deck_formats[Location::Placement.file_key(location).first]
       zones = Catalog::Formats.zones_for(*pair) if pair
@@ -582,7 +645,8 @@ class CollectionImport
     # The collection's lots, as the file would write them, read in one statement: each with its place's key (`Lot::PLACE_COLUMNS`
     # are the last of the row) and the label a person reads it by.
     def held_lots
-      @account.lots.joins(entry: :set).with_place.pluck(*LOT_COLUMNS, *Lot::PLACE_COLUMNS).map do |row|
+      # A borrowed lot is never compared, so never changed or removed, even one lent since the refusal was judged (spec 142).
+      @account.lots.not_borrowed.joins(entry: :set).with_place.pluck(*LOT_COLUMNS, *Lot::PLACE_COLUMNS).map do |row|
         id, type, source_id, finish, condition, cents, quantity, added, changed, name, set_code, number, language = row.first(LOT_COLUMNS.size)
         kind, place, place_key, zone, deck_name, deck_key = row.last(Lot::PLACE_COLUMNS.size).first(6)
         key = Location::Placement.key(kind:, name_key: place_key, zone:, deck_key:)

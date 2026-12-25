@@ -24,7 +24,7 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "collections/moves#create" => "leaves it out of the selection (Lot::BulkMove)",
     "collections/bulk_removals#create" => "leaves it out of the selection",
     "collections/bulk_removals/undos#create" => "restores only what was removed, so no borrowed lot",
-    "collections/imports#create" => "refused in a household collection while anything is borrowed (pinned by task T12)",
+    "collections/imports#create" => "refused in a household collection while anything is borrowed",
     "decks/formats#update" => "re-points a dropped zone's loans and leaves their lots (borrowed_deck_removal_spec.rb)",
     "decks#destroy" => "returns the copies borrowed for the deck (borrowed_deck_removal_spec.rb)",
     # The routes that reach no existing lot of a loan: they add to a place, a zone or nowhere, or write no lot.
@@ -206,6 +206,17 @@ RSpec.describe "A borrowed lot is closed", type: :request do
           post deck_zone_returns_path(deck, "main"), params: { entry: card.external_key, lots: { borrowed.id => "1" },
             direction: "personal", household_stamp: Household::Crossing.stamp(shared), **drawn_for_household }
         end
+      end
+
+      it "refuses an import's apply while it is borrowed", :aggregate_failures do
+        data = import_file_v5(member, [], profile: { "household_name" => "Number Nine" })
+        upload = store_import!(account: shared, data:, user: member, forced: true)
+
+        expect_untouched do
+          post collection_import_path, params: { fingerprint: upload.fingerprint, confirm_removal: "1", **drawn_for_household }
+        end
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("2 copies are borrowed. Mark them returned before applying a file.")
       end
 
       it "is returned by Mark returned" do
