@@ -44,8 +44,14 @@ RSpec.describe "Households in the browser", type: :system do
       click_button "Join"
     end
 
+    # Goes Back and returns once the page Back asked for has replaced this one. This page can look just like that one (the
+    # same h1, no confirmation), so only the mark on its body tells them apart: without the wait the example carries on in a
+    # page that is about to be replaced (#573).
     def go_back_to_the_household_page(heading: "Household")
+      page.execute_script("document.body.dataset.beforeBack = 'true'")
       page.go_back
+      expect(page).to have_no_css("body[data-before-back]")
+      wait_for_turbo_idle
       expect(page).to have_css("h1", exact_text: heading)
       expect(page).to have_no_css(".c-confirm")
     end
