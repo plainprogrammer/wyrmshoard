@@ -4,9 +4,12 @@ class Admin::UsersController < ApplicationController
   before_action :set_user, only: %i[edit update destroy]
 
   def index
-    @users = User.order(:name)
-    # Admin-only cross-account read (spec 004 AC-5.1): copies per account, in one grouped query.
+    @users = User.includes(membership: :household).order(:name).to_a
+    # Admin-only cross-account read (spec 004 AC-5.1, spec 131): copies per account, household collections included, in
+    # one grouped query.
     @copies = Lot.group(:account_id).sum(:quantity)
+    @household_sizes = @users.map { it.membership.household_id }.tally
+    @households = Household::Overview.list(@users, copies: @copies)
     @setting = InstanceSetting.current
   end
 
