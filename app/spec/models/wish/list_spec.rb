@@ -16,7 +16,7 @@ RSpec.describe Wish::List, type: :model do
     create(:wish, account:, identity: entry&.identity || identity, entry:, finish:, **attributes)
   end
 
-  def list(**options) = described_class.new(account:, **options)
+  def list(currency: "USD", **options) = described_class.new(account:, currency:, **options)
 
   def ids(**options) = list(**options).rows.map { it.wish.id }
 
@@ -145,6 +145,60 @@ RSpec.describe Wish::List, type: :model do
       expect(second.rows.map(&:name)).to eq([ "Card 120" ])
       expect([ list(query: "Card 00").total_count, list(query: "Card 00").matching_count ]).to eq([ 121, 10 ])
       expect(list(query: "Card 00", page: "2").pagination.page).to eq(1)
+    end
+  end
+
+  describe "market prices (spec 124)" do
+    around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+    def statements_on(database)
+      recorder = StatementRecorder.new
+      ActiveSupport::Notifications.subscribed(recorder, StatementRecorder::EVENTS) { yield }
+      recorder.statements.select { it.database == database }.map(&:sql)
+    end
+
+    def priced_and_unpriced
+      entry = printing(card("Alpha"))
+      seed_market_price(entry, 310, finish: "foil")
+      finish_price_run(on: Date.new(2026, 11, 12))
+      [ wish(entry:, finish: "foil"), wish(card("Beta")) ]
+    end
+
+    it "carries each row's market price", :aggregate_failures do # AC-1.1, AC-1.6
+      priced_and_unpriced
+
+      markets = list.rows.map(&:market)
+
+      expect(markets.map { it.reading&.cents }).to eq([ 310, nil ])
+      expect(markets).to all(be_a(Wish::MarketPrices::Shown))
+    end
+
+    it "reads in the currency it is given" do # FR-1
+      priced_and_unpriced
+
+      expect(list(currency: "GBP").rows.first.market.reading.asked_currency).to eq("GBP")
+    end
+
+    it "summarises the rows shown", :aggregate_failures do # AC-1.9
+      priced_and_unpriced
+
+      expect(list.price_summary.notes.size).to eq(1)
+      expect(list.price_summary).to be_loaded
+    end
+
+    it "reads the rows and their prices on load, leaving nothing to read for the page", :aggregate_failures do # FR-2
+      priced_and_unpriced
+      loaded = list
+
+      expect(statements_on("prices") { expect(loaded.load).to be(loaded) }).not_to be_empty
+      expect(statements_on("prices") { [ loaded.rows.map(&:market), loaded.price_summary ] }).to be_empty
+    end
+
+    it "reads no price for a filter that matches nothing", :aggregate_failures do # AC-1.12
+      priced_and_unpriced
+      none = list(query: "zzz")
+
+      expect(statements_on("prices") { none.load }).to be_empty
     end
   end
 
