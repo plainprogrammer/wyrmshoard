@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24; rulings P1 to P4 pending the maintainer)
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `126-reset-password-by-email`
@@ -78,12 +78,15 @@ their mail app.
    | Asking, per client address | 10 in 3 minutes and 20 in an hour | 429 |
    | Asking, the whole instance | 500 in an hour | 429 |
    | Asking, per submitted email address | 3 in 15 minutes and 10 in 24 hours | The usual 303, nothing queued |
-   | Setting a password, per client address | 10 in 3 minutes | 429 |
+   | Setting a password, per client address and submitted token | 10 in 3 minutes | 429 |
 
-   They are checked in that order, and a request one refuses doesn't count against a later one. The per-address
+   A client is its address; an IPv6 one is its /64, so the addresses within one /64 are one client. An IPv4
+   address written as IPv6 (`::ffff:…`) is that IPv4 address. The limit on
+   setting a password counts by token too, so people behind one address can't block each other's last step. They are
+   checked in that order, and a request one refuses doesn't count against a later one. The per-address
    count is the same for an address with an account and one without, and is kept under a keyed digest of the address
    as the app would store it, never the address. It answers as usual, so someone else asking for your address can't
-   be seen, and nobody can tell whether an address was asked for lately.
+   be seen; no answer says whether an address was asked for lately.
 7. **The request does the same work for every address:** it looks the address up once and queues one job, with the
    user's id or nothing and the time of asking. No mail is built, no token made and no password hashed in the request.
    The job makes the token when it sends, so a token is never in the queue's database. It sends nothing, and succeeds,
@@ -212,8 +215,10 @@ token in the fragment, decision 4), **P4** (the instance-wide limit, decision 6)
   all clients within an hour When
   another arrives, for any address Then it is 429 "Too many attempts. Try again in a few minutes.", queues nothing and
   doesn't count against that address
-- [ ] **AC-4.5** Given 10 submissions of a new password from one client within 3 minutes When an eleventh arrives Then
-  it is 429 with the same words, the form still carries the token, and nothing is changed
+- [ ] **AC-4.5** Given 10 submissions of a new password with one token from one client within 3 minutes When an
+  eleventh arrives Then it is 429 with the same words, the form still carries the token, and nothing is changed; the
+  same client with another token is not refused
+- [ ] **AC-4.9** Given IPv6 addresses in one /64 When they ask or set a password Then they are counted as one client
 - [ ] **AC-4.6** Given the request and new-password pages When they are answered Then they are sent `no-store`, ask
   Turbo to keep no snapshot, and load nothing from another origin
 - [ ] **AC-4.7** Given a delivery that fails for a passing reason of decision 8 When the job runs Then it is tried 3
@@ -308,10 +313,15 @@ web fonts.
   queues at most 500 askings an hour.
 - Accepted: a sign-in that checked the old password just before a reset committed can still create its session (the
   admin's password change has the same window today): [#561](https://github.com/plainprogrammer/wyrmshoard/issues/561).
-- Accepted: someone who keeps asking for an address can keep its owner from getting a link for up to a day.
-- Accepted: 25 client addresses working together can reach the instance's limit and keep reset off for everyone
-  until the hour ends (ruling P4). In both cases an admin or the operator command still sets a password.
-- Accepted, as for sign-in: a client is one address, so an IPv6 client with many addresses has that many counts.
+- Accepted: someone who keeps asking for an address can keep its owner from getting a link of their own for as long
+  as they keep it up, since each window can be filled again as it ends. The owner still gets the messages those
+  askings send, each with a working link.
+- Accepted: 25 clients (25 IPv4 addresses, or 25 IPv6 /64s, which one network with a shorter prefix holds) can reach the instance's limit each hour
+  and keep reset off for everyone for as long as they keep it up (ruling P4). In both cases an admin or the operator
+  command still sets a password.
+- Accepted: the time an answer takes, which the `X-Runtime` header states, can show that an address is over its
+  limit. It says nothing about whether it has an account.
+- Accepted, as for sign-in: behind a proxy the app doesn't trust, every person is one client.
 
 ### Reliability
 
@@ -345,7 +355,7 @@ account. It works with hosted mode on or off.
 
 ## Documents that change
 
-`README.md` (both), `compose.yaml`, `docs/releasing.md` (upgrade note: an older `compose.yaml` passes no
+`README.md`, `compose.yaml`, `docs/releasing.md` (upgrade note: an older `compose.yaml` passes no
 `WYRMS_HOARD_URL`, and an older image ignores it), the area docs
 [tenancy and accounts](../../architecture/tenancy-and-accounts.md) and
 [release and deploy](../../architecture/release-and-deploy.md), the design system's `AuthPage`, `CLAUDE.md`'s pointer,
@@ -371,4 +381,5 @@ P1 to P4 under Rulings.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.1.0 | 2026-12-24 | From the plan's read-only Fable review: an IPv6 client is its /64; the set-password limit counts by client and token; the accepted limits say that both lockouts renew and that timing shows an address over its limit; AC-4.9 |
 | 1.0.0 | 2026-12-24 | Written from issue #395, with the read-only Fable review's round 1 applied: Action Mailer's log lines and error messages, the token's digest, the instance-wide limit, the order of the write, `http` under HTTPS, the named contracts and the accepted limits; then round 2's one major (a per-client hourly limit, ruling P4) and its minors |

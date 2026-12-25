@@ -73,7 +73,7 @@ Add a line here with each new ADR. All are Accepted unless the line says otherwi
 
 ### Accounts and email
 
-- [0037](0037-password-reset-by-signed-link.md): A password is reset by a signed link that nothing stores, built from a configured address (Proposed)
+- [0037](0037-password-reset-by-signed-link.md): A password is reset by a signed link that nothing stores, built from a configured address (Accepted)
 
 ### Dependencies and licensing
 

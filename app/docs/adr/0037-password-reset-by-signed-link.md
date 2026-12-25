@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-24; the coordinator under the maintainer's delegation, at spec 126's Gate A). Decision 2's name and
+decision 3 await the maintainer's ruling (spec 126, P1 and P3).
 
 **Date:** 2026-12-24
 **Feature:** 126-reset-password-by-email
