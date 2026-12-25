@@ -77,3 +77,7 @@ The project declares no coverage command. The new code has no conditional branch
 | M5: a broken line in `docs/releasing.md` | Rewrapped |
 
 The fixes were not reviewed again. It declined to judge whether the suite passes, the measured figures (re-run above) and the claim that the finding statement reads the catalog with no wish for any printing (measured above), and noted that the privacy exposure, history at `tracked` showing that somebody on the instance wants a card, was accepted at Gate A and is the maintainer's.
+
+## Distillation
+
+2026-12-24: the rules are in `prices.md` and `tenancy-and-accounts.md`, written with the feature (AC-4.2), with their source and distillation log rows; the index row reads Frozen and the spec has its frozen line. No ADR was proposed and no plan was written.
