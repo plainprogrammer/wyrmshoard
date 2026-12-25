@@ -406,7 +406,7 @@ RSpec.describe "The catalog for visitors", type: :request do
           expect(actions).to eq([ [ "a", "Sign in", new_session_path, "c-btn c-btn--secondary c-btn--sm" ] ]), path
           expect(html.css(".c-appbar__add")).to be_empty, path
           expect(html.text).not_to include("Sign out"), path
-          [ admin_users_path, admin_catalog_path, admin_jobs_path ].each do |admin|
+          [ admin_users_path, admin_catalog_path, admin_price_refreshes_path, admin_jobs_path ].each do |admin|
             expect(html.css("a[href='#{admin}']")).to be_empty, "#{path}: #{admin}"
           end
         end

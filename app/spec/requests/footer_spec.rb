@@ -145,7 +145,7 @@ RSpec.describe "The footer", type: :request do
     it "is on the admin pages (AC-1.4)", :aggregate_failures do
       admin = sign_in_as(create(:admin))
 
-      [ admin_users_path, new_admin_user_path, edit_admin_user_path(admin), admin_catalog_path, admin_jobs_path ].each do |path|
+      [ admin_users_path, new_admin_user_path, edit_admin_user_path(admin), admin_catalog_path, admin_price_refreshes_path, admin_jobs_path ].each do |path|
         get path
         expect(response).to have_http_status(:ok), path
         expect_the_footer(path)

@@ -1,8 +1,9 @@
 # Runs the daily price refresh for a price source, in the background (spec 089). Queued daily by config/recurring.yml,
-# or by hand from `bin/rails runner`; there is no button or task until the admin page (#367).
+# or by hand from `bin/rails runner`; there is no button or task. An admin reads the runs at `/admin/price_refreshes`,
+# which only reads (spec 132).
 #
-# No error is discarded: a failed job shows under Failed on `/admin/jobs`, which is how an operator learns of a guard that
-# fired before #367 shows the runs. A departure from `background-jobs.md`'s `discard_on` advice, whose example is a
+# No error is discarded: a failed job shows under Failed on `/admin/jobs`, which an admin sees without opening the price
+# log, and is where the run is retried. A departure from `background-jobs.md`'s `discard_on` advice, whose example is a
 # `DeserializationError`: the argument is a string, and a discarded job would hide a guard that fired (spec 089 decision 7).
 #
 # @see file:prices.md

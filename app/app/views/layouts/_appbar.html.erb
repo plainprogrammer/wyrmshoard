@@ -31,7 +31,7 @@
             <%= link_to "Import collection", new_collection_import_preview_path, class: "c-menu__item" %>
             <%= link_to "Currency", edit_currency_path, class: "c-menu__item" %>
             <div class="c-menu__sep"></div>
-            <% if Current.user.admin? %><%= link_to "Users and sign-up", admin_users_path, class: "c-menu__item" %><%= link_to "Catalog", admin_catalog_path, class: "c-menu__item" %><%= link_to "Jobs", admin_jobs_path, class: "c-menu__item" %><div class="c-menu__sep"></div><% end %>
+            <% if Current.user.admin? %><%= link_to "Users and sign-up", admin_users_path, class: "c-menu__item" %><%= link_to "Catalog", admin_catalog_path, class: "c-menu__item" %><%= link_to "Price refreshes", admin_price_refreshes_path, class: "c-menu__item" %><%= link_to "Jobs", admin_jobs_path, class: "c-menu__item" %><div class="c-menu__sep"></div><% end %>
             <%= button_to "Sign out", session_path, method: :delete, class: "c-menu__item", form: { class: "c-menu__form" } %>
           </div>
         </details>

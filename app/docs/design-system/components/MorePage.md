@@ -2,7 +2,7 @@
 
 The page behind the tab bar's "More" tab: who is signed in, the sections that don't fit the tab bar (Locations, Wishlist), account links, and sign out. Shown for an admin, with the signed-in collector's own name and email as samples.
 
-**Markup** — a heading and a `c-list c-more`, one row per entry; the consumer adds the admin links (users, catalog, jobs) only for admins.
+**Markup** — a heading and a `c-list c-more`, one row per entry; the consumer adds the admin links (users, catalog, price refreshes, jobs) only for admins.
 
 ```html
 <main class="c-main">
@@ -18,6 +18,7 @@ The page behind the tab bar's "More" tab: who is signed in, the sections that do
     <li><a href="/collection/number_entry">Add by number</a></li>
     <li><a href="/admin/users">Users and sign-up</a></li>
     <li><a href="/admin/catalog">Catalog</a></li>
+    <li><a href="/admin/price_refreshes">Price refreshes</a></li>
     <li><a href="/admin/jobs">Jobs</a></li>
     <li><form class="button_to" method="post" action="/session"><input type="hidden" name="_method" value="delete"><button class="c-btn c-btn--secondary" type="submit">Sign out</button></form></li>
   </ul>
@@ -30,6 +31,7 @@ The page behind the tab bar's "More" tab: who is signed in, the sections that do
 - Wishlist follows Locations and opens the Wishlist (`WishlistPage`). It is a section that starts in More, as Locations did, because the five tabs are full (spec 057 decision 6; spec 094 decision 10; spec 105 decision 9); on wide screens it is the sixth link of the header (`AppHeader`). The row is live since spec 110 (#489; AC-5.3). On the Wishlist page no tab is current, as for Locations.
 - Household follows Wishlist and opens the household page (`HouseholdPage`, built by #381; spec 113, which supersedes spec 105 decision 9's order in part). The row and the account menu's item are live since spec 120 (#381), for every collector. When households show, More carries the collection bar, because its links act on the collection, and "Export collection" carries the kind it was drawn for (`CollectionSwitch`, #384).
 - Currency follows Household and opens the Currency page, where the collector chooses the currency their prices are shown in; the account menu holds it too, after Import collection (spec 038).
+- The admin links come in the order Users and sign-up, Catalog, Price refreshes, Jobs, in More and in the account menu alike (spec 132 AC-1.1).
 - Export collection is a plain download link, outside Turbo and never prefetched; it is for every collector, so it comes before the admin links.
 - Import collection follows it and opens the import preview's upload page (spec 025).
 - Add by number follows Import collection and opens number entry (spec 026); the account menu doesn't hold it.

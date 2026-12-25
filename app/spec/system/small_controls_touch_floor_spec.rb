@@ -143,6 +143,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       stub_const("NumberEntry::SHOWN", 1)
       stub_const("Scanner::Sitting::SHOWN", 1)
       stub_const("BackgroundJobs::List::PER_PAGE", 1)
+      stub_const("Prices::RunLog::PER_PAGE", 1)
       stub_const("Wish::PrintingChoices::PER_PAGE", 1)
       make_fixtures
       page.driver.browser.manage.window.resize_to(1280, 900)
@@ -152,7 +153,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
     # Two wishes, a second printing of the name in another set and a second owned lot (so the card search, the printings page, the
     # collection and bulk mode have a second page and a "Show all"), a deck with a proxy, a second language of the printing for
     # number entry, two number-entry lines and two scanner sitting entries (more than SHOWN = 1), a second user, a failed and a
-    # scheduled job.
+    # scheduled job, and two price refresh runs.
     def make_fixtures
       account = user.account
       create(:mtg_printing, finishes: %w[nonfoil foil],
@@ -169,6 +170,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
       create(:wish, account:, identity: entry.identity)
       2.times { fail_job(queue_job(MTG::Art::BuildJob)) } # two failed, so the failed list has a second page
       queue_job(MTG::Art::BuildJob, wait: 1.hour)
+      2.times { |day| finish_price_run(on: Date.new(2026, 11, 12 + day)) } # spec 132: two runs, so the price log has a second page
     end
 
     def entry = lot.entry # methods, not `let`s: the cop counts memoized helpers
@@ -214,6 +216,7 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
         "admin jobs" => { path: admin_jobs_path(status: "failed"), # row 12
           wide: [ [ ".c-filter", "Failed" ], [ ".c-filter", "Running" ], [ ".c-filter", "Queued" ], [ ".c-filter", "Scheduled" ], [ "summary.c-btn--sm.c-btn--icon", nil ] ] },
         "admin users" => { path: admin_users_path, wide: [ [ "summary.c-btn--sm.c-btn--icon", nil ] ] }, # row 13
+        "price refreshes" => { path: admin_price_refreshes_path, wide: [ [ ".c-pager .c-btn--sm", "Next" ] ] }, # spec 132
         "scanner" => { path: scanner_path, # row 14 (the sitting's sheets; Done is the top bar's 44px button, not a small control)
           wide: [ [ "#scanner_sitting .c-btn--sm", "Undo" ], [ "#scanner_sitting .c-btn--sm", "Details" ],
                   [ "#scanner_sitting summary.c-btn--sm", "Show all" ], [ "#scanner_picker .c-btn--sm", "Set" ] ] },
@@ -340,11 +343,12 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
     def second_pages
       { "card search" => catalog_entries_path(q: "Lightning", page: 2), # row 2
         "printings page" => catalog_identity_path(entry.identity, set: entry.set.code, page: 2), # row 4
-        "admin jobs" => admin_jobs_path(status: "failed", page: 2) } # row 12
+        "admin jobs" => admin_jobs_path(status: "failed", page: 2), # row 12
+        "price refreshes" => admin_price_refreshes_path(page: 2) } # spec 132
     end
 
     [ 1280, 360 ].each do |width|
-      it "draws the pagers' Previous at 44px on a second page at #{width}px (AC-1.2, rows 2, 4 and 12)", :aggregate_failures do
+      it "draws the pagers' Previous at 44px on a second page at #{width}px (AC-1.2, rows 2, 4 and 12; spec 132)", :aggregate_failures do
         second_pages.each do |name, path|
           in_page(name, width:, path:) do
             inject_coarse(needs: block_rules)

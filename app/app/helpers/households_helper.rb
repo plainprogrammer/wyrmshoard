@@ -96,6 +96,24 @@ module HouseholdsHelper
     "#{user.name} is the only member of a household whose household collection isn't empty."
   end
 
+  # What deleting a household's only member does to the household (spec 131 decision 5). It names the household by its
+  # stored name, which need not be the user's.
+  #
+  # @param user [User] an only member
+  # @return [String]
+  def only_member_sentence(user)
+    "#{user.name} is the only member of #{user.membership.household.name}, so the household is deleted too."
+  end
+
+  # A household's members by name, every one, for the admin users page (spec 131 decision 3): "Ada", "Ada and Sam",
+  # "Ada, Sam and Noor".
+  #
+  # @param members [Array<User>] in the order to name them
+  # @return [String]
+  def members_list(members)
+    members.map(&:name).to_sentence(two_words_connector: " and ", last_word_connector: " and ")
+  end
+
   private
     def counted(number, noun) = pluralize(number_with_delimiter(number), noun)
 
