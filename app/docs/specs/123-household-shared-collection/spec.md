@@ -9,6 +9,7 @@
 **Branch:** `123-household-shared-collection`
 **Issue:** [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384), households lane
 **Sibling:** [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382) (spec 122, leaving and removal), built in parallel; its rules owed to #384, O1 to O6, are Story 9
+**Plan:** retired in `0666d2b1aefe2ee9e7b2863a692b4f1437fd9527`; read it with `git show 0666d2b1aefe2ee9e7b2863a692b4f1437fd9527^:./docs/specs/123-household-shared-collection/plan.md`
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`data-portability.md`](../../architecture/data-portability.md), [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`scanner.md`](../../architecture/scanner.md) and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (parts: all but decision 14 and Story 8, which spec 127 builds); see the [specs index](../README.md)
 
 ---
