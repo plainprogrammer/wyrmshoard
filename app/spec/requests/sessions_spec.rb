@@ -52,6 +52,42 @@ RSpec.describe "Sign-in", type: :request do
     expect(response.headers["Set-Cookie"].to_s).to match(/httponly/i).and match(/samesite=lax/i).and match(/secure/i)
   end
 
+  # The other write lands after the password was checked and before the session is inserted (#561).
+  describe "a change between the password check and the session" do
+    let(:user) { User.sole }
+
+    def after_the_check
+      allow(User).to receive(:authenticate_by).and_wrap_original do |authenticate, *args, **options|
+        authenticate.call(*args, **options).tap { yield }
+      end
+    end
+
+    def expect_refused_as_a_wrong_password_is
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.body).to include("Email or password is incorrect.")
+      expect(Session.count).to eq(0)
+      expect(cookies[:session_id]).to be_blank
+    end
+
+    it "refuses the sign-in when the password was changed", :aggregate_failures do
+      after_the_check { User::Command.call(email: user.email_address, password: "the next password") }
+      sign_in
+      expect_refused_as_a_wrong_password_is
+    end
+
+    it "refuses the sign-in when the user was deleted", :aggregate_failures do
+      after_the_check { user.destroy! }
+      sign_in
+      expect_refused_as_a_wrong_password_is
+    end
+
+    it "signs in when the password is unchanged, whatever else changed", :aggregate_failures do
+      after_the_check { User.find(user.id).update!(name: "Ann Other", email_address: "ann.other@example.test") }
+      expect { sign_in }.to change(Session, :count).by(1)
+      expect(response).to redirect_to(collection_path)
+    end
+  end
+
   describe "rate limiting" do
     it "refuses the 11th attempt for one email from one address within 3 minutes", :aggregate_failures do
       10.times { sign_in(password: "wrong password!") }

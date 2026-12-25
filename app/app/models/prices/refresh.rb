@@ -326,15 +326,18 @@ class Prices::Refresh
     # of a series the source doesn't declare today: the file can't speak for a series the source no longer reads, so its
     # absence says nothing (spec 089 v0.5.0, AC-3.7). The primary is read outside any transaction, and each slice
     # touches the run as progress.
+    #
+    # `NOT INDEXED` leaves SQLite only the primary key, as in `#each_covered_slice` (#551).
     def each_candidate_slice
       last = 0
       declared = @series.values.map(&:id)
+      read = Catalog::Entry.from("catalog_entries NOT INDEXED").where(collectible_type:)
       loop do
         ids = CurrentPrice.where(price_source_id: @source.id).where("catalog_entry_id > ?", last).distinct.order(:catalog_entry_id).limit(BATCH_SIZE).pluck(:catalog_entry_id)
         break if ids.empty?
 
         last = ids.last
-        languages = Catalog::Entry.where(collectible_type:, id: ids).pluck(:id, :language).to_h
+        languages = read.where(id: ids).pluck(:id, :language).to_h
         rows = CurrentPrice.where(price_source_id: @source.id, catalog_entry_id: ids, price_series_id: declared).pluck(:catalog_entry_id, :price_series_id)
         yield rows.select { |entry_id, _series_id| @languages.include?(languages[entry_id]) }
         @measurements.sample_memory
