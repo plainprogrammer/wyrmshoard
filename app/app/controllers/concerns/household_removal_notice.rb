@@ -11,7 +11,7 @@ module HouseholdRemovalNotice
   end
 
   private
-    # The name of the household to say the person was removed from, claimed by asking (see {User#claim_household_removal}),
+    # The name of the household to say the person was removed from, claimed by asking (see `User#claim_household_removal`),
     # so only the layout's status line may ask. Once a request: a second asking answers as the first did.
     def household_removal_alert
       return @household_removal_alert if defined?(@household_removal_alert)
