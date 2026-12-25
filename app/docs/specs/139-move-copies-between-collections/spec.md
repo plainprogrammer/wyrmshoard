@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.3.1
+**Version:** 0.3.2
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the household collection, the working collection, the drawn-for rule), [spec 113](../113-households-design-system/spec.md) (the move action, its page and its words; its ruling Q3), [spec 127](../127-household-collection-wording/spec.md) (the words inside the household collection and the two standing checks), [spec 032](../032-lot-in-a-location/spec.md) (Move copies), [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md)
@@ -52,6 +52,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 7. **A moved lot's id never crosses.** The destination gains the copies in its lot of that identity, or in a new row; the source's lot shrinks, or is removed when none are left. A new row is added at the time of the move; a merged row keeps the time it was added; a source lot that keeps copies keeps its own. Every lot a crossing writes, in either collection, has its changed time set to the move's.
 8. **The cap** is the destination's: a lot there would not pass 9,999, or nothing moves. Identity is the lot's usual one, so copies merge with a destination lot of the same printing, finish, condition, price paid and place.
 9. **A bulk removal's Undo stays**, as after Move copies: the copies moved were not removed, and the lots it holds restore into the collection they came from.
+10. **No write puts moved copies back** (from spec 141's review). A write that acts on a lot read before it began reads it again inside its own transaction, through the account, and a lot that is gone is a 404. The edit of a copy also states a quantity its page showed, so it is refused when the lot's quantity is no longer the one shown: "This lot changed. Check the quantity and try again.", with the current quantity in the field. The same race exists today against Move copies; both are closed. A bulk removal's Undo reads its record again inside its write, so two requests restore once.
 
 ## User Stories
 
@@ -111,6 +112,15 @@ It is the first write that touches two accounts. A wrong one shows a private car
 - [ ] **AC-5.4** Given a pending bulk removal's Undo in the source When copies are moved and the Undo is used Then it restores what was removed, into the source.
 - [ ] **AC-5.5** Given lots added and changed days ago When some copies move into a new destination lot Then that lot's added time is now and the source lot keeps its own; when they merge into a destination lot Then it keeps its added time; and every lot the move writes has a changed time of now.
 
+### Story 6: An older page puts nothing back
+
+**As a** member **I want** an edit or a removal that began before a move to see it **so that** no copy ends up in two places.
+
+- [ ] **AC-6.1** Given an edit page of a lot of 3 When 2 of its copies are moved (to the household collection, or with Move copies) and the page is then saved, its quantity unchanged, with a change that would merge it into a twin lot Then 422 with "This lot changed. Check the quantity and try again.", the field shows 1, and no lot's quantity changes.
+- [ ] **AC-6.2** Given an edit or a removal that read a lot before all its copies moved away When it writes Then 404, nothing changes, and no line says it was saved or removed.
+- [ ] **AC-6.3** Given a removal page of a lot of 3 When 2 copies are moved and the removal is then sent Then the copy left is removed and the line says 1.
+- [ ] **AC-6.4** Given two requests that both read one bulk removal before either restored it When both Undo Then the lots are restored once and the second is told it can no longer be undone.
+
 ## Functional Requirements
 
 ### FR-1: One way across
@@ -137,6 +147,8 @@ It is the first write that touches two accounts. A wrong one shows a private car
 | `CrossesCollections` (controller concern, for a move out of the working collection) | 404 unless households show; the other kind and collection, for the page's picker, currency and stamp; 404 for a `direction` that isn't the other kind; a `Refused` lands by the request's own address (`collection_landing(request.fullpath, account: Current.account)`: the card's page when the card is found through the working collection, else the collection), with the reload alert, in a method a controller may override. The write reads no record before `Household::Crossing`, so `Refused` comes before any 404 of a record |
 | `CollectionPagesHelpers` (spec support) | `crossing_pages(records)` and `crossing_write_routes` (the routes of controllers that include `CrossesCollections`). `pages(records)` adds the crossing pages only when households show for the member of `records[:account]`, asked on each call, since they are 404 otherwise; `write_routes` still lists crossing routes, and `drawn_for_forms_spec.rb`'s crawl subtracts `crossing_write_routes` when households don't show; the wording spec's route guard adds `crossing_pages(records)` always. The drawn-for crawl also expects `household_stamp` on every form that posts to a crossing route. A later crossing adds its page to `crossing_pages`, its write to the table of result lines and its sentences to the sweep's list |
 | The rule of what crosses | Decisions 6 and 7 and ADR 0038's: after a crossing, no record of the source refers to a row of the destination |
+
+**The lot writes that a move races are closed here** (decision 10), and specs 140 to 142 rely on it: `Lot#revise!(attributes, shown_quantity:)` reads the lot again inside its write and refuses a stale quantity, the removal of a lot reads it again inside its write, and `BulkRemoval#undo!` reads its record again. A new write of a lot read before its transaction does the same.
 
 A feature that moves many rows writes its own mover inside `Household::Crossing.write` and need not loop `Lot::Crossing`: the membership check, the stamp and the write lock stay in that one place. A feature that moves a row in place rather than making a new one (a deck's locations) removes every source pointer to it itself. Borrowing (#388) keeps a lasting tie between the two collections, which this spec does not rule: it amends ADR 0038.
 
@@ -202,7 +214,7 @@ None.
 
 ## Area docs this changes
 
-[Tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the crossing and who may cross; the page's read of the other collection among the reads outside `Current.account`; "What a departure does" says a running request may finish its write, and a crossing can't), [collection and lots](../../architecture/collection-and-lots.md) (the move), the [design system](../../design-system/README.md)'s `MoveBetweenCollections` and `ItemPage`, `.claude/rules/multi-tenancy.md`.
+[Tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the crossing and who may cross; the page's read of the other collection among the reads outside `Current.account`; "What a departure does" says a running request may finish its write, and a crossing can't), [collection and lots](../../architecture/collection-and-lots.md) (the move; the edit's and the removal's re-reads), the [design system](../../design-system/README.md)'s `MoveBetweenCollections` and `ItemPage`, `.claude/rules/multi-tenancy.md`.
 
 ## Changelog
 
@@ -212,3 +224,4 @@ None.
 | 0.2.0 | 2026-12-25 | Review round 1 and spec 140's notes: the household stamp; the block's reads past the query cache; `Lot::CollectionMove` renamed `Lot::Crossing` with its full contract; what never crosses split from what this move leaves behind; added times; criteria AC-1.7 to 1.9, 2.4, 3.8 to 3.10, 5.5; supersessions corrected |
 | 0.3.0 | 2026-12-25 | Review round 2 and spec 140's notes: the outcomes of a change of household by direction (AC-3.8, 3.8a); the order of the answers and AC-3.6 for `kind=shared`; the stamp's definition; an absent copies field; changed times; how the standing crawls learn crossing pages |
 | 0.3.1 | 2026-12-25 | Approved. The coordinator's note at approval: the crossing takes the write lock itself, so a joined transaction can't be without it |
+| 0.3.2 | 2026-12-25 | From spec 141's review and the coordinator's audit request: decision 10 and Story 6, the writes a move races. No new review round, by the coordinator's instruction |

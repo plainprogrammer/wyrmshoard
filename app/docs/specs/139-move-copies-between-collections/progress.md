@@ -4,3 +4,6 @@ Ruling: Routed architectural with ADR 0038 — the first write of two accounts, 
 Ruling: A crossing page pins its household with a signed stamp compared inside the write (mine, to confirm at Gate A) — a stale page could otherwise send private cards into a household it never named — refusing costs a reload
 Ruling: Review round 2 (0 blocking, 2 major, 5 minor) all taken in v0.3.0, unreviewed since the two-round cap is used — both majors were precision fixes to criteria and the spec-support contract — a mistake in them shows as a failing standing check
 Phase: specify — complete — 2026-12-25
+Phase: plan — started — 2026-12-25
+Ruling: Spec 0.3.2 adds decision 10 and Story 6 (from spec 141's review, coordinator's instruction, no review round) — a move races an edit and a removal that read the lot first — copies would be in both collections
+Ruling: The edit also refuses a stale shown quantity, past spec 141's re-read fix (mine, to confirm at Gate B) — the form always sends its quantity, so a re-read alone would still put moved copies back — a reload after a real change

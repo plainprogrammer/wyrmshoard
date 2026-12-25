@@ -49,3 +49,4 @@ SQLite has one write lock per database file ([ADR 0016](0016-sqlite-in-every-env
 - **Cost:** a whole-lot move removes a row and adds one, so the source's lists show the copies as changed, not as moved.
 - **Cost:** a crossing holds the database's one write lock for its whole length; a feature that moves many rows keeps its work inside the busy timeout.
 - **Follow-up:** `.claude/rules/multi-tenancy.md` names the crossing as the one write of two accounts.
+- **Follow-up:** a lot can now leave a collection under an open page, so a write of a lot reads it again inside its own transaction.
