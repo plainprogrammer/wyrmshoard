@@ -8,6 +8,7 @@
 **Depends on:** [spec 120](../120-join-household-with-code/spec.md) (joining, the household page), [spec 113](../113-households-design-system/spec.md) (the Leave and Remove actions, their confirmations and words), [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md)
 **Branch:** `122-leave-or-be-removed`
 **Issue:** [#382](https://github.com/plainprogrammer/wyrmshoard/issues/382), households lane
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`release-and-deploy.md`](../../architecture/release-and-deploy.md), [`data-portability.md`](../../architecture/data-portability.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
