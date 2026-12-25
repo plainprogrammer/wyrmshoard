@@ -56,3 +56,7 @@ The pages were also read by eye, in screenshots at 390px, 700px, 820px and 1280p
 - P1 to P3 of the spec were ruled by the coordinator under the maintainer's delegation, and may be vetoed.
 - From 640 to 899px of container the users table shows each user's email address, role and household under their name, not in columns, because the five columns broke a word and an address in the middle at 820px. The spec didn't say so.
 - The spec supersedes in part specs 004, 090, 113, 120, 122 and 123, as far as the admin users page and its delete confirmation.
+
+## Distillation
+
+2026-12-25, before the pull request: the rules are in [tenancy and accounts](../../architecture/tenancy-and-accounts.md) (glossary, the operator's invariant, the cross-account reads, the admin users page, decisions, sources and the distillation log) and in the design system (`AdminUsers` and its App additions line). The specs index row is frozen by both, the area list names spec 131, and `CLAUDE.md` points to the area doc. No plan was written, and no decision needs an ADR.
