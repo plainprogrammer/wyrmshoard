@@ -578,3 +578,4 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 | 2026-12-24 | Spec 116 (the wish list is in the export and an applied file replaces it, ending the number-entry list; #490): invariants, the wish list and sources | #557 |
 | 2026-12-24 | Spec 117 (Got it: its pages, the chooser, the one write, the Got it record and its Undo, and what an import apply ends; #492) | #554 |
 | 2026-12-24 | Spec 124 (the wish list's market price: which price a wish reads, the tag, the note, the price sort and its limit, its constants; #491) | #564 |
+| 2026-12-25 | Spec 127 (the household reading of the collection, card, wishlist, deck, location and number-entry pages' sentences, result lines and refusals; #384): invariants, the pages, constants and sources | spec 127's pull request |

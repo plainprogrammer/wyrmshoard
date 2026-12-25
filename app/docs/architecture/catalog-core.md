@@ -276,6 +276,7 @@ A card image fits its slot with `object-fit: contain`, centred, at the largest s
 - [Spec 092](../specs/092-rename-to-wyrms-hoard/spec.md) (issue [#438](https://github.com/plainprogrammer/Collector/issues/438)): decision 2 as far as the footer's licence line, the notice's first words, the fallback title and the header's brand label ("Wyrm's Hoard search") name Wyrm's Hoard; supersedes 018 AC-1.1 and FR-1, 023 decision 3 and AC-5.1, 084 decision 2's table.
 - [Spec 117](../specs/117-got-it-wish-to-copies/spec.md) (issue [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492)): decision 2 as far as the vocabulary lists a card's printings in a finish.
 - [Spec 124](../specs/124-prices-on-the-wish-list/spec.md) (issue [#491](https://github.com/plainprogrammer/wyrmshoard/issues/491)): the vocabulary's `finishes_by_entry` (decision 8, Interface Contracts); the wish list's prices are [collection and lots](collection-and-lots.md)'.
+- [Spec 127](../specs/127-household-collection-wording/spec.md) (issue [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384)): AC-1.2 as far as the names of the card page's sections in the household collection.
 
 ## Distillation log
 
@@ -295,3 +296,4 @@ A card image fits its slot with `object-fit: contain`, centred, at the largest s
 | 2026-12-24 | Spec 110 (the card page's "Add to wishlist" and wishlist line, and the printings page's menu; #489) | #549 |
 | 2026-12-24 | Spec 117 (the vocabulary's `searchable_entries_with`; #492) | #554 |
 | 2026-12-24 | Spec 124 (the vocabulary's `finishes_by_entry`, for the wish list's prices; #491) | #564 |
+| 2026-12-25 | Spec 127 (the card page's "Household copies"; #384): invariants and sources | spec 127's pull request |
