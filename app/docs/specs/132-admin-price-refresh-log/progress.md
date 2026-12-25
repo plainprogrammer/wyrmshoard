@@ -21,3 +21,11 @@ Task T5: complete — commits 1906932f..a25a78f6 — tests: 156 examples, 0 fail
 Task T6: complete — commits a25a78f6..6023ec5b — tests: system spec 3/0, touch floor 24/0, narrow admin pages 3/0, design system 42/0 (implementer)
 Task T7: complete — commits 6023ec5b..2c6f2baf — tests: bin/ci checks exit 0 (implementer)
 Phase: execute — complete — 2026-12-25
+Phase: review — started — 2026-12-25
+Fix: I1 — the failed jobs link takes the touch floor (a54295e8) — red on the missing rule, then 45 examples, 0 failures
+Ruling: the review is recorded in verification.md, with no evidence.md and no coverage figure — the project's documentation rule names that document and declares no coverage command — the sdd tooling shows no PASS for this spec
+Finding: AC-1.9 guard misses ||= and counts a two-key literal as one (M2) — deferred
+Finding: the view's comment on the failed jobs link leaves out a waiting retry and an interrupted run (M3) — deferred
+Finding: the 30 disclosures share the accessible name Run details (M4) — deferred
+Finding: queues no job has no assertion of its own (M7) — deferred
+Phase: review — complete — 2026-12-25 — evidence FAIL
