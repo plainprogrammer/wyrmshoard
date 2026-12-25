@@ -10,6 +10,9 @@ class Current < ActiveSupport::CurrentAttributes
   attribute :account_memo, :households_show_memo
   delegate :user, to: :session, allow_nil: true
 
+  # Sets the request's session and forgets what was read through the last one, so a sign-in within a request is answered
+  # for the new session.
+  #
   # @param session [Session, nil]
   def session=(session)
     reset_collection

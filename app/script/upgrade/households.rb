@@ -1,6 +1,7 @@
 # The household facts of a snapshot of the primary database (spec 090 decision 10, ADR 0030). Tier 1 is the invariants of a
 # household, true on every snapshot of every release from this one on, so it names no count: it must stay true when joined households
-# and shared accounts exist (#381, #384; spec 123 adds that a shared account has no user and a household at most one). Tier 2 is the backfill's own facts, checked only when the old snapshot had no households.
+# and shared accounts exist (#381, #384; spec 123 adds that a shared account has no user and a household at most one).
+# Tier 2 is the backfill's own facts, checked only when the old snapshot had no households.
 # It reads the snapshot with SQLite directly, never through the application, as `compare.rb` does.
 require_relative "compare"
 
