@@ -1,0 +1,14 @@
+<% content_for :title, "Reset your password · Wyrm's Hoard" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% content_for :appbar, render("layouts/brand_appbar") %>
+<main class="c-main c-auth">
+  <h1 class="c-pagehead__title">Reset your password</h1>
+  <p>Enter the email address you sign in with. If an account uses it, a link to set a new password is sent there.</p>
+  <%= form_with url: password_reset_path, class: "c-form" do |form| %>
+    <div class="c-field">
+      <%= form.label :email_address, "Email", class: "c-field__label" %>
+      <label class="c-input"><%= form.email_field :email_address, autocomplete: "username", required: true, value: @email_address %></label>
+    </div>
+    <div class="c-form__actions"><%= form.submit "Send reset link", class: "c-btn c-btn--primary" %></div>
+  <% end %>
+</main>
