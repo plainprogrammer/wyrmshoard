@@ -99,3 +99,7 @@ Spec files are under `spec/`. "Pages", "entry", "import" and "result lines" are 
 | Minor 5 | An example's name claimed titles it didn't check | Fixed in `d1a5a5d0` |
 
 The fixes were not reviewed again: one review and one fix pass. Left for the maintainer: the placeholder "Search the household collection" is cut by about a pixel in a 360px window that also draws a classic scrollbar (a narrow desktop window); at a 360px viewport, which AC-4.2 names, it fits.
+
+## Distillation
+
+2026-12-25: into the tenancy and accounts, collection and lots, data portability, scanner and catalog core area docs and the design system; the spec is marked frozen and its plan is owed a retirement after the merge.
