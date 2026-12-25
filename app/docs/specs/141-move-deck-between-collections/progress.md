@@ -11,3 +11,5 @@ Ruling: Spec 142's worker says (2026-12-25) its borrowing (ADR 0039) lets a memb
 Ruling: The coordinator says (2026-12-25) spec 139 is at 0.3.5: `Lot#revise!(attributes, shown_quantity:, shown_location:)`, both optional, refuses an edit whose shown quantity or place is no longer true and re-reads the lot through the account inside its write (404 if gone); lot removal and bulk-removal Undo re-read too; the crossing takes the write lock as its first statement — re-check Consumed from spec 139 (C7 among them) against what merges — no change to spec 141 until then
 Ruling: Spec 141 v1.0.1 (PATCH): checked against spec 139 as merged (#587, main 4d06908b) — C4 corrected, C7 met, what spec 142 adds noted — no criterion changed
 Handoff: none — done: main merged, spec 141 v1.0.1, nothing pushed — next: sdd-plan, Fable plan review (at most 2 rounds), Gate B — open: none
+Phase: plan — started — 2026-12-25
+Ruling: Execution mode Native — the tasks run in order on shared specs and one test database; sonnet implementers take T0+T1, T2, T3+T4 — a slower build if wrong
