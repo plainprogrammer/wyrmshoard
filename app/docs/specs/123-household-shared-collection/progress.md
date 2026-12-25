@@ -44,3 +44,4 @@ Finding: review M-4, decision 13 preview sentences repeat and call another perso
 Ruling: The review Minor findings M-1, M-2, M-5, M-6 are fixed in the one pass — they touch privacy, a rejoin and a rollback and are a few lines each — a change no second reviewer reads
 Ruling: M-2 is closed by discarding at the join, not by a membership check inside each write — a check would cover three of many writes and refuse cards a member added — a leftover row sits unreachable until a rejoin
 Phase: review — complete — 2026-12-24
+Handoff: review — done: pull request A built, reviewed, fixed, reworded and distilled, all local — next: the maintainer rulings Q2 to Q6, then merge origin/main, one push, draft PR, CI, ready; spec 127 after it merges — open: Q2 to Q6, spec 122 O3; the old household tab limit for the maintainer
