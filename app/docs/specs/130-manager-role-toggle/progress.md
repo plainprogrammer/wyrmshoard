@@ -18,3 +18,10 @@ Task T6: complete — commits 835ca48e..835ca48e — tests: roles page, removal,
 Task T7: complete — commits a7fb838f..a7fb838f — tests: leaving, households, joining, roles page and reads specs, 77 examples, 0 failures
 Ruling: The review runs before the integration wave and is recorded in verification.md, not evidence.md — test runs are on hold, and the project's rule names verification.md; no coverage command is declared, so the reviewer lists changed branches by hand — a fix from the integration runs would go unreviewed
 Phase: review — started — 2026-12-25
+Task T8: complete — commits 7873f17a..7873f17a — tests: household_roles system spec 8 examples; with the other household, design and floor system specs and user_spec 116 examples, 1 test-bug failure fixed and rerun green
+Task T9: complete — commits 73bd9a3a..59db66c2 — tests: documents checked by reading; the design proof ran green
+Fix: M1 — a committed example pins the delete's own role read (red under the mutation) — green
+Fix: M2 — both directions of the supersessions in the specs index — checked by reading
+Fix: M5 — the design proof's header comment — design proof green
+Finding: M3, an admin's refused delete can raise if a promotion lands before the words for it; admin controller is spec 131's — deferred
+Finding: M4, nothing asserts the design proof sample's separator — deferred
