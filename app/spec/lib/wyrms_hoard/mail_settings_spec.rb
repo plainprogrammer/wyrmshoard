@@ -1,7 +1,7 @@
 require "rails_helper"
 require Rails.root.join("lib/wyrms_hoard/mail_settings").to_s
 
-# The mailer's settings from the environment (spec 112). Nothing here opens a connection: the session examples use
+# The mailer's settings from the environment (spec 112) and the instance's address (spec 126). Nothing here opens a connection: the session examples use
 # Mail::SMTP's private build_smtp_session, so a gem update that changes how the settings map to a session fails them
 # (spec 112, "Verification plan").
 RSpec.describe WyrmsHoard::MailSettings do
@@ -18,11 +18,11 @@ RSpec.describe WyrmsHoard::MailSettings do
 
   def tls_context(session) = session.instance_variable_get(session.tls? ? :@ssl_context_tls : :@ssl_context_starttls)
 
-  it "reads these nine names" do
+  it "reads these ten names" do
     expect(described_class::NAMES.values).to eq(%w[
       WYRMS_HOARD_SMTP_ADDRESS WYRMS_HOARD_SMTP_PORT WYRMS_HOARD_SMTP_USERNAME WYRMS_HOARD_SMTP_PASSWORD
       WYRMS_HOARD_SMTP_AUTHENTICATION WYRMS_HOARD_SMTP_TLS WYRMS_HOARD_SMTP_TLS_VERIFY WYRMS_HOARD_SMTP_DOMAIN
-      WYRMS_HOARD_MAILER_FROM_ADDRESS
+      WYRMS_HOARD_MAILER_FROM_ADDRESS WYRMS_HOARD_URL
     ])
   end
 
@@ -38,7 +38,7 @@ RSpec.describe WyrmsHoard::MailSettings do
       [ "", "   " ].each do |blank|
         read = described_class.from_env(described_class::NAMES.values.to_h { [ it, blank ] })
 
-        expect([ read.smtp_settings, read.from ]).to eq([ nil, nil ]), blank.inspect
+        expect([ read.smtp_settings, read.from, read.url_options ]).to eq([ nil, nil, nil ]), blank.inspect
       end
     end
 
@@ -143,6 +143,35 @@ RSpec.describe WyrmsHoard::MailSettings do
     end
   end
 
+  describe "#url_options" do
+    def url_options(url) = settings(url:).url_options
+
+    it "reads an address", :aggregate_failures do
+      { "https://hoard.example.org" => { protocol: "https", host: "hoard.example.org" },
+        "HTTPS://Hoard.Example.org:443/" => { protocol: "https", host: "hoard.example.org" },
+        "https://hoard.example.org:8443/" => { protocol: "https", host: "hoard.example.org", port: 8443 },
+        " http://192.168.1.10:3000 " => { protocol: "http", host: "192.168.1.10", port: 3000 },
+        "http://[::1]:3000" => { protocol: "http", host: "[::1]", port: 3000 },
+        "http://host:0587" => { protocol: "http", host: "host", port: 587 },
+        "http://my_host:80" => { protocol: "http", host: "my_host" },
+        "https://host:80" => { protocol: "https", host: "host", port: 80 },
+        "   " => nil }.each do |url, options|
+        expect(url_options(url)).to eq(options), url.inspect
+      end
+    end
+
+    it "accepts an address without SMTP", :aggregate_failures do
+      read = settings(url: "https://hoard.example.org")
+
+      expect([ read.smtp_settings, read.delivers? ]).to eq([ nil, false ])
+      expect(read.url_options).to eq({ protocol: "https", host: "hoard.example.org" })
+    end
+
+    it "says whether mail is delivered" do
+      expect(settings(address: "smtp.example.org", from: "hoard@example.org").delivers?).to be(true)
+    end
+  end
+
   describe "#apply" do
     let(:config) { ActiveSupport::OrderedOptions.new }
 
@@ -165,6 +194,19 @@ RSpec.describe WyrmsHoard::MailSettings do
       expect(config).to eq({ delivery_method: :smtp, default_options: { from: "hoard@example.org" },
         smtp_settings: { address: "smtp.example.org", port: 587, enable_starttls: :always } })
     end
+
+    it "sets the default URL options" do
+      settings(url: "https://hoard.example.org:8443").apply(config)
+
+      expect(config).to eq({ default_url_options: { protocol: "https", host: "hoard.example.org", port: 8443 } })
+    end
+
+    it "leaves the default URL options alone with no address" do
+      config.default_url_options = { host: "example.com" }
+      settings.apply(config)
+
+      expect(config).to eq({ default_url_options: { host: "example.com" } })
+    end
   end
 
   describe "#inspect" do
@@ -173,7 +215,7 @@ RSpec.describe WyrmsHoard::MailSettings do
       read = described_class.from_env(env.merge("SECRET_KEY_BASE" => "another-secret"))
 
       expect(read.inspect).to eq("#<WyrmsHoard::MailSettings>")
-      expect(read.instance_variables).to contain_exactly(:@from, :@smtp)
+      expect(read.instance_variables).to contain_exactly(:@from, :@smtp, :@url_options)
     end
   end
 
@@ -190,7 +232,7 @@ RSpec.describe WyrmsHoard::MailSettings do
     let(:valid) { { address: "smtp.example.org", from: "hoard@example.org" } }
 
     it "refuses another SMTP variable without ADDRESS", :aggregate_failures do
-      (described_class::NAMES.keys - %i[address from]).each do |key|
+      (described_class::NAMES.keys - %i[address from url]).each do |key|
         expect_refusal(environment(key => "lonely-value"), name_of(key), name_of(:address))
       end
     end
@@ -248,6 +290,29 @@ RSpec.describe WyrmsHoard::MailSettings do
       expect_refusal(environment(**valid, tls_verify: "maybe"), name_of(:tls_verify), "1, true, yes, on, 0, false, no, off")
       expect_refusal(environment(**valid, username: "hoard-account", password: "s3cr3t-pw", authentication: "cram_md5"),
         name_of(:authentication), "plain, login")
+    end
+
+    it "refuses what is no address, without repeating it", :aggregate_failures do
+      [ "hoard.invalid.test", "ftp://hoard.invalid.test", "https://who:s3cr3t-pw@hoard.invalid.test",
+        "https://hoard.invalid.test/path", "https://hoard.invalid.test?q", "https://hoard.invalid.test#f", "https://",
+        "https://hoard.invalid.test:", "https://hoard .invalid.test", "https://hoard.invalid.test\nhttps://eve.test",
+        "https://h\u00e9llo.invalid.test", "https://ho\u017ft.invalid.test", "https://\u212a.invalid.test",
+        "https://[abc]", "https://[192.168.1.10]", "https://hoard.invalid.test:0",
+        "https://hoard.invalid.test:65536" ].each do |url|
+        expect_refusal(environment(url:), name_of(:url))
+      end
+    end
+
+    it "refuses http when the instance is served over HTTPS", :aggregate_failures do
+      served = "#{described_class::PREFIX}HTTPS"
+      env = environment(url: "http://hoard.invalid.test")
+
+      expect_refusal(env.merge(served => "true"), name_of(:url), served)
+      [ "false", "", "TRUE", "1" ].each do |off|
+        expect(described_class.from_env(env.merge(served => off)).url_options).to include(protocol: "http"), off.inspect
+      end
+      expect(described_class.from_env(environment(url: "https://hoard.invalid.test").merge(served => "true")).url_options)
+        .to include(protocol: "https")
     end
   end
 end

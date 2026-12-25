@@ -177,7 +177,7 @@ RSpec.describe "Image publishing files" do
       expect(service["environment"].keys).to contain_exactly(
         "SECRET_KEY_BASE", "SOLID_QUEUE_IN_PUMA", "HTTP_PORT", "WYRMS_HOARD_MTG_LANGUAGES", "WYRMS_HOARD_MTG_ART_MATCHING",
         "WYRMS_HOARD_PUBLIC_CATALOG", "WYRMS_HOARD_HOSTED", "WYRMS_HOARD_PRICE_HISTORY", "WYRMS_HOARD_CURRENCY", "WYRMS_HOARD_HTTPS",
-        "WYRMS_HOARD_TRUSTED_PROXIES", *mail_variables)
+        "WYRMS_HOARD_TRUSTED_PROXIES", "WYRMS_HOARD_URL", *mail_variables)
     end
 
     it "passes the art matching setting to the container, empty unless it is set (spec 011 AC-1.3)" do
@@ -206,6 +206,11 @@ RSpec.describe "Image publishing files" do
       header = compose.readlines.take_while { it.start_with?("#") }.join
 
       mail_variables.each { expect(header).to match(/^# Optional: #{it} /) }
+    end
+
+    it "passes the instance's address to the container and names it in the header (spec 126 AC-3.5)", :aggregate_failures do
+      expect(compose.read).to include('WYRMS_HOARD_URL: "${WYRMS_HOARD_URL:-}"')
+      expect(compose.readlines.take_while { it.start_with?("#") }.join).to match(/^# Optional: WYRMS_HOARD_URL /)
     end
   end
 
