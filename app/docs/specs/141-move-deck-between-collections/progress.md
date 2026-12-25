@@ -1,2 +1,5 @@
 # SDD progress — spec: docs/specs/141-move-deck-between-collections/
 Phase: specify — started — 2026-12-25
+Ruling: Routed architectural, specify without brainstorm — spec 113 already ruled the action, pages and words — a gap in them shows at Gate A
+Ruling: Moved rows are made again (spec decision 8), not re-pointed — stale requests and stored ids find nothing through the existing foreign keys — old deck addresses 404
+Ruling: Spec review, two read-only Fable rounds (1 blocking, 7 major; then 0 blocking, 2 major), all taken, round-two fixes and the spec 139 alignment unreviewed — the two-round cap — a mistake there surfaces at the plan review

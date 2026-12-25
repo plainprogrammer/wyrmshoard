@@ -7,7 +7,7 @@
 **Last Updated:** 2026-12-25
 **Branch:** `141-move-deck-between-collections`
 **Issue:** [#387](https://github.com/plainprogrammer/wyrmshoard/issues/387)
-**Depends on:** spec 139 (#385, move copies between collections, with ADR 0038), built in parallel and not yet on `main`; [spec 113](../113-households-design-system/spec.md) (the action, the pages and the words, ruled) and its [MoveBetweenCollections](../../design-system/components/MoveBetweenCollections.md) component; [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md); [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (a deck is a location whose zones are child locations).
+**Depends on:** spec 139 (#385, move copies between collections) and its [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md), read on 2026-12-25 as drafts (v0.3.0, ADR Proposed) on branch `139-move-copies-between-collections`, not yet on `main`; [spec 113](../113-households-design-system/spec.md) (the action, the pages and the words, ruled) and its [MoveBetweenCollections](../../design-system/components/MoveBetweenCollections.md) component; [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md); [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (a deck is a location whose zones are child locations).
 
 ---
 
@@ -46,15 +46,15 @@ A household keeps one collection together beside each member's own (spec 123), b
 
 ## Decisions
 
-1. **What moves.** The deck and everything in it, as it is at the moment of the write: what another member or tab added or took out after the confirmation page was drawn goes, or stays gone, with it. The confirmation's counts and currency paragraph describe the moment it was drawn, and the move doesn't compare. Each lot keeps its printing, finish, condition, price paid, quantity and zone; each proxy its printing, finish, quantity and zone; zones and proxy lines keep their order. Every record's times arrive as they left, so a lot's `changed_at` in an export is the same after a move (pending C7). Nothing is judged against the catalog or the registrations, so a deck no save would accept today still moves. Nothing merges: the destination has no zone of this deck, so no copy limit can be reached.
+1. **What moves.** The deck and everything in it, as it is at the moment of the write: what another member or tab added or took out after the confirmation page was drawn goes, or stays gone, with it. The confirmation's counts and currency paragraph describe the moment it was drawn, and the move doesn't compare. Each lot keeps its printing, finish, condition, price paid, quantity and zone; each proxy its printing, finish, quantity and zone; zones and proxy lines keep their order. The destination's rows are new, added and changed at the time of the move, as a crossing's new lot is (spec 139 decision 7; ADR 0038: what describes the source doesn't cross). Nothing is judged against the catalog or the registrations, so a deck no save would accept today still moves. Nothing merges: the destination has no zone of this deck, so no copy limit can be reached.
 2. **The destination's two rules hold.** Its places and decks share one name space, compared as `Location::Name` compares, and it holds at most 500 of them (`Location::MAX_PER_ACCOUNT`; zones don't count). Both are judged at the write, in this order: the name, then the limit. A zone's name is never compared with anything outside its deck.
 3. **Wishes don't change.** No wish of either collection is added, changed or removed. A wish's "You own" count follows the copies, so it falls in the source and rises in the destination. A wish is never marked as got by a move (spec 117 keeps Got it an explicit act).
 4. **Price figures.** A deck has no price figure of its own. A price paid is stored as a number without a currency and is not converted: it reads in the destination's currency, and the confirmation says so when the two collections' currencies differ and a moving lot has a price paid (spec 113 Q3). A market price is never stored with a copy and is read in the destination's currency by the reader's existing rule.
 5. **Working state that points at the deck ends or lets go**, for every member who holds some in the source, not only the one moving. Each kind behaves as it already does when its copies or location are removed (Story 4). It is not moved to the destination.
 6. **The words are spec 113's** (decisions 8, 9 and 11). This spec adds two first sentences it does not give: for a deck with proxies and no copies, "It moves whole, with 2 proxies in its zones.", and for an empty deck, "It moves whole. Its zones are empty."
-7. **The other collection is found from the member**, never named by an id in a request (ADR 0036). A move carries a direction.
-8. **The rows are made again.** The destination gets a new deck location, `decks` row, zones, lots and proxies, and the source's are deleted in the same write. So the deck has a new address, its old one answers 404 everywhere, and everything that held the id of a moved row (a stale request, a stored filter, an Undo, a list line) finds nothing: the existing foreign keys and lookups do what they do when a row is removed. Keeping the ids was rejected: a request that had read a zone, a lot or a proxy before the move could then write across the two collections, and moving a deck back would revive filters and Undos that had ended.
-9. **Three writes would break in a race with a move, and each is fixed.** Editing a lot reads it again under the write lock and answers 404 when it has gone: today an edit that merges with a twin lot would add the moved copies to it, so they would be in both collections. Adding a proxy answers 404 when the zone has gone, and number entry's add and the scanner's Set answer as for a location that was already gone: today each of the three raises a server error.
+7. **A deck move is a crossing** (ADR 0038): the other collection is found from the member and never named by an id in a request, the move carries a direction, and its form pins the household it was drawn for with a signed stamp (spec 139 decision 4).
+8. **The rows are made again.** The destination gets a new deck location, `decks` row, zones, lots and proxies, and the source's are deleted in the same write. This is ADR 0038's rule for a lot's row, applied to every row of the deck. So the deck has a new address, its old one answers 404 everywhere, and everything that held the id of a moved row (a stale request, a stored filter, an Undo, a list line) finds nothing: the existing foreign keys and lookups do what they do when a row is removed. Keeping the ids was rejected: a request that had read a zone, a lot or a proxy before the move could then write across the two collections, and moving a deck back would revive filters and Undos that had ended.
+9. **Four writes would break in a race with a move, and each is fixed.** Editing a lot reads it again under the write lock and answers 404 when it has gone: today an edit that merges with a twin lot would add the moved copies to it, so they would be in both collections. Adding a proxy answers 404 when the zone has gone, and number entry's add and the scanner's Set answer as for a location that was already gone: today each of those three raises a server error.
 
 ## User Stories
 
@@ -68,9 +68,9 @@ A household keeps one collection together beside each member's own (spec 123), b
 
 - [ ] **AC-1.1** Given households show and a member works in their own collection When they open a deck's page Then its "…" menu holds "Change format", "Move to household collection…", a separator and "Remove deck", in that order, and the Decks list's rows are as before.
 - [ ] **AC-1.2** Given households don't show to the member (spec 113 decision 3) When they open a deck's page Then the menu has no move item and the page is as before.
-- [ ] **AC-1.3** Given a deck "Goblins" holding 74 copies and 2 proxies When the member follows the menu item Then a confirmation page has the heading "Move Goblins to the household collection?", the sentences "It moves whole, with 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there.", a "Move deck" button and a "Cancel" link back to the deck, and nothing is written.
+- [ ] **AC-1.3** Given a deck "Goblins" holding 74 copies and 2 proxies When the member follows the menu item Then a confirmation page has the heading "Move Goblins to the household collection?", the sentences "It moves whole, with 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there.", a "Move deck" button and a "Cancel" link back to the deck; its form carries `kind`, `direction` and `household_stamp`, and nothing is written.
 - [ ] **AC-1.4** Given decks holding 1 copy and 1 proxy; copies and no proxy; proxies and no copy; and neither When each confirmation page is opened Then the first sentence reads in turn "It moves whole, with 1 copy and 1 proxy in its zones.", "It moves whole, with 74 copies in its zones.", "It moves whole, with 2 proxies in its zones." and "It moves whole. Its zones are empty."; a count of 1,000 or more is written with a separator.
-- [ ] **AC-1.5** Given a Commander deck with lots in two zones, proxies in two zones and nothing of its name in the household collection When the member presses "Move deck" Then the household collection holds a deck of that name, collectible type and format, with the same zones by key and name in the same order, each holding the same lots (printing, finish, condition, price paid, quantity) and the same proxies (printing, finish, quantity) in the same order, every lot's and proxy's times as before, and the member's own collection holds no location, deck, lot or proxy of it.
+- [ ] **AC-1.5** Given a Commander deck with lots in two zones, proxies in two zones and nothing of its name in the household collection When the member presses "Move deck" Then the household collection holds a deck of that name, collectible type and format, with the same zones by key and name in the same order, each holding the same lots (printing, finish, condition, price paid, quantity) and the same proxies (printing, finish, quantity) in the same order, every new lot added and changed at the time of the move, and the member's own collection holds no location, deck, lot or proxy of it.
 - [ ] **AC-1.6** Given the same move When it is done Then the member is on the Decks page of their own collection (303), which says "Moved Goblins to the household collection." and no longer lists the deck; after switching, the household collection's Decks page lists it with the same copy and proxy counts.
 - [ ] **AC-1.7** Given decks each with one of: no copies and no proxies; a format the instance no longer registers; a zone whose key its format no longer lists; a lot or proxy whose finish or condition its printing no longer offers; a retired printing; a proxy of another collectible type than the deck's (spec 068 decision 19) When each is moved Then each arrives as it was.
 - [ ] **AC-1.8** Given other decks, places and unplaced lots in both collections When a deck is moved Then none of them changes.
@@ -88,7 +88,7 @@ A household keeps one collection together beside each member's own (spec 123), b
 - [ ] **AC-2.1** Given a member (not only a manager) works in the household collection When they open a deck's page Then the menu item reads "Move to my collection…".
 - [ ] **AC-2.2** Given that item is followed for "Goblins" Then the page has the heading "Move Goblins to your collection?", and its second sentence is "Only you can see it there."
 - [ ] **AC-2.3** Given they press "Move deck" Then the deck is in their own collection with everything it held (as AC-1.5), no other member's collection gains or loses anything, and they are on the household collection's Decks page, which says "Moved Goblins to your collection."
-- [ ] **AC-2.4** Given a deck moved to the household collection and back by the same member Then it holds what it held before both moves.
+- [ ] **AC-2.4** Given a deck moved to the household collection and back by the same member Then it has the name, format, zones, lots (printing, finish, condition, price paid, quantity) and proxies it had before both moves.
 - [ ] **AC-2.5** Given a household of one that has a household collection with a deck in it (its other members left) When that member moves the deck to their own collection Then it moves. If that leaves the household collection empty, households stop showing once they work in their own collection (spec 113 decision 3), and the deck can't be moved back.
 
 ### Story 3: A move the destination can't take, or that mustn't happen
@@ -106,8 +106,9 @@ A household keeps one collection together beside each member's own (spec 123), b
 - [ ] **AC-3.5** Given the destination gains the name or its 500th place or deck after the confirmation page was drawn When "Move deck" is pressed Then the refusal of AC-3.1 or AC-3.2 is shown and nothing changes.
 - [ ] **AC-3.6** Given a confirmation page drawn in one collection and the session switched to the other before "Move deck" is pressed Then nothing moves and the drawn-for alert is shown, as for any write (spec 123 decision 7).
 - [ ] **AC-3.7** Given another account's deck id, a place's id, a zone's id or an id that isn't digits only When the confirmation page or the move is requested Then each answers 404 and nothing changes.
-- [ ] **AC-3.8** Given, at the write, a member to whom households don't show (a member alone with an empty household collection included), or who has left or been removed since the page was drawn and now has no household collection When a move into a household collection is requested by hand or from the stale page Then nothing moves (the response is C3's); the confirmation page is likewise not served. A member who left one household and joined another since a page was drawn in their own collection moves the deck into the household collection they have now (pending the coordinator's ruling, P1).
-- [ ] **AC-3.9** Given a move whose direction names the source, or no direction, or any other value Then nothing moves (the response is C3's).
+- [ ] **AC-3.8** Given households don't show to the member (a member alone with an empty household collection, or one removed since the page was drawn who now has none) When the confirmation page is requested, or a move sent by hand or from the stale page with a `kind` the drawn-for rule accepts Then each answers 404 and nothing changes.
+- [ ] **AC-3.8a** Given a confirmation page drawn in one household When the member has left it and joined another, and the form is sent Then no collection changes: in their own collection they land on Decks and read "Nothing was changed. Reload the page and try again." (the drawn-for alert where the session's collection changed). A form with no stamp or an altered one is answered with the same reload alert.
+- [ ] **AC-3.9** Given a move whose direction is missing, names the source's own kind or is any other word When it is sent Then it answers 404 and nothing changes.
 - [ ] **AC-3.10** Given the deck was removed, or moved by another member, after the confirmation page was drawn When "Move deck" is pressed Then the answer is 404 and nothing changes; a second press of the same button is likewise 404.
 - [ ] **AC-3.11** Given a step of the move fails after its first row has been written (the plan names the step a spec makes fail) When the move is attempted Then both collections are as before it: no location, deck row, lot, proxy or working state has changed.
 - [ ] **AC-3.12** Given a signed-out visitor When either address is requested Then they are sent to sign in.
@@ -186,32 +187,29 @@ No schema change is required by this spec. After a move (decision 8):
 
 | Request | Answers |
 |---|---|
-| The confirmation page of a deck's move (assumed `GET /decks/:deck_id/move/new`) | 200, the page of AC-1.3 or AC-2.2; 404 as AC-3.7; C3 as AC-3.8 |
-| The move (assumed `POST /decks/:deck_id/move`, carrying `kind` and `direction`) | 303 to Decks with the result line; 409 with the refusal page; drawn-for refusal; 404; C3 |
+| `GET /decks/:deck_id/crossing/new` | 200, the page of AC-1.3 or AC-2.2; 404 as AC-3.7 and AC-3.8 |
+| `POST /decks/:deck_id/crossing` with `kind`, `direction`, `household_stamp` | 303 to Decks with the result line; 409 with the refusal page; 404 as AC-3.7 to AC-3.10; a stale stamp as AC-3.8a; a `kind` that is not the working collection's as spec 123 decision 7 |
 
-The move answers in this order: the drawn-for refusal; 404 for the deck; C3 for the direction and the destination; 409 for the name; 409 for the limit.
+The order of the answers is spec 139's: sign-in, the drawn-for rule, households show (404), the direction (404), then inside the write the stamp, the deck (404), the name (409) and the limit (409). Nothing reads the deck before the crossing begins.
 
 ### Consumed from spec 139
 
-Spec 139 has no draft on 2026-12-25, so each row is this spec's assumption. Before planning, each is checked against what was built and this table and the criteria that name it are updated.
+Read from its draft v0.3.0 and ADR 0038 on 2026-12-25. Before planning, each row is checked against what was merged.
 
-| Id | What this spec takes from spec 139 | Assumed until then |
+| Id | From spec 139 | What this spec does with it |
 |---|---|---|
-| C1 | How a move names its destination and finds it | `direction` is `shared` or `personal` (the destination's kind); own is `Current.user.account`, the household's `Current.user.household_collection` |
-| C2 | The cross-account write: ADR 0038's lock order, where the two accounts are locked and read again, and the class that holds the rule | One immediate transaction, both accounts and the member's membership read again inside it |
-| C3 | The answer to a direction that isn't the other collection, and to a destination the member doesn't have | 404, nothing written |
-| C4 | How the standing checks allow "your collection" named as a destination from inside the household collection, in pages and result lines | A listed exception with its reason in each check |
-| C5 | How spec 139 ends source working state that points at departing lots | Nothing of it is needed here: decision 8's foreign keys end it. Checked only so the two specs read alike on screen |
-| C6 | The address and controller naming of a move, and the currency paragraph's one home | The assumed addresses above, the controller under `decks/` so that a drawn-for refusal lands on Decks (`CollectionLanding`); one shared helper for the paragraph |
-| C7 | What a move between collections does to a lot's `changed_at` | It is unchanged, for copies and decks alike |
-| C8 | Any record spec 139 stores that names a lot or a location, such as an Undo of a move | It stores none; if it does, this spec's move ends it as Story 4 does |
-| C9 | That spec 139's write looks up its destination place or zone through the destination account inside its transaction, since its picker offers the destination's deck zones, which this move can take away | It does, and answers a zone that is gone as for a removed location |
+| C1 | `Household::Crossing.write(user:, to:, stamp:) { \|source, destination\| … }`: one transaction holding SQLite's write lock from its start, query cache off; reads the user's own account and their household's shared one; raises `Household::Crossing::Refused` having written nothing; rolls back when the block raises; a caller with its own transaction never rescues inside it | The deck's mover (`Deck::Crossing`, named as `Lot::Crossing` is) reads and writes only inside the block, by id through the two accounts |
+| C2 | `Household::Crossing.stamp(household_collection)`, sent as `household_stamp` | The confirmation form carries it (AC-1.3, AC-3.8a) |
+| C3 | The controller concern `CrossesCollections`: 404 unless households show; the other kind and collection for the page; 404 for a wrong `direction`; a `Refused` lands by the request's address (Decks, for an address under `decks/`) with the reload alert | The deck's crossing controller includes it |
+| C4 | Spec support: `crossing_pages(records)` and `crossing_write_routes` in `CollectionPagesHelpers`; the drawn-for crawl expects `household_stamp` on every form that posts to a crossing route | Adds its page there, its write to the table of result lines (the direction into the household, the other pinned beside it) and its sentences that say "your" or "my" to the sweep's list |
+| C5 | Spec 139 decisions 6 and 7 and ADR 0038 decisions 4 and 5: what crosses, and no source record refers to a destination row afterwards | Decisions 1, 5 and 8 |
+| C6 | The address shape `/lots/:lot_id/crossing` | `/decks/:deck_id/crossing` |
 
 ## Non-Functional Requirements
 
 ### Performance
 
-- A move writes its lots and proxies in batches, so its statements never grow one per lot or proxy; none grows with a lot's quantity. The confirmation page's queries do not grow with the deck.
+- A move writes its lots and proxies in batches, so its statements never grow one per lot or proxy; none grows with a lot's quantity. The confirmation page's queries do not grow with the deck. A crossing holds the database's one write lock for its whole length, so the move's work stays well inside the busy timeout (ADR 0038).
 
 ### Security
 
@@ -228,14 +226,12 @@ Spec 139 has no draft on 2026-12-25, so each row is this spec's assumption. Befo
 | The destination has the name, or is at 500 | The refusal page, 409; nothing changes (AC-3.1 to AC-3.5) |
 | The session switched collections since the page was drawn | The drawn-for alert; nothing changes (AC-3.6) |
 | The deck is gone or moved | 404 (AC-3.10) |
-| The member lost the household collection | Nothing moves (AC-3.8) |
+| The member lost the household collection, or changed household | 404 or the reload alert; nothing moves (AC-3.8, AC-3.8a) |
 | A failure partway | Both collections as before (AC-3.11) |
 
 ## Open Questions
 
-- P1, with the coordinator: AC-3.8's last sentence (a confirmation drawn before the member changed household). Spec 139 has the same case, and the two must answer alike. Recommended and written above: the household they are in now, since the page names "the household collection" and not a household.
-- P2, with the coordinator: C7, a lot's `changed_at`. Recommended and written above: unchanged.
-- The rows of "Consumed from spec 139" are open until it merges.
+None for the product. Spec 139 is not merged: its contracts, and Gate A's ruling on its household stamp, may still change what "Consumed from spec 139" says.
 
 ## Out of Scope (Future Considerations)
 
@@ -249,7 +245,12 @@ Spec 139 has no draft on 2026-12-25, so each row is this spec's assumption. Befo
 
 ## Supersedes
 
-- Spec 123 decision 7, in part: "A write lands only in the collection its page was drawn for". A move is still drawn for, and checked against, the source, and it also writes the destination, as spec 113 drew it.
+As spec 139 does for a lot, for the deck's confirmation and result line:
+
+- Spec 123 AC-8.2, in part, and spec 127 AC-4.1 and decision 4, in part: inside the household collection they say "your collection", naming the member's own collection as the destination.
+- ADR 0036, in part, is ADR 0038's: a deck move is a crossing.
+
+The index's rows of specs 123 and 127 record the other direction with the build, after spec 139's rows are on `main`.
 
 ## Changelog
 
