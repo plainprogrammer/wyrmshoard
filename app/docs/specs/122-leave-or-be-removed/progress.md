@@ -25,3 +25,4 @@ Fix: M-1 — the needless association reset dropped — leaving and removal spec
 Fix: M-3 — the frame case says turbo-rails' layout is what protects it — comment only
 Fix: M-4 — an admin who is a plain member is asserted to see no row menu — removal specs 7 examples, 0 failures
 Finding: M-2 a discarded or restored page can use up or repeat the alert, recorded as accepted limits in tenancy-and-accounts.md — noted
+Handoff: review — done: implementation review complete and fixed, area docs distilled — next: push, draft PR, CI, then the coordinator merges and the plan is retired — open: O3 ruling; O1 to O6 to the second of 122 and 123 to merge; docs/roadmap.md row for #382
