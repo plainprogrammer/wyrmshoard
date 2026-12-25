@@ -384,8 +384,10 @@ Wyrm's Hoard refreshes market prices daily, and `WYRMS_HOARD_PRICE_HISTORY` sets
 Today's prices are the same at every value. The value says which printings' prices are also recorded over time:
 
 - `off`: for no printing. Only the current price is kept.
-- `tracked`, the default: for the printings someone on the instance owns a copy of, in any account, and for an owned
-  card in another language also the English printing its price is read through.
+- `tracked`, the default: for the printings someone on the instance owns a copy of or has on their wishlist, in any
+  account, and for such a card in another language also the English printing its price is read through. A wish for any
+  printing of a card covers all of the card's printings the card search lists, which for a basic land is hundreds, or
+  thousands with all languages.
 - `full`: for every printing that has a price.
 
 The value is read in any case, with surrounding spaces ignored; any other one stops the app at boot, naming the setting.
@@ -397,11 +399,12 @@ A [hosted](#hosted-mode) instance always records `full`, and `off` or `tracked` 
   Keep the quotes: without them YAML reads `off` as `false`, and the app refuses to boot.
 
 The setting is read at boot, so restart the app after changing it. Lowering it deletes nothing: what is recorded stays.
-Price history can't be fetched again, so the days you didn't record stay empty. A card you add, or a value you raise,
-starts its history at the next price refresh that reads a new file, with the price of that day.
+Price history can't be fetched again, so the days you didn't record stay empty. A card you add or wish for, or a value
+you raise, starts its history at the next price refresh that reads a new file, with the price of that day. Removing a wish
+deletes nothing either.
 
-With `tracked`, which cards have history says which cards someone on the instance owns. No page shows history yet; once
-one does, an [open catalog](#open-catalog) would show that to visitors who aren't signed in.
+With `tracked`, which cards have history says which cards someone on the instance owns or wishes for. No page shows
+history yet; once one does, an [open catalog](#open-catalog) would show that to visitors who aren't signed in.
 
 ### Email
 
