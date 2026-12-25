@@ -37,24 +37,28 @@ module HouseholdsHelper
   end
 
   # What the leaver is told before they leave: they keep their collection, and how many copies are in it (spec 122
-  # decision 5). Only ever the reader's own count: no page states a figure from another's collection.
+  # decision 5), and the household collection stays with the household (spec 123 decision 15, spec 113 decision 8). Each
+  # count is left out at zero. Only the reader's own and the household's: no page states a figure from another's collection.
   #
   # @param copies [Integer] the reader's own copies
+  # @param household_copies [Integer] the household collection's copies
   # @return [String]
-  def leave_sentence(copies)
-    return "You keep your own collection." if copies.zero?
-
-    "You keep your own collection, #{pluralize(number_with_delimiter(copies), "copy")}."
+  def leave_sentence(copies, household_copies)
+    "You keep your own collection#{counted_aside(copies)}. " \
+      "You will no longer see or change the household collection#{counted_aside(household_copies)}, which stays with the household."
   end
 
-  # What a manager is told before they remove a member: the member keeps their collection, and since when they were in,
-  # which tells two members with one name apart (spec 122 decision 5). Nothing of the member's collection is stated.
+  # What a manager is told before they remove a member: the member keeps their collection, loses the household's, in which
+  # nothing changes (spec 123 decision 15), and since when they were in, which tells two members with one name apart (spec
+  # 122 decision 5). Nothing of the member's collection is stated.
   #
   # @param membership [Membership] the member's
   # @return [String]
   def removal_sentence(membership)
     name = membership.user.name
-    "#{name} keeps their own collection. #{name} #{member_joined_on(membership)}."
+    "#{name} keeps their own collection. " \
+      "#{name} will no longer see or change the household collection, and nothing in it changes. " \
+      "#{name} #{member_joined_on(membership)}."
   end
 
   # What a removed member is told, once (spec 122 decision 7).
@@ -83,6 +87,9 @@ module HouseholdsHelper
 
   private
     def counted(number, noun) = pluralize(number_with_delimiter(number), noun)
+
+    # ", 1,204 copies" after the name of a collection, or nothing for an empty one.
+    def counted_aside(copies) = (", #{counted(copies, "copy")}" if copies.positive?)
 
     def member_names(members)
       first, second, *rest = members.map(&:name)

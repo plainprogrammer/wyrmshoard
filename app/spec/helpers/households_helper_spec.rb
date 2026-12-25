@@ -1,11 +1,18 @@
 require "rails_helper"
 
 RSpec.describe HouseholdsHelper, type: :helper do
-  describe "#leave_sentence (spec 122 decision 5)" do
+  describe "#leave_sentence (spec 122 decision 5, spec 123 decision 15)" do
+    def stays(count = "") = " You will no longer see or change the household collection#{count}, which stays with the household."
+
     it "counts the reader's own copies, and says none when there are none", :aggregate_failures do
-      expect(helper.leave_sentence(0)).to eq("You keep your own collection.")
-      expect(helper.leave_sentence(1)).to eq("You keep your own collection, 1 copy.")
-      expect(helper.leave_sentence(1204)).to eq("You keep your own collection, 1,204 copies.")
+      expect(helper.leave_sentence(0, 0)).to eq("You keep your own collection.#{stays}")
+      expect(helper.leave_sentence(1, 0)).to eq("You keep your own collection, 1 copy.#{stays}")
+      expect(helper.leave_sentence(1204, 0)).to eq("You keep your own collection, 1,204 copies.#{stays}")
+    end
+
+    it "counts the household collection's copies, and leaves the count out when it holds none", :aggregate_failures do
+      expect(helper.leave_sentence(0, 1)).to eq("You keep your own collection.#{stays(", 1 copy")}")
+      expect(helper.leave_sentence(2, 1312)).to eq("You keep your own collection, 2 copies.#{stays(", 1,312 copies")}")
     end
   end
 
@@ -13,7 +20,8 @@ RSpec.describe HouseholdsHelper, type: :helper do
     it "says the member keeps their collection, and since when they were in" do
       membership = Membership.new(user: User.new(name: "Sam"), created_at: Time.utc(2026, 12, 12))
 
-      expect(helper.removal_sentence(membership)).to eq("Sam keeps their own collection. Sam joined 12 December 2026.")
+      expect(helper.removal_sentence(membership)).to eq("Sam keeps their own collection. " \
+        "Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026.")
     end
   end
 

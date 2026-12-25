@@ -20,9 +20,14 @@ class Households::MembershipsController < ApplicationController
   def destroy
     leaving = Household::Leaving.new(user: Current.user)
     case leaving.leave!
-    when :left then redirect_to household_path, notice: "You left #{leaving.household_name}.", status: :see_other
+    when :left then redirect_to household_path, notice: left_line(leaving.household_name), status: :see_other
     when :only_manager then redirect_to new_household_membership_removal_path, status: :see_other
     else redirect_to household_path, status: :see_other
     end
   end
+
+  private
+    # What the leaver reads on the household page. A session that was in the household collection is told it is in its own
+    # in the same line, which uses its sentence up (spec 123 decision 15).
+    def left_line(household_name) = [ "You left #{household_name}.", claim_working_collection_notice ].compact.join(" ")
 end

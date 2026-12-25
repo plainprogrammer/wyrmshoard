@@ -14,6 +14,12 @@ RSpec.describe "Leaving a household", type: :request do
   def leave_link = main.at("a[href='#{new_household_membership_removal_path}']")
   def rows = [ User, Account, Membership, Household, Household::Invitation ].map { |model| model.order(:id).map(&:attributes) }
 
+  # The leave confirmation's one sentence: the reader's own count, then what stays with the household (spec 123 decision 15).
+  def confirmation(own = "", household = "")
+    "You keep your own collection#{own}. You will no longer see or change the household collection#{household}, " \
+      "which stays with the household."
+  end
+
   def switch_to(user)
     delete session_path # signing in while signed in only redirects
     sign_in_as(user)
@@ -75,7 +81,7 @@ RSpec.describe "Leaving a household", type: :request do
 
       expect([ response.status, title ]).to eq([ 200, "Leave household · Wyrm's Hoard" ])
       expect(main.at("section.c-confirm h1.c-pagehead__title").text).to eq("Leave Ada's household?")
-      expect(paragraphs).to eq([ "You keep your own collection." ])
+      expect(paragraphs).to eq([ confirmation ])
       form = main.at("form[action='#{household_membership_path}']")
       expect(form.at("input[name=_method]")["value"]).to eq("delete")
       expect(form.at("button.c-btn.c-btn--danger").text).to eq("Leave household")
@@ -89,11 +95,11 @@ RSpec.describe "Leaving a household", type: :request do
       lot = create(:lot, account: sam.account, quantity: 1)
 
       get new_household_membership_removal_path
-      expect(paragraphs).to eq([ "You keep your own collection, 1 copy." ])
+      expect(paragraphs).to eq([ confirmation(", 1 copy") ])
 
       lot.update!(quantity: 1204)
       get new_household_membership_removal_path
-      expect(paragraphs).to eq([ "You keep your own collection, 1,204 copies." ])
+      expect(paragraphs).to eq([ confirmation(", 1,204 copies") ])
     end
 
     it "counts the reader's own copies while they work in the household collection (spec 123 decision 3)", :aggregate_failures do
@@ -103,7 +109,7 @@ RSpec.describe "Leaving a household", type: :request do
 
       get new_household_membership_removal_path
 
-      expect(paragraphs).to eq([ "You keep your own collection, 3 copies." ])
+      expect(paragraphs).to eq([ confirmation(", 3 copies", ", 50 copies") ])
     end
 
     it "leaves and says so (AC-1.3, AC-1.4)", :aggregate_failures do

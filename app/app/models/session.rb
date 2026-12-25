@@ -38,6 +38,34 @@ class Session < ApplicationRecord
   # @return [Account] one query when the household collection was chosen, none otherwise
   def working_account = (shared_collection && user.household_collection) || user.account
 
+  # Whether this session chose the household collection and no longer reaches one: its user left the household or was
+  # removed, and the session is owed the sentence that says so (spec 123 decision 15). A join, and the making of a
+  # household collection for the person's household, take the choice back, so neither leaves it owed. Reads no row.
+  #
+  # @param account [Account] what the session resolves to now, `Current.account`
+  # @return [Boolean]
+  def left_household_collection?(account) = shared_collection && !account.shared?
+
+  # Takes that sentence for one request, so that it is said once on each session: the choice is taken back by one
+  # conditional `update_all`, which skips the model on purpose. Of two requests that loaded the choice, only the one whose
+  # statement changes the row is told, and nothing else of the row changes, `updated_at` included. Clears the attribute on
+  # this object without leaving it dirty. A session owed nothing costs no query; a busy database is logged, gives false and
+  # leaves the sentence owed, for the next page to claim.
+  #
+  # @param account [Account] what the session resolves to now, `Current.account`
+  # @return [Boolean] whether this request is the one to say it
+  def claim_departure_notice(account)
+    return false unless left_household_collection?(account)
+
+    claimed = Session.where(id:, shared_collection: true).update_all(shared_collection: false)
+    self.shared_collection = false
+    clear_attribute_changes(%w[shared_collection])
+    claimed == 1
+  rescue ActiveRecord::StatementTimeout, SQLite3::BusyException => error
+    Rails.logger.warn "household departure notice not claimed: #{error.class}"
+    false
+  end
+
   def expired?(now = Time.current) = last_used_at <= now - IDLE_LIMIT
 
   # Due for a new stamp: a day old, or later than now (the host's clock was set back, AC-2.8).

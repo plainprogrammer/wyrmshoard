@@ -234,9 +234,11 @@ RSpec.describe "Working state per member and collection", type: :request do
       expect(kept?(shared.import_upload(ada).file.blob)).to eq([ true, true ])
     end
 
-    it "removes what a departed member left in the household collection when they are deleted", :aggregate_failures do
-      fill(shared, sam)
+    # A departure removes it; a request still running when the removal commits can leave some behind.
+    it "removes what a departed member has in the household collection when they are deleted", :aggregate_failures do
+      shared
       Household::Leaving.new(user: ada).remove!(sam.id)
+      fill(shared, sam)
 
       User.find(sam.id).destroy!
 

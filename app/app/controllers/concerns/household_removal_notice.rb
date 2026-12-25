@@ -22,6 +22,4 @@ module HouseholdRemovalNotice
     # Whether this is a prefetched page of a person who is owed the alert, which must turn link prefetch off so that their
     # next click asks the server.
     def household_removal_withheld? = prefetch? && Current.user&.removed_from_household.present?
-
-    def page_shown_to_the_person? = request.get? && !request.head? && !prefetch? && !turbo_frame_request?
 end

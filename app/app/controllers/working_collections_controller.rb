@@ -16,9 +16,12 @@ class WorkingCollectionsController < ApplicationController
   end
 
   private
-    # The choice is the session's, a yes or no and never an account (spec 123 decision 2).
+    # The choice is the session's, a yes or no and never an account (spec 123 decision 2). "My collection" pressed by a
+    # session already in its own collection writes none: one that a departure left there, on a page drawn before it, is
+    # still owed the sentence saying so (spec 123 decision 15), which only a page, a join or a new household collection
+    # may take.
     def switch_to(kind)
-      Current.session.update!(shared_collection: kind == "shared")
+      Current.session.update!(shared_collection: kind == "shared") unless kind == "personal" && Current.account.personal?
       BulkSelection.where(session: Current.session).destroy_all
       Current.reset_collection
     end

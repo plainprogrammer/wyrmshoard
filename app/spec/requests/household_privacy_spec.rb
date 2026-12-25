@@ -4,7 +4,7 @@ require "rails_helper"
 # member's to change, a member's own collection stays theirs alone, and the household's stays its members'.
 #
 # Every request that names a record is sent with the kind the requester's own page would carry, so that the drawn-for rule
-# lets it through and the answer is the lookup's. What a departure removes is not built yet and isn't proved here.
+# lets it through and the answer is the lookup's. What a departure removes is spec/requests/household_departures_spec.rb's.
 RSpec.describe "A household's privacy", type: :request do
   # One of everything a collection holds, the records a session or a member holds in it included.
   before do
