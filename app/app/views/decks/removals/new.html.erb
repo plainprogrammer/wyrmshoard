@@ -3,9 +3,14 @@
 <main class="c-main c-page c-decks">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Remove <%= @deck.name %>?</h1>
-    <p><%= deck_removal_sentence(@proxies) %></p>
+    <p><%= deck_removal_sentence(@proxies, @borrowed) %></p>
     <div class="c-form__actions">
-      <%= button_to "Remove", deck_path(@deck), method: :delete, class: "c-btn c-btn--danger" %>
+      <%# A form of its own, not `button_to`, to carry what the write across judges it by (spec 142 AC-8.7). %>
+      <%= form_with url: deck_path(@deck), method: :delete, class: "button_to" do %>
+        <%= crossing_fields %>
+        <%= hidden_field_tag :borrowed_shown, @borrowed, id: nil %>
+        <button class="c-btn c-btn--danger" type="submit">Remove</button>
+      <% end %>
       <%= link_to "Cancel", decks_path, class: "c-btn c-btn--secondary" %>
     </div>
   </section>

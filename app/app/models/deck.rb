@@ -42,6 +42,13 @@ class Deck < ApplicationRecord
   # @return [ActiveRecord::Relation<Deck::Proxy>]
   def proxies = Deck::Proxy.where(account_id:, location_id: Location.where(parent_id: location_id, kind: "deck_zone").select(:id))
 
+  # The household's copies borrowed into the deck's zones by the signed-in member (spec 142), those of the loans linked to
+  # them: what the removal and Change format pages are drawn with, and what their writes judge again (AC-8.7). One statement
+  # at each call; 0 for a deck of a household collection.
+  #
+  # @return [Integer]
+  def borrowed_copies = Loan.copies_of(Loan.linked(owner: account_id, zones: location.zones.select(:id)))
+
   # The format's shown name, or its key when the extension no longer registers it.
   def format_name = Catalog::Formats.name_for(collectible_type, format)
 

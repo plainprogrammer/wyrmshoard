@@ -196,12 +196,18 @@ module DecksHelper
     "#{prefix} #{proxy.entry.name} (#{set_number(proxy.entry)}) would have more than #{number_with_delimiter(Deck::Proxy::MAX_QUANTITY)} proxies in one zone."
   end
 
-  # The confirmation's first sentence (spec 068 AC-5.4): the zones go with the deck, and so do its proxies when it has any.
+  # The confirmation's paragraph (spec 068 AC-5.4, spec 142 AC-5.5): the zones go with the deck, and so do its proxies when
+  # it has any; no copy of the collection is changed; and the copies borrowed for it go back to the household.
   #
   # @param proxies [Integer] the quantities of proxies in the deck
+  # @param borrowed [Integer] the household's copies borrowed into it
   # @return [String]
-  def deck_removal_sentence(proxies)
+  def deck_removal_sentence(proxies, borrowed = 0)
     what = proxies.positive? ? "its zones and its #{pluralize(number_with_delimiter(proxies), "proxy", "proxies")} are" : "its zones are"
-    "This removes the deck, and #{what} removed with it. No copy in #{collection_words} is removed or changed."
+    sentence = "This removes the deck, and #{what} removed with it. No copy in #{collection_words} is removed or changed."
+    return sentence unless borrowed.positive?
+
+    "#{sentence} #{pluralize(number_with_delimiter(borrowed), "borrowed copy", "borrowed copies")} " \
+      "#{borrowed == 1 ? "goes" : "go"} back to the household collection."
   end
 end
