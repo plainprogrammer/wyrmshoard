@@ -71,3 +71,5 @@ The page that replaces the proxies of a deck zone with copies the collector owns
 **As built (spec 070, #257), against spec 060's drawing:** `main` carries `c-decks`; the lot's label carries the price and writes the finish as the vocabulary labels it ("Foil", not "foil"); each field has a hidden `shown[<lot id>]`; the fieldset and the fields carry `aria-describedby`; two sentences are new ("Those copies changed…", "Edit this copy first…"); the empty state's link is a secondary button. The page is built as drawn otherwise, and no CSS was added for it: its rules are spec 060's `c-pick` rules in `wyrms_hoard/additions.css`.
 
 Sources: spec 060 decision 15, decision 23, AC-6.1 to AC-6.4; spec 070 decisions 1 to 4, 9, 11 and 13, AC-2.1 to AC-2.6, AC-3.5 to AC-3.9, AC-3.14, AC-6.2 to AC-6.4.
+
+**In the household collection** (spec 127). The title and heading read "Use a household copy of Lightning Bolt", the empty sentence "The household collection has no free copy of Lightning Bolt to use.", and the notice ends "with copies the household collection holds." (AC-1.5, AC-2.1, AC-2.2).
