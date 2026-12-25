@@ -8,8 +8,8 @@
 class Lot < ApplicationRecord
   MAX_QUANTITY = 9_999
   FULL_MESSAGE = "One lot can hold at most 9,999 copies.".freeze
-# Said when the quantity an edit's page showed is no longer the lot's (spec 139 decision 10).
-CHANGED = "This lot changed. Check the quantity and try again.".freeze
+  # Said when the quantity an edit's page showed is no longer the lot's (spec 139 decision 10).
+  CHANGED = "This lot changed. Check the quantity and try again.".freeze
 
   belongs_to :account
   belongs_to :entry, class_name: "Catalog::Entry", foreign_key: :catalog_entry_id
