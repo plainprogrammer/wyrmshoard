@@ -12,7 +12,7 @@ class RegistrationsController < ApplicationController
   def create
     @registration = Registration.new(registration_params)
     if (user = @registration.save)
-      # No session when the new password was already changed again: the account is kept, and they sign in (#561).
+      # No session when the password was changed, or the user deleted, since the save: they are sent to sign in (#561).
       signed_in = start_new_session_for(user)
       # Sign-up lands in the collection; a catalog page a visitor opened first isn't where a later sign-in goes (spec 023).
       session.delete(:return_to_after_authenticating)
