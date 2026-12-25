@@ -371,7 +371,7 @@ RSpec.describe "A write drawn for one collection", type: :request do
         Admin::Users::DeletionsController Admin::UsersController Households::InvitationsController
         Households::JoinConfirmationsController Households::Members::RemovalsController Households::MembersController
         Households::Memberships::RemovalsController Households::MembershipsController HouseholdsController LicencesController
-        RegistrationsController Scanner::Measurements::CapturesController Scanner::Measurements::EventsController
+        PasswordResetsController RegistrationsController Scanner::Measurements::CapturesController Scanner::Measurements::EventsController
         Scanner::Measurements::FramingsController Scanner::Measurements::PhotosController Scanner::Measurements::ReplaysController
         Scanner::Measurements::SkipsController Scanner::Measurements::StripsController SessionsController WorkingCollectionsController
       ])

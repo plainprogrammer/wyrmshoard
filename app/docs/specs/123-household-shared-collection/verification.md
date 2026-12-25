@@ -70,6 +70,13 @@ The full `bin/ci`, with every system spec, runs in the pre-push hook, and the im
 (`bin/image-smoke`, `bin/backup-smoke`, `bin/upgrade-smoke`) run in CI. Their figures are recorded in the pull request
 body.
 
+## Merge of spec 126
+
+`main` with spec 126 (password reset by email) was merged after the review. It added no reader of `Current.account`, but its
+`PasswordResetsController` did not say it acts on no collection, so the drawn-for rule (decision 7) applied to it: the form
+guard failed on its two write routes, and an added example showed a signed-in member who had switched collections losing a
+password change. The controller now says so (spec 126's behaviour is unchanged). No second review read this change.
+
 ## Distillation
 
 Distilled on 2026-12-24, before the pull request (`distill-feature`): into

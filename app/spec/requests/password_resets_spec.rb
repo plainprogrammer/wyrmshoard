@@ -247,6 +247,22 @@ RSpec.describe "Password resets", type: :request do
       submit(from: "198.51.100.2")
       expect([ answer, run_time.call ]).to eq([ changed, "0" ])
     end
+
+    # Password reset reads and writes no collection, so the drawn-for rule (spec 123 decision 7) must not reach it.
+    describe "from a browser signed in to a household member who switched collections after the page was drawn" do
+      it "changes the password, and draws no kind on the page", :aggregate_failures do
+        sam = join_household(create(:user, name: "Sam"), of: user)
+        sign_in_as(sam)
+        get edit_password_reset_path
+        expect(html.css("main input[name=kind]")).to be_empty
+
+        use_household_collection(sam)
+        patch password_reset_path, params: { token:, password: new_password, password_confirmation: new_password, kind: "personal" }
+
+        expect(answer).to eq(changed)
+        expect(signs_in?(new_password)).to be(true)
+      end
+    end
   end
 
   describe "with the feature off" do

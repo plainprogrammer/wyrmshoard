@@ -13,6 +13,7 @@ class PasswordResetsController < ApplicationController
     render file: Rails.public_path.join("422.html"), status: :unprocessable_content, layout: false
   end
   allow_unauthenticated_access
+  acts_on_no_collection
   before_action :require_password_reset
   before_action :redirect_signed_in_users, only: %i[new create]
   before_action :no_store

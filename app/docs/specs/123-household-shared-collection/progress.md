@@ -46,3 +46,4 @@ Ruling: M-2 is closed by discarding at the join, not by a membership check insid
 Phase: review — complete — 2026-12-24
 Handoff: review — done: pull request A built, reviewed, fixed, reworded and distilled, all local — next: the maintainer rulings Q2 to Q6, then merge origin/main, one push, draft PR, CI, ready; spec 127 after it merges — open: Q2 to Q6, spec 122 O3; the old household tab limit for the maintainer
 Ruling: Q2 to Q6 ruled by the maintainer on 2026-12-25, all as recommended and as built (coordinator msg_019370bd0a45) — no code changed, the pending marks replaced in spec 123, ADR 0036, the area docs and comments — none
+Ruling: after merging spec 126, PasswordResetsController is declared acts_on_no_collection — password reset reads and writes no collection, and the drawn-for check refused a signed-in member who had switched since the page was drawn — a page that does write a collection declared so would go unchecked, which the guard list shows
