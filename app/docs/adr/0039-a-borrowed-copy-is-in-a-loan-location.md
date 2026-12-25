@@ -37,7 +37,7 @@ The lot stays where it is; a row in the borrower's account names it and a quanti
 2. **`loans.zone_id` is the one key from a row of one account to a row of another.** It points from the household's row into the borrower's deck, never the other way. It is read only from the borrower's side, with the borrower and the household found from the signed-in user, and no household page follows it. The database nulls it when the zone goes, so a loan can lose its link but never its copies.
 3. **A lot's row never moves into or out of a loan.** The destination gains the copies in its own row and the source's shrinks or goes, as [ADR 0038](0038-one-write-may-cross-between-two-collections.md) says of a crossing.
 4. **Every write that touches both accounts is a crossing** (ADR 0038), which reads the membership inside its write and pins the household the page was drawn for. This adds the lasting tie that ADR 0038 decision 5 leaves to the feature that needs it.
-5. **A borrowed lot changes only by a return.**
+5. **A borrowed lot changes only by a return,** and by a change of format that joins one loan's copies to another's.
 6. **Departure cuts the link and keeps the loan,** by a write of the departure itself, since neither the user nor the zone is deleted. The copies stay marked with the borrower's name until a member says they came back.
 
 ## Consequences
