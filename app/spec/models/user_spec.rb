@@ -36,6 +36,15 @@ RSpec.describe User, type: :model do
     expect(build(:user, name: "james").initial).to eq("J")
   end
 
+  it "can't have a household collection as its account (spec 123 decision 1)", :aggregate_failures do
+    shared = create(:user).membership.household.ensure_shared_account!
+    user = build(:user, account: shared)
+    user.build_membership(household: shared.household, role: :member)
+
+    expect(user).not_to be_valid
+    expect(user.errors[:account]).to eq([ "can't be a household collection" ])
+  end
+
   describe "household (spec 090)" do
     it "is made with a household named for it, an account in it and a manager membership (AC-1.1)", :aggregate_failures do
       user = create(:user, name: "Ada")
@@ -86,6 +95,127 @@ RSpec.describe User, type: :model do
       create(:user)
       create(:admin).destroy!
       expect_household_invariants!
+    end
+  end
+
+  describe "a household's last member and its collection (spec 123 decision 11)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:sam) { join_household(create(:user, name: "Sam"), of: ada) }
+    let!(:shared) { household_collection_of(ada) }
+
+    it "leaves no household and no account when the members are deleted one by one (AC-6.4)", :aggregate_failures do
+      household = shared.household
+
+      sam.destroy!
+      expect(Account.exists?(shared.id)).to be(true) # the household still has a member
+
+      described_class.find(ada.id).destroy!
+
+      expect([ Household.exists?(household.id), Account.count, Membership.count ]).to eq([ false, 0, 0 ])
+      expect_household_invariants!
+    end
+
+    it "never takes a household collection that holds something", :aggregate_failures do
+      sam.destroy!
+      create(:wish, account: shared)
+
+      described_class.find(ada.id).destroy
+
+      expect(Account.exists?(shared.id)).to be(true)
+      expect(Household.exists?(shared.household_id)).to be(true)
+      expect(shared.wishes.count).to eq(1)
+    end
+  end
+
+  describe "the only member of a household whose collection holds something (spec 123 decision 11, AC-6.4, AC-9.3)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:shared) { ada.membership.household.ensure_shared_account! }
+
+    def rows = [ described_class.count, Account.count, Membership.count, Household.count, Lot.count, Location.count, Wish.count ]
+
+    {
+      "a copy" => -> { create(:lot, account: shared) },
+      "a place" => -> { create(:location, account: shared) },
+      "a deck" => -> { create(:deck, account: shared) },
+      "a wish" => -> { create(:wish, account: shared) }
+    }.each do |what, hold|
+      it "can't be deleted while the household collection holds #{what}: destroy answers false and writes nothing", :aggregate_failures do
+        instance_exec(&hold)
+        user = described_class.find(ada.id)
+
+        expect(user.household_collection_stranded_by_delete?).to be(true)
+        expect { expect(user.destroy).to be(false) }.not_to change { rows }
+        expect(user.errors[:base]).to eq([ "is the only member of a household whose household collection isn't empty." ])
+      end
+    end
+
+    it "can be deleted while the household collection is empty, whatever their own collection holds", :aggregate_failures do
+      create(:lot, account: ada.account)
+      create(:lot, account: create(:user).membership.household.ensure_shared_account!) # another household's cards
+      user = described_class.find(ada.id)
+
+      expect(user.household_collection_stranded_by_delete?).to be(false)
+      expect(user.destroy).to be_truthy
+      expect(Account.exists?(shared.id)).to be(false)
+    end
+
+    it "is not stranded by a delete while the household has another member, who keeps the collection", :aggregate_failures do
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      create(:lot, account: shared)
+      user = described_class.find(sam.id)
+
+      expect(user.household_collection_stranded_by_delete?).to be(false)
+      expect { user.destroy! }.not_to change { [ Account.shared.count, Household.count, Lot.count ] }
+      expect(described_class.find(ada.id).household_collection_stranded_by_delete?).to be(true)
+    end
+
+    it "is false for someone whose household has no household collection" do
+      expect(create(:user).household_collection_stranded_by_delete?).to be(false)
+    end
+  end
+
+  describe "a member's working state (spec 123 decision 9, AC-3.7)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:sam) { join_household(create(:user, name: "Sam"), of: ada) }
+    let(:shared) { household_collection_of(ada) }
+    let(:entry) { create(:mtg_printing, finishes: %w[nonfoil]).entry }
+
+    before { [ [ shared, ada ], [ shared, sam ], [ sam.account, sam ] ].each { |account, member| fill(account, member) } }
+
+    def fill(account, member)
+      NumberEntry.add!(account:, user: member, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
+      Scanner::Sitting.add!(account:, user: member, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16))
+      ImportUpload.store!(account:, user: member, bytes: "{}", plan: ImportHelpers::FakePlan.new("fp"))
+    end
+
+    def held(account, member) = [ account.number_entry(member), account.scanner_sitting(member), account.import_upload(member) ]
+
+    it "discards one member's rows of one account, and their file", :aggregate_failures do
+      blob = shared.import_upload(sam).file.blob
+
+      sam.discard_working_state_in(shared)
+
+      expect(held(shared, sam)).to eq([ nil, nil, nil ])
+      expect([ ActiveStorage::Blob.exists?(blob.id), blob.service.exist?(blob.key) ]).to eq([ false, false ])
+      expect(held(shared, ada) + held(sam.account, sam)).to all(be_present)
+    end
+
+    it "keeps every row when the delete of the user is refused", :aggregate_failures do
+      expect(described_class.find(ada.id).destroy).to be(false) # the only manager
+
+      expect(held(shared, ada)).to all(be_present)
+    end
+
+    it "reads nothing from a household collection for a caller that names no member" do
+      expect(held(shared, nil) + [ shared.number_entry, shared.scanner_sitting, shared.import_upload ]).to all(be_nil)
+    end
+
+    it "needs a member where the account has no user of its own", :aggregate_failures do
+      expect { NumberEntry.add!(account: shared, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16)) }
+        .to raise_error(ActiveRecord::RecordInvalid, /User must exist/)
+      expect { Scanner::Sitting.add!(account: shared, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16)) }
+        .to raise_error(ActiveRecord::RecordInvalid, /User must exist/)
+      expect { Scanner::Sitting.choose!(account: shared, condition: "near_mint") }.to raise_error(ActiveRecord::RecordInvalid, /User must exist/)
     end
   end
 

@@ -90,4 +90,56 @@ RSpec.describe Account, type: :model do
       expect { described_class.connection.execute("UPDATE accounts SET kind = 'other' WHERE id = #{create(:account).id}") }.to raise_error(ActiveRecord::StatementInvalid, /accounts_kind_known/)
     end
   end
+
+  describe "the household collection (spec 123)" do
+    let(:household) { create(:user).membership.household }
+    let(:shared) { household.ensure_shared_account! }
+
+    def insert_shared_account(household)
+      described_class.connection.execute(described_class.sanitize_sql_array([
+        "INSERT INTO accounts (household_id, kind, currency, created_at, updated_at) VALUES (?, 'shared', 'USD', ?, ?)",
+        household.id, Time.current, Time.current
+      ]))
+    end
+
+    it "refuses a second household collection, in the database (AC-1.3)", :aggregate_failures do
+      shared
+
+      expect { insert_shared_account(household) }.to raise_error(ActiveRecord::RecordNotUnique)
+      expect { insert_shared_account(create(:user).membership.household) }.not_to raise_error
+    end
+
+    it "refuses a user on a shared account, and the user with it (AC-1.3)", :aggregate_failures do
+      user = create(:user)
+      user.account = shared
+
+      expect(user).not_to be_valid
+      expect(user.errors[:account]).to be_present
+      expect(shared).not_to be_valid
+      expect(shared.errors[:user]).to be_present
+    end
+
+    it "holds something with a copy, a place, a deck with only a proxy or a wish, and nothing without", :aggregate_failures do
+      with_lot, with_place, with_proxy, with_wish, empty = Array.new(5) { create(:user).account }
+      create(:lot, account: with_lot)
+      create(:location, account: with_place)
+      create(:deck_proxy, zone: create(:deck, account: with_proxy).zone("main"))
+      create(:wish, account: with_wish)
+
+      expect([ with_lot, with_place, with_proxy, with_wish, empty ].map(&:holds_something?)).to eq([ true, true, true, true, false ])
+      expect(described_class.holding_something.ids).to contain_exactly(with_lot.id, with_place.id, with_proxy.id, with_wish.id)
+    end
+
+    it "counts what it holds: copies, decks, places and wishes, and no other account's", :aggregate_failures do
+      account = shared
+      create(:lot, account:, quantity: 3)
+      create(:deck, account:)
+      create(:location, account:)
+      create(:wish, account:, quantity: 4)
+      create(:lot, account: create(:user).account, quantity: 5)
+
+      expect(account.holdings).to eq(copies: 3, decks: 1, places: 1, wishes: 1)
+      expect(create(:account).holdings).to eq(copies: 0, decks: 0, places: 0, wishes: 0)
+    end
+  end
 end

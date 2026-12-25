@@ -9,7 +9,7 @@ module BulkSelected
 
   private
     def set_selection
-      @selection = Current.session.bulk_selection
+      @selection = BulkSelection.of(Current.session, Current.account)
       @bulk_path = helpers.collection_listing_path(bulk: 1, query: @selection&.query, location: @selection&.location_filter,
         sort: @selection&.sort, page: params[:page])
       redirect_to @bulk_path, status: :see_other, alert: BulkSelection::NOTHING_SELECTED if request.get? && !selection?

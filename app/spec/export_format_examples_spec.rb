@@ -73,9 +73,9 @@ RSpec.describe "The export format's examples" do
     expect(valid.keys).to match_array(%w[valid/collection-v2.json valid/collection-v3.json valid/collection-v4.json valid/collection.json valid/deck-name-60.json
       valid/decks-500.json valid/decks-all-formats.json valid/empty-v2.json valid/empty-v3.json valid/empty-v4.json valid/empty.json
       valid/location-name-60.json valid/locations-500.json valid/locations-nfd.json valid/lot-in-zone.json valid/lot-location-60.json valid/lot-location-nfd.json
-      valid/proxies-v4.json valid/empty-v5.json valid/wishes-v5.json])
-    expect(invalid.size).to eq(88)
-    expect(comparison.size).to eq(31)
+      valid/proxies-v4.json valid/empty-v5.json valid/wishes-v5.json valid/household.json])
+    expect(invalid.size).to eq(89)
+    expect(comparison.size).to eq(33)
   end
 
   it "finds nothing wrong with any valid or comparison example (AC-2.1)" do
@@ -168,6 +168,17 @@ RSpec.describe "The export format's examples" do
       expect(different.keys.map { |name| name[/different-(.+)\.json/, 1] })
         .to eq(%w[changed-at currency email-address finish missing-lot quantity])
       different.each { |name, file| expect(ExportFormatRules.same_collection?(original, file)).to be(false), name }
+    end
+
+    it "fails for two household files with different names, and for a person's file of the same lots (spec 123 decision 13)", :aggregate_failures do
+      household = JSON.parse(comparison.fetch("comparison/household-base.json"))
+      renamed = JSON.parse(comparison.fetch("comparison/household-different-name.json"))
+      person = household.merge("profile" => JSON.parse(comparison.fetch("comparison/v5-base.json"))["profile"])
+
+      expect(renamed.except("profile")).to eq(household.except("profile"))
+      expect(ExportFormatRules.same_collection?(household, household.deep_dup)).to be(true)
+      expect(ExportFormatRules.same_collection?(household, renamed)).to be(false)
+      expect(ExportFormatRules.same_collection?(household, person)).to be(false)
     end
 
     it "is only defined for files of one version" do

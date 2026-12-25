@@ -149,7 +149,7 @@ RSpec.describe "Scanner measurement mode", type: :system do
     capture = Scanner::MeasurementRun.current(framing: "full").captures(Scanner::MeasurementRun.current(framing: "full").row("IMG_1.jpeg")).sole
     expect(capture).to include("frame_width" => 900, "frame_height" => 1200, "guide" => include("width" => be > 0))
     expect(corpus.join("runs/live/full/IMG_1.jpeg/capture-001-frame.png")).to exist
-    expect(scanner_sent).to include([ "reading[name_text]", "reading[collector_text]", "reading[key]" ])
+    expect(scanner_sent).to include([ "kind", "reading[name_text]", "reading[collector_text]", "reading[key]" ])
     frames = scanner_sent.select { it.include?("capture[frame]:file") } # file fields are recorded as "<name>:file"
     expect(frames.size).to eq(1)
     expect(frames.sole).to include("capture[guide]", "capture[name_strip]:file")

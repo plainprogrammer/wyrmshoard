@@ -369,11 +369,12 @@ RSpec.describe "Add to deck", type: :request do
         expect(html.at_css("select#deck_zone").text).not_to include(own.name)
       end
 
-      it "ignores an account, user, location, kind or lot in the request (AC-5.3)", :aggregate_failures do
+      # A top-level `kind` is the collection the page was drawn for (spec 123 decision 7), so no location's kind goes there.
+      it "ignores an account, user, location or lot in the request (AC-5.3)", :aggregate_failures do
         other = create(:user).account
         lot = create(:lot, account:, entry:, quantity: 1)
         post catalog_entry_deck_additions_path(entry), params: { zone_id: deck.zone("main").id, use: "proxy:foil", quantity: "1",
-                                                                  account_id: other.id, user_id: other.id, location_id: 0, kind: "place", lot_id: lot.id }
+                                                                  account_id: other.id, user_id: other.id, location_id: 0, lot_id: lot.id }
 
         expect(Deck::Proxy.sole.account_id).to eq(account.id)
         expect(lot.reload.location_id).to be_nil

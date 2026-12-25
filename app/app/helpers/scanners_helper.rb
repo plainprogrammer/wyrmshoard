@@ -24,6 +24,13 @@ module ScannersHelper
     "#{index + 1} of #{pluralize(selection.total, noun)}"
   end
 
+  # The address of a selection frame's request (`GET /scanner/printings`) from a page of the working collection: it
+  # carries that collection's kind, which the request is checked against (spec 123 decision 7). Needs a signed-in request.
+  #
+  # @param params [Hash] the card's query, from `Scanner::Selection#link_params` or `#printings_params`
+  # @return [String]
+  def selection_printings_path(params) = scanner_printings_path(params.merge(kind: Current.account.kind))
+
   # The URL path under which the page loads the OCR engine's files, versioned by the engine's version (`WyrmsHoard::OcrEngine::VERSION`).
   #
   # @return [String]
@@ -50,14 +57,17 @@ module ScannersHelper
 
   # "Atraxa › Main · NM": the top bar's value, the sitting's place (a zone by its label) and its condition's short label, in spec
   # 082 decision 7's four forms ("Blue binder", "No location · NM", "No location"). The scale is the Hash the caller gives
-  # (condition key => [ long label, short label ]); nil sitting reads as nothing set.
+  # (condition key => [ long label, short label ]); nil sitting reads as nothing set. When households show it starts with
+  # the collection, "Household · " or "My collection · ", so that the ellipsis cuts the place and condition last (spec 123
+  # decision 6): the scanner is a focused page with no switch bar.
   #
   # @param sitting [Scanner::Sitting, nil]
   # @param conditions [Hash{String => Array(String, String)}]
   # @return [String]
   def scanner_destination(sitting, conditions)
     short = sitting&.condition && conditions.dig(sitting.condition, 1)
-    [ sitting&.location&.label || "No location", short ].compact.join(" · ")
+    collection = (Current.account.shared? ? "Household" : "My collection") if Current.households_show?
+    [ collection, sitting&.location&.label || "No location", short ].compact.join(" · ")
   end
 
   # "This sitting: 12 cards, Near mint, in Blue binder": the list sheet's title, today's heading (spec 009 AC-3.2), with no

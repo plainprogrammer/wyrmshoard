@@ -5,13 +5,32 @@ RSpec.describe ImportUpload, type: :model do
   let(:plan) { ImportHelpers::FakePlan.new("fp-1") }
   let(:service) { ActiveStorage::Blob.service }
 
-  it "allows one per account (FR-10)", :aggregate_failures do
+  it "allows one per account and member (spec 028 FR-10, spec 123 decision 9)", :aggregate_failures do
     account = create(:user).account
     described_class.create!(account:, fingerprint: "a", expires_at: 1.hour.from_now)
 
     expect { described_class.create!(account:, fingerprint: "b", expires_at: 1.hour.from_now) }
       .to raise_error(ActiveRecord::RecordNotUnique)
     expect(account.reload.import_upload.fingerprint).to eq("a")
+  end
+
+  it "keeps a member's upload beside another's in one account, each replacing only their own (spec 123 decision 9)", :aggregate_failures do
+    ada, sam = household_of_two
+    shared = household_collection_of(ada)
+    adas = described_class.store!(account: shared, user: ada, bytes: "1", plan:)
+    described_class.store!(account: shared, user: sam, bytes: "2", plan:)
+    sams = described_class.store!(account: shared, user: sam, bytes: "3", plan:)
+
+    expect([ shared.import_upload(ada), shared.import_upload(sam) ]).to eq([ adas, sams ])
+    expect(described_class.count).to eq(2)
+  end
+
+  it "needs a member where the account has no user of its own, and releases the file it made", :aggregate_failures do
+    shared = create(:user).membership.household.ensure_shared_account!
+
+    expect { described_class.store!(account: shared, bytes: "{}", plan:) }.to raise_error(ActiveRecord::RecordInvalid)
+    expect([ described_class.count, ActiveStorage::Blob.count ]).to eq([ 0, 0 ])
+    expect(shared.import_upload).to be_nil
   end
 
   def store(bytes = '{"a":1}', for_account: account) = described_class.store!(account: for_account, bytes:, plan:)

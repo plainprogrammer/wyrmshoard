@@ -1,6 +1,7 @@
 # Serves a measured capture's stored strip to the local desktop replay (spec 007 AC-5.6).
 class Scanner::Measurements::StripsController < ApplicationController
   include MeasurementMode
+  acts_on_no_collection
   allow_unauthenticated_access
   before_action :require_local_request
 

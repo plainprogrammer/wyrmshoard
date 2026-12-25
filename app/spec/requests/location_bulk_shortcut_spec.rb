@@ -53,12 +53,12 @@ RSpec.describe "Open a location's lots in bulk mode", type: :request do
       expect(page_html.css("main form button").map(&:text).map(&:squish)).to eq([ "Remove" ])
     end
 
-    it "is a post form with a button and no field but the token (AC-1.4)", :aggregate_failures do
+    it "is a post form with a button and no field but the token and the collection (AC-1.4)", :aggregate_failures do
       get new_location_removal_path(blue)
 
       expect(shortcut_form["method"]).to eq("post")
       expect(shortcut_form.css("button").size).to eq(1)
-      expect(shortcut_form.css("input").map { |field| field["name"] }.uniq - [ "authenticity_token" ]).to be_empty
+      expect(shortcut_form.css("input").map { |field| field["name"] }.uniq - [ "authenticity_token" ]).to eq([ "kind" ]) # the collection the page was drawn for (spec 123)
       expect(page_html.css("main a").map { |link| link["href"] }).not_to include(location_selection_path(blue))
     end
 

@@ -24,7 +24,8 @@ Add a line here with each new ADR. All are Accepted unless the line says otherwi
 
 - [0016](0016-sqlite-in-every-environment.md): SQLite in every environment, one file per role
 - [0017](0017-row-level-tenancy-one-user-per-account.md): Row-level tenancy, one user per account (the one-user half superseded by 0030)
-- [0030](0030-a-household-is-a-group-of-accounts.md): A household is a group of accounts; an account stays the unit of ownership and privacy
+- [0030](0030-a-household-is-a-group-of-accounts.md): A household is a group of accounts; an account stays the unit of ownership and privacy (its statement that `Current.account` is still the user's own account superseded by 0036)
+- [0036](0036-a-session-works-in-one-collection.md): The household collection is an account with no user, and a session chooses which of its two it works in
 - [0018](0018-collectible-agnostic-catalog-core.md): A collectible-agnostic catalog core with per-type extensions
 - [0019](0019-lot-as-the-unit-of-ownership.md): The lot is the unit of ownership
 - [0032](0032-the-rename-is-a-clean-break.md): The rename to Wyrm's Hoard is a clean break: one spelling per context, no aliases, and the export identifier stays

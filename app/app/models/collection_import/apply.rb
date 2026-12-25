@@ -1,11 +1,15 @@
-# Applies the account's stored upload (spec 028): reads, judges and prepares everything outside any transaction, then
-# decides and writes inside one short all-or-nothing transaction. It touches +account+ only: its lots, locations, decks, proxies,
-# wishes, view and currency (spec 038, spec 062, spec 068, spec 116). Collectible-agnostic.
+# Applies +user+'s stored upload for +account+ (spec 028; spec 123 decision 9): reads, judges and prepares everything
+# outside any transaction, then decides and writes inside one short all-or-nothing transaction. It touches +account+ only:
+# its lots, locations, decks, proxies, wishes and currency (spec 038, spec 062, spec 068, spec 116), and, in a collection
+# of one's own, +user+'s saved view (spec 123 decision 13). Collectible-agnostic.
 class CollectionImport::Apply
   Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint)
 
-  def initialize(account:, fingerprint:, confirmed:)
+  # @param account [Account] the collection to replace, which may have no user (the household collection)
+  # @param user [User] who applies it, as `CollectionImport.new` takes; the account's own user unless given
+  def initialize(account:, fingerprint:, confirmed:, user: account.user)
     @account = account
+    @user = user
     @fingerprint = fingerprint.to_s
     @confirmed = confirmed
   end
@@ -13,14 +17,14 @@ class CollectionImport::Apply
   # Decision 13's order. The checks before the transaction are an optimisation that gives the same answer; the
   # transaction decides presence, expiry and the fingerprints once more and its answer is the authoritative one (FR-2).
   def call
-    upload = ImportUpload.find_by(account_id: @account.id)
+    upload = @account.import_upload(@user)
     return result(:missing) unless upload
     return remove(upload, result(:expired, upload:)) if upload.expired?
 
     bytes = upload.read
     return remove(upload, result(:unreadable, upload:)) unless bytes
 
-    import = CollectionImport.new(account: @account, file: StringIO.new(bytes))
+    import = CollectionImport.new(account: @account, user: @user, file: StringIO.new(bytes))
     return refuse(upload, import) unless import.applicable?
 
     decide(upload, import, rows_to_write(import), proxy_attributes(import), wish_attributes(import))
@@ -29,7 +33,7 @@ class CollectionImport::Apply
   private
     def decide(upload, import, rows, proxies, wishes)
       ImportUpload.transaction do
-        current = ImportUpload.find_by(account_id: @account.id)
+        current = @account.import_upload(@user)
         next result(:missing) unless current&.id == upload.id
         next result(:expired, upload: current) if current.expired?
 
@@ -135,7 +139,7 @@ class CollectionImport::Apply
       write_wishes!(plan.wishes, wishes) if plan.writes_wishes?
       # Only a written lot makes the lists that point at lots wrong (spec 029 decision 11, AC-9.17).
       CollectionImport::WorkingState.clear!(@account) if plan.writes_lots?
-      @account.user.update!(collection_view: plan.view_change) if plan.view_change
+      @user.update!(collection_view: plan.view_change) if plan.view_change && @account.personal?
     end
 
     # The account's places by comparison key: a zone's key is never among them (spec 062 AC-8.4).

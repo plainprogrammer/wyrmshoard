@@ -1,0 +1,4 @@
+<%# locals: (message:) %>
+<%# The sentence of a session that has left the household collection (spec 123 decision 15), an alert beside the removed
+    member's or alone. As `shared/_household_removal`: Turbo takes it out of the page it keeps, and no newline may follow. %>
+<%= tag.p message, class: "c-status__message c-status__message--alert", data: { turbo_temporary: "" } -%>

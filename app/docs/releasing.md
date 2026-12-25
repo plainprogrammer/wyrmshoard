@@ -28,6 +28,8 @@ version is `pr-N`, passed by the workflow itself because `docker/metadata-action
 
 ## Cutting a release
 
+**Not now: a release is held until spec 127 is merged** (spec 123, Delivery, #384). Until then a household collection is shared and many sentences inside it still say "your". Remove this paragraph in spec 127's pull request.
+
 1. Make sure `main` is green and contains everything the release needs.
 
    **Prepare the upgrade proof for the release after this one (spec 031).** The proof compares each build with the previous release using that release's seed, `script/upgrade/seeds/<version>.rb`, so the seed for the release you are about to cut must exist under its version before you tag it. On `main`: `git mv script/upgrade/seeds/next.rb script/upgrade/seeds/0.3.0.rb` (the version you are cutting); rename the `next` key of `script/upgrade/seed_exceptions.yml` to `"0.3.0"`; add a new `script/upgrade/seeds/next.rb` (start from the file you renamed, and add what the following release will add) and a `next` key where it needs exceptions. The tagged commit's own run still uses the previous release's seed (it upgrades from the release before), and every later run applies the coverage rule to the new `next.rb`. Commit and push these before tagging.
@@ -67,6 +69,19 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **A household shares one collection (spec 123, #384).** Four migrations run on boot: `AddSharedCollections` (an index
+  on `accounts` and a column, `sessions.shared_collection`), `BackfillSharedAccounts` (an empty household collection for
+  each household that already has two or more members, which only a development build can have),
+  `AddMemberToWorkingState` (a column, `user_id`, on `number_entries`, `scanner_sittings` and `import_uploads`, so that
+  each member has their own list, sitting and previewed file) and `BackfillWorkingStateMembers` (gives the existing ones
+  their account's user). Nobody is signed out, no collector's copies, places, decks or wishes change, and nothing is
+  required of the operator.
+  - **During a Kamal deploy,** a number-entry list, scanner sitting or previewed file that the old container writes
+    between a migration and the switch of containers can be left with no member. It is never read again: add the cards or
+    preview the file again. The copies added are kept.
+  - **Going back stops at a household collection that holds something,** naming the household. Move or remove what it
+    holds, or restore the backup you took before upgrading. Going back also removes every list, sitting and previewed
+    file of the household collections, and any left with no member beside the account's own.
 - **Password reset by email (spec 126, #395).** No migration, and nothing changes unless the instance has both a mail
   server and `WYRMS_HOARD_URL`, the address people use to reach it. An instance that already set up SMTP keeps starting,
   with password reset off and one log line per process naming the variable. A value the app refuses stops the start. To

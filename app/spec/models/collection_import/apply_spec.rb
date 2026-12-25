@@ -1164,4 +1164,24 @@ RSpec.describe CollectionImport::Apply, type: :model do
       end
     end
   end
+
+  describe "an account with no user, the household collection (spec 123 decisions 3 and 13)" do
+    let(:shared) { user.membership.household.ensure_shared_account! }
+
+    it "replaces its lots and takes its currency, and changes nothing of the signed-in user", :aggregate_failures do
+      held_lot(shared, b, quantity: 4)
+      own = held_lot(account, c, quantity: 1)
+      profile = { "name" => "Sam", "email_address" => "sam@example.test", "collection_view" => user.collection_view == "grid" ? "table" : "grid" }
+      upload = store_import!(account: shared, user:, data: import_file(user, [ import_row(a, quantity: 2) ], profile:, currency: "EUR"))
+      before = user.reload.attributes
+
+      result = described_class.new(account: shared, user:, fingerprint: upload.fingerprint, confirmed: true).call
+
+      expect(result.outcome).to eq(:applied)
+      expect(shared.lots.pluck(:catalog_entry_id, :quantity)).to eq([ [ a.id, 2 ] ])
+      expect(shared.reload.currency).to eq("EUR")
+      expect(account.lots.pluck(:id)).to eq([ own.id ])
+      expect(user.reload.attributes).to eq(before)
+    end
+  end
 end

@@ -2,10 +2,12 @@
 <%# The one-screen scanner (spec 082; the shell is spec 080's `c-scan`): a top bar with the sitting's destination, the camera's
     stage, a bottom bar whose main button is always in view, the pane a result opens in, and the two sheets that keep the camera
     running (decision 9). State is in the markup (decision 19): `scan-shell` sets `c-scan--result` and the lines' `hidden` from
-    what the regions hold. Measurement mode renders the same shell with its run button and sheet (decision 5). %>
+    what the regions hold. Measurement mode renders the same shell with its run button and sheet (decision 5). A reading is sent
+    by the script and not by a form, so the collection the page was drawn for is a value of the shell (spec 123 decision 7). %>
 <% art = scanner_art %>
 <%= tag.main class: "c-scan", data: { controller: "scan-shell sheets card-reader camera",
       card_reader_readings_url_value: scanner_readings_path, card_reader_engine_path_value: ocr_engine_path,
+      card_reader_kind_value: Current.account.kind,
       card_reader_art_index_url_value: (scanner_art_index_path(art[:name]) if art), card_reader_art_settings_value: (art[:settings].to_json if art),
       camera_framing_value: framing,
       action: "camera:ready->card-reader#cameraReady camera:stopped->card-reader#cameraStopped camera:unavailable->card-reader#cameraUnavailable scan-shell:changed->card-reader#shellChanged" } do %>

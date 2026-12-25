@@ -8,7 +8,7 @@ class Collections::ImportPreviewsController < ApplicationController
   def create
     no_store
     file = params[:export_file]
-    @import = CollectionImport.new(account: Current.account, file:)
+    @import = CollectionImport.new(account: Current.account, user: Current.user, file:)
     return render(:new, status: :unprocessable_content) if @import.refused?
 
     @unloaded_catalogs = @import.unloaded_catalog_titles
@@ -20,7 +20,7 @@ class Collections::ImportPreviewsController < ApplicationController
   private
     def keep(file)
       file.rewind # reads the upload a second time; spec 028 Phase 11 measures the preview's memory with it
-      ImportUpload.store!(account: Current.account, bytes: file.read, plan: @import.plan)
+      ImportUpload.store!(account: Current.account, user: Current.user, bytes: file.read, plan: @import.plan)
     rescue ActiveStorage::Error, SystemCallError, ActiveRecord::ActiveRecordError => error
       Rails.logger.error("The previewed import file was not kept: #{error.class}")
       @store_failed = true

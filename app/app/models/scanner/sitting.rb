@@ -1,5 +1,6 @@
-# The account's run of scanner adds, open until "Done" (spec 009 Story 3, FR-2). An account has at most one: adding opens
-# it, and ending it deletes it with its entries, which are workflow state rather than collection data (not exported).
+# A member's run of scanner adds into one collection, open until "Done" (spec 009 Story 3, FR-2; spec 123 decision 9). A
+# member has at most one per collection, with its own place and condition: adding opens it, and ending it deletes it with
+# its entries, which are workflow state rather than collection data (not exported).
 # SQLite's IMMEDIATE transactions serialise writers, so two adds can't both open a sitting or reuse a key.
 class Scanner::Sitting < ApplicationRecord
   KEY_FORMAT = /\A[0-9a-f]{32}\z/
@@ -18,22 +19,25 @@ class Scanner::Sitting < ApplicationRecord
   # One add's outcome: its entry, and whether an earlier request with the same reading key made it (AC-1.5).
   Added = Data.define(:entry, :replayed)
 
+  include MemberWorkingState
+
   belongs_to :account
   belongs_to :location, optional: true # where its adds go (spec 040 decision 2); the database nulls it when the location goes
   has_many :entries, class_name: "Scanner::SittingEntry", foreign_key: :scanner_sitting_id, inverse_of: :sitting,
     dependent: :delete_all
 
-  # Adds one copy of a printing for a reading, into the sitting's condition and place (spec 040 AC-1.3, spec 042 AC-1.3), at most once per reading key in the account's open sitting (AC-1.2,
-  # AC-1.5, AC-3.1). The copy merges into its lot as the catalog's Add does; Lot.add! raises RecordInvalid at the
-  # 9,999 cap (AC-1.6), and nothing is recorded then.
-  def self.add!(account:, printing:, finish:, reading_key:)
+  # Adds one copy of a printing for a reading, into the sitting's condition and place (spec 040 AC-1.3, spec 042 AC-1.3),
+  # at most once per reading key in the member's open sitting (AC-1.2, AC-1.5, AC-3.1). The copy merges into its lot as the
+  # catalog's Add does; Lot.add! raises RecordInvalid at the 9,999 cap (AC-1.6), and nothing is recorded then. +user+ is
+  # whose sitting it is, the account's own user unless given.
+  def self.add!(account:, printing:, finish:, reading_key:, user: account.user)
     finish = finish.presence
     raise Refused, :key unless KEY_FORMAT.match?(reading_key.to_s)
     raise Refused, :unavailable unless printing && Catalog::Entry.searchable.exists?(printing.id)
     raise Refused, :finish unless finish_offered?(printing, finish)
 
     transaction do
-      sitting = find_or_create_by!(account:)
+      sitting = find_or_create_by!(account:, user:)
       existing = sitting.entries.find_by(reading_key:)
       next Added.new(entry: existing, replayed: true) if existing
 
@@ -61,19 +65,19 @@ class Scanner::Sitting < ApplicationRecord
 
   CHOICES = %i[condition location].freeze
 
-  # Sets, changes or clears the account's sitting choices (spec 042 decisions 4, 8; spec 040 decision 2): a condition (a
+  # Sets, changes or clears a member's sitting choices (spec 042 decisions 4, 8; spec 040 decision 2): a condition (a
   # vocabulary key the caller has checked) and a place. A choice left out is kept; one given as nil is cleared. Choosing opens
   # a sitting as an add does; a sitting left with no kept card, no condition and no place is deleted, so the page is as before
   # any sitting (AC-1.8), the check and the delete in one write transaction. Returns the sitting (destroyed when it was
-  # deleted), or nil when there was none to clear.
-  def self.choose!(account:, **choices)
+  # deleted), or nil when there was none to clear. +user+ is whose sitting it is, the account's own user unless given.
+  def self.choose!(account:, user: account.user, **choices)
     raise ArgumentError, "give :condition, :location or both" if choices.empty? || (choices.keys - CHOICES).any?
 
     transaction do
-      sitting = find_by(account:)
+      sitting = find_by(account:, user:)
       next if sitting.nil? && choices.values.none? # clearing with none open opens none
 
-      sitting ||= create!(account:)
+      sitting ||= create!(account:, user:)
       sitting.update!(choices)
       sitting.destroy! if sitting.condition.nil? && sitting.location_id.nil? && !sitting.entries.kept.exists?
       sitting

@@ -3,9 +3,9 @@
 **Format name:** `collector-export`
 **Format version:** 5
 
-An export is one file that holds one collector's data: their profile, the currency their prices are in, the locations they keep their collection in, from version 4 their decks and the proxies in them, every lot in their collection, and from version 5 their wishes.
+An export is one file that holds one collection: its profile, the currency its prices are in, the locations it is kept in, from version 4 its decks and the proxies in them, every lot in it, and from version 5 its wishes. The collection is one collector's own or, from version 5, the one a household keeps together.
 
-- **It is personal.** The file contains your name and your email address. It never contains your password.
+- **A collector's file is personal.** It contains your name and your email address. It never contains your password. A household collection's file names the household and none of its members.
 - **It is complete.** The file contains everything needed to rebuild your collection on another Wyrm's Hoard instance.
 - **It is yours.** It is plain JSON, and it names every item so that a person can read it without Wyrm's Hoard.
 
@@ -25,7 +25,7 @@ A file describes exactly one account's collection at one moment. It needs no oth
 | `format_version` | A whole number | The version of this format that the file follows: 1, 2, 3, 4 or 5. See [Versions](#versions). |
 | `exported_at` | A [time](#times) | When the file was written. Information only. |
 | `generator` | A string; may be left out | The program that wrote the file, and its version (`Wyrm's Hoard 0.4.0`). Information only. |
-| `profile` | An object | The collector. See [Profile](#profile). |
+| `profile` | An object | Whose collection it is: the collector, or from version 5 the household. See [Profile](#profile). |
 | `currency` | A string | The currency of every price in the file. See [Currency](#currency). |
 | `locations` | A list | From version 2: the places the collection is kept. See [Locations](#locations). From version 4 it lists places only: a deck is in `decks`. It may be empty, and its order has no meaning. A version 1 file has no `locations`. |
 | `decks` | A list | From version 4: the collector's decks. See [Decks](#decks). It may be empty, and its order has no meaning. A file of version 1 to 3 has no `decks`. |
@@ -74,6 +74,10 @@ A collector may leave a lot's finish, condition or price blank. The file writes 
 
 ## Profile
 
+`profile` has one of two forms, and says whose collection the file holds. A file of version 1 to 4 has the first form only; a file of version 5 has one or the other, never both.
+
+The first is a collector's own collection:
+
 | Field | Value | Meaning |
 |---|---|---|
 | `name` | A string that isn't blank | The collector's name, without spaces around it. |
@@ -83,6 +87,16 @@ A collector may leave a lot's finish, condition or price blank. The file writes 
 `collection_view` is a preference. A reader that doesn't know its value uses its own default, and that isn't an error.
 
 The format says what these fields mean. It doesn't say what a reader does with them: whether an import changes a name or an email address is the import's decision.
+
+The second, from version 5, is a household's collection:
+
+| Field | Value | Meaning |
+|---|---|---|
+| `household_name` | A string that isn't blank | The name of the household whose collection the file holds. |
+
+A profile with `household_name` has none of `name`, `email_address` and `collection_view`, and a profile without it has all three; a file with a `household_name` beside any of the three, or with neither form, is not well-formed. The file names no member of the household. Versions 1 to 4 define no `household_name`, so there it is a field a reader ignores.
+
+A file of either form holds the same kinds of data, and a reader may apply either to a collector's own collection or to a household's. Wyrm's Hoard applies neither a name nor a household's name, and says whose file it is before it applies one to the other kind of collection.
 
 A file never carries a password in any form, a role on the instance, sign-in sessions, or the dates an account or its user were created.
 
@@ -94,7 +108,7 @@ A file is well-formed with any three upper-case letters. A file written by Wyrm'
 
 `USD`, `CAD`, `AUD`, `NZD`, `EUR`, `GBP`, `CHF`, `SEK`, `NOK`, `DKK`, `PLN`, `CZK`, `JPY`, `CNY`, `KRW`, `SGD`, `HKD`, `BRL`, `MXN`, `ZAR`
 
-The code is the collector's own currency when the file is written: the one their account shows prices in. Until spec 038 it was the instance's setting; the field kept its meaning when it became each account's, so no version changed.
+The code is the collection's own currency when the file is written: the one its account shows prices in, a collector's or the household collection's. Until spec 038 it was the instance's setting; the field kept its meaning when it became each account's, so no version changed.
 
 ## Lots
 
@@ -326,7 +340,7 @@ The same file may be resolvable on one instance and not on another. What a reade
 
 Two well-formed files of the same version hold the same collection when all of these are true:
 
-- Their profiles are equal: `name`, `email_address` and `collection_view`.
+- Their profiles are equal: `name`, `email_address` and `collection_view`, or `household_name`. A collector's file and a household's are never the same collection.
 - Their currencies are equal.
 - Their lots are equal as sets. Each lot in one file has exactly one lot in the other with the same [identity](#lot-identity), and those two have the same `quantity`, `added_at` and `changed_at`. From version 3 a lot's `location` is compared exactly, as the locations are: "box" and "Box" on a lot are different here, although a reader matches them as one place and the duplicate rule treats them as one lot. A zone is compared as the object the file wrote: by its deck's name as written and its zone key.
 - From version 2, their locations are equal as sets of names, compared exactly, character for character, as written in the files, without normalising either. "box" and "Box" are different locations here, although a reader treats them as one when it matches locations (see [Location identity](#location-identity)); the order of the locations never counts.
@@ -376,13 +390,13 @@ The meaning of a version never changes once it has been released.
 | 2 | 2026-10-21 | Locations: the required top-level list `locations`, with the rule `duplicate_location`. Lots are unchanged. |
 | 3 | 2026-10-23 | Lots in locations: each lot gains the required `location`, the rule `unknown_location`, and lot identity has six values. |
 | 4 | 2026-11-10 | Decks and proxies: the required top-level lists `decks` and `proxies`, and a lot's `location` may be an object `{ deck, zone }`. The rules `duplicate_location` and `unknown_location` cover decks (and `unknown_location` a proxy's deck), `duplicate_proxy` covers proxies, and `too_many_locations` counts places and decks together. |
-| 5 | 2026-12-24 | Wishes: the required top-level list `wishes`, with the rule `duplicate_wish`. Lots are unchanged. |
+| 5 | 2026-12-24 | Wishes: the required top-level list `wishes`, with the rule `duplicate_wish`. Lots are unchanged. The `profile` has a second form, `household_name`, for a household's collection. |
 
 Version 5 adds the wishes and changes nothing of versions 1 to 4, whose files are read as before. A reader that knows no version above 4 refuses a version 5 file as newer than it can read.
 
 Version 4 gained `proxies` before any release wrote a version 4 file, so it is one version (the maintainer's ruling of 2026-11-11); a version 4 file written by a development build before that has no `proxies` and isn't a well-formed version 4 file.
 
-One change is already expected: the household's shared collection has its own file and will raise the version ([ADR 0030](../adr/0030-a-household-is-a-group-of-accounts.md), issue #384). A household itself, one per user from spec 090 and shared by several once they join with a code (spec 120), is not in the file and raised no version, and neither is an invitation code. A currency for each account (issue #64, spec 038) moved where the code the file carries comes from, from the instance to the account, without a version, because the field's meaning didn't change.
+Version 5 gained the second form of `profile` before any release wrote a version 5 file, so it is one version (spec 123 decision 12); a development build of before that reads a household collection's file as not well-formed. A household itself, one per user from spec 090 and shared by several once they join with a code (spec 120), raised no version: a collector's own file says nothing of it, a household collection's file says its name only, and no file holds an invitation code. A currency for each account (issue #64, spec 038) moved where the code the file carries comes from, from the instance to the account, without a version, because the field's meaning didn't change.
 
 ## Extending the format
 
@@ -529,7 +543,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `accounts.created_at` | Left out | A fact about the instance, not about the collection. |
 | `accounts.updated_at` | Left out | A fact about the instance, not about the collection. |
 | `accounts.household_id` | Left out | An internal id of a group. A file is one account's collection, and the household is not in it. |
-| `accounts.kind` | Left out | Whether the account is a member's own or the household's. A file is one account's collection, and every account that has a file is personal until the shared collection (#384) decides its own file. |
+| `accounts.kind` | Left out | Whether the account is a member's own or the household's. It isn't written as a value: it decides which form of `profile` the file has. |
 | `accounts.currency` | `currency` | |
 | `lots.id` | Left out | An internal id. |
 | `lots.account_id` | Left out | An internal id. A file is one account's collection. |
@@ -591,13 +605,13 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 
 `currency` is `accounts.currency`.
 
-`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it; it is not in the file either, because a household is a fact about a group of accounts, not about the collection, and the question of what the shared collection's file carries about its household is decided with the shared collection (issue #384, the design's open question 4). `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household. An export made after joining another household differs from one made before only in its timestamp.
+`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it. A household collection's file carries the household's name, as `household_name`, and nothing else of the household; a collector's own file carries nothing of it, so one made after joining another household differs from one made before only in its timestamp. `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household.
 
 ## Examples
 
 | Folder | Holds |
 |---|---|
-| [`examples/valid/`](examples/valid/) | Well-formed files: a collection that shows every shape a lot can take, and an empty one, for each version; version 3's shows a printing in two locations, a lot in none and an empty location; version 4's adds decks of several formats, a printing in a place and in zones, and proxies of two finishes, of none and in two zones; version 5's adds wishes of both kinds, with and without a finish and a note. |
+| [`examples/valid/`](examples/valid/) | Well-formed files: a collection that shows every shape a lot can take, and an empty one, for each version; version 3's shows a printing in two locations, a lot in none and an empty location; version 4's adds decks of several formats, a printing in a place and in zones, and proxies of two finishes, of none and in two zones; version 5's adds wishes of both kinds, with and without a finish and a note, and a household collection's file. |
 | [`examples/invalid/`](examples/invalid/) | Files that aren't well-formed, each with one thing wrong. |
 | [`examples/comparison/`](examples/comparison/) | A base file, a file that holds the same collection, and files that each differ from the base in one thing that counts. |
 
@@ -607,7 +621,7 @@ Version 4 adds `valid/decks-all-formats.json` (one deck of each format of the co
 
 Version 4's proxies add `valid/proxies-v4.json` (proxies of two finishes of one printing, one with no finish and one in a second zone), `invalid/proxies-*.json` (a list that is missing or isn't a list) and `invalid/proxy-*.json` (the forms a proxy can break: not an object, a quantity of 0 or over 9,999, another key, a blank finish, no entry, a deck the file doesn't list, and the same identity twice, once with the deck in another case), and `comparison/v4-different-proxy-added.json`. Every other version 4 file carries `"proxies": []`.
 
-Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, a time that isn't real, a change before the addition, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price, note or time of change, or leave one wish out.
+Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, a time that isn't real, a change before the addition, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price, note or time of change, or leave one wish out. A household collection's file is in `valid/household.json`; `invalid/profile-both-forms.json` has a profile that is both forms, and `comparison/household-base.json` and `comparison/household-different-name.json` differ in the household's name only.
 
 [`examples/problems.json`](examples/problems.json) names, for each invalid file, why it isn't well-formed (`why`), the rule it breaks (`rule`) and where (`at`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the file, empty for the whole file).
 
@@ -625,4 +639,4 @@ A `rule` is the schema keyword that fails (`required`, `const`, `pattern`, `mini
 | `duplicate_wish` | A wish (version 5) has the same [identity](#wish-identity) as an earlier wish in the file. |
 | `unknown_location` | A lot's `location` is a name whose comparison key no location in the file has, or (version 4) a deck and zone whose deck's comparison key no deck in the file has; or a proxy's `deck` is a name whose comparison key no deck in the file has, at the proxy's `deck`. |
 | `too_many_locations` | The locations and the decks together are more than 500 (version 4), at the pointer `/decks`. |
-| `schema` | A key that the schema doesn't allow: a lot's `location` object or a proxy has a key besides the ones this document defines for it, at that key. |
+| `schema` | A key that the schema doesn't allow: a lot's `location` object or a proxy has a key besides the ones this document defines for it, or (version 5) a `profile` with `household_name` has a field of the other form, at that key. |

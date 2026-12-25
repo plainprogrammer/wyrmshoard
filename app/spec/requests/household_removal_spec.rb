@@ -64,7 +64,8 @@ RSpec.describe "Removing a member from a household", type: :request do
 
     expect([ response.status, title ]).to eq([ 200, "Remove Sam · Wyrm's Hoard" ])
     expect(main.at("section.c-confirm h1.c-pagehead__title").text).to eq("Remove Sam from Ada's household?")
-    expect(main.css("p").map { it.text.squish }).to eq([ "Sam keeps their own collection. Sam joined 2 December 2026." ])
+    expect(main.css("p").map { it.text.squish }).to eq([ "Sam keeps their own collection. " \
+      "Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 2 December 2026." ])
     form = main.at("form[action='#{household_member_path(sam.id)}']")
     expect(form.at("input[name=_method]")["value"]).to eq("delete")
     expect(form.at("button.c-btn.c-btn--danger").text).to eq("Remove Sam")

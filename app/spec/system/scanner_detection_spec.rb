@@ -51,7 +51,7 @@ RSpec.describe "Detection on the scanner's photo path", type: :system do
     pick_photo(noise: 2)
     expect(page).to have_css("#{card} .c-scanpane__name", text: "Lightning Bolt", wait: 30)
     expect(find("#scanner_band")).to have_text("Matched by its collector line")
-    expect(scanner_sent).to eq([ [ "reading[name_text]", "reading[collector_text]", "reading[key]" ] ])
+    expect(scanner_sent).to eq([ [ "kind", "reading[name_text]", "reading[collector_text]", "reading[key]" ] ])
   end
 
   # A photo with no text and no edge reads as nothing and opens no pane (spec 088 decision 11), so the no-edge sentence needs

@@ -1,5 +1,5 @@
 # The lots a collector has ticked in bulk mode (spec 006 FR-4), kept for their session and tied to the
-# filter, location and sort they were ticked under. Normally the marks are the selected lots; once "Select all"
+# collection, filter, location and sort they were ticked under. Normally the marks are the selected lots; once "Select all"
 # is ticked, every matching lot is selected and the marks are the exceptions.
 class BulkSelection < ApplicationRecord
   NOTHING_SELECTED = "Select at least one item.".freeze
@@ -9,7 +9,29 @@ class BulkSelection < ApplicationRecord
   belongs_to :account
   has_many :marks, class_name: "BulkSelection::Mark", dependent: :delete_all
 
-  def self.for(session) = find_or_create_by!(session:) { |selection| selection.account = session.user.account }
+  # The session's selection in +account+, to write to: a session holds one, so one made in another collection is destroyed
+  # first, its marks with it, and a new, empty one made (spec 123 decision 9). Writes, in a transaction, and is safe to
+  # call again.
+  #
+  # @param session [Session]
+  # @param account [Account] the collection; a request passes `Current.account`
+  # @return [BulkSelection]
+  def self.for(session, account = session.working_account)
+    transaction do
+      of(session, account) || begin
+        where(session:).destroy_all
+        create!(session:, account:)
+      end
+    end
+  end
+
+  # The session's selection in +account+, to read: nil when the session has none or its selection was made in another
+  # collection, so no page shows or acts on what the session no longer works in (spec 123 AC-3.5). Writes nothing.
+  #
+  # @param session [Session]
+  # @param account [Account] the collection; a request passes `Current.account`
+  # @return [BulkSelection, nil]
+  def self.of(session, account) = find_by(session:, account:)
 
   def sort = CollectionTable::Sort.from_key(sort_key)
   # The location is compared as its stored canonical string, never re-resolved (spec 037 decisions 5 and 7).

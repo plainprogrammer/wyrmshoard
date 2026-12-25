@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_180002) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -18,6 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.integer "household_id", null: false
     t.string "kind", default: "personal", null: false
     t.index ["household_id"], name: "index_accounts_on_household_id"
+    t.index ["household_id"], name: "index_accounts_on_household_id_shared", unique: true, where: "kind = 'shared'"
     t.check_constraint "kind IN ('personal', 'shared')", name: "accounts_kind_known"
   end
 
@@ -213,8 +214,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.datetime "expires_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_import_uploads_on_account_id", unique: true
+    t.integer "user_id"
+    t.index ["account_id", "user_id"], name: "index_import_uploads_on_account_id_and_user_id", unique: true
     t.index ["expires_at"], name: "index_import_uploads_on_expires_at"
+    t.index ["user_id"], name: "index_import_uploads_on_user_id"
   end
 
   create_table "instance_settings", force: :cascade do |t|
@@ -344,7 +347,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.integer "account_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id"], name: "index_number_entries_on_account_id", unique: true
+    t.integer "user_id"
+    t.index ["account_id", "user_id"], name: "index_number_entries_on_account_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_number_entries_on_user_id"
   end
 
   create_table "number_entry_lines", force: :cascade do |t|
@@ -391,8 +396,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.datetime "updated_at", null: false
     t.integer "location_id"
     t.string "condition"
-    t.index ["account_id"], name: "index_scanner_sittings_on_account_id", unique: true
+    t.integer "user_id"
+    t.index ["account_id", "user_id"], name: "index_scanner_sittings_on_account_id_and_user_id", unique: true
     t.index ["location_id"], name: "index_scanner_sittings_on_location_id"
+    t.index ["user_id"], name: "index_scanner_sittings_on_user_id"
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -400,6 +407,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "last_used_at", null: false
+    t.boolean "shared_collection", default: false, null: false
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
@@ -474,6 +482,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "decks", "locations", on_delete: :cascade
   add_foreign_key "household_invitations", "households", on_delete: :cascade
   add_foreign_key "import_uploads", "accounts", on_delete: :cascade
+  add_foreign_key "import_uploads", "users"
   add_foreign_key "locations", "accounts", on_delete: :cascade
   add_foreign_key "locations", "locations", column: "parent_id", on_delete: :cascade
   add_foreign_key "lots", "accounts"
@@ -485,6 +494,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "mtg_cards", "catalog_identities"
   add_foreign_key "mtg_printings", "catalog_entries"
   add_foreign_key "number_entries", "accounts", on_delete: :cascade
+  add_foreign_key "number_entries", "users"
   add_foreign_key "number_entry_lines", "accounts", on_delete: :cascade
   add_foreign_key "number_entry_lines", "catalog_entries"
   add_foreign_key "number_entry_lines", "lots", on_delete: :nullify
@@ -496,6 +506,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_170000) do
   add_foreign_key "scanner_sitting_entries", "scanner_sittings", on_delete: :cascade
   add_foreign_key "scanner_sittings", "accounts", on_delete: :cascade
   add_foreign_key "scanner_sittings", "locations", on_delete: :nullify
+  add_foreign_key "scanner_sittings", "users"
   add_foreign_key "sessions", "users"
   add_foreign_key "users", "accounts"
   add_foreign_key "wish_acquisitions", "accounts", on_delete: :cascade

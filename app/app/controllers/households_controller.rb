@@ -2,6 +2,7 @@
 # (`Households::MembersController` names a member of it by a user's id, spec 122.)
 class HouseholdsController < ApplicationController
   include ShowsHousehold
+  acts_on_no_collection
 
   def show = render_household_page
 end

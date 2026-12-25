@@ -1,0 +1,8 @@
+<%# locals: (message:) %>
+<%# A selection asked for by a page drawn in the other collection (spec 123 decision 7): the frame holds the sentence and no
+    add button. It is an alert of its own, since a frame's new content sits in no live region. %>
+<%= turbo_frame_tag "scanner_selection", class: "c-scanpane__body" do %>
+  <div class="c-scan__pane-status" role="alert">
+    <p class="c-status__message c-status__message--alert"><%= message %></p>
+  </div>
+<% end %>

@@ -1,8 +1,11 @@
-# The account's previewed export file, kept briefly so that it can be applied (spec 028 decisions 1, 9; ADR 0022).
+# A member's previewed export file for one collection, kept briefly so that it can be applied (spec 028 decisions 1, 9;
+# ADR 0022; spec 123 decision 9).
 class ImportUpload < ApplicationRecord
   EXPIRES_IN = 1.hour
   ORPHAN_GRACE = 10.minutes
   MARKER = "import_upload".freeze
+
+  include MemberWorkingState
 
   belongs_to :account
   # No dependent purge: the one removal path below releases the blob after the commit, rescuing every failure.
@@ -13,16 +16,17 @@ class ImportUpload < ApplicationRecord
   before_destroy :remember_blob, prepend: true
   after_destroy_commit :release_blob
 
-  # Keeps +bytes+, replacing the account's earlier upload (decision 1). The blob is made first, outside any transaction
-  # (file I/O), already identified and analyzed so Active Storage queues no job (decision 8); a failure after it releases it.
-  def self.store!(account:, bytes:, plan:)
+  # Keeps +bytes+, replacing the member's earlier upload for this collection (decision 1; spec 123 decision 9). The blob is
+  # made first, outside any transaction (file I/O), already identified and analyzed so Active Storage queues no job
+  # (decision 8); a failure after it releases it. +user+ is who previewed it, the account's own user unless given.
+  def self.store!(account:, bytes:, plan:, user: account.user)
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(bytes),
       filename: "import-#{account.id}-#{Time.current.utc.strftime("%Y%m%dT%H%M%SZ")}.json",
       content_type: "application/json", identify: false,
       metadata: { "identified" => true, "analyzed" => true, MARKER => true })
     transaction do
-      find_by(account_id: account.id)&.remove!
-      create!(account:, fingerprint: plan.fingerprint(blob.checksum), expires_at: EXPIRES_IN.from_now, file: blob)
+      find_by(account_id: account.id, user_id: user&.id)&.remove!
+      create!(account:, user:, fingerprint: plan.fingerprint(blob.checksum), expires_at: EXPIRES_IN.from_now, file: blob)
     end
   rescue StandardError
     release(blob) if blob
@@ -54,7 +58,7 @@ class ImportUpload < ApplicationRecord
   end
 
   # The one removal path (store! replacing, the sweep, applying, refusing); an account's deletion reaches the same
-  # callbacks through dependent: :destroy.
+  # callbacks through dependent: :destroy, and a member's through `User`'s.
   def remove! = destroy!
 
   def expired? = expires_at <= Time.current

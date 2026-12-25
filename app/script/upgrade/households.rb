@@ -1,6 +1,7 @@
 # The household facts of a snapshot of the primary database (spec 090 decision 10, ADR 0030). Tier 1 is the invariants of a
 # household, true on every snapshot of every release from this one on, so it names no count: it must stay true when joined households
-# and shared accounts exist (#381, #384). Tier 2 is the backfill's own facts, checked only when the old snapshot had no households.
+# and shared accounts exist (#381, #384; spec 123 adds that a shared account has no user and a household at most one).
+# Tier 2 is the backfill's own facts, checked only when the old snapshot had no households.
 # It reads the snapshot with SQLite directly, never through the application, as `compare.rb` does.
 require_relative "compare"
 
@@ -39,9 +40,24 @@ module Upgrade
       db.execute("SELECT accounts.id FROM accounts JOIN users ON users.account_id = accounts.id JOIN memberships ON memberships.user_id = users.id WHERE accounts.kind = 'personal' AND accounts.household_id <> memberships.household_id LIMIT 3").flatten.each do |id|
         found << "account #{id} is in a household other than its user's"
       end
-      found
+      found + shared_accounts(db)
     end
     private_class_method :invariants
+
+    # Tier 1 too: a shared account has no user, and a household has at most one (spec 123 decision 1).
+    #
+    # @api private
+    def self.shared_accounts(db)
+      found = []
+      db.execute("SELECT accounts.id FROM accounts JOIN users ON users.account_id = accounts.id WHERE accounts.kind = 'shared' LIMIT 3").flatten.each do |id|
+        found << "account #{id} is a household collection with a user"
+      end
+      db.execute("SELECT household_id FROM accounts WHERE kind = 'shared' GROUP BY household_id HAVING COUNT(*) > 1 LIMIT 3").flatten.each do |id|
+        found << "household #{id} has more than one household collection"
+      end
+      found
+    end
+    private_class_method :shared_accounts
 
     # Tier 2: the facts a backfill of a database that had no households leaves (one household of one per user, named by the rule).
     #

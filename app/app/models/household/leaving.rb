@@ -1,7 +1,8 @@
 class Household
   # A person's departure from a household, leaving it or removed by a manager (spec 122 decisions 1 to 4 and 8): one object
   # for both, so that what a departure does is written once. A departure moves the person and their account into a new
-  # household of one, and the old household keeps its name, its other members and its code.
+  # household of one, and the old household keeps its name, its other members, its code and its household collection; the
+  # departed person's working state in that collection goes (spec 123 decisions 9 and 15).
   #
   # The writes read their own preconditions, in one transaction (IMMEDIATE on SQLite, so writes are serialized) and past the
   # query cache, which a request has on and which would answer a repeated read from before another process's commit: of two
@@ -38,8 +39,10 @@ class Household
     end
 
     # Leaves, in one transaction. The leaver's account's `household_id` and `updated_at` are the only columns of a remaining
-    # row that change: the `users` row and the collection are not written (spec 122 decision 1). The user's `membership`
-    # association is reset. A second call finds the person alone.
+    # row that change: the `users` row and their own collection are not written (spec 122 decision 1). Their number-entry
+    # list, scanner sitting and stored upload in the household collection are removed, the file when the write commits
+    # (spec 123 decision 9). The user's `membership` association is reset, and so is what the current request had read of
+    # their working collection. A second call finds the person alone.
     #
     # @return [Symbol] `:left`, or `:alone` or `:only_manager` with nothing written
     # @raise [ActiveRecord::ActiveRecordError] when a step fails, with everything rolled back
@@ -53,6 +56,8 @@ class Household
       end
     ensure
       @user.association(:membership).reset
+      # A request that leaves goes on with its session, whose working collection was read before the write.
+      Current.reset_collection if Current.session&.user_id == @user.id
     end
 
     # The membership of the member a manager is about to remove. Writes nothing.
@@ -75,7 +80,8 @@ class Household
 
     # Removes a member, in one transaction that asks {#removable} again, so an actor demoted or a member gone since the page
     # was drawn is refused. The member keeps their collection and stays signed in; their `users` row gets the name of the
-    # household they were removed from, which they are told once (spec 122 decision 7).
+    # household they were removed from, which they are told once (spec 122 decision 7). Their working state in the household
+    # collection is removed, as {#leave!} removes a leaver's. Their sessions are not written.
     #
     # @param member_id [String, Integer] the member's user id, digits only
     # @return [User] the removed user
@@ -106,11 +112,15 @@ class Household
         household.admit!(user, role: :manager)
       end
 
-      # The named place for what a departure does about the household collection, called inside every departure's write
-      # before the membership moves. It does nothing: there is no household collection until #384, and the rules it then
-      # needs are spec 122's O1 to O3 (the departed person's sessions, their working state, and what may not be dissolved).
-      # They go here and nowhere else.
+      # What a departure does about the household collection, called inside every departure's write before the membership
+      # moves, and the one place for it (spec 122 O1 to O3, spec 123 decisions 9 and 15). The departed person's reach ends
+      # with the membership: each of their sessions resolves its working collection from it on its next request, so none is
+      # written here, and what a session holds of the household collection is found only through both. What goes is their
+      # working state there, through its models, so that a stored file goes too; the departure's transaction holds it, and
+      # the file is released only when that commits. The collection stays: someone remains.
       def leave_household_collection(user:, household:)
+        collection = household.shared_account
+        user.discard_working_state_in(collection) if collection
       end
   end
 end

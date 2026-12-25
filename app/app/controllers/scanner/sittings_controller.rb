@@ -28,11 +28,17 @@ class Scanner::SittingsController < ApplicationController
       choices[:location] = location
     end
 
-    message = chosen_message(Scanner::Sitting.choose!(account: Current.account, **choices))
+    message = chosen_message(Scanner::Sitting.choose!(account: Current.account, user: Current.user, **choices))
     render turbo_stream: [ say_in("scanner_destination_status", message), picker_redraw, *sitting_redraw ]
   end
 
   private
+    # A sheet drawn in the other collection gets the sentence alone (spec 123 decision 7): the redraw below would read the
+    # working collection's sitting into a page of the other.
+    def refuse_drawn_for(message)
+      render turbo_stream: say_in("scanner_destination_status", message, alert: true), status: :unprocessable_content
+    end
+
     # The refused "Set" redraws what an accepted one does (spec 082 decision 10), so the top bar and the sheet show what the
     # sitting holds, not what the collector chose.
     def refuse(message)

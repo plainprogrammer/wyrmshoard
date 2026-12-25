@@ -72,6 +72,16 @@ RSpec.describe Upgrade::Households, :upgrade do
     expect(described_class.problems(db)).to be_empty
   end
 
+  it "names a shared account with a user (spec 123 decision 1)" do
+    db = snapshot(users: names) { it.execute("UPDATE accounts SET kind = 'shared' WHERE id = 2") }
+    expect(described_class.problems(db)).to eq([ "account 2 is a household collection with a user" ])
+  end
+
+  it "names a household with two shared accounts (spec 123 decision 1)" do
+    db = snapshot(users: names) { it.execute("INSERT INTO accounts VALUES (10, 1, 'shared'), (11, 1, 'shared'), (12, 2, 'shared')") }
+    expect(described_class.problems(db)).to eq([ "household 1 has more than one household collection" ])
+  end
+
   it "fails a snapshot with no households table (AC-6.1)" do
     path = File.join(upgrade_dir, "old.sqlite3")
     build_database(path) { it.execute_batch("CREATE TABLE users (id INTEGER PRIMARY KEY)") }

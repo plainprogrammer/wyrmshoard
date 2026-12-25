@@ -12,7 +12,8 @@ class Scanner::Sittings::EntriesController < ApplicationController
   def create
     attributes = params.expect(entry: %i[printing finish reading_key])
     printing = Catalog::Entry.includes(:set).find_by(external_key: attributes[:printing].to_s)
-    entry = Scanner::Sitting.add!(account: Current.account, printing:, finish: attributes[:finish], reading_key: attributes[:reading_key]).entry
+    entry = Scanner::Sitting.add!(account: Current.account, user: Current.user, printing:, finish: attributes[:finish],
+      reading_key: attributes[:reading_key]).entry
     render turbo_stream: [ turbo_stream.update("scanner_result", ""), *answer_for(entry), *sitting_redraw ]
   rescue Scanner::Sitting::Refused
     refuse NOT_ADDED
@@ -21,6 +22,9 @@ class Scanner::Sittings::EntriesController < ApplicationController
   end
 
   private
+    # A page drawn in the other collection is told so where any refused add is (spec 123 decision 7).
+    def refuse_drawn_for(message) = refuse(message)
+
     # An add empties the pane and the status line and says so on the after-add line, focus on the main button; a replay of an
     # undone or changed entry keeps the pane open with its sentence and no add button (spec 009 AC-1.5; spec 082 AC-4.8).
     def answer_for(entry)

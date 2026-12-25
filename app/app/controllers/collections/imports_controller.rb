@@ -1,10 +1,11 @@
-# Spec 028: applies the signed-in collector's stored upload. Nothing in the request names an account, an upload or a lot.
+# Spec 028: applies the signed-in collector's stored upload for the working collection, their own and no other member's
+# (spec 123 decision 9). Nothing in the request names an account, an upload or a lot.
 class Collections::ImportsController < ApplicationController
   PREVIEW_AGAIN = "Preview the file again.".freeze
 
   def create
     no_store
-    result = CollectionImport::Apply.new(account: Current.account, fingerprint: params[:fingerprint], confirmed: params[:confirm_removal] == "1").call
+    result = CollectionImport::Apply.new(account: Current.account, user: Current.user, fingerprint: params[:fingerprint], confirmed: params[:confirm_removal] == "1").call
     respond_to_result(result)
   rescue StandardError => error
     # The class and the top of the backtrace, never the message: it can carry the file's content (FR-6).

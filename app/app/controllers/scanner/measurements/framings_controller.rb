@@ -2,6 +2,7 @@
 # shipped card size in the tall stage ("shipped"), kept in the session so every later write of the paired run reaches its run.
 class Scanner::Measurements::FramingsController < ApplicationController
   include MeasurementMode
+  acts_on_no_collection
 
   def update
     framing = params[:framing].is_a?(String) ? params[:framing] : "" # a hash or a list, or none, is refused with the rest: a 422, not params.expect's 400

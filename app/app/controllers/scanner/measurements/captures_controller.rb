@@ -2,6 +2,7 @@
 # (spec 007 AC-5.3, AC-5.4).
 class Scanner::Measurements::CapturesController < ApplicationController
   include MeasurementMode
+  acts_on_no_collection
 
   def create
     capture = params.expect(capture: %i[file name_text collector_text ms user_agent name_strip collector_strip reading_key outline detect_ms warp_ms

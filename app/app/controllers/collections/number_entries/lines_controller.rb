@@ -12,7 +12,7 @@ class Collections::NumberEntries::LinesController < ApplicationController
       destination:)
     return render_page(status: :unprocessable_content) if @line.blank_number? || @line.choice? || @line.invalid?
 
-    added = NumberEntry.add!(account: Current.account, **@line.add_attributes)
+    added = NumberEntry.add!(account: Current.account, user: Current.user, **@line.add_attributes)
     redirect_to page_path(finish: @line.finish, location: @line.location), status: :see_other, notice: added_notice(added.line)
   rescue ActiveRecord::RecordInvalid => error
     # A wish's cap has its own sentence, with what is already wanted (spec 118 AC-2.8).

@@ -32,8 +32,18 @@ class User < ApplicationRecord
   # otherwise create the association instance, and the next validation's autosave check would then read it.
   validate :membership_is_in_the_accounts_household, if: -> { association_cached?(:membership) && association(:membership).loaded? && association(:account).loaded? }
 
+  # A household collection is nobody's own (spec 123 decision 1). Only when the account is loaded, as above: the check
+  # reads no row of its own.
+  validate :account_is_personal, if: -> { association(:account).loaded? && account }
+
   before_validation :build_account_and_household, on: :create, unless: :account
   before_destroy :keep_a_manager_for_the_others, prepend: true
+  # Prepended for a second reason: it asks whether the user is their household's only member, which the membership's own
+  # dependent delete, registered above, would otherwise have answered "no" to before this ran.
+  before_destroy :keep_a_member_for_the_household_collection, prepend: true
+  # After the two refusals above. The database restricts the delete of a user who still has working state, and only the
+  # models release a stored upload's file (spec 123 decision 9, AC-3.7).
+  before_destroy :discard_working_state
   after_destroy :remove_an_empty_household # after the account's, which `belongs_to … dependent: :destroy` registers above
 
   validate :keeps_an_admin, on: :update, if: -> { admin_changed?(from: true, to: false) }
@@ -43,6 +53,23 @@ class User < ApplicationRecord
   def initial = name.to_s.first.to_s.upcase
 
   def end_sessions! = sessions.delete_all
+
+  # The household collection of the household the user is in now, with the household loaded for its name. Read through
+  # the membership's row and never the `membership` association, which may hold the household a join has since left.
+  # One query at each call.
+  #
+  # @return [Account, nil] nil when the household has none
+  def household_collection = household_collections.eager_load(:household).take
+
+  # Whether the household collection is something to tell apart from the user's own: it exists, and the household has two
+  # or more members or the collection holds something (spec 123 decision 4). One query at each call. Pages ask
+  # `Current.households_show?`, which also counts a session that works in it.
+  #
+  # @return [Boolean]
+  def household_collection_shows?
+    with_others = household_collections.where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) > 1")
+    with_others.or(household_collections.holding_something).exists?
+  end
 
   # Takes the notice a removal left, so that its page is the only one to say it (spec 122 decision 7): the name of the
   # household this user was removed from, once. The stored name is cleared by one conditional `update_all`, which skips
@@ -77,13 +104,61 @@ class User < ApplicationRecord
     membership.household.memberships.where.not(id: membership.id).includes(:user).order(:created_at, :id).map(&:user)
   end
 
+  # Whether deleting this user would leave a household collection that holds something with no member to reach it: they
+  # are their household's only member and its collection has a copy, a place, a deck or a wish (spec 123 decision 11).
+  # The one test of that: the delete's refusal and the admin's words both ask it. Writes nothing; one query at each call,
+  # through the membership's row and never the `membership` association, as {#household_collection} reads.
+  #
+  # @return [Boolean] false for a household with another member, with no household collection or with an empty one
+  def household_collection_stranded_by_delete?
+    household_collections.holding_something
+      .where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) = 1").exists?
+  end
+
+  # Ends what this user holds in +account+: removes their number-entry list, scanner sitting and stored upload, through
+  # their models, so the upload's file goes too, and ends what their sessions hold of it, the bulk selections and the chance
+  # to undo a bulk removal or a Got it. A departure from a household does it to the household collection (spec 123
+  # decisions 9 and 15), and so does a join to the collection joined, so that nothing left from before, or written by a
+  # request that was running when they departed, comes back. Safe to call twice and inside a transaction; the file is
+  # released when it commits.
+  #
+  # @param account [Account] the collection; no other member's rows, and nothing the collection holds, are touched
+  # @return [void]
+  def discard_working_state_in(account)
+    discard_working_state(account_id: account.id)
+    end_session_records_in(account)
+  end
+
   private
+    # Every account this user has working state in unless +scope+ narrows it: a cross-account read by the member's own id,
+    # which is the one owner of the rows.
+    def discard_working_state(**scope)
+      [ NumberEntry, Scanner::Sitting, ImportUpload ].each { |model| model.where(user_id: id, **scope).find_each(&:destroy!) }
+    end
+
+    # A session's records in one collection. A deleted user's go with their sessions, by the database.
+    def end_session_records_in(account)
+      held = { session_id: sessions.select(:id), account_id: account.id }
+      BulkSelection.where(held).destroy_all
+      BulkRemoval.where(held).undoable.find_each { it.update!(lots_data: nil) }
+      Wish::Acquisition.where(held).usable.find_each(&:spend!)
+    end
+
+    # The one path from a user to a household's shared account: the user's membership, on the user's id (spec 123 FR-1).
+    def household_collections
+      Account.shared.joins("INNER JOIN memberships ON memberships.household_id = accounts.household_id").where(memberships: { user_id: id })
+    end
+
     # A user is made with its account and its household of one, as the manager (spec 090 decision 8): one write, so a failed
     # save leaves none of the three.
     def build_account_and_household
       household = Household.of_one(name)
       build_account(household:)
       build_membership(household:, role: :manager)
+    end
+
+    def account_is_personal
+      errors.add(:account, "can't be a household collection") unless account.personal?
     end
 
     def membership_is_in_the_accounts_household
@@ -102,8 +177,26 @@ class User < ApplicationRecord
       throw :abort
     end
 
-    # The household of a user whose delete left no member and no account goes with them; `Household` refuses while it holds either.
-    def remove_an_empty_household = @leaving_household&.destroy
+    # A household collection that holds something is never thrown away, so its household's only member isn't deleted (spec
+    # 123 decision 11, Q5): refused here, beside the only manager, so no path deletes the user and leaves a
+    # household with no member.
+    def keep_a_member_for_the_household_collection
+      return unless household_collection_stranded_by_delete?
+
+      errors.add(:base, "is the only member of a household whose household collection isn't empty.")
+      throw :abort
+    end
+
+    # The household of a user whose delete left no member goes with them, and its household collection first when that holds
+    # nothing (spec 123 decision 11). `Household` refuses to go while it holds an account, so a collection with something
+    # in it keeps both.
+    def remove_an_empty_household
+      return if @leaving_household.nil? || @leaving_household.memberships.exists?
+
+      shared = @leaving_household.shared_account
+      shared.destroy! if shared && !shared.holds_something?
+      @leaving_household.destroy
+    end
 
     def keeps_an_admin
       errors.add(:admin, "can't be removed: Wyrm's Hoard needs at least one admin.") if User.admins.where.not(id:).none?

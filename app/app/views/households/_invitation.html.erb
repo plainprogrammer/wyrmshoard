@@ -1,5 +1,6 @@
 <%# locals: (invitation:, alone:) %>
-<%# A manager's only (spec 120 decision 6). `invitation` is the live code, or nil. %>
+<%# A manager's only (spec 120 decision 6). `invitation` is the live code, or nil; `alone` is the page of a household that
+    isn't named yet (HouseholdPage.md, state 1). %>
 <section class="c-section">
   <h2 class="c-section__title"><%= alone ? "Invite someone" : "Invitation code" %></h2>
   <% if invitation %>

@@ -38,6 +38,9 @@ Rails.application.routes.draw do
   end
   resource :more, only: :show
 
+  # The switch between a user's own collection and the household's (spec 123 decision 5): it posts the kind, never an id.
+  resource :working_collection, only: :create
+
   # The household (specs 120, 122): its page, the manager's invitation code and the two steps each of joining, leaving
   # and removing a member. No path names a household or a membership: all are the signed-in user's own. A removal alone
   # names a member, by a user's id looked up in that household (spec 122, superseding spec 120 decision 11 in part).

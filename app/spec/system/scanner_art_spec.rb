@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Art matching on the scanner page", type: :system do
-  let(:text_fields) { [ "reading[name_text]", "reading[collector_text]", "reading[key]" ] }
+  let(:text_fields) { [ "kind", "reading[name_text]", "reading[collector_text]", "reading[key]" ] }
   let(:art_fields) { [ "reading[artworks][][id]", "reading[artworks][][distance]" ] }
 
   before do

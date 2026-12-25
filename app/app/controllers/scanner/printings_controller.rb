@@ -4,6 +4,10 @@
 # set, number, finish_hint, artwork (as the reading's candidates carry them), match (the printing that goes first), band (its
 # band state, a closed list), limit and current (the printing to centre).
 class Scanner::PrintingsController < ApplicationController
+  # A GET, but its add buttons would file into the collection the session works in now, so it is checked as a write is
+  # (spec 123 decision 7).
+  drawn_for_reads :index
+
   def index
     key = params.expect(:key)
     return head(:not_found) unless Scanner::Sitting::KEY_FORMAT.match?(key)
@@ -18,4 +22,9 @@ class Scanner::PrintingsController < ApplicationController
     @selection = Scanner::Selection.for_card(identity:, match:, state: params[:band], key:, set: params[:set].to_s.presence, number: params[:number].to_s.presence,
       finish_hint: params[:finish_hint].to_s.presence, artwork:, limit: params[:limit], current: params[:current].to_s.presence)
   end
+
+  private
+    # 200 and the frame itself, with the sentence in place of the row, so that no add button is left (spec 123, "The
+    # scanner's refusals"): any other answer would leave the frame as it was.
+    def refuse_drawn_for(message) = render(:refused, locals: { message: })
 end

@@ -1,6 +1,8 @@
 # Spec 120 decisions 4 and 6: a manager creates and withdraws their household's invitation code. For anyone else both are a
 # 404. The household is the signed-in user's own; nothing in a request names one.
 class Households::InvitationsController < ApplicationController
+  acts_on_no_collection
+
   before_action :require_manager
 
   # A live code is kept, so a double submit changes nothing and says nothing.

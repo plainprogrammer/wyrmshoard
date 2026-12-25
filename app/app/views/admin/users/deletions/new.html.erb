@@ -1,11 +1,12 @@
 <%= render "layouts/appbar", section: nil %>
-<% if @stranded.any? %>
-  <%# Spec 120 decision 14: the only manager of a household with others is offered no delete, and no count of copies. %>
+<% if @stranded.any? || @collection_stranded %>
+  <%# Spec 120 decision 14, spec 123 decision 11: the only manager of a household with others, or the only member of one
+      whose collection holds something, is offered no delete, and no count of copies. %>
   <% content_for :title, "#{@user.name} can't be deleted yet · Wyrm's Hoard" %>
   <main class="c-main c-page c-household">
     <section class="c-confirm">
       <h1 class="c-pagehead__title"><%= @user.name %> can't be deleted yet</h1>
-      <p><%= stranded_household_sentence(@user, @stranded) %></p>
+      <p><%= @stranded.any? ? stranded_household_sentence(@user, @stranded) : stranded_collection_sentence(@user) %></p>
       <div class="c-form__actions">
         <%= link_to "Back to users", admin_users_path, class: "c-btn c-btn--secondary" %>
       </div>

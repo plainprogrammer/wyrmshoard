@@ -2,6 +2,7 @@
 # scanner's photo picker (spec 007 Story 6, AC-6.2).
 class Scanner::Measurements::PhotosController < ApplicationController
   include MeasurementMode
+  acts_on_no_collection
   allow_unauthenticated_access
   before_action :require_local_request
 

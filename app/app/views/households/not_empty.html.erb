@@ -1,0 +1,15 @@
+<%# Spec 123 decision 11 (HouseholdPage.md, Confirmations and refusals): a join that would throw away a household collection
+    that holds something. The button is a switch form, so it posts the kind (CollectionSwitch.md) and lands on the collection. %>
+<% content_for :title, "The household collection isn't empty · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: nil %>
+<main class="c-main c-page c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">The household collection isn't empty</h1>
+    <p><%= holdings_sentence(@holdings) %></p>
+    <div class="c-form__actions">
+      <%= button_to "Show the household collection", working_collection_path, params: { kind: "shared" }, class: "c-btn c-btn--primary" %>
+      <%= link_to "Back", household_path, class: "c-btn c-btn--secondary" %>
+    </div>
+  </section>
+</main>
+<%= render "layouts/tabbar", section: nil %>

@@ -34,6 +34,13 @@ Household::Invitation.create_or_keep!(grace.membership.household)
 # A third user joins Ada's household by a code, as a person would, so that proof also carries a household of two (spec 120 AC-4.5).
 mary = User.create!(name: "Mary", email_address: "mary@upgrade.example", password:)
 Household::Joining.new(user: mary, code: Household::Invitation.create_or_keep!(ada.membership.household).invitation_code).join!
+# Ada's and Mary's working state in their household collection, so the next release's proof carries two members' rows of
+# one account across (spec 123 decision 9).
+shared = mary.household_collection
+[ ada, mary ].each do |member|
+  NumberEntry.add!(account: shared, user: member, entry: entries.first, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
+end
+Scanner::Sitting.add!(account: shared, user: mary, printing: entries.first, finish: "nonfoil", reading_key: SecureRandom.hex(16))
 # A fourth joins the same way and Ada removes them, so the next release's proof carries an owed notice in
 # `users.removed_from_household` across, beside that household of two (spec 122 AC-4.4).
 joan = User.create!(name: "Joan", email_address: "joan@upgrade.example", password:)

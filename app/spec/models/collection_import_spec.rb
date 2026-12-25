@@ -815,4 +815,43 @@ RSpec.describe CollectionImport, type: :model do
       expect { import(data) }.not_to(change { [ Location.count, Deck.count, Lot.count, Location.maximum(:updated_at) ] })
     end
   end
+
+  describe "an account with no user, the household collection (spec 123 decision 13)" do
+    let(:shared) { user.membership.household.ensure_shared_account! }
+    let(:other_view) { user.collection_view == "grid" ? "table" : "grid" }
+
+    def preview(profile) = described_class.new(account: shared, user:, file: StringIO.new(JSON.generate(file([], profile:))))
+
+    it "reads a person's file, never changing a view", :aggregate_failures do
+      read = preview("name" => user.name, "email_address" => user.email_address, "collection_view" => other_view)
+
+      expect(read).to be_applicable
+      expect(read.view_change).to be_nil
+      expect(read.plan.nothing_to_change?).to be(true)
+      expect(read.replan.view_change).to be_nil
+    end
+
+    it "names the household of a household's file, and compares it with no person (spec 123 decision 13)", :aggregate_failures do
+      data = import_file_v5(user, [], profile: { "household_name" => "Ada's household" })
+      read = described_class.new(account: user.account, file: StringIO.new(JSON.generate(data)))
+
+      expect(read.household_name).to eq("Ada's household")
+      expect([ read.other_name, read.other_email_address, read.view_change ]).to eq([ nil, nil, nil ])
+    end
+
+    it "names no household for a person's file, one of an earlier version with that field included", :aggregate_failures do
+      person = { "name" => user.name, "email_address" => user.email_address, "collection_view" => user.collection_view }
+
+      expect(preview(person).household_name).to be_nil
+      expect(preview(person.merge("household_name" => "Ada's household")).household_name).to be_nil
+    end
+
+    it "compares the file's name and email address with the signed-in user's", :aggregate_failures do
+      same = preview("name" => user.name, "email_address" => user.email_address, "collection_view" => other_view)
+      other = preview("name" => "Sam", "email_address" => "sam@example.test", "collection_view" => other_view)
+
+      expect([ same.other_name, same.other_email_address ]).to eq([ nil, nil ])
+      expect([ other.other_name, other.other_email_address ]).to eq([ "Sam", "sam@example.test" ])
+    end
+  end
 end

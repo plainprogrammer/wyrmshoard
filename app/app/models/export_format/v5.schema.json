@@ -11,12 +11,24 @@
     "exported_at": { "$ref": "#/$defs/time" },
     "generator": { "type": "string" },
     "profile": {
+      "description": "One of two forms: a collector's, or a household collection's, which names the household and no person. The presence of household_name says which.",
       "type": "object",
-      "required": ["name", "email_address", "collection_view"],
-      "properties": {
-        "name": { "$ref": "#/$defs/text" },
-        "email_address": { "$ref": "#/$defs/text" },
-        "collection_view": { "$ref": "#/$defs/text" }
+      "if": { "required": ["household_name"] },
+      "then": {
+        "properties": {
+          "household_name": { "$ref": "#/$defs/text" },
+          "name": false,
+          "email_address": false,
+          "collection_view": false
+        }
+      },
+      "else": {
+        "required": ["name", "email_address", "collection_view"],
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "email_address": { "$ref": "#/$defs/text" },
+          "collection_view": { "$ref": "#/$defs/text" }
+        }
       }
     },
     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },

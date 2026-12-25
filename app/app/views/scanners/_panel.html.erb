@@ -12,7 +12,7 @@
       <% if entry.released_on && selection.kind == :printings %><span><%= entry.released_on.year %></span><% end %>
       <span class="c-scanpane__position"><%= selection_position(selection, index) %></span>
       <% if selection.kind == :cards %>
-        <%= link_to "All printings", scanner_printings_path(selection.printings_params(item)), class: "c-btn c-btn--ghost c-btn--sm",
+        <%= link_to "All printings", selection_printings_path(selection.printings_params(item)), class: "c-btn c-btn--ghost c-btn--sm",
               data: { turbo_frame: "scanner_selection", failure_message: "The card's printings couldn't be loaded. Tap “All printings” again.", action: "scanner-reading#remember" } %>
       <% end %>
     </p>

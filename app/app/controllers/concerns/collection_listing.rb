@@ -17,7 +17,7 @@ module CollectionListing
         CollectionGrid.new(account: Current.account, query:, location:, page:)
       end
       @prices = read_prices(@listing.lots.map { |lot| [ lot.entry, lot.finish ] }) if @view == "table"
-      @selection_state = CollectionTable::SelectionState.new(table: @listing, selection: Current.session.bulk_selection) if bulk
+      @selection_state = CollectionTable::SelectionState.new(table: @listing, selection: BulkSelection.of(Current.session, Current.account)) if bulk
     end
 
     # The page a collection URL names, e.g. the bulk table to re-render with a refusal.

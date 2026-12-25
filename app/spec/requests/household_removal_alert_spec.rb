@@ -22,8 +22,10 @@ RSpec.describe "The alert of a removed member", type: :request do
     seen
   end
 
+  # Spec 123 supersedes spec 122 AC-3.8 in part: a page asks whether households show, which names memberships. The alert
+  # itself still reads no household table.
   def expect_no_household_table(seen)
-    expect(seen.grep(/\b(households|memberships|household_invitations)\b/i)).to be_empty
+    expect(seen.grep(/\b(households|household_invitations)\b/i)).to be_empty
   end
 
   it "says it on the next page only, naming no household table (AC-3.1, AC-3.8)", :aggregate_failures do

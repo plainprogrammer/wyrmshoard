@@ -74,13 +74,14 @@ module ImportHelpers
 
   # Previews +data+ for +account+ and stores it, as the preview page does; returns the ImportUpload. A file the preview
   # would not store (refused, problem rows, nothing to change) raises, so a spec cannot pass on a state the page never
-  # reaches; +forced+ stores it anyway, for a spec that needs a stale upload.
-  def store_import!(account:, data:, forced: false)
+  # reaches; +forced+ stores it anyway, for a spec that needs a stale upload. +user+ is who previews it, needed for a
+  # household collection, which has none of its own.
+  def store_import!(account:, data:, forced: false, user: account.user)
     bytes = data.is_a?(String) ? data : JSON.generate(data)
-    import = CollectionImport.new(account:, file: StringIO.new(bytes))
+    import = CollectionImport.new(account:, user:, file: StringIO.new(bytes))
     raise ArgumentError, "the preview would not store this file" unless forced || (import.applicable? && !import.plan.nothing_to_change?)
 
-    ImportUpload.store!(account:, bytes:, plan: import.plan)
+    ImportUpload.store!(account:, user:, bytes:, plan: import.plan)
   end
 end
 

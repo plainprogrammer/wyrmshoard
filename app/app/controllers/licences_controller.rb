@@ -2,6 +2,7 @@
 #
 # @see file:catalog-core.md
 class LicencesController < ApplicationController
+  acts_on_no_collection
   allow_unauthenticated_access
   allow_before_first_user
   before_action :resume_session # allow_unauthenticated_access alone never resumes a session; the header needs to know who is here

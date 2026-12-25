@@ -1,6 +1,6 @@
 # Undoes one line of number entry: its copies leave the lot they went into (spec 026 decision 5, Story 3), or for a wish
-# line its quantity leaves the wish (spec 118 decision 6). An undone line has left the list; it, another account's line,
-# or one of a list that Done cleared, is not found (AC-3.8).
+# line its quantity leaves the wish (spec 118 decision 6). An undone line has left the list; it, another account's or
+# another member's line, or one of a list that Done cleared, is not found (AC-3.8, spec 123 AC-3.6).
 class Collections::NumberEntries::Lines::UndosController < ApplicationController
   include NumberEntryPage
 
@@ -9,7 +9,7 @@ class Collections::NumberEntries::Lines::UndosController < ApplicationController
   WISH_CHANGED = "That wish has changed, so this can't be undone here.".freeze
 
   def create
-    line = Current.account.number_entry&.lines&.kept&.includes(:entry)&.find_by(id: params[:line_id])
+    line = Current.account.number_entry(Current.user)&.lines&.kept&.includes(:entry)&.find_by(id: params[:line_id])
     return refuse(GONE, status: :not_found) unless line
 
     # A removed lot can't come back through a bulk removal's Undo any more, as with the scanner's Undo (spec 009). A wish

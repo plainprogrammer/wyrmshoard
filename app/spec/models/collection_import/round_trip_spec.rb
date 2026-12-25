@@ -5,7 +5,8 @@ RSpec.describe "Export and import round trip", type: :model do
   let(:source) { create(:user, name: "Source", email_address: "source@example.test") }
   let(:target) { create(:user, name: "Target", email_address: "target@example.test") }
 
-  def export(user, at: Time.utc(2026, 10, 20, 12)) = JSON.parse(CollectionExport.new(account: user.account, at:).to_json)
+  # +account+ is the collection, the user's own unless a household's file goes to the household collection (spec 123).
+  def export(user, account: user.account, at: Time.utc(2026, 10, 20, 12)) = JSON.parse(CollectionExport.new(account:, at:).to_json)
 
   # The same collection under the format's rule, the profile's name and email address apart (apply never changes them).
   def same_collection?(one, other)
@@ -13,9 +14,9 @@ RSpec.describe "Export and import round trip", type: :model do
       other.merge("profile" => other["profile"].except("name", "email_address")))
   end
 
-  def apply!(user, data)
-    upload = store_import!(account: user.account, data:)
-    CollectionImport::Apply.new(account: user.account.reload, fingerprint: upload&.fingerprint, confirmed: true).call
+  def apply!(user, data, account: user.account)
+    upload = store_import!(account:, data:, user:)
+    CollectionImport::Apply.new(account: account.reload, user:, fingerprint: upload&.fingerprint, confirmed: true).call
   end
 
   before do
@@ -208,28 +209,38 @@ RSpec.describe "Export and import round trip", type: :model do
       create(:mtg_printing, entry: created, finishes: (%w[nonfoil foil etched] + items.filter_map { |item| item["finish"] }).uniq)
     end
 
+    # Who applies the file and the collection it goes to: a person's own, or for a household's file the household collection
+    # of a household of the file's name (spec 123 decision 13; an import applies no name).
+    def importer_of(profile)
+      return create(:user, name: profile["name"], email_address: profile["email_address"]).then { [ it, it.account ] } unless profile["household_name"]
+
+      user = create(:user)
+      user.membership.household.update!(name: profile["household_name"])
+      [ user, user.membership.household.ensure_shared_account! ]
+    end
+
     ExportFormatRules.examples("valid").each_key do |name|
       next if name.end_with?("lot-location-nfd.json") # outside the round trip: it re-exports with the stored spelling (AC-9.4)
 
       it "applies #{name} to an empty account at the default currency and exports the same collection, currency included, or has nothing to change (spec 038 AC-6.10, AC-6.11)", :aggregate_failures do
         data = JSON.parse(ExportFormatRules.examples("valid").fetch(name))
         build_catalog(data)
-        user = create(:user, name: data.dig("profile", "name"), email_address: data.dig("profile", "email_address"))
+        user, account = importer_of(data["profile"])
 
-        if data["lots"].empty? && data.fetch("locations", []).empty? && data.fetch("wishes", []).empty? && data["currency"] == user.account.currency
-          import = CollectionImport.new(account: user.account, file: StringIO.new(JSON.generate(data)))
+        if data["lots"].empty? && data.fetch("locations", []).empty? && data.fetch("wishes", []).empty? && data["currency"] == account.currency
+          import = CollectionImport.new(account:, user:, file: StringIO.new(JSON.generate(data)))
           expect([ import.refused?, import.plan.nothing_to_change? ]).to eq([ false, true ])
         else
-          expect(apply!(user, data).outcome).to eq(:applied)
-          expect(same_collection?(as_current_version(data), export(user))).to be(true)
-          expect(export(user)["currency"]).to eq(data["currency"])
-          expect(user.account.lots.count).to eq(data["lots"].size)
-          expect(user.account.locations.places.count).to eq(data.fetch("locations", []).size)
-          expect(user.account.wishes.count).to eq(data.fetch("wishes", []).size)
-          expect(user.account.decks.count).to eq(data.fetch("decks", []).size) # a deck is a location of its own kind, with its zones beside it
-          expect(user.account.locations.zones_of_decks.count).to eq(data.fetch("decks", []).sum { |deck| Catalog::Formats.zones_for(deck["collectible_type"], deck["format"]).size })
+          expect(apply!(user, data, account:).outcome).to eq(:applied)
+          expect(same_collection?(as_current_version(data), export(user, account:))).to be(true)
+          expect(export(user, account:)["currency"]).to eq(data["currency"])
+          expect(account.lots.count).to eq(data["lots"].size)
+          expect(account.locations.places.count).to eq(data.fetch("locations", []).size)
+          expect(account.wishes.count).to eq(data.fetch("wishes", []).size)
+          expect(account.decks.count).to eq(data.fetch("decks", []).size) # a deck is a location of its own kind, with its zones beside it
+          expect(account.locations.zones_of_decks.count).to eq(data.fetch("decks", []).sum { |deck| Catalog::Formats.zones_for(deck["collectible_type"], deck["format"]).size })
           # Once applied, the same file has nothing to change, a currency-only file among them.
-          expect(CollectionImport.new(account: user.account.reload, file: StringIO.new(JSON.generate(data))).plan.nothing_to_change?).to be(true)
+          expect(CollectionImport.new(account: account.reload, user:, file: StringIO.new(JSON.generate(data))).plan.nothing_to_change?).to be(true)
         end
       end
     end
