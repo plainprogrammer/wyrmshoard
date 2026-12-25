@@ -230,7 +230,7 @@ Markup added to a run, in this order after the head: `p.c-runlog__reason` when t
 ### Task T5: Navigation
 
 **Files:**
-- Modify: `app/views/layouts/_appbar.html.erb`, `app/views/mores/show.html.erb` (one link each, "Price refreshes", after "Catalog" and before "Jobs"), `app/jobs/prices/refresh_job.rb` (comment only), `spec/requests/admin/navigation_spec.rb` (the local `admin` list serves both selectors), `spec/requests/footer_spec.rb`, `spec/requests/catalog/visitors_spec.rb`, `spec/requests/admin/users_spec.rb`, `spec/requests/locations_spec.rb` (add `admin_price_refreshes_path` to their lists of admin pages)
+- Modify: `app/views/layouts/_appbar.html.erb`, `app/views/mores/show.html.erb` (one link each, "Price refreshes", after "Catalog" and before "Jobs"), `app/jobs/prices/refresh_job.rb` (comment only), `spec/requests/admin/navigation_spec.rb` (the local `admin` list serves both selectors), `spec/requests/footer_spec.rb`, `spec/requests/catalog/visitors_spec.rb`, `spec/requests/admin/users_spec.rb`, `spec/requests/locations_spec.rb`, `spec/requests/drawn_for_forms_spec.rb` (add `admin_price_refreshes_path` to their lists of admin pages)
 
 **Interfaces:**
 - Consumes: `admin_price_refreshes_path`.
@@ -297,5 +297,5 @@ In `prices.md`: the Scope paragraph; a section "What an admin reads" (the addres
 **Depends on:** All earlier waves
 **Wave:** 5
 
-- The worker's own, not an implementer's: merge `origin/main` (not before: the coordinator's direction); add `admin_price_refreshes_path` to the admin pages' list in `spec/requests/drawn_for_forms_spec.rb`, which spec 127 rewrote; run `bin/ci checks`, `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` and the touched system specs, then the Opus implementation review and `verification.md`.
+- The worker's own, not an implementer's: merge `origin/main` again (it was merged at Gate B, the coordinator's direction); run `bin/ci checks`, `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` and the touched system specs, then the Opus implementation review and `verification.md`.
 - The full `bin/ci` is the push hook's, in a slot the coordinator grants.
