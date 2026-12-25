@@ -7,3 +7,4 @@ Phase: specify — complete — 2026-12-25
 Phase: plan — started — 2026-12-25
 Ruling: Spec 0.3.2 adds decision 10 and Story 6 (from spec 141's review, coordinator's instruction, no review round) — a move races an edit and a removal that read the lot first — copies would be in both collections
 Ruling: The edit also refuses a stale shown quantity, past spec 141's re-read fix (mine, to confirm at Gate B) — the form always sends its quantity, so a re-read alone would still put moved copies back — a reload after a real change
+Ruling: Execution mode Native — the waves are a chain (contract, crossing, move, page, checks) run by sequential sonnet implementers in batches as the brief asks — a slower run if two waves could have run at once
