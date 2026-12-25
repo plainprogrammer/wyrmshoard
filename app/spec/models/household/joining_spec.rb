@@ -56,7 +56,7 @@ RSpec.describe Household::Joining, type: :model do
 
     def export_of(account, at:) = CollectionExport.new(account: Account.find(account.id), at:).to_h
 
-    it "changes only the account's household and update time (AC-2.3)", :aggregate_failures do
+    it "changes only the account's household and update time (spec 120 AC-2.3)", :aggregate_failures do
       account = joiner.account
       fill_collection(account)
       code = invitation_code_for(host)
@@ -68,7 +68,10 @@ RSpec.describe Household::Joining, type: :model do
 
       after = rows
       expect(after.keys.reject { before[it] == after[it] }).to contain_exactly("accounts", "household_invitations", "households", "memberships")
-      changed = before["accounts"].zip(after["accounts"]).reject { |was, now| was == now }
+      # One account is new, the household collection (spec 123 decision 1); of the others only the joiner's changed.
+      made = after["accounts"].reject { |now| before["accounts"].any? { it["id"] == now["id"] } }
+      expect(made.map { it["kind"] }).to eq([ "shared" ])
+      changed = before["accounts"].zip(after["accounts"] - made).reject { |was, now| was == now }
       expect(changed.map { |was, now| [ was["id"], was.keys.reject { was[it] == now[it] } ] }).to eq([ [ account.id, %w[updated_at household_id] ] ])
       expect(export_of(account, at:)).to eq(exported)
     end
@@ -141,6 +144,135 @@ RSpec.describe Household::Joining, type: :model do
         expect(attempt.join!).to eq(:not_alone)
       end
       expect(Membership.find_by!(user: joiner).household_id).to eq(household_id)
+    end
+  end
+
+  describe "the household collection (spec 123)" do
+    def shared_accounts_of(user) = Account.shared.where(household_id: Membership.find_by!(user:).household_id)
+
+    # The household collection of a household back to one person: +user+'s, whose other member was deleted.
+    def emptied_household_of(user)
+      join_household(other = create(:user), of: user)
+      other.destroy!
+      household_collection_of(user)
+    end
+
+    # What a member can have open in a collection, whose stored file has to go with it.
+    def working_state_in(account)
+      entry = create(:mtg_printing).entry
+      Scanner::Sitting.add!(account:, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16))
+      NumberEntry.add!(account:, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
+      Lot.where(account:).delete_all # the sitting's and the list's copies, gone, so the collection holds nothing
+      ImportUpload.store!(account:, bytes: "{}", plan: ImportHelpers::FakePlan.new("fingerprint"))
+    end
+
+    it "makes one household collection, once (AC-1.1)", :aggregate_failures do
+      allow(Rails.configuration.x).to receive(:default_currency).and_return(WyrmsHoard::Currency.fetch!("EUR"))
+      expect(Account.shared).to be_empty
+
+      join_household(joiner, of: host)
+
+      shared = shared_accounts_of(host).sole
+      expect(shared).to have_attributes(user: nil, currency: "EUR")
+      expect([ shared.lots, shared.locations, shared.decks, shared.wishes ]).to all(be_empty)
+
+      join_household(create(:user), of: host)
+
+      expect(shared_accounts_of(host).pluck(:id)).to eq([ shared.id ])
+      expect(Account.shared.count).to eq(1)
+      expect_household_invariants!
+    end
+
+    it "resets the choice of every member's sessions when it makes the collection (spec 123 decision 2)", :aggregate_failures do
+      sessions = [ host, joiner ].map { it.sessions.create!(shared_collection: true) }
+
+      join_household(joiner, of: host)
+
+      expect(sessions.map { it.reload.shared_collection }).to eq([ false, false ])
+    end
+
+    it "resets a joiner when the inviting household already has a collection (AC-2.6)", :aggregate_failures do
+      emptied_household_of(joiner)
+      join_household(create(:user), of: host)
+      session = joiner.sessions.create!(shared_collection: true)
+      hosts = host.sessions.create!(shared_collection: true)
+
+      join_household(joiner, of: host)
+
+      expect(session.reload.shared_collection).to be(false)
+      expect(hosts.reload.shared_collection).to be(true) # their choice still means the collection it was made for
+    end
+
+    it "reads the joining request's session and working collection again", :aggregate_failures do
+      emptied_household_of(joiner)
+      Current.session = joiner.sessions.create!(shared_collection: true)
+      expect(Current.account).to be_shared
+
+      join_household(joiner, of: host)
+
+      expect(Current.session.shared_collection).to be(false)
+      expect(Current.account).to eq(joiner.account)
+    end
+
+    it "lets an empty household collection go with the household a join removes (AC-6.3)", :aggregate_failures do
+      shared = emptied_household_of(joiner)
+      old = shared.household
+      upload = working_state_in(shared)
+      blob = upload.file.blob
+
+      join_household(joiner, of: host)
+
+      expect([ Account.exists?(shared.id), Household.exists?(old.id) ]).to eq([ false, false ])
+      [ Scanner::Sitting, NumberEntry, ImportUpload ].each { expect(it.where(account_id: shared.id)).to be_empty, it.name }
+      expect(ActiveStorage::Blob.exists?(blob.id)).to be(false)
+      expect(blob.service.exist?(blob.key)).to be(false)
+      expect_household_invariants!
+    end
+
+    it "refuses when the household collection holds something, before the code is read (AC-6.2)", :aggregate_failures do
+      shared = emptied_household_of(joiner)
+      create(:lot, account: shared, quantity: 312)
+      live = invitation_code_for(host)
+
+      [ live, "ZZZZZZZZ", "" ].each { expect_refusal(:not_empty, it) }
+      expect(Household::Invitation.find_live(live)).to be_present
+
+      read = []
+      attempt = joining(live)
+      ActiveSupport::Notifications.subscribed(->(*, payload) { read << payload[:sql] if payload[:sql].include?("invitation_code") }, "sql.active_record") do
+        attempt.check
+        attempt.join!
+      end
+      expect(read).to be_empty
+      expect(attempt.holdings).to eq(copies: 312, decks: 0, places: 0, wishes: 0)
+    end
+
+    { "a place" => :location, "a deck" => :deck, "a wish" => :wish }.each do |holding, factory|
+      it "refuses over #{holding} alone (AC-6.2)" do
+        create(factory, account: emptied_household_of(joiner))
+
+        expect_refusal(:not_empty, invitation_code_for(host))
+      end
+    end
+
+    it "says a person with other members is not alone before it looks at the collection" do
+      join_household(create(:user), of: joiner)
+      create(:wish, account: household_collection_of(joiner))
+
+      expect_refusal(:not_alone, invitation_code_for(host))
+    end
+
+    it "refuses inside the write what was added between the two steps (AC-6.2)", :aggregate_failures do
+      shared = emptied_household_of(joiner)
+      attempt = joining(invitation_code_for(host))
+      expect(attempt.check).to eq(:ready)
+      create(:lot, account: shared)
+      before = rows
+
+      expect(attempt.join!).to eq(:not_empty)
+      expect(attempt.household).to be_nil
+      expect(attempt.holdings).to include(copies: 1)
+      expect(rows).to eq(before)
     end
   end
 

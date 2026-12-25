@@ -105,8 +105,16 @@ class User < ApplicationRecord
       throw :abort
     end
 
-    # The household of a user whose delete left no member and no account goes with them; `Household` refuses while it holds either.
-    def remove_an_empty_household = @leaving_household&.destroy
+    # The household of a user whose delete left no member goes with them, and its household collection first when that holds
+    # nothing (spec 123 decision 11). `Household` refuses to go while it holds an account, so a collection with something
+    # in it keeps both.
+    def remove_an_empty_household
+      return if @leaving_household.nil? || @leaving_household.memberships.exists?
+
+      shared = @leaving_household.shared_account
+      shared.destroy! if shared && !shared.holds_something?
+      @leaving_household.destroy
+    end
 
     def keeps_an_admin
       errors.add(:admin, "can't be removed: Wyrm's Hoard needs at least one admin.") if User.admins.where.not(id:).none?

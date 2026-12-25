@@ -1,6 +1,8 @@
-# The words about a household that are built from its records (spec 120 decisions 11, 12 and 14). Dates are UTC: the app
-# keeps no time zone for a collector.
+# The words about a household that are built from its records (spec 120 decisions 11, 12 and 14, spec 123 decisions 10
+# and 11). Dates are UTC: the app keeps no time zone for a collector.
 module HouseholdsHelper
+  # What one of each thing a household collection holds is called, in the order the refusal lists them.
+  HELD_NOUNS = { copies: "copy", decks: "deck", places: "place", wishes: "wish" }.freeze
   # How often a code works and until when (spec 120 decisions 2, 3, 12).
   #
   # @param invitation [Household::Invitation]
@@ -13,6 +15,27 @@ module HouseholdsHelper
   # @return [String]
   def member_joined_on(membership) = "joined #{membership.created_at.utc.strftime("%-d %B %Y")}"
 
+  # The stats line of the household page (spec 123 decision 10).
+  #
+  # @param members [Integer]
+  # @param copies [Integer, nil] the household collection's copies, or nil for a household with no collection
+  # @return [String]
+  def household_stats_line(members, copies)
+    line = pluralize(members, "member")
+    copies ? "#{line} · #{counted(copies, "copy")} in the household collection" : line
+  end
+
+  # Why a join that would throw the household collection away is refused (spec 113 decision 8, spec 123 decision 11):
+  # what it holds, naming only what there is.
+  #
+  # @param holdings [Hash{Symbol => Integer}] `Account#holdings`, with at least one of them above zero
+  # @return [String]
+  def holdings_sentence(holdings)
+    held = HELD_NOUNS.filter_map { |key, noun| counted(holdings.fetch(key), noun) if holdings.fetch(key).positive? }
+    "It still holds #{held.to_sentence(two_words_connector: " and ", last_word_connector: " and ")}. " \
+      "Move or remove them before you join another household."
+  end
+
   # Why an admin can't delete a household's only manager (spec 120 decision 14; the maintainer's ruling of 2026-12-24). It names two of the others at most and counts the rest, so it stays short enough to carry to the next page.
   #
   # @param user [User] the manager
@@ -23,6 +46,8 @@ module HouseholdsHelper
   end
 
   private
+    def counted(number, noun) = pluralize(number_with_delimiter(number), noun)
+
     def member_names(members)
       first, second, *rest = members.map(&:name)
       return [ first, second ].compact.join(" and ") if rest.empty?

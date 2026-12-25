@@ -98,6 +98,35 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "a household's last member and its collection (spec 123 decision 11)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:sam) { join_household(create(:user, name: "Sam"), of: ada) }
+    let!(:shared) { household_collection_of(ada) }
+
+    it "leaves no household and no account when the members are deleted one by one (AC-6.4)", :aggregate_failures do
+      household = shared.household
+
+      sam.destroy!
+      expect(Account.exists?(shared.id)).to be(true) # the household still has a member
+
+      described_class.find(ada.id).destroy!
+
+      expect([ Household.exists?(household.id), Account.count, Membership.count ]).to eq([ false, 0, 0 ])
+      expect_household_invariants!
+    end
+
+    it "never takes a household collection that holds something", :aggregate_failures do
+      sam.destroy!
+      create(:wish, account: shared)
+
+      described_class.find(ada.id).destroy
+
+      expect(Account.exists?(shared.id)).to be(true)
+      expect(Household.exists?(shared.household_id)).to be(true)
+      expect(shared.wishes.count).to eq(1)
+    end
+  end
+
   describe "#members_stranded_by_delete (spec 120 decision 14)" do
     let(:ada) { create(:user, name: "Ada") }
     let(:sam) { create(:user, name: "Sam") }

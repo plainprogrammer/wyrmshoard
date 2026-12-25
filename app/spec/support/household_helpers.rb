@@ -16,15 +16,14 @@ module HouseholdHelpers
     user
   end
 
-  # A household of two made as people make one: the second joins with the first's code. The household collection is made
-  # here too, because a join makes none yet (spec 123, the join's own task); an example about its making joins by itself.
+  # A household of two made as people make one: the second joins with the first's code, and the join makes the household
+  # collection (spec 123 decision 1).
   #
   # @param name [String] the joined member's name
   # @return [Array(User, User)] the owner, then the member
   def household_of_two(name: "Sam")
     owner = create(:user)
     member = join_household(create(:user, name:), of: owner)
-    owner.membership.reload.household.ensure_shared_account!
     [ owner, member ]
   end
 

@@ -156,6 +156,18 @@ RSpec.describe "User administration", type: :request do
       expect(household.reload).to have_attributes(name: "Ada's household", users: [ ada ])
     end
 
+    it "leaves no household and no account when the members are deleted one by one (spec 123 AC-6.4)", :aggregate_failures do
+      shared = household_collection_of(ada)
+
+      delete admin_user_path(sam)
+      expect(Account.exists?(shared.id)).to be(true)
+      delete admin_user_path(ada)
+
+      expect([ Account.exists?(shared.id), Household.exists?(shared.household_id) ]).to eq([ false, false ])
+      expect(Account.pluck(:id)).to eq([ admin.account_id ])
+      expect_household_invariants!
+    end
+
     it "deletes the manager once no one else is left, with the household and its code (AC-4.2, AC-4.7)", :aggregate_failures do
       household = ada.membership.reload.household
       invitation_code_for(ada)

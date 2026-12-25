@@ -40,7 +40,8 @@ RSpec.describe "Joining a household", type: :request do
       expect(response).to have_http_status(:ok)
       expect(html.at("title").text).to eq("Join household · Wyrm's Hoard")
       expect(main.at("section.c-confirm h1.c-pagehead__title").text).to eq("Join Ada's household?")
-      expect(main.text.squish).to eq("Join Ada's household? Your collection comes with you and stays private. Join household Cancel")
+      expect(main.text.squish).to eq("Join Ada's household? Your collection comes with you and stays private. " \
+        "You will see and change the household collection with its members. Join household Cancel")
       form = main.at("form[action='#{household_membership_path}']")
       expect(form.at("input[type=hidden][name=invitation_code]")["value"]).to eq(entered)
       expect(form.at("button.c-btn.c-btn--primary").text).to eq("Join household")
@@ -176,6 +177,71 @@ RSpec.describe "Joining a household", type: :request do
         end
         expect(rows).to eq(before)
       end
+    end
+  end
+
+  # Spec 123 decision 11, AC-6.2: a household collection that holds something is never thrown away by a join.
+  describe "a person alone whose household collection holds something" do
+    # Sam's household is back to Sam alone, with a household collection.
+    let(:shared) do
+      join_household(other = create(:user), of: sam)
+      other.destroy!
+      household_collection_of(sam)
+    end
+
+    def fill
+      create(:lot, account: shared, quantity: 312)
+      create(:deck, account: shared, name: "Goblins")
+      create(:deck, account: shared, name: "Elves")
+      create(:location, account: shared)
+      create(:wish, account: shared, quantity: 4)
+    end
+
+    def expect_the_refusal(sentence)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(html.at("title").text).to eq("The household collection isn't empty · Wyrm's Hoard")
+      expect(main.at("section.c-confirm h1.c-pagehead__title").text).to eq("The household collection isn't empty")
+      expect(main.css("section.c-confirm p").map { it.text.squish }).to eq([ sentence ])
+      expect(main.css(".c-form__actions button, .c-form__actions a").map { it.text.squish }).to eq([ "Show the household collection", "Back" ])
+      form = main.at("form[action='#{working_collection_path}']")
+      expect([ form["method"], form.at("input[type=hidden][name=kind]")["value"] ]).to eq(%w[post shared])
+      expect(form.at("button.c-btn.c-btn--primary")).to be_present
+      expect(main.at("a.c-btn.c-btn--secondary[href='#{household_path}']").text).to eq("Back")
+    end
+
+    before do
+      fill
+      sign_in_as(sam)
+    end
+
+    it "lists what it holds at both steps and neither uses the code nor writes", :aggregate_failures do
+      before = rows + [ Lot.count, Deck.count, Location.count, Wish.count ]
+
+      [ -> { confirm(code) }, -> { join(code) }, -> { confirm(well_formed_unknown) } ].each do |step|
+        step.call
+        expect_the_refusal("It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household.")
+      end
+      expect(rows + [ Lot.count, Deck.count, Location.count, Wish.count ]).to eq(before)
+      expect(Household::Invitation.find_live(code)).to be_present
+    end
+
+    it "lists only what it holds", :aggregate_failures do
+      [ Lot, Wish ].each { it.where(account: shared).delete_all }
+      shared.decks.first.location.destroy!
+      shared.locations.places.destroy_all
+
+      join(code)
+
+      expect_the_refusal("It still holds 1 deck. Move or remove them before you join another household.")
+    end
+
+    it "joins names with a comma and \"and\", with the thousands separated", :aggregate_failures do
+      shared.decks.each { it.location.destroy! }
+      create(:lot, account: shared, quantity: 892)
+
+      join(code)
+
+      expect_the_refusal("It still holds 1,204 copies, 1 place and 1 wish. Move or remove them before you join another household.")
     end
   end
 

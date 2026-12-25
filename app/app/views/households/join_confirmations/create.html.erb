@@ -6,7 +6,7 @@
 <main class="c-main c-page c-household">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Join <%= @household.name %>?</h1>
-    <p>Your collection comes with you and stays private.</p>
+    <p>Your collection comes with you and stays private. You will see and change the household collection with its members.</p>
     <div class="c-form__actions">
       <%= button_to "Join household", household_membership_path, params: { invitation_code: @code }, class: "c-btn c-btn--primary" %>
       <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>

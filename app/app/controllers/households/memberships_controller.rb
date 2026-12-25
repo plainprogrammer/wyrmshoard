@@ -7,7 +7,7 @@ class Households::MembershipsController < ApplicationController
   def create
     joining = Household::Joining.new(user: Current.user, code: entered_code)
     outcome = joining.join!
-    return answer_refusal(outcome) unless outcome == :joined
+    return answer_refusal(joining, outcome) unless outcome == :joined
 
     redirect_to household_path, notice: "You joined #{joining.household.name}.", status: :see_other
   end

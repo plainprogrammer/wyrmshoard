@@ -37,6 +37,9 @@ Rails.application.routes.draw do
   end
   resource :more, only: :show
 
+  # The switch between a user's own collection and the household's (spec 123 decision 5): it posts the kind, never an id.
+  resource :working_collection, only: :create
+
   # The household (spec 120): its page, the manager's invitation code and the two steps of joining. No path names a
   # household, a membership or a user (decision 11): all are the signed-in user's own.
   resource :household, only: :show do

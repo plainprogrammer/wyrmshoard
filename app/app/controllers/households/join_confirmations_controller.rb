@@ -12,7 +12,7 @@ class Households::JoinConfirmationsController < ApplicationController
     no_store # the page holds the code (decision 5)
     joining = Household::Joining.new(user: Current.user, code: entered_code)
     outcome = joining.check
-    return answer_refusal(outcome) unless outcome == :ready
+    return answer_refusal(joining, outcome) unless outcome == :ready
 
     @household = joining.household
     @code = entered_code

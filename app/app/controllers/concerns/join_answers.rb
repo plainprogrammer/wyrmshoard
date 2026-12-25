@@ -16,10 +16,15 @@ module JoinAnswers
     # The one thing a join takes from a request (spec 120 AC-2.12).
     def entered_code = params[:invitation_code].to_s
 
-    # Back to the page with the alert, or the page itself with the error under the field, which keeps what was entered.
-    def answer_refusal(outcome)
-      if outcome == :not_alone
+    # Back to the page with the alert; the page that says the household collection isn't empty, with what it holds (spec
+    # 123 decision 11); or the household page with the error under the field, which keeps what was entered.
+    def answer_refusal(joining, outcome)
+      case outcome
+      when :not_alone
         redirect_to household_path, alert: NOT_ALONE, status: :see_other
+      when :not_empty
+        @holdings = joining.holdings
+        render "households/not_empty", status: :unprocessable_content
       else
         render_household_page(status: :unprocessable_content, code_error: CODE_ERRORS.fetch(outcome), code: entered_code)
       end

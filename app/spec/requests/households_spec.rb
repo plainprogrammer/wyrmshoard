@@ -27,7 +27,7 @@ RSpec.describe "The household page", type: :request do
       expect(response).to have_http_status(:ok)
       expect(title).to eq("Household · Wyrm's Hoard")
       expect(main.at("h1").text).to eq("Household")
-      expect(main.text).to include("Your collection is private. In a household, each person keeps their own.",
+      expect(main.text).to include("Your collection is private. In a household, each person keeps one, and everyone shares one more.",
         "Create a code and pass it on yourself.")
       expect(main.css("h2").map(&:text)).to eq([ "Invite someone", "Join a household" ])
       expect(buttons).to eq([ "Create an invitation code", "Join" ])
@@ -141,7 +141,7 @@ RSpec.describe "The household page", type: :request do
       get household_path
 
       expect([ title, main.at("h1").text ]).to eq([ "Ada's household · Wyrm's Hoard", "Ada's household" ])
-      expect(main.at(".c-pagehead__stats").text).to eq("2 members")
+      expect(main.at(".c-pagehead__stats").text).to eq("2 members · 0 copies in the household collection")
       expect(main.css("h2").map(&:text)).to eq([ "Members", "Invitation code" ])
       expect(main.css(".c-members li").map { it.text.squish })
         .to eq([ "Ada (you) Manager joined 1 December 2026", "Sam Member joined 2 December 2026" ])
@@ -215,6 +215,96 @@ RSpec.describe "The household page", type: :request do
 
       expect(main.css(".c-members li").size).to eq(3)
       expect(three).to eq(two)
+    end
+  end
+
+  # Spec 123 decision 10, AC-6.1: what the page says about the household collection.
+  describe "with a household collection" do
+    let(:sam) { create(:user, name: "Sam") }
+    let(:shared) { household_collection_of(manager) }
+
+    def stats = main.at(".c-pagehead__stats")&.text
+
+    before do
+      join_household(sam, of: manager)
+      sign_in_as(manager)
+    end
+
+    it "counts the household collection's copies, and no one's own", :aggregate_failures do
+      create(:lot, account: shared, quantity: 300)
+      create(:lot, account: shared, quantity: 12)
+      create(:lot, account: manager.account, quantity: 7)
+      create(:lot, account: sam.account, quantity: 5)
+
+      get household_path
+
+      expect(stats).to eq("2 members · 312 copies in the household collection")
+      expect(main.text).not_to include("Your collection is private")
+    end
+
+    it "says one copy in the singular and separates thousands", :aggregate_failures do
+      lot = create(:lot, account: shared, quantity: 1)
+      get household_path
+      expect(stats).to eq("2 members · 1 copy in the household collection")
+
+      lot.update!(quantity: 1204)
+      get household_path
+      expect(stats).to eq("2 members · 1,204 copies in the household collection")
+    end
+
+    it "shows one member whose households show the household, the invitation and the join, and no Leave", :aggregate_failures do
+      create(:lot, account: shared, quantity: 312)
+      sam.destroy!
+
+      get household_path
+
+      expect([ title, main.at("h1").text ]).to eq([ "Ada's household · Wyrm's Hoard", "Ada's household" ])
+      expect(stats).to eq("1 member · 312 copies in the household collection")
+      expect(main.css("h2").map(&:text)).to eq([ "Members", "Invitation code", "Join a household" ])
+      expect(main.css(".c-members li").map { it.text.squish }).to contain_exactly(match(/\AAda \(you\) Manager joined /))
+      expect(buttons).to eq([ "Create an invitation code", "Join" ])
+      expect(main.css(".c-menu")).to be_empty
+      expect(main.text).not_to include("Leave", "Your collection is private", "Create a code and pass it on yourself.")
+    end
+
+    it "shows one member the same over a wish alone, with no copies", :aggregate_failures do
+      create(:wish, account: shared)
+      sam.destroy!
+
+      get household_path
+
+      expect(main.at("h1").text).to eq("Ada's household")
+      expect(stats).to eq("1 member · 0 copies in the household collection")
+    end
+
+    it "keeps them while the session works in an emptied household collection" do
+      sam.destroy!
+      use_household_collection(manager)
+
+      get household_path
+
+      expect(stats).to eq("1 member · 0 copies in the household collection")
+    end
+
+    it "shows a household of one with an empty collection no name, role or count", :aggregate_failures do
+      sam.destroy!
+
+      get household_path
+
+      expect([ title, main.at("h1").text ]).to eq([ "Household · Wyrm's Hoard", "Household" ])
+      expect(main.css(".c-tag, .c-members, .c-pagehead__stats")).to be_empty
+      expect(main.text).to include("Your collection is private. In a household, each person keeps one, and everyone shares one more.")
+      expect(main.css("h2").map(&:text)).to eq([ "Invite someone", "Join a household" ])
+    end
+
+    it "runs as many queries however much the household collection holds", :aggregate_failures do
+      create(:lot, account: shared)
+      get household_path # warm: the first request loads the schema
+      one = count_queries { get household_path }
+
+      create_list(:lot, 3, account: shared)
+
+      expect(count_queries { get household_path }).to eq(one)
     end
   end
 
