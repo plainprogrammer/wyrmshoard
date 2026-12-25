@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 123 decision 9 (its Q6 is pending): the number-entry list, the scanner sitting with its place and condition and the
+# Spec 123 decision 9, Q6: the number-entry list, the scanner sitting with its place and condition and the
 # stored import upload are one per member and collection, though the household collection is one account for all of them
 # (AC-3.3, AC-3.6, AC-3.7).
 RSpec.describe "Working state per member and collection", type: :request do

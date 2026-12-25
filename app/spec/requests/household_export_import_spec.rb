@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Spec 123 decisions 12 and 13 (its Q3 and Q4 are pending): export and import work in the working collection. The household
+# Spec 123 decisions 12 and 13, Q3 and Q4: export and import work in the working collection. The household
 # collection's file names the household and no member, and a file of either kind can be applied to either collection.
 RSpec.describe "Export and import of the household collection", type: :request do
   let(:ada) { create(:user, name: "Ada Lovelace", email_address: "ada.lovelace@example.test") }

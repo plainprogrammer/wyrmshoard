@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-24, at spec 123's Gate A, by the coordinator under the maintainer's delegation). Decision 5 waits on the maintainer's ruling of spec 123 Q6.
+Accepted (2026-12-24, at spec 123's Gate A, by the coordinator under the maintainer's delegation). Decision 5 follows spec 123 Q6, ruled by the maintainer, 2026-12-25.
 
 **Date:** 2026-12-24
 **Feature:** 123-household-shared-collection

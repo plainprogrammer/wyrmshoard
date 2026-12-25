@@ -1,6 +1,6 @@
 # Verification: spec 123 (work in the household's shared collection), pull request A
 
-Spec: [`spec.md`](spec.md) v1.0.2. Issue [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384). Story 8 (the
+Spec: [`spec.md`](spec.md) v1.0.3. Issue [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384). Story 8 (the
 wording inside the household collection) is spec 127's, pull request B.
 
 ## Implementation review
@@ -80,7 +80,7 @@ retirement is owed after the merge.
 
 ## Rulings
 
-Pending the maintainer, built as the spec recommends: Q2 (every member edits the household collection), Q3 (its file's
+All ruled by the maintainer, 2026-12-25, as the spec recommended and as built: Q2 (every member edits the household collection), Q3 (its file's
 `profile` is the household's name), Q4 (version 5 is amended, no version 6), Q5 (an admin can't delete the only member of
 a household whose collection holds something), which is also spec 122's O3, and Q6 (one list, sitting and upload per
 member and collection). Taken during execution: [`progress.md`](progress.md).

@@ -42,7 +42,7 @@ How a collector's collection leaves and enters Wyrm's Hoard: the export format, 
 - **Deck / zone key / format:** a file's deck is `{ name, collectible_type, format }` (the format's key, unique within its type); a zone is never listed, it is named by a lot's `location` as `{ deck, zone }`, the deck by its comparison key and the zone by its key, and a deck's zones come from its format's registration on the instance reading the file (spec 062 decision 4; ADR 0028).
 - **Proxy:** a file's proxy is `{ deck, zone, entry, finish, quantity }`: the deck by its name, the zone by its key, the entry as a lot's, a finish (a string or `null`) and a quantity of 1 to 9,999; its identity is the deck's comparison key, the zone key, the entry's type and source id and the finish; it carries no time. A proxy is never a lot (spec 068 decisions 1, 14). In the import, a count of proxies is rows, as a count of lots is lots (spec 068 Terms, decision 16).
 - **Registration:** what a collectible extension gives the core for its formats and their zones (`Catalog::Formats`); `unknown_format` and `unknown_zone` depend on it, so they are the reader's resolvable checks, with `unknown_type` (spec 062 AC-6.11; ADR 0028).
-- **Stored upload:** the previewed file kept briefly so that it can be applied, one member's own for one collection (spec 028 decision 1; spec 123 decision 9, its Q6 pending the maintainer).
+- **Stored upload:** the previewed file kept briefly so that it can be applied, one member's own for one collection (spec 028 decision 1; spec 123 decision 9, Q6 ruled by the maintainer, 2026-12-25).
 
 ## Invariants
 
@@ -298,7 +298,7 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 - A zone a release retires from a registration, whose name a new zone then takes, would be skipped by the zone repair's insert (it is `ON CONFLICT DO NOTHING` on the zone name index), and a lot naming the new zone would raise inside the apply's transaction: it rolls back and the collector gets the error page. Out of scope for spec 062: a release that does it needs a migration and an upgrade note (ADR 0028 Consequences).
 - A deck that gains a missing zone through the repair gets it with a later id, so `Deck#zones`, which orders by id, shows it last and not in the format's order (collection and lots; matters to #253).
 - A deck whose registration the instance lost can be exported but its file is refused whole by that instance (see the decisions above).
-- A development build from before the second form of `profile` reads a household collection's file as not well-formed (spec 123 Q4, pending the maintainer).
+- A development build from before the second form of `profile` reads a household collection's file as not well-formed (spec 123 Q4, ruled by the maintainer, 2026-12-25).
 
 ## Sources
 

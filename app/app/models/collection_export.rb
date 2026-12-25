@@ -6,7 +6,7 @@
 # the wish list: the card, the printing or null, a finish, a quantity, the price the collector would pay, a note and when it
 # was added and changed.
 # The household collection has no user, so its file's `profile` is the household's name, `{ "household_name" => … }`, and
-# names no member (spec 123 decision 12; its Q3 and Q4 are pending). Everything about that form is here, the version 5
+# names no member (spec 123 decision 12, Q3 and Q4). Everything about that form is here, the version 5
 # schema and the format's document.
 # Collectible-agnostic: every field comes from a core column, and the registry is never asked about a type or a format, so a
 # lot or a deck of a type the instance no longer has still exports. The lots are read in one statement, one consistent

@@ -1,5 +1,5 @@
 # The member a number-entry list, a scanner sitting and a stored import upload belong to: one of each per account and member,
-# since the household collection is one account that every member works in (spec 123 decision 9, its Q6 pending). The column
+# since the household collection is one account that every member works in (spec 123 decision 9, Q6). The column
 # is nullable and the models require it: making it NOT NULL would rebuild a table whose rows cascade to lines and entries.
 # Its key restricts, so a path that deletes a user without removing their rows through the models fails rather than leaving a
 # stored file behind. The next migration fills it.

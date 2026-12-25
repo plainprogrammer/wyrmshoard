@@ -172,7 +172,7 @@ class User < ApplicationRecord
     end
 
     # A household collection that holds something is never thrown away, so its household's only member isn't deleted (spec
-    # 123 decision 11; its Q5 is pending): refused here, beside the only manager, so no path deletes the user and leaves a
+    # 123 decision 11, Q5): refused here, beside the only manager, so no path deletes the user and leaves a
     # household with no member.
     def keep_a_member_for_the_household_collection
       return unless household_collection_stranded_by_delete?

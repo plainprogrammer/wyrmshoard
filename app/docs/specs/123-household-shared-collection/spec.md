@@ -1,10 +1,10 @@
 # Feature 123: Work in the Household's Shared Collection
 
 **Type:** architectural
-**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); Q2 to Q6 pending the maintainer
-**Version:** 1.0.2
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); Q2 to Q6 ruled by the maintainer, 2026-12-25, all as recommended
+**Version:** 1.0.3
 **Created:** 2026-12-24
-**Last Updated:** 2026-12-24
+**Last Updated:** 2026-12-25
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md), [spec 120](../120-join-household-with-code/spec.md) (joining), [spec 113](../113-households-design-system/spec.md) (the switch, the words, the drawn-for rule), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 13 to 16), [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md)
 **Branch:** `123-household-shared-collection`
 **Issue:** [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384), households lane
@@ -63,7 +63,7 @@ What pull request A words itself, so spec 127 doesn't: the switch, the account m
 
 ## Decisions
 
-Those marked *pending* await the maintainer's ruling (Open Questions) and are written as recommended.
+Q2 to Q6 were ruled by the maintainer, 2026-12-25, each as recommended (Open Questions).
 
 1. **The household collection is an account.** `accounts.kind` `shared`, in the household, with no user; at most one per household, held by a unique index. It is made in the join's own write when the inviting household has none, and a migration makes one for every household that already has two or more members (only unreleased builds can have one). It starts empty, with the instance's default currency (spec 038's rule for a new account), which any member changes on the Currency page. Once made it stays while its household does, also when the household is back to one member.
 
@@ -81,15 +81,15 @@ Those marked *pending* await the maintainer's ruling (Open Questions) and are wr
 
 8. **The other collection's records are a 404**, in both directions, as any other account's (ADR 0017). Another member's own collection is one of those: a manager, an admin and a fellow member get nothing from it. A user outside a household has no way to resolve to its collection.
 
-9. **Working state is a member's own, in each collection** (spec 113 left whose it is to #384; Q6, pending). The number-entry list, the scanner sitting with its place and condition, and the stored import upload are one per member and collection, so two members never share a list, redirect each other's adds or replace each other's preview. In the own collection this is what exists today. The cards a member adds are the household's at once. An apply into a collection ends every member's list and sitting there, as it does today. A member's working state in the household collection goes, the stored file with it, when they leave the household, are removed from it or are deleted; it is removed through its models, never by a cascade. A member reaches only their own: another's line, sitting entry, preview and stored file are a 404 to them though the account is shared.
+9. **Working state is a member's own, in each collection** (spec 113 left whose it is to #384; Q6, ruled by the maintainer, 2026-12-25). The number-entry list, the scanner sitting with its place and condition, and the stored import upload are one per member and collection, so two members never share a list, redirect each other's adds or replace each other's preview. In the own collection this is what exists today. The cards a member adds are the household's at once. An apply into a collection ends every member's list and sitting there, as it does today. A member's working state in the household collection goes, the stored file with it, when they leave the household, are removed from it or are deleted; it is removed through its models, never by a cascade. A member reaches only their own: another's line, sitting entry, preview and stored file are a 404 to them though the account is shared.
 
     **What a session holds** (a bulk selection, a bulk removal's Undo, a Got it's Undo) is found only through the session and the working collection together, so it can't act on a collection the session no longer works in, whether that changed by the switch or by a departure. A selection made in the other collection is replaced. A session holds one selection and one undoable removal, as today, so a new one in either collection ends the last.
 
 10. **The household page** gains what spec 113 and spec 120 held for #384: the lead sentence "Your collection is private. In a household, each person keeps one, and everyone shares one more."; for two or more members the line "3 members · 312 copies in the household collection"; the state of one member whose households show (title the household's name, "1 member · 312 copies in the household collection", Members, the invitation, Join, no Leave); and on the join's confirmation "You will see and change the household collection with its members."
 
-11. **A household collection that holds something is never thrown away.** A join by a person alone in a household whose collection holds something is refused before the code is read, with spec 113's "The household collection isn't empty" page (what it holds, "Show the household collection", "Back"); one that holds nothing goes with the household the join removes. The household model refuses to be destroyed while its collection holds something. The admin's delete of such a household's only member is refused, on the removal page and on the request, with "Ada can't be deleted yet", "Ada is the only member of a household whose household collection isn't empty." and "Back to users" (spec 122 O3; Q5, pending). The refusal is the user model's, beside the only-manager one, so no path deletes the user and leaves a household with no member. One that holds nothing goes with its household on both writes: the join reads that it is empty inside its own write, and removes it through the model, which releases its stored uploads.
+11. **A household collection that holds something is never thrown away.** A join by a person alone in a household whose collection holds something is refused before the code is read, with spec 113's "The household collection isn't empty" page (what it holds, "Show the household collection", "Back"); one that holds nothing goes with the household the join removes. The household model refuses to be destroyed while its collection holds something. The admin's delete of such a household's only member is refused, on the removal page and on the request, with "Ada can't be deleted yet", "Ada is the only member of a household whose household collection isn't empty." and "Back to users" (spec 122 O3; Q5, ruled by the maintainer, 2026-12-25). The refusal is the user model's, beside the only-manager one, so no path deletes the user and leaves a household with no member. One that holds nothing goes with its household on both writes: the join reads that it is empty inside its own write, and removes it through the model, which releases its stored uploads.
 
-12. **The household collection's export** is the same format with `profile` `{ "household_name": "Ada's household" }` in place of the person's (Q3, pending), the household collection's own currency, and the file name `collector-export-household-<UTC date>.json`. It names no member. The format stays version 5, which no release has written: the schema and the document gain the second form of `profile` (Q4, pending).
+12. **The household collection's export** is the same format with `profile` `{ "household_name": "Ada's household" }` in place of the person's (Q3, ruled by the maintainer, 2026-12-25), the household collection's own currency, and the file name `collector-export-household-<UTC date>.json`. It names no member. The format stays version 5, which no release has written: the schema and the document gain the second form of `profile` (Q4, ruled by the maintainer, 2026-12-25).
 
 13. **Import works in the working collection,** as export does, and reads either form of `profile`. A file of either kind can be applied to either collection; it replaces that one, as today. In the household collection an apply never changes the member's saved view, and neither form ever changes a name or an email address. The preview's notes about a different name or email address compare only a person's file with the signed-in user; a household's file is introduced as "This file holds a household collection, “Ada's household”." When the file's kind is not the working collection's, the preview says so before anything is written: in the household collection, "This file holds a person's collection. Applying it replaces the household collection."; in the own collection, the household file's introduction goes on "… Applying it replaces your collection.", so it reads "This file holds a household collection, “Ada's household”. Applying it replaces your collection." The file format's sameness rule compares `household_name` as it compares `name`; an import applies neither.
 
@@ -205,7 +205,7 @@ Those marked *pending* await the maintainer's ruling (Open Questions) and are wr
 
 - [ ] **AC-9.1** (O1) Given Sam has two sessions, one working in the household collection, and Ada removes Sam When each asks for its next page Then both show Sam's own collection, a household record is 404 to both, the session that was in the household collection says "You're now in your collection." once, and spec 122's alert shows on whichever asks first. Given Sam leaves from a session in the household collection Then the line is "You left Ada's household. You're now in your collection.".
 - [ ] **AC-9.2** (O2) Given Sam has a bulk selection, a pending bulk-removal Undo and a Got it Undo of household copies and is removed When each Undo is sent with `kind=personal` or none Then it is 404 and nothing is restored, and no bulk page shows the selection (AC-3.5); an Undo button drawn before the removal writes nothing and answers by decision 7, which is how O2's "404" reads for a drawn form.
-- [ ] **AC-9.3** (O3, pending Q5) Given a household of one whose household collection holds a copy When its member enters another household's code, or an admin asks to delete them Then each is refused as decision 11 says and both collections stay; with the collection empty both succeed and no household or shared account is left behind.
+- [ ] **AC-9.3** (O3 and Q5, ruled by the maintainer, 2026-12-25) Given a household of one whose household collection holds a copy When its member enters another household's code, or an admin asks to delete them Then each is refused as decision 11 says and both collections stay; with the collection empty both succeed and no household or shared account is left behind.
 - [ ] **AC-9.4** (O4) Given Ada removes Sam, the only other member, while the household collection holds a copy Then Ada's pages still carry the switch and the household page shows state 2 of decision 10; after the copy is removed and Ada is in their own collection, both are gone.
 - [ ] **AC-9.5** (O5) Given a household with a household collection holding 312 copies When the Leave and Remove confirmations are opened Then they read as spec 113 decision 8's rows, and no page states a figure from another member's own collection.
 - [ ] **AC-9.6** (O6) Given a departure Then the household it makes has what a new sign-up's has: no household collection.
@@ -303,13 +303,13 @@ Gate A, 2026-12-24, by the coordinator under the maintainer's delegation: routed
 
 ## Open Questions
 
-Put to the maintainer by the coordinator, 2026-12-24; each is written above as recommended and marked pending.
+None. Q2 to Q6 were put to the maintainer by the coordinator on 2026-12-24 and ruled by the maintainer, 2026-12-25, each as recommended:
 
-- [NEEDS CLARIFICATION: Q2 who edits the household collection: every member, recommended (design decision 13); or a manager chooses per member, which needs a permission, its page and its refusals on every write.]
-- [NEEDS CLARIFICATION: Q3 the shared file's `profile`: the household's name only, recommended; or members' names too (other people's data that an import never uses).]
-- [NEEDS CLARIFICATION: Q4 amend the unreleased version 5, recommended (as version 4 gained `proxies`); or version 6, so a build from `main` of the last day says "newer version" rather than "not well-formed".]
-- [NEEDS CLARIFICATION: Q5 (spec 122 O3, already put to the maintainer) an admin deleting the only member of a household whose collection holds something: refuse, recommended, which leaves no way to delete a member who is unreachable and never empties it; delete the collection with them after a confirmation that counts it, as the delete counts their copies; or keep it with no one, which breaks "a household has a manager".]
-- [NEEDS CLARIFICATION: Q6 whose is working state: one per member and collection, recommended; or one per collection, shared, where one member's "Set" moves the other's next adds, one member's Done ends the other's list and a second preview replaces the first (and the apply must then refuse a file it didn't preview).]
+- Q2, who edits the household collection: every member (design decision 13).
+- Q3, the shared file's `profile`: the household's name only.
+- Q4, the export format: the unreleased version 5 is amended, with no version 6.
+- Q5 (spec 122 O3), an admin deleting the only member of a household whose collection holds something: refused.
+- Q6, whose working state is: one per member and collection.
 
 ## Supersedes
 
@@ -341,3 +341,4 @@ Put to the maintainer by the coordinator, 2026-12-24; each is written above as r
 | 1.0.0 | 2026-12-24 | Gate A: approved; Q1 ruled, spec 127 takes the wording; Q2 to Q6 pending the maintainer. No behaviour changes |
 | 1.0.1 | 2026-12-24 | AC-3.6 corrected during execution: the apply takes no id, so there is no 404 for another member's previewed apply; it matches the Error Scenarios row. No behaviour changes |
 | 1.0.2 | 2026-12-24 | Decision 13's preview sentences reworded on the coordinator's word after the implementation review: one line for a household's file, and a person's file is "a person's collection", not "your" |
+| 1.0.3 | 2026-12-25 | Q2 to Q6 ruled by the maintainer, 2026-12-25, all as recommended; their pending marks replaced. No behaviour changes |
