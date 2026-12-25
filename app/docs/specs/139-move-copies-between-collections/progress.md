@@ -22,3 +22,8 @@ Task T5: complete — commits 09eb2fc1..09eb2fc1 — tests: 141 examples, 0 fail
 Task T6: complete — commits d12e250d..d12e250d — tests: spec/system/lot_crossings_spec.rb 1 example, 0 failures
 Ruling: households_reads_spec now expects the move on a card page in a household of two — spec 123's guard said the move was still to come and spec 139 AC-1.1 puts it there — a stray move link elsewhere would still fail
 Phase: execute — complete — 2026-12-25
+Ruling: The final review is recorded in verification.md under Implementation review, with no evidence.md or coverage gate — the project's rule and the brief name that place and no coverage command is declared — branch coverage is unmeasured
+Ruling: Review I1 is fixed by also refusing an edit whose shown place is no longer the lot's (spec 0.3.5, pending the coordinator) — a whole-lot move keeps the quantity, so decision 10 claimed more than it did — one more reload after a real move
+Ruling: All seven minor findings are taken in the one fix pass — each is small — none
+Finding: the edit page shows no sentence for a stale place when no place is left to choose, found by the narrow read after the one fix pass — deferred
+Handoff: execute — done: T0-T6, final review and fix pass — next: distill, merge origin/main, push, draft PR, CI, ready — open: #586

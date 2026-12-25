@@ -23,6 +23,8 @@ once the write was added.
 | `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` | `d12e250d` | 6,774 examples (3,499 and 3,275), 1 failure (a guard of spec 123 that said the move was still to come), 1 pending (no process status file on macOS) |
 | `spec/requests/households_reads_spec.rb`, the guard updated | `83d7f071` | 4 examples, 0 failures |
 | System specs of the pages touched (`lot_crossings`, `lot_moves`, `households`, `household_wording_phone`, `collection_switch`, `menu_tab_bar_clearance`, `household_departures`, `small_controls_touch_floor`, `deck_zone_pickers`) | `83d7f071` | 79 examples, 0 failures |
+| `bin/ci checks`, after the fix pass | `4ed901e3` | passed |
+| `PARALLEL_TEST_PROCESSORS=2 bin/ci fast`, after the fix pass | `4ed901e3` (only memory and lesson files added while it ran) | 6,788 examples (3,506 and 3,282), 0 failures, 1 pending |
 
 ## Acceptance criteria
 
@@ -61,6 +63,7 @@ once the write was added.
 | AC-6.2 | race "finds no lot to edit or remove once all have moved". At request level the gap between the controller's read and its write can't be opened, so only the model cases are red-first |
 | AC-6.3 | race "removes what is left", "says the copies it removed" |
 | AC-6.4 | race "restores a bulk removal once for two that read it" |
+| AC-6.5 | race "refuses an edit that shows the old place, and puts nothing back"; "answers the old edit page with 422 and the new place…", each after a whole-lot Move copies and after a bulk Move to… |
 
 ## Read, not run
 
@@ -69,3 +72,28 @@ once the write was added.
 - The move page and the row menu were rendered in Firefox at 1280px and 360px, light and dark, both directions: no
   sideways scroll, the household band and the price line read as the design page shows. The page's stats line also shows
   the price paid, since it is the lot's usual line (`lot_line`).
+
+## Implementation review
+
+**SPEC-ALIGNED** (spec 0.3.5). 2026-12-25, a read-only review on Opus, high effort, of `27cc0a8d..2c355314`: 0 critical,
+1 important, 7 minor. It ran no tests and measured no coverage.
+
+- **Important, fixed (`9592929a`):** a stale edit page could undo a whole-lot Move copies, or a bulk Move to…, since the
+  quantity does not change. The edit now refuses a shown place that is no longer the lot's (decision 10, AC-6.5). The
+  coordinator confirmed this choice over accepting it as a limit.
+- **Minor, all seven fixed (`4ed901e3`):** `Lot::Move` reads through the account; a household gone mid-request is a 404;
+  the privacy spec covers the crossing routes both ways; the AC-1.9 example reads the page's own switch; the drawn-for
+  crawl compares the stamp's value; missing `@param`, `@return` and `@raise`; comments and the tenancy rule.
+
+A narrow read of those two commits by the same reviewer, at the coordinator's instruction: **CLOSED**, I1 and all seven,
+with nothing broken or weakened. One new minor, **deferred**: the edit page draws the location's error only when the
+account has a place to choose. If the lot's one place is emptied and removed while the page is open, and "No location" is
+then saved, the 422 shows no sentence; the redraw carries the current place, so the next save works. Filed as #586.
+
+## Distilled
+
+2026-12-25: into [tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the crossing) and
+[collection and lots](../../architecture/collection-and-lots.md) (the move and the re-reads), the design system's
+`MoveBetweenCollections`, `StatusAction` and households section, the ADR and spec indexes and `CLAUDE.md`'s status
+line. `ItemPage` already described the row menu as built. Plans owed by other merged specs were not retired here: this
+branch changes only its own index rows and the reverse pointers of specs 123 and 127.
