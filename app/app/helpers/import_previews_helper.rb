@@ -81,7 +81,7 @@ module ImportPreviewsHelper
   # adds the proxies' sentence (spec 068 AC-7.8).
   def import_decks_stay(plan)
     lots = plan.removed_zone_lots.size
-    note = "This file was written before decks existed, so your decks would stay"
+    note = "This file was written before decks existed, so #{by_collection("your decks", "the household collection's decks")} would stay"
     lots.positive? ? "#{note}, but the copies in them (#{pluralize(number_with_delimiter(lots), "lot")}) would be removed." : "#{note}."
   end
 

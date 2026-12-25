@@ -11,7 +11,7 @@
   <div class="c-wish__body">
     <% if printing %><%= link_to row.name, catalog_entry_path(printing), class: "c-wish__name" %><% else %><span class="c-wish__name"><%= row.name %></span><% end %>
     <span class="c-wish__printing"><%= wish_printing_line(wish) %></span>
-    <span class="c-wish__counts">Want <span class="is-data"><%= number_with_delimiter(wish.quantity) %></span> · You own <span class="is-data"><%= number_with_delimiter(row.owned) %></span></span>
+    <span class="c-wish__counts">Want <span class="is-data"><%= number_with_delimiter(wish.quantity) %></span> · <%= by_collection("You own", "The household owns") %> <span class="is-data"><%= number_with_delimiter(row.owned) %></span></span>
     <% if wish.note %><span class="c-wish__note">Note: <%= wish.note %></span><% end %>
   </div>
   <% if row.market || wish.max_price_cents %><%= render "wishes/prices", wish:, market: row.market %><% end %>

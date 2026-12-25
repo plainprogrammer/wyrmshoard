@@ -9,7 +9,7 @@ class Collections::ConditionChangesController < ApplicationController
 
   def create
     @condition = params[:condition]
-    return refuse(BulkSelection::NONE_LEFT, copies: 0) unless selection?
+    return refuse(BulkSelection.none_left_message(Current.account), copies: 0) unless selection?
 
     @copies = @selection.copies
     @vocabulary = @selection.vocabulary
@@ -25,7 +25,10 @@ class Collections::ConditionChangesController < ApplicationController
   private
     def changed_message
       items = helpers.items_count(@copies)
-      @condition.present? ? "Set the condition of #{items} to #{@vocabulary.conditions.fetch(@condition).first}." : "Cleared the condition of #{items}."
+      named = helpers.in_household_collection
+      return "Cleared the condition of #{items}#{named}." if @condition.blank?
+
+      "Set the condition of #{items} to #{@vocabulary.conditions.fetch(@condition).first}#{named}."
     end
 
     def refuse(message, copies: @copies)

@@ -26,3 +26,5 @@ A `ConfirmPage` for a destructive action on many items at once, stating the exac
 - The danger button repeats the count ("Remove 12 items"), so the collector confirms the number, not just the action. It is the only danger-coloured control on the page.
 - After the removal the collector returns to the bulk table on the same filter and sort, and the status message offers Undo (see `StatusAction`).
 - The page keeps the tab bar; on phones the app bar's Back link replaces the logo.
+
+**In the household collection** (spec 127). The sentence ends "from the household collection. You can undo this right afterwards." (AC-1.4).

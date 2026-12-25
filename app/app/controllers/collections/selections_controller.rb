@@ -56,7 +56,7 @@ class Collections::SelectionsController < ApplicationController
       else
         prepare_collection_at(helpers.collection_listing_path(bulk: 1, query:, location:, sort:, page:))
         gone = ids(:ticked_ids).any? || params[:all] == "1"
-        render_collection_refusal(gone ? BulkSelection::NONE_LEFT : BulkSelection::NOTHING_SELECTED)
+        render_collection_refusal(gone ? BulkSelection.none_left_message(Current.account) : BulkSelection::NOTHING_SELECTED)
       end
     end
 

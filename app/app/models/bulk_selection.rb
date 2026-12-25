@@ -4,10 +4,17 @@
 class BulkSelection < ApplicationRecord
   NOTHING_SELECTED = "Select at least one item.".freeze
   NONE_LEFT = "None of the selected items are in your collection any more.".freeze
+  HOUSEHOLD_NONE_LEFT = "None of the selected items are in the household collection any more.".freeze
 
   belongs_to :session
   belongs_to :account
   has_many :marks, class_name: "BulkSelection::Mark", dependent: :delete_all
+
+  # The sentence for a selection whose lots are all gone, by whose collection they were in (spec 127 decision 6).
+  #
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.none_left_message(account) = account&.shared? ? HOUSEHOLD_NONE_LEFT : NONE_LEFT
 
   # The session's selection in +account+, to write to: a session holds one, so one made in another collection is destroyed
   # first, its marks with it, and a new, empty one made (spec 123 decision 9). Writes, in a transaction, and is safe to

@@ -6,6 +6,7 @@ class Collections::NumberEntries::Lines::UndosController < ApplicationController
 
   GONE = "That line is no longer in your list.".freeze
   CHANGED = "Those copies have changed in your collection, so they can't be undone here.".freeze
+  HOUSEHOLD_CHANGED = "Those copies have changed in the household collection, so they can't be undone here.".freeze
   WISH_CHANGED = "That wish has changed, so this can't be undone here.".freeze
 
   def create
@@ -17,17 +18,17 @@ class Collections::NumberEntries::Lines::UndosController < ApplicationController
     BulkRemoval.supersede!(Current.session) if line.undo!
     redirect_to page_path, status: :see_other, notice: undone_notice(line)
   rescue NumberEntry::Line::NotUndoable
-    refuse(line.to_wishlist? ? WISH_CHANGED : CHANGED, status: :unprocessable_content)
+    refuse(line.to_wishlist? ? WISH_CHANGED : helpers.by_collection(CHANGED, HOUSEHOLD_CHANGED), status: :unprocessable_content)
   end
 
   private
     # A wish line says so, and what is still wanted while the wish remains (spec 118 AC-3.1, AC-3.2).
     def undone_notice(line)
       undone = "Undid #{line.quantity} × #{line.entry.name}"
-      return "#{undone}." unless line.to_wishlist?
+      return "#{undone}#{helpers.in_household_collection}." unless line.to_wishlist?
 
       wish = Current.account.wishes.find_by(id: line.wish_id)
-      "#{undone} from your wishlist.#{now_wanted(wish) if wish}"
+      "#{undone} from #{helpers.wishlist_words}.#{now_wanted(wish) if wish}"
     end
 
     def refuse(message, status:)

@@ -27,13 +27,14 @@ module DeckAdditionsHelper
     grouped_options_for_select([ [ "Decks", zones ] ], selected)
   end
 
-  # A radio's words: "My copies (3 free: …)" or "A proxy of SET · number Foil", `SET · number` in `is-data` (decision 9).
+  # A radio's words: "My copies (3 free: …)" ("Household copies (…)" in the household collection, spec 127) or
+  # "A proxy of SET · number Foil", `SET · number` in `is-data` (decision 9).
   #
   # @param addition [Deck::Addition]
   # @param use [Deck::Addition::Use]
   # @return [ActiveSupport::SafeBuffer, String]
   def use_label(addition, use)
-    return "My copies (#{free_copies_sentence(addition.free)})" if use.kind == :copies
+    return "#{by_collection("My copies", "Household copies")} (#{free_copies_sentence(addition.free)})" if use.kind == :copies
 
     finish = addition.finish_label(use)
     safe_join([ "A proxy of ", tag.span(set_number(addition.entry), class: "is-data"), (" #{finish}" if finish) ])
