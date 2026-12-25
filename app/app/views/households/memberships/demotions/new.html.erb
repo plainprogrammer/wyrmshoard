@@ -1,0 +1,29 @@
+<%= render "layouts/appbar", section: nil, detail: true, back_path: household_path %>
+<% if @only_manager %>
+  <%# Spec 130 decision 7, ruling P3 (HouseholdPage.md, Confirmations and refusals): nothing links here. The title is the
+      leave refusal's too, on purpose. %>
+  <% content_for :title, "You're the only manager · Wyrm's Hoard" %>
+  <main class="c-main c-page c-household">
+    <section class="c-confirm">
+      <h1 class="c-pagehead__title">You're the only manager</h1>
+      <p>Make another member a manager before you stop being one.</p>
+      <div class="c-form__actions">
+        <%= link_to "Back to the household", household_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    </section>
+  </main>
+<% else %>
+  <%# Spec 130 decision 4: the primary button, since nothing is destroyed. %>
+  <% content_for :title, "Stop being a manager · Wyrm's Hoard" %>
+  <main class="c-main c-page c-household">
+    <section class="c-confirm">
+      <h1 class="c-pagehead__title">Stop being a manager?</h1>
+      <p>You stay in the household as a member. The other managers can still manage it.</p>
+      <div class="c-form__actions">
+        <%= button_to "Stop being a manager", household_membership_demotion_path, class: "c-btn c-btn--primary" %>
+        <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    </section>
+  </main>
+<% end %>
+<%= render "layouts/tabbar", section: nil %>

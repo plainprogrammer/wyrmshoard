@@ -42,15 +42,17 @@ Rails.application.routes.draw do
   resource :working_collection, only: :create
 
   # The household (specs 120, 122, 130): its page, the manager's invitation code and the two steps each of joining,
-  # leaving, removing a member and making one a manager. No path names a household or a membership: all are the signed-in
-  # user's own. A removal and a promotion alone name a member, by a user's id looked up in that household (spec 122,
-  # superseding spec 120 decision 11 in part; spec 130 decision 2).
+  # leaving, removing a member, making one a manager and stopping being one. No path names a household or a membership: all
+  # are the signed-in user's own. A removal and a promotion alone name a member, by a user's id looked up in that household
+  # (spec 122, superseding spec 120 decision 11 in part; spec 130 decision 2).
   resource :household, only: :show do
     scope module: :households do
       resource :invitation, only: %i[create destroy]
       resource :join_confirmation, only: %i[create show] # show: Back and reload ask for the confirmation with a GET
       resource :membership, only: %i[create destroy] do
         resource :removal, only: :new, module: :memberships # spec 122: the confirmation, or the only manager's refusal
+        # spec 130: a manager stops being one; new is the confirmation, or the only manager's refusal
+        resource :demotion, only: %i[new create], module: :memberships
       end
       resources :members, only: :destroy do # spec 122: a manager removes a member
         resource :removal, only: :new, module: :members
