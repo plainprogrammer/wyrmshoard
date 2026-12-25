@@ -8,3 +8,11 @@ Phase: plan — complete — 2026-12-25
 Ruling: Baseline is the targeted specs of the areas the plan touches, not the whole suite — the branch is main at eb36d0e5 plus documents, sibling runs hold the load near 35, and the whole suite needs a slot — a failure elsewhere would show first in the integration wave
 Phase: execute — started — 2026-12-25
 Ruling: P1 to P3 ruled by the maintainer as recommended, 2026-12-25, relayed by the coordinator — nothing in the plan changes and the push waits only on a slot — none
+Task T0: complete — commits ba70cfbb..ba70cfbb — tests: roles_spec contract cases red then green
+Task T1: complete — commits ff2808d4..ff2808d4 — tests: roles and membership specs, 20 examples, 0 failures
+Task T2: complete — commits 895879c5..895879c5 — tests: user, roles, membership, leaving and admin request specs, 193 examples, 0 failures
+Task T3: complete — commits ceb06bf1..ceb06bf1 — tests: invitation, households and privacy specs, 57 examples, 0 failures
+Task T4: complete — commits 3c51550e..3c51550e — tests: promotion, helper and drawn-for specs, 62 examples, 0 failures
+Task T5: complete — commits 0347acb4..0347acb4 — tests: demotion, promotion and drawn-for specs, 68 examples, 0 failures
+Task T6: complete — commits 835ca48e..835ca48e — tests: roles page, removal, households, reads and demotion specs, 56 examples, 0 failures
+Task T7: complete — commits a7fb838f..a7fb838f — tests: leaving, households, joining, roles page and reads specs, 77 examples, 0 failures
