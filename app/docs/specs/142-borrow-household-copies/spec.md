@@ -2,10 +2,10 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.2.2
+**Version:** 0.2.3
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
-**Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (not merged when this was written: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
+**Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (merged as PR #587: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
 **Branch:** `142-borrow-household-copies`
 **Issue:** [#388](https://github.com/plainprogrammer/wyrmshoard/issues/388), households lane; in 1.0 by ruling 47
 
@@ -242,19 +242,20 @@ Every form of a write that crosses carries the drawn-for `kind`, `direction=shar
 
 ### Consumed from spec 139
 
-Spec 139 0.3.1 (approved, not merged) and ADR 0038 as read on 2026-12-25. Re-check each against what merged, before planning.
+Spec 139 as merged (PR #587, `main` at 4d06908b) and ADR 0038, checked against the code on 2026-12-25 before planning.
 
 | Consumed | Use here |
 |---|---|
 | `Household::Crossing.write(user:, to:, stamp:) { \|source, destination\| … }` and `Household::Crossing::Refused` | every write of FR-1, `to: "shared"`: source is the member's own account, destination the household's |
 | Its block's rules: it reads every row it judges itself, by id, through the two accounts; no rescue inside and no `ActiveRecord::Rollback`; it joins a caller's transaction | the borrow, return and household-copy objects; a refusal is raised out of the block or decided before any write |
 | `Household::Crossing.stamp`, the form field `household_stamp`, the field `direction` | every crossing form here |
-| The lock: SQLite's one write lock, taken at the crossing's start; no row locks, and ADR 0038 states no order of rows | two borrows of the last copy are serialized |
-| `CrossesCollections`: 404 unless households show, 404 for a wrong `direction`, a `Refused` lands by the request's own address with the reload alert, in a method a controller may override | the return and household-copy controllers include it. Add to deck, deck removal and the format change also serve a person with no household showing, so they take only the `Refused` landing |
+| The lock: SQLite's one write lock, taken by the crossing's first statement (one that touches no row), also inside a caller's transaction; no row locks, and ADR 0038 states no order of rows | two borrows of the last copy are serialized |
+| `CrossesCollections`: 404 unless households show, 404 for a wrong `direction`, a `Refused` lands by the request's own address with the reload alert, in `refuse_crossing`, which a controller may override; its views get `other_kind`, `other_collection` and `household_stamp` | the return and household-copy controllers include it. Add to deck, deck removal and the format change also serve a person with no household showing, so they take only the `Refused` landing |
 | ADR 0038 decision 4 (what never crosses) and decision 5 (a lot's id never crosses; "a lasting tie … is for the feature that needs it to add here") | decision 4 here; ADR 0039 adds the tie |
-| `Lot::Crossing`, `GET /lots/:lot_id/crossing/new`, `POST /lots/:lot_id/crossing` and the row menu item | all refuse or omit a borrowed lot (AC-4.3) |
-| `CollectionPagesHelpers` (`crossing_pages`, `crossing_write_routes`, the crawl that expects `household_stamp`) and `CollectionLanding` | this feature adds its pages, writes, result lines and sentences to them. The crawl covers forms that post to a crossing route, so a spec of this feature holds the stamp on the three mixed forms while households show |
+| `Lot::Crossing`, `GET /lots/:lot_id/crossing/new`, `POST /lots/:lot_id/crossing` and the row menu item | the move has no guard of its own for a borrowed lot; this feature adds it, and all refuse or omit one (AC-4.3) |
+| `CollectionPagesHelpers` (`crossing_pages`, `crossing_write_routes`, the crawl that expects `household_stamp`) and `CollectionLanding` | this feature adds its pages, writes, result lines and sentences to them. `crossing_pages` lists its page for either collection, and this feature's crossing pages exist for one's own only, so the list goes by the collection's kind. The crawl covers forms that post to a crossing route, so a spec of this feature holds the stamp on the three mixed forms while households show |
 | "Nothing was changed. Reload the page and try again." | AC-8.6, AC-8.7 |
+| `Lot#revise!(attributes, shown_quantity:, shown_location:)` and `Lot#remove!`, which read the lot again inside their writes, as `Lot::Move` and the bulk removal's Undo do | unchanged: no existing lot row becomes borrowed (decision 4), so a borrowed lot's edit, move and removal are refused where the lot is found |
 
 **Asked of the specs built beside this one.** #386 (spec 140) takes its lots from the bulk selection, which leaves borrowed lots out here; if it reads lots another way it leaves them out too. #387 (spec 141) refuses to move a deck that holds borrowed copies ("Return the borrowed copies first."). This feature merges after both (the coordinator, 2026-12-25): for whichever of them has merged before it, its loan guards are this feature's to add; one that has not adds its own.
 
@@ -288,7 +289,7 @@ Cost per account: per borrower, deck zone and source place holding borrowed copi
 
 ## Open Questions
 
-None. Spec 139 is not merged: its names above are re-checked before planning.
+None.
 
 ## Out of Scope (Future Considerations)
 
@@ -316,3 +317,4 @@ None. Spec 139 is not merged: its names above are re-checked before planning.
 | 0.2.2 | 2026-12-25 | Approved at Gate A; the spec's choices recorded as coordinator rulings; who adds the loan guards of specs 140 and 141 |
 | 0.2.1 | 2026-12-25 | Review round 2 (no Blocking or Major): the room check, the folded name in a file, spec 139 0.3.1, the check's status word, the format change as the one other change of a borrowed lot |
 | 0.2.0 | 2026-12-25 | Review round 1: spec 139's draft 0.2.0 consumed (the household stamp, `direction`, `Lot::Crossing`); where the new kind is read; the name rules and the departure's write; format change and loans; the cap by identity; the migration claim corrected and re-measured; AC-4.7, AC-5.8, AC-8.6, AC-8.7 and Story 9 |
+| 0.2.3 | 2026-12-25 | Spec 139 merged: the names it gives were checked against the code. Added: the move to the other collection has no borrowed guard of its own, the crawl's list of crossing pages goes by the collection's kind, and `Lot#revise!` and `Lot#remove!` stay as they are |
