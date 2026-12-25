@@ -32,8 +32,13 @@ class Admin::UsersController < ApplicationController
     attributes = attributes.except(:password) if attributes[:password].blank?
     @user.assign_attributes(attributes)
     assign_admin
-    if @user.save
-      @user.end_sessions! if attributes.key?(:password)
+    # One write, so a new password is never stored while the sessions it should end stay alive (#571). Assigning it above
+    # made its hash, so none of that time is spent holding the database's write lock.
+    saved = User.transaction do
+      @user.save.tap { |valid| @user.end_sessions! if valid && attributes.key?(:password) }
+    end
+
+    if saved
       redirect_to admin_users_path, notice: "Saved.", status: :see_other
     else
       render :edit, status: :unprocessable_content
