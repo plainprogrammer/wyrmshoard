@@ -1,0 +1,33 @@
+<% content_for :title, "Price refreshes · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: nil %>
+<main class="c-main c-runlog">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Price refreshes</h1>
+      <% if @log.source %>
+        <p class="c-pagehead__stats"><%= @log.source.name %> · <%= pluralize(number_with_delimiter(@log.total), "run") %></p>
+      <% end %>
+    </div>
+    <div class="c-pagehead__actions"><%= link_to "Jobs", admin_jobs_path, class: "c-btn c-btn--secondary" %></div>
+  </div>
+  <p><%= link_to "Jobs", admin_jobs_path, class: "c-btn c-btn--secondary c-admin__add" %></p>
+
+  <% if @log.total.zero? %>
+    <p class="c-empty">No price refresh has run yet. Prices appear after the first daily refresh.</p>
+  <% else %>
+    <%# Nothing in the list is `is-data`: `.c-list .is-data` doesn't wrap, and a long value would scroll the page sideways. %>
+    <ol class="c-list c-runlog__list">
+      <% @log.entries.each do |entry| %>
+        <% if entry.missed_above %>
+          <li class="c-runlog__gap"><%= missed_days_sentence(entry.missed_above) %></li>
+        <% end %>
+        <%= render "run", run: entry.run, collectible_type: @log.collectible_type %>
+        <% if entry.missed_below %>
+          <li class="c-runlog__gap"><%= missed_days_sentence(entry.missed_below) %></li>
+        <% end %>
+      <% end %>
+    </ol>
+    <%= render "catalog/pagination", pagination: @log.pagination, link_params: {} %>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: nil %>

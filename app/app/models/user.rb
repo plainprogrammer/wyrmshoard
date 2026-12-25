@@ -130,6 +130,13 @@ class User < ApplicationRecord
       .where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) = 1").exists?
   end
 
+  # Whether no one else is in this user's household, so that deleting them deletes the household too, when nothing keeps
+  # it ({#household_collection_stranded_by_delete?}). What the admin's confirmation says (spec 131 decision 5). Writes
+  # nothing; queries the database at each call.
+  #
+  # @return [Boolean]
+  def only_member_of_household? = membership.household.memberships.one?
+
   # Ends what this user holds in +account+: removes their number-entry list, scanner sitting and stored upload, through
   # their models, so the upload's file goes too, and ends what their sessions hold of it, the bulk selections and the chance
   # to undo a bulk removal or a Got it. A departure from a household does it to the household collection (spec 123

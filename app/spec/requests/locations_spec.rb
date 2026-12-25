@@ -359,7 +359,7 @@ RSpec.describe "Locations", type: :request do
       delete session_path # the before block signed in the member; a second sign-in would not replace that session
       sign_in_as(admin)
 
-      [ admin_users_path, admin_catalog_path, admin_jobs_path ].each do |path|
+      [ admin_users_path, admin_catalog_path, admin_price_refreshes_path, admin_jobs_path ].each do |path|
         get path
         main = html.at_css("main").text
         expect(response.body).not_to include("Zebulon", "Admin&#39;s shelf", "Admin's shelf"), path

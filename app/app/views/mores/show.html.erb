@@ -19,6 +19,7 @@
     <% if Current.user.admin? %>
       <li><%= link_to "Users and sign-up", admin_users_path %></li>
       <li><%= link_to "Catalog", admin_catalog_path %></li>
+      <li><%= link_to "Price refreshes", admin_price_refreshes_path %></li>
       <li><%= link_to "Jobs", admin_jobs_path %></li>
     <% end %>
     <li><%= button_to "Sign out", session_path, method: :delete, class: "c-btn c-btn--secondary" %></li>

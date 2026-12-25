@@ -3,7 +3,8 @@ require "rails_helper"
 # Spec 120 decision 13 and AC-3.6 (superseding spec 090 AC-4.1 and AC-4.5 in part): for a person whose households don't
 # show, the app says "Household" outside its own pages only in the links to it. Spec 123 supersedes spec 120 AC-3.8 for
 # households that show, which the pages then say. A request of these pages reads no more of a household than whether households show (spec 123 decision 4), which
-# names memberships and accounts and never a household or a code.
+# names memberships and accounts and never a household or a code. The admin users page is not among these pages: since spec 131
+# it names every user's household (spec/requests/admin/users_households_spec.rb).
 RSpec.describe "What other pages say and read of a household", type: :request do
   let!(:admin) { create(:admin, name: "Ann") }
   let(:collector_paths) { [ collection_path, collection_path(view: "table"), more_path, catalog_entries_path ] }
@@ -40,7 +41,7 @@ RSpec.describe "What other pages say and read of a household", type: :request do
   it "says household only in the links to it, to an admin (AC-3.6)", :aggregate_failures do
     sign_in_as(admin)
 
-    expect_the_word_only_in_the_links([ *collector_paths, admin_users_path ])
+    expect_the_word_only_in_the_links(collector_paths)
   end
 
   it "says household only in the links to it, to a collector who is not an admin (AC-3.6)", :aggregate_failures do
@@ -57,17 +58,6 @@ RSpec.describe "What other pages say and read of a household", type: :request do
       end
     end
     expect(seen).to be_empty
-  end
-
-  it "lists users as before: a row, its copies and the same buttons", :aggregate_failures do
-    sign_in_as(admin)
-    bo = create(:user, name: "Bo")
-    create(:lot, account: bo.account, quantity: 3)
-
-    get admin_users_path
-
-    expect(response.body).to include("Bo", '<td class="is-num">3</td>')
-    expect(without_household_links).not_to include("household")
   end
 
   # Every page a household could change, for +user+, with something on each that could be moved.
