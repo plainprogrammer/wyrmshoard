@@ -7,6 +7,12 @@ module PriceRefreshesHelper
   # @return [String] "Finished", "Failed", "Skipped" or "Running"
   def price_run_status(run) = run.status.capitalize
 
+  # A run's start to the second, which tells apart runs that started in one minute, as a retry can.
+  #
+  # @param run [PriceRefreshRun]
+  # @return [String] such as "23 Dec 2026 03:15:07 UTC"
+  def price_run_moment(run) = run.started_at.getutc.strftime("%-d %b %Y %H:%M:%S UTC")
+
   # What happened to a run that didn't simply finish, in words.
   #
   # @param run [PriceRefreshRun]

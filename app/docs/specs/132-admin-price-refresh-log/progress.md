@@ -29,3 +29,7 @@ Finding: the view's comment on the failed jobs link leaves out a waiting retry a
 Finding: the 30 disclosures share the accessible name Run details (M4) — deferred
 Finding: queues no job has no assertion of its own (M7) — deferred
 Phase: review — complete — 2026-12-25 — evidence FAIL
+Fix: M2 — the one-source guard wants one write by one literal key — its samples failed, then 71 examples, 0 failures
+Fix: M4 — each Run details disclosure names its run's start — red, then green
+Fix: M7 — an assertion that the page queues no job — failed against a temporary enqueue, then green
+Ruling: M2, M4 and M7 fixed after the review on the coordinator's approval, with no second review round — three of the deferred Minors, each a few lines and test first — an unreviewed change to the guard, the summary's name or an assertion

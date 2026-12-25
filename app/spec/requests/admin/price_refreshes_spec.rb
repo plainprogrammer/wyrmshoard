@@ -195,7 +195,7 @@ RSpec.describe "Admin price refresh log", type: :request do
 
       read_at(now)
 
-      expect(text(row_of(full).at_css("details.c-runlog__details > summary"))).to eq("Run details")
+      expect(text(row_of(full).at_css("details.c-runlog__details > summary"))).to start_with("Run details")
       expect(figures(full)).to eq(every_figure_line)
       expect(figures(bare)).to eq([ [ "Closed at", "17 Dec 2026 03:15 UTC" ], [ "Prices seen", "0" ] ])
       expect(page.css("ol.c-runlog__list .is-data")).to be_empty
@@ -299,6 +299,18 @@ RSpec.describe "Admin price refresh log", type: :request do
     end
   end
 
+  # Thirty disclosures a page: each names its own run, so a list of controls tells them apart. Two runs can share a minute.
+  it "gives each run's disclosure a name of its own, starting with the words it shows", :aggregate_failures do
+    sign_in_as(admin)
+    run_at(Time.utc(2026, 12, 23, 3, 15, 4), database_bytes: 1)
+    run_at(Time.utc(2026, 12, 23, 3, 15, 41), database_bytes: 1)
+    get admin_price_refreshes_path
+
+    names = css_select(".c-runlog__details > summary").map { it.text.squish }
+    expect(names).to eq([ "Run details, 23 Dec 2026 03:15:41 UTC", "Run details, 23 Dec 2026 03:15:04 UTC" ])
+    expect(css_select(".c-runlog__details > summary .c-sr").size).to eq(2)
+  end
+
   describe "its work (AC-4.2, FR-1)" do
     # The statements the prices database is sent and the run rows loaded while the page is read.
     def read_the_log
@@ -309,6 +321,13 @@ RSpec.describe "Admin price refresh log", type: :request do
         ActiveSupport::Notifications.subscribed(recorder, StatementRecorder::EVENTS) { get admin_price_refreshes_path }
       end
       [ recorder.statements.select { it.database == "prices" }.map(&:sql), loads.sum ]
+    end
+
+    it "queues no job (FR-1)" do
+      sign_in_as(admin)
+      run_at(Time.utc(2026, 1, 1, 10))
+
+      expect { get admin_price_refreshes_path }.not_to have_enqueued_job
     end
 
     it "sends the prices database three statements for 1 run and for 200", :aggregate_failures do

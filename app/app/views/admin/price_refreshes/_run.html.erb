@@ -20,7 +20,8 @@
   <% end %>
   <% if (figures = price_run_figures(run)).any? %>
     <details class="c-runlog__details">
-      <summary>Run details</summary>
+      <%# Hidden words name the run, so no two disclosures of a page share a name; the shown words still begin it. %>
+      <summary>Run details<span class="c-sr">, <%= price_run_moment(run) %></span></summary>
       <dl class="c-details">
         <% figures.each do |label, value| %>
           <div><dt><%= label %></dt><dd><%= value %></dd></div>
