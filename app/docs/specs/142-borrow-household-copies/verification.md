@@ -66,6 +66,7 @@ On the tree with `origin/main` (1a65fbee, spec 141) merged and the deck-move gua
 | `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` | 7,154 examples (3,610 and 3,544), 0 failures, 1 pending (needs Linux, not this branch's) |
 | `bin/rspec` on the system specs of decks, bulk mode, card pages, lot moves, crossings and households | 340 examples, 0 failures |
 | `bin/rspec` on the deck page and deck design-system system specs, after the tag spacing fix | 107 examples, 0 failures |
+| `bin/ci checks` and `bin/ci fast` again at `9499674c`, after the review's fixes | checks passed; 7,156 examples, 0 failures, 1 pending |
 
 The full suite (`bin/ci`) runs in the pre-push hook; its result and GitHub's run are in the pull request's body.
 
