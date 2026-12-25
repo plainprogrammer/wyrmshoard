@@ -1172,7 +1172,7 @@ RSpec.describe CollectionImport::Apply, type: :model do
       held_lot(shared, b, quantity: 4)
       own = held_lot(account, c, quantity: 1)
       profile = { "name" => "Sam", "email_address" => "sam@example.test", "collection_view" => user.collection_view == "grid" ? "table" : "grid" }
-      upload = store_import!(account: shared, data: import_file(user, [ import_row(a, quantity: 2) ], profile:, currency: "EUR"))
+      upload = store_import!(account: shared, user:, data: import_file(user, [ import_row(a, quantity: 2) ], profile:, currency: "EUR"))
       before = user.reload.attributes
 
       result = described_class.new(account: shared, user:, fingerprint: upload.fingerprint, confirmed: true).call

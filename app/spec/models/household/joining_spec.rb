@@ -160,10 +160,10 @@ RSpec.describe Household::Joining, type: :model do
     # What a member can have open in a collection, whose stored file has to go with it.
     def working_state_in(account)
       entry = create(:mtg_printing).entry
-      Scanner::Sitting.add!(account:, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16))
-      NumberEntry.add!(account:, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
+      Scanner::Sitting.add!(account:, user: joiner, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16))
+      NumberEntry.add!(account:, user: joiner, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
       Lot.where(account:).delete_all # the sitting's and the list's copies, gone, so the collection holds nothing
-      ImportUpload.store!(account:, bytes: "{}", plan: ImportHelpers::FakePlan.new("fingerprint"))
+      ImportUpload.store!(account:, user: joiner, bytes: "{}", plan: ImportHelpers::FakePlan.new("fingerprint"))
     end
 
     it "makes one household collection, once (AC-1.1)", :aggregate_failures do

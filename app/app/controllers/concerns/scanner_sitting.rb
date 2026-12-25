@@ -1,22 +1,30 @@
-# The account's open scanner sitting as the scanner shows it (spec 009 Story 3): the sitting and its kept entries,
-# newest first, loaded in the controller and handed to the partials; and the streams that redraw it after a change, into the
-# regions spec 082 decision 10 names. The account's places and deck zones come along for the sitting's place (spec 040
-# decision 3, spec 065), loaded once per request.
+# The signed-in member's open scanner sitting in the working collection, as the scanner shows it (spec 009 Story 3): the
+# sitting and its kept entries, newest first, loaded in the controller and handed to the partials; and the streams that
+# redraw it after a change, into the regions spec 082 decision 10 names. The account's places and deck zones come along for
+# the sitting's place (spec 040 decision 3, spec 065), loaded once per request.
 module ScannerSitting
   extend ActiveSupport::Concern
 
   private
+    # The member's own sitting in the working collection, never another's (spec 123 decision 9), read once a request: ask
+    # after a write, not before it, so that the answer is what the write left.
+    def member_sitting
+      return @member_sitting if defined?(@member_sitting)
+
+      @member_sitting = Current.account.scanner_sitting(Current.user)
+    end
+
     # The open sitting for a page render, less one with no entries at all and no place, which says nothing and is dropped
     # (spec 040 AC-3.2): what a removed location leaves of a sitting opened only by choosing it.
     def current_sitting
-      sitting = Current.account.scanner_sitting
-      sitting unless sitting&.drop_if_pointless! # the has_one reader keeps a destroyed target, so the page is given nil
+      sitting = member_sitting
+      sitting unless sitting&.drop_if_pointless! # {#member_sitting} keeps a destroyed record, so the page is given nil
     end
 
     # The locals of the sitting partials. The sitting's location is handed over from the one read of the account's choices, so
     # naming a zone ("Deck › Zone") costs no further query (spec 065 decision 1); a location that is gone gives nil, which marks
     # the association loaded and reading nil: right, since the foreign key already nulled the column.
-    def sitting_locals(sitting = Current.account.scanner_sitting)
+    def sitting_locals(sitting = member_sitting)
       sitting.association(:location).target = account_choices.find(sitting.location_id) if sitting&.location_id
       { sitting:, entries: sitting ? sitting.kept_entries.to_a : [], conditions: scanner_conditions, choices: account_choices,
         added_any: sitting.present? && sitting.entries.exists? }
@@ -43,7 +51,7 @@ module ScannerSitting
 
     # The destination sheet's form, redrawn after a "Set" with focus back on "Set" (spec 047 decision 2).
     def picker_redraw(focus: :set)
-      sitting = Current.account.scanner_sitting
+      sitting = member_sitting
       turbo_stream.replace("scanner_picker", partial: "scanners/picker",
         locals: { condition: sitting&.condition, location_id: sitting&.location_id, conditions: scanner_conditions, choices: account_choices, focus: })
     end

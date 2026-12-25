@@ -1,7 +1,7 @@
-# Applies the account's stored upload (spec 028): reads, judges and prepares everything outside any transaction, then
-# decides and writes inside one short all-or-nothing transaction. It touches +account+ only: its lots, locations, decks, proxies,
-# wishes and currency (spec 038, spec 062, spec 068, spec 116), and, in a collection of one's own, +user+'s saved view (spec
-# 123 decision 13). Collectible-agnostic.
+# Applies +user+'s stored upload for +account+ (spec 028; spec 123 decision 9): reads, judges and prepares everything
+# outside any transaction, then decides and writes inside one short all-or-nothing transaction. It touches +account+ only:
+# its lots, locations, decks, proxies, wishes and currency (spec 038, spec 062, spec 068, spec 116), and, in a collection
+# of one's own, +user+'s saved view (spec 123 decision 13). Collectible-agnostic.
 class CollectionImport::Apply
   Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint)
 
@@ -17,7 +17,7 @@ class CollectionImport::Apply
   # Decision 13's order. The checks before the transaction are an optimisation that gives the same answer; the
   # transaction decides presence, expiry and the fingerprints once more and its answer is the authoritative one (FR-2).
   def call
-    upload = ImportUpload.find_by(account_id: @account.id)
+    upload = @account.import_upload(@user)
     return result(:missing) unless upload
     return remove(upload, result(:expired, upload:)) if upload.expired?
 
@@ -33,7 +33,7 @@ class CollectionImport::Apply
   private
     def decide(upload, import, rows, proxies, wishes)
       ImportUpload.transaction do
-        current = ImportUpload.find_by(account_id: @account.id)
+        current = @account.import_upload(@user)
         next result(:missing) unless current&.id == upload.id
         next result(:expired, upload: current) if current.expired?
 

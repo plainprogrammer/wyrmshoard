@@ -1,5 +1,6 @@
-# Undoes one add of the open sitting: its copy leaves the lot it went into (spec 009 Story 4). A Turbo Stream answer keeps
-# the scanner on the page; another account's entry, or one of a sitting that has ended, is not found (AC-3.8).
+# Undoes one add of the member's open sitting: its copy leaves the lot it went into (spec 009 Story 4). A Turbo Stream
+# answer keeps the scanner on the page; another account's or another member's entry, or one of a sitting that has ended,
+# is not found (AC-3.8, spec 123 AC-3.6).
 class Scanner::Sittings::Entries::UndosController < ApplicationController
   include ScannerSitting
 
@@ -9,7 +10,7 @@ class Scanner::Sittings::Entries::UndosController < ApplicationController
   }.freeze
 
   def create
-    entry = Current.account.scanner_sitting&.entries&.includes(printing: :set)&.find_by(id: params[:entry_id])
+    entry = member_sitting&.entries&.includes(printing: :set)&.find_by(id: params[:entry_id])
     return head(:not_found) unless entry
 
     copy = helpers.scanner_copy(entry.printing, entry.finish)

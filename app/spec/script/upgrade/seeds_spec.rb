@@ -48,6 +48,16 @@ RSpec.describe "Upgrade seeds", :upgrade do
       expect_household_invariants!
     end
 
+    it "gives the next seed two members' working state in one household collection (spec 123 decision 9)", :aggregate_failures do
+      run_seed("next.rb")
+      shared = Account.shared.sole
+      ada, mary = %w[ada mary].map { User.find_by!(email_address: "#{it}@upgrade.example") }
+
+      expect(shared.number_entries.map(&:user)).to contain_exactly(ada, mary)
+      expect(shared.scanner_sittings.map(&:user)).to eq([ mary ])
+      expect([ NumberEntry, Scanner::Sitting, ImportUpload ].map { it.where(user_id: nil).count }).to eq([ 0, 0, 0 ])
+    end
+
     it "fills every table db/schema.rb creates, except those listed under next (AC-2.6, FR-7)" do
       run_seed("next.rb")
       schema_tables = Rails.root.join("db/schema.rb").read.scan(/^  create_table "([^"]+)"/).flatten

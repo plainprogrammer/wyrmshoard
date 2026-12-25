@@ -174,6 +174,51 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "a member's working state (spec 123 decision 9, AC-3.7)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:sam) { join_household(create(:user, name: "Sam"), of: ada) }
+    let(:shared) { household_collection_of(ada) }
+    let(:entry) { create(:mtg_printing, finishes: %w[nonfoil]).entry }
+
+    before { [ [ shared, ada ], [ shared, sam ], [ sam.account, sam ] ].each { |account, member| fill(account, member) } }
+
+    def fill(account, member)
+      NumberEntry.add!(account:, user: member, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
+      Scanner::Sitting.add!(account:, user: member, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16))
+      ImportUpload.store!(account:, user: member, bytes: "{}", plan: ImportHelpers::FakePlan.new("fp"))
+    end
+
+    def held(account, member) = [ account.number_entry(member), account.scanner_sitting(member), account.import_upload(member) ]
+
+    it "discards one member's rows of one account, and their file", :aggregate_failures do
+      blob = shared.import_upload(sam).file.blob
+
+      sam.discard_working_state_in(shared)
+
+      expect(held(shared, sam)).to eq([ nil, nil, nil ])
+      expect([ ActiveStorage::Blob.exists?(blob.id), blob.service.exist?(blob.key) ]).to eq([ false, false ])
+      expect(held(shared, ada) + held(sam.account, sam)).to all(be_present)
+    end
+
+    it "keeps every row when the delete of the user is refused", :aggregate_failures do
+      expect(described_class.find(ada.id).destroy).to be(false) # the only manager
+
+      expect(held(shared, ada)).to all(be_present)
+    end
+
+    it "reads nothing from a household collection for a caller that names no member" do
+      expect(held(shared, nil) + [ shared.number_entry, shared.scanner_sitting, shared.import_upload ]).to all(be_nil)
+    end
+
+    it "needs a member where the account has no user of its own", :aggregate_failures do
+      expect { NumberEntry.add!(account: shared, entry:, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16)) }
+        .to raise_error(ActiveRecord::RecordInvalid, /User must exist/)
+      expect { Scanner::Sitting.add!(account: shared, printing: entry, finish: "nonfoil", reading_key: SecureRandom.hex(16)) }
+        .to raise_error(ActiveRecord::RecordInvalid, /User must exist/)
+      expect { Scanner::Sitting.choose!(account: shared, condition: "near_mint") }.to raise_error(ActiveRecord::RecordInvalid, /User must exist/)
+    end
+  end
+
   describe "#claim_household_removal (spec 122 decision 7)" do
     let(:user) { create(:user).tap { it.update!(removed_from_household: "Ada's household") } }
 

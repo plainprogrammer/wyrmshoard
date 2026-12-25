@@ -32,12 +32,12 @@ RSpec.describe AddConditionToScannerSittings, :backup, :committed, type: :model 
 
   def entry_rows = connection.select_rows("SELECT id, scanner_sitting_id, account_id, catalog_entry_id, lot_id, finish, reading_key, undone_at FROM scanner_sitting_entries ORDER BY id")
 
-  # The table copy of a rollback must keep the foreign keys (accounts cascade, locations nullify) and the unique account index.
+  # The table copy of a rollback must keep the foreign keys (accounts cascade, locations nullify) and the unique index of account and member.
   def expect_table_intact
     keys = connection.foreign_keys(:scanner_sittings)
     expect(keys.find { |key| key.to_table == "locations" }).to have_attributes(on_delete: :nullify)
     expect(keys.find { |key| key.to_table == "accounts" }).to have_attributes(on_delete: :cascade)
-    expect(connection.index_exists?(:scanner_sittings, :account_id, unique: true)).to be(true)
+    expect(connection.index_exists?(:scanner_sittings, %i[account_id user_id], unique: true)).to be(true)
     expect(connection.index_exists?(:scanner_sittings, :location_id)).to be(true)
   end
 

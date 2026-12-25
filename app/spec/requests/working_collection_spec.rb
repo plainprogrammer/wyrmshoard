@@ -60,7 +60,7 @@ RSpec.describe "The working collection", type: :request do
       before = users
       mine = member.account.lots.pluck(:id)
 
-      post collection_import_path, params: { fingerprint: shared.reload.import_upload.fingerprint, confirm_removal: "1", **drawn_for_household }
+      post collection_import_path, params: { fingerprint: shared.reload.import_upload(member).fingerprint, confirm_removal: "1", **drawn_for_household }
 
       expect(response).to redirect_to(collection_path)
       expect(shared.lots.pluck(:catalog_entry_id, :quantity)).to eq([ [ wanted.id, 2 ] ])

@@ -1,5 +1,5 @@
 # The card scanner page (spec 007 Stories 1–4, spec 009): a live camera with the card guide, on-device OCR, the candidate
-# printings with their add buttons, and the account's open sitting.
+# printings with their add buttons, and the member's open sitting.
 class ScannersController < ApplicationController
   include ScannerPage
   include ScannerSitting

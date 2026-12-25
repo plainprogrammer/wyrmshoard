@@ -1,5 +1,5 @@
 # Number entry's page as each of its actions shows it (spec 026): the chosen set and language, the line form with a
-# fresh line key, and the account's list, newest first.
+# fresh line key, and the member's list in the working collection, newest first.
 module NumberEntryPage
   extend ActiveSupport::Concern
 
@@ -17,7 +17,7 @@ module NumberEntryPage
       @line ||= NumberEntry::LineForm.new(set: @choice.set, language: @choice.language, finish: params[:finish],
         location: params[:location], account: Current.account, destination: @destination) if @choice.chosen?
       @line_key = NumberEntry.new_line_key
-      list = Current.account.number_entry
+      list = Current.account.number_entry(Current.user)
       @lines = list ? list.kept_lines.to_a : []
       @unloaded_catalogs = Catalog.unloaded_titles
       @catalogs_named = Catalog.sources.many?

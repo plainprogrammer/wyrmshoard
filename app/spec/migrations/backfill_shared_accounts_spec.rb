@@ -83,7 +83,7 @@ RSpec.describe BackfillSharedAccounts, :backup, :committed, type: :model do
     two_member_household
     run_up
     account = Account.shared.sole
-    ImportUpload.store!(account:, bytes: "{}", plan: ImportHelpers::FakePlan.new("fingerprint"))
+    ImportUpload.store!(account:, user: owner, bytes: "{}", plan: ImportHelpers::FakePlan.new("fingerprint"))
 
     context.run(:down, version)
 

@@ -31,7 +31,7 @@ RSpec.describe "A scanner request drawn for the other collection", type: :reques
   end
 
   # An add already in the sitting of +account+, so that there is something a stale request could undo or end.
-  def add_in(account, reading_key:) = Scanner::Sitting.add!(account:, printing:, finish: "foil", reading_key:).entry
+  def add_in(account, reading_key:) = Scanner::Sitting.add!(account:, user: member, printing:, finish: "foil", reading_key:).entry
 
   def streams = Nokogiri::HTML5(response.body).css("turbo-stream").map { it["target"] }
 

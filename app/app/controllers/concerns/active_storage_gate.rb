@@ -2,8 +2,10 @@
 # - direct-upload creation and the disk service's upload PUT answer 404 until a feature needs them (that feature defines
 #   its owner rule, quota and clean-up);
 # - every other action needs a sign-in;
-# - every action that reads a blob needs an original blob that a record of the signed-in account holds. Variant records and
-#   preview images are not authorised yet: the first image feature extends ownership to them (ADR 0022).
+# - every action that reads a blob needs an original blob that a record of the working collection holds, and a record that
+#   is a member's own (it answers `user_id`) must be the signed-in user's, since the household collection is shared (spec
+#   123 decision 9). Variant records and preview images are not authorised yet: the first image feature extends ownership
+#   to them (ADR 0022).
 module ActiveStorageGate
   extend ActiveSupport::Concern
 
@@ -24,7 +26,7 @@ module ActiveStorageGate
 
     def require_blob_owner
       blob = gated_blob
-      head :not_found unless blob && Current.account && owned_by_account?(blob)
+      head :not_found unless blob && Current.account && owned_by_reader?(blob)
     end
 
     def gated_blob
@@ -36,8 +38,12 @@ module ActiveStorageGate
       end
     end
 
-    # A record that answers account_id and holds the blob. A record without one is served to no one.
-    def owned_by_account?(blob)
-      blob.attachments.includes(:record).any? { |attachment| attachment.record.respond_to?(:account_id) && attachment.record.account_id == Current.account.id }
+    def owned_by_reader?(blob) = blob.attachments.includes(:record).any? { readers?(it.record) }
+
+    # A record that answers account_id with the working collection's and, when it also answers user_id, the signed-in
+    # user's. A record without an account is served to no one.
+    def readers?(record)
+      record.respond_to?(:account_id) && record.account_id == Current.account.id &&
+        (!record.respond_to?(:user_id) || record.user_id == Current.user.id)
     end
 end

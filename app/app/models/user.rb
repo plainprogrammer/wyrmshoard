@@ -35,6 +35,9 @@ class User < ApplicationRecord
   # Prepended for a second reason: it asks whether the user is their household's only member, which the membership's own
   # dependent delete, registered above, would otherwise have answered "no" to before this ran.
   before_destroy :keep_a_member_for_the_household_collection, prepend: true
+  # After the two refusals above. The database restricts the delete of a user who still has working state, and only the
+  # models release a stored upload's file (spec 123 decision 9, AC-3.7).
+  before_destroy :discard_working_state
   after_destroy :remove_an_empty_household # after the account's, which `belongs_to … dependent: :destroy` registers above
 
   validate :keeps_an_admin, on: :update, if: -> { admin_changed?(from: true, to: false) }
@@ -106,7 +109,21 @@ class User < ApplicationRecord
       .where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) = 1").exists?
   end
 
+  # Removes this user's number-entry list, scanner sitting and stored upload in +account+, through their models, so the
+  # upload's file goes too: what a departure from a household does with its collection (spec 123 decision 9). Safe to
+  # call twice and inside a transaction; the file is released when it commits.
+  #
+  # @param account [Account] the collection to clear of them; no other member's rows are touched
+  # @return [void]
+  def discard_working_state_in(account) = discard_working_state(account_id: account.id)
+
   private
+    # Every account this user has working state in unless +scope+ narrows it: a cross-account read by the member's own id,
+    # which is the one owner of the rows.
+    def discard_working_state(**scope)
+      [ NumberEntry, Scanner::Sitting, ImportUpload ].each { |model| model.where(user_id: id, **scope).find_each(&:destroy!) }
+    end
+
     # The one path from a user to a household's shared account: the user's membership, on the user's id (spec 123 FR-1).
     def household_collections
       Account.shared.joins("INNER JOIN memberships ON memberships.household_id = accounts.household_id").where(memberships: { user_id: id })

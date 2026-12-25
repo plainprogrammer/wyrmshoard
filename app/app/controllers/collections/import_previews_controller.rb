@@ -20,7 +20,7 @@ class Collections::ImportPreviewsController < ApplicationController
   private
     def keep(file)
       file.rewind # reads the upload a second time; spec 028 Phase 11 measures the preview's memory with it
-      ImportUpload.store!(account: Current.account, bytes: file.read, plan: @import.plan)
+      ImportUpload.store!(account: Current.account, user: Current.user, bytes: file.read, plan: @import.plan)
     rescue ActiveStorage::Error, SystemCallError, ActiveRecord::ActiveRecordError => error
       Rails.logger.error("The previewed import file was not kept: #{error.class}")
       @store_failed = true

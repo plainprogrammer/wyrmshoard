@@ -28,7 +28,7 @@ class Scanner::SittingsController < ApplicationController
       choices[:location] = location
     end
 
-    message = chosen_message(Scanner::Sitting.choose!(account: Current.account, **choices))
+    message = chosen_message(Scanner::Sitting.choose!(account: Current.account, user: Current.user, **choices))
     render turbo_stream: [ say_in("scanner_destination_status", message), picker_redraw, *sitting_redraw ]
   end
 
