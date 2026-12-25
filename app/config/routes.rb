@@ -93,6 +93,7 @@ Rails.application.routes.draw do
         resource :removal, only: :new, module: :proxies
         resource :replacement, only: %i[new create], module: :proxies # spec 070: Use my copy
         resource :copy, only: %i[new create], module: :proxies # spec 070: Add a new copy
+        resource :borrowing, only: %i[new create], module: :proxies # spec 142: Use a household copy
       end
     end
   end

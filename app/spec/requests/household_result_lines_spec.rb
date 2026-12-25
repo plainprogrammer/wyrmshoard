@@ -182,7 +182,8 @@ RSpec.describe "The household collection's result lines", type: :request do
     "collections/number_entries/endings#create" => "Done clears the list and says no line",
     "scanner/readings#create" => "shows what was read and writes nothing",
     "scanner/sittings#update" => "a running line of the scanner, which stays (spec 127 decision 5)",
-    "scanner/sittings/entries#create" => "a running line of the scanner, which stays (spec 127 decision 5)"
+    "scanner/sittings/entries#create" => "a running line of the scanner, which stays (spec 127 decision 5)",
+    "decks/proxies/borrowings#create" => "a borrow from the member's own collection: 404 in the household collection (spec 142)"
   }
 
   # The line each of `writes` answers with.

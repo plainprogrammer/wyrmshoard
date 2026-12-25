@@ -9,6 +9,9 @@
 # again from a fresh read with every `shown` written again and the typed numbers kept, so correcting and submitting again works.
 #
 # Not for reuse beyond the page: "Add to deck" (spec 071) takes its lots from its own count and uses `Lot::MoveIntoZone`.
+# {Deck::Proxy::BorrowCopies} is the same page over the household's copies (spec 142 Story 2): it overrides the four private
+# hooks, whose lots they are (`source`), the write they are judged and moved in (`write`), the fresh read of the proxy inside
+# it (`reread`) and what happens to the picks (`move!`).
 # @see file:collection-and-lots.md
 class Deck::Proxy::UseCopies
   CHANGED = "Those copies changed. Check the numbers and try again.".freeze
@@ -36,13 +39,14 @@ class Deck::Proxy::UseCopies
     @field_errors = Hash.new { |errors, id| errors[id] = [] }
   end
 
-  # The account's free lots of the proxy's card, any printing, in the order of the card page's "Your copies" (newest printing,
-  # finish, condition, price paid, place); retired printings included. Read once per state of the world: {#save} forgets it, so
+  # The free lots of the proxy's card in the collection the copies come from (the proxy's own, or the household's for a
+  # borrow), any printing, in the order of the card page's "Your copies" (newest printing, finish, condition, price paid,
+  # place); retired printings included. Read once per state of the world: {#save} forgets it, so
   # a page drawn after a refusal reads again.
   #
   # @return [Array<Lot>]
   def free_lots
-    @free_lots ||= proxy.account.lots.free.joins(:entry).left_joins(:location)
+    @free_lots ||= source.lots.free.joins(:entry).left_joins(:location)
       .where(catalog_entries: { catalog_identity_id: proxy.entry.catalog_identity_id })
       .includes(entry: :set).preload(:location).merge(Catalog::Entry.newest_first)
       .order(:finish, :condition, :price_paid_cents)
@@ -69,15 +73,16 @@ class Deck::Proxy::UseCopies
   #
   # @return [Boolean] false, with sentences on {#fieldset_errors} and the rows, when nothing was written
   # @raise [ActiveRecord::RecordNotFound] when the proxy was removed meanwhile (a 404)
+  # @raise [Household::Crossing::Refused] from {Deck::Proxy::BorrowCopies} only, with nothing written
   def save
     @fieldset_errors, @field_errors, @used = [], Hash.new { |errors, id| errors[id] = [] }, nil
-    done = Lot.transaction do
-      proxy.reload # the proxy's count now, under the write lock
+    done = write do
+      reread # the proxy's count now, under the write lock
       @free_lots = nil
       @picks = judge
       next false if invalid?
 
-      Lot::MoveIntoZone.new(account: proxy.account, zone: proxy.zone, picks: @picks).call!
+      move!(@picks)
       proxy.lower_by!(@used = @picks.sum(&:last))
       true
     end
@@ -90,6 +95,16 @@ class Deck::Proxy::UseCopies
   end
 
   private
+    # The collection whose free lots replace the proxy.
+    def source = proxy.account
+
+    # The one write the replacement is judged and made in.
+    def write(&) = Lot.transaction(&)
+
+    def reread = proxy.reload
+
+    def move!(picks) = Lot::MoveIntoZone.new(account: source, zone: proxy.zone, picks:).call!
+
     def invalid? = @fieldset_errors.any? || @field_errors.values.any?(&:any?)
 
     # Parses what was typed, checks each chosen lot against the fresh read and the sum against the proxy's count. Returns the

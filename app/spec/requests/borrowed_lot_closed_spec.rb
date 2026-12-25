@@ -30,6 +30,7 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "catalog/quick_adds#create" => "adds to no location, never a loan",
     "lots#create" => "adds to a place or a zone; a loan's id is a 404",
     "deck_additions#create" => "takes free lots only",
+    "decks/proxies/borrowings#create" => "lends free lots only, so a borrowed one is refused",
     "decks/proxies/copies#create" => "adds a new copy to a zone",
     "decks/proxies#create" => "writes a proxy, no lot",
     "decks/proxies#update" => "writes a proxy, no lot",
@@ -166,6 +167,19 @@ RSpec.describe "A borrowed lot is closed", type: :request do
 
         expect_untouched do
           post deck_proxy_replacement_path(deck, proxy), params: { lots: { borrowed.id => "1" }, shown: { borrowed.id => "2" }, **drawn_for_household }
+        end
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(proxy.reload.quantity).to eq(1)
+      end
+
+      it "is refused as a household copy borrowed for the member's own proxy", :aggregate_failures do
+        use_own_collection(member)
+        deck = create(:deck, account: member.account)
+        proxy = create(:deck_proxy, account: member.account, zone: deck.zone("main"), entry: card)
+
+        expect_untouched do
+          post deck_proxy_borrowing_path(deck, proxy), params: { lots: { borrowed.id => "1" }, shown: { borrowed.id => "2" },
+            direction: "shared", household_stamp: Household::Crossing.stamp(shared), **drawn_for_own }
         end
         expect(response).to have_http_status(:unprocessable_content)
         expect(proxy.reload.quantity).to eq(1)

@@ -31,16 +31,28 @@ module CollectionPagesHelpers
   end
 
   # The pages of a loan (spec 142), whatever kind of collection +records+ are of, so that the sweep of the app's pages
-  # opens each route: a household's "Mark returned". {#pages} holds only those of the records' kind.
+  # opens each route: a household's and a borrower's. {#pages} holds only those of the records' kind.
   #
   # @param records [Hash] what {#fill} returned
   # @return [Array<String>]
-  def loan_pages(records) = [ new_lot_marked_return_path(records[:lent] || records[:lot]) ]
+  def loan_pages(records) = household_loan_pages(records) + own_loan_pages(records)
+
+  # The household collection's pages of a loan: "Mark returned".
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def household_loan_pages(records) = [ new_lot_marked_return_path(records[:lent] || records[:lot]) ]
+
+  # A borrower's pages, in their own collection and only while households show: a household copy for a proxy.
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def own_loan_pages(records) = [ new_deck_proxy_borrowing_path(records[:deck], records[:proxy]) ]
 
   # The routes that write a loan, by the kind of collection whose forms post to them.
   #
   # @return [Hash{String => Array<String>}]
-  def loan_write_routes = { "shared" => %w[lots/returns#create], "personal" => [] }
+  def loan_write_routes = { "shared" => %w[lots/returns#create], "personal" => %w[decks/proxies/borrowings#create] }
 
   # The routes of {#loan_write_routes} that no form of the collection of +records+ posts to: the other kind's, and every one
   # while households don't show.
@@ -189,7 +201,7 @@ module CollectionPagesHelpers
     ]
     return every_page unless crossings_show?(records)
 
-    every_page + crossing_pages(records) + (records[:account].shared? ? loan_pages(records) : [])
+    every_page + crossing_pages(records) + (records[:account].shared? ? household_loan_pages(records) : own_loan_pages(records))
   end
 
   # Pages only a write leads to: a removal's and a Got it's Undo in the status line, a number-entry line with two matches,

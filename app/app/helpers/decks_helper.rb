@@ -67,9 +67,10 @@ module DecksHelper
   # A row menu item's words (spec 068 decision 5, spec 070 decision 1): "Use my copy", "Add a new copy", "Change proxy count",
   # "Remove proxy", with the finish named when the row has proxies of more than one finish: "Use my copy for Foil proxy",
   # "Add a new copy for Foil proxy", "Change Foil proxy count", "Remove Foil proxy". In the household collection the first is
-  # "Use a household copy" (spec 127).
+  # "Use a household copy" (spec 127). "Borrow" is the own collection's other item, the household's copy, which reads "Use a
+  # household copy" and "Use a household copy for Foil proxy" (spec 142 AC-2.1).
   #
-  # @param verb [String] "Use", "Add", "Change" or "Remove"
+  # @param verb [String] "Use", "Add", "Borrow", "Change" or "Remove"
   # @param line [Deck::Page::Line]
   # @param row [Deck::Page::Row]
   # @return [String]
@@ -79,6 +80,7 @@ module DecksHelper
     when "Use"
       finish.empty? ? use_copy_label : "#{use_copy_label} for #{finish}proxy"
     when "Add" then finish.empty? ? "Add a new copy" : "Add a new copy for #{finish}proxy"
+    when "Borrow" then finish.empty? ? "Use a household copy" : "Use a household copy for #{finish}proxy"
     when "Change" then "Change #{finish}proxy count"
     else "Remove #{finish}proxy"
     end
@@ -97,19 +99,18 @@ module DecksHelper
   end
 
   # A free lot's row text on Use my copy (spec 070 decision 4): the printing, the finish and the condition as the vocabulary
-  # labels them (each only when the lot has one), "paid $1.25" in the account's currency when it has a price, the place ("No
-  # location" when unplaced) and "×N free". It names the row's number field.
-  #
-  # Needs `Current.account` set: for a lot with a price paid it reads the account's currency (`Current.account.currency_unit`),
-  # and a view outside a signed-in request has no account to read it from.
+  # labels them (each only when the lot has one), "paid $1.25" in the currency of the lot's collection when it has a price, the
+  # place ("No location" when unplaced) and "×N free". It names the row's number field.
   #
   # @param lot [Lot] with its entry and location loaded
+  # @param account [Account] the collection the lot is of, whose currency its price is read in; a page that lists the lots of
+  #   another collection than the working one passes it (spec 142: the household's copies for a proxy)
   # @return [ActiveSupport::SafeBuffer]
-  def lot_pick_label(lot)
+  def lot_pick_label(lot, account: Current.account)
     vocabulary = lot.vocabulary
     finish = vocabulary.finish_label(lot.finish) if lot.finish
     condition = vocabulary.conditions.fetch(lot.condition) { [ lot.condition.humanize ] }.first if lot.condition
-    price = "paid #{number_to_currency(lot.price_paid, unit: Current.account.currency_unit.symbol)}" if lot.price_paid
+    price = "paid #{number_to_currency(lot.price_paid, unit: account.currency_unit.symbol)}" if lot.price_paid
     rest = [ condition, price, lot.place_label || "No location", "×#{number_with_delimiter(lot.quantity)} free" ].compact.join(", ")
     safe_join([ tag.span(deck_set_line(lot.entry), class: "is-data"), (" #{finish}" if finish), ", ", rest ])
   end

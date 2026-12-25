@@ -84,7 +84,26 @@ class Deck::Page
   # @return [Integer]
   def total = owned + proxy
 
+  # Whether the household of the deck's owner holds a free copy of the card, in any printing, so that a proxy row offers "Use a
+  # household copy" (spec 142 AC-2.1). One statement for all the page's rows, made when first asked.
+  #
+  # @param entry [Catalog::Entry] the printing of a row that has a proxy
+  # @return [Boolean] false for a deck of a household collection and while the household holds none
+  def household_free?(entry) = household_free_identities.include?(entry.catalog_identity_id)
+
   private
+    # The cards of the proxy rows that the household of the deck's own account has a free copy of. The household collection is
+    # found from that account inside the statement; a deck of a household collection matches none.
+    def household_free_identities
+      @household_free_identities ||= begin
+        asked = zones.flat_map { |zone| zone.groups.flat_map(&:rows) }.reject { it.lines.empty? }.map { it.entry.catalog_identity_id }
+        own = Account.personal.where(id: deck.account_id)
+        # Across two accounts on purpose: the owner's household's collection, from the owner's own account.
+        Lot.where(account_id: Account.shared.where(household_id: own.select(:household_id)).select(:id)).free
+          .joins(:entry).where(catalog_entries: { catalog_identity_id: asked.uniq }).distinct.pluck("catalog_entries.catalog_identity_id").to_set
+      end
+    end
+
     def build_zones
       locations = ordered_locations
       copies = copies_by_zone_and_entry(locations)
