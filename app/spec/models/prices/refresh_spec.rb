@@ -554,6 +554,24 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
       expect(walks.size).to eq(12) # eleven candidates in slices of two: six slices in each of the two walks
     end
 
+    # A full slice of ids: with a few, SQLite picks the primary key whatever the statement says (#551). The 999 other
+    # prices name printings the primary lacks, which the walk asks about all the same.
+    it "reads the catalog by its primary key in the removal walk, so a slice doesn't read the whole catalog (#551)", :aggregate_failures, price_history: :off do
+      entry = widget_entry("w-1")
+      seed_price(entry, 100)
+      keys = { price_source_id: price_source_row.id, price_series_id: series_row.id, cents: 1, reported_on: PriceRefreshHelpers::DAY, changed_on: PriceRefreshHelpers::DAY }
+      CurrentPrice.insert_all!((1..999).map { keys.merge(catalog_entry_id: entry.id + it) })
+      use_widget_sources(records: [ widget_quote("w-1", 100) ])
+      walks = []
+      callback = ->(*, payload) { walks << payload.slice(:sql, :binds) if payload[:sql].start_with?('SELECT "catalog_entries"."id", "catalog_entries"."language" FROM') }
+
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { refresh.call }
+      plans = walks.map { Catalog::Entry.lease_connection.select_rows("EXPLAIN QUERY PLAN #{it[:sql]}", "plan", it[:binds]).map(&:last) }
+
+      expect(walks.size).to eq(1) # one slice of 1,000 printings, and nothing absent, so no second walk
+      expect(plans).to all(contain_exactly(start_with("SEARCH catalog_entries USING INTEGER PRIMARY KEY")))
+    end
+
     it "leaves both or neither of a removal batch's current price and blank history row when the batch fails (AC-3.9)", :aggregate_failures do
       seed_candidates(10)
       gone = widget_entry("gone").tap { seed_price(it, 100) }
