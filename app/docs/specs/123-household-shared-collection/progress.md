@@ -29,3 +29,6 @@ Task T4: complete — commits 69c84f55..72d6444c — tests: user, admin and hous
 Task T6: complete — commits 72d6444c..5cccc379 — tests: bin/ci fast 6255 examples, 0 failures, 1 pending; six system spec files 55, 0 failures
 Ruling: AC-3.6 previewed apply is not a 404 (spec PATCH 1.0.1) — the apply takes no id and reads only the sender own preview, as the Error Scenarios row says — a lookup across members added later only to pick a status
 Finding: CollectionImport::Apply reads the upload twice with the same SQL, so the query cache can answer the read inside the transaction; one member two tabs only, predates this branch — noted
+Task T11: complete — commits d9522277..23efb3fa — tests: 558 request, model and format examples, 0 failures; import and export system specs 7, 0 failures
+Task T12: complete — commits 23efb3fa..bf862b2c — tests: bin/ci fast 6291 examples, 0 failures, 1 pending; 21 privacy examples, each seen failing under a temporary mutation
+Finding: a household file previewed in one own collection says two sentences that both begin This file holds a household collection, and another person export says This file holds your collection; both are decision 13 words, to raise with the coordinator — deferred
