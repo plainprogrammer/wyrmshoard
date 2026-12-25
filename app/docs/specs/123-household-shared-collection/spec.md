@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-24 (two review rounds, no third); Q2 to Q6 pending the maintainer
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md), [spec 120](../120-join-household-with-code/spec.md) (joining), [spec 113](../113-households-design-system/spec.md) (the switch, the words, the drawn-for rule), the [households design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 13 to 16), [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md)
@@ -153,7 +153,7 @@ Those marked *pending* await the maintainer's ruling (Open Questions) and are wr
 - [ ] **AC-3.3** Given an open number-entry list and scanner sitting in the own collection When the member switches Then the household collection shows the member's list and sitting there, and switching back shows their own as they were.
 - [ ] **AC-3.4** Given a bulk removal or a Got it in one collection When its Undo is sent from a session now in the other Then nothing is written (decision 7); back in the right collection it works, unless a later write has ended it as writes do today.
 - [ ] **AC-3.5** Given a bulk selection or a pending Undo made in the household collection When the session's working collection changes without a switch Then no bulk page shows or writes it, and no Undo restores into it, with or without a `kind`.
-- [ ] **AC-3.6** Given two members working in the household collection When each scans, adds by number and previews a file Then each sees only their own list, sitting and preview, one setting a place or ending their sitting changes nothing of the other's, every card added is in the household collection, and one's request for the other's line, sitting entry, previewed apply or stored file by id is a 404 that changes nothing.
+- [ ] **AC-3.6** Given two members working in the household collection When each scans, adds by number and previews a file Then each sees only their own list, sitting and preview, one setting a place or ending their sitting changes nothing of the other's, every card added is in the household collection, and one's request for the other's line, sitting entry or stored file by id is a 404 that changes nothing. The apply names no upload: it reads only the sender's own preview, so another's fingerprint gets "Preview the file again." or "changed since you looked" about the sender's own file, and nothing of the other's is read or changed.
 - [ ] **AC-3.7** Given a member with a list, a sitting and a stored upload in the household collection When they leave, are removed, or are deleted while not its last member Then those rows and the stored file are gone, the write succeeds, and the other members' stay.
 
 ### Story 4: Private stays private
@@ -338,3 +338,4 @@ Put to the maintainer by the coordinator, 2026-12-24; each is written above as r
 | 0.2.0 | 2026-12-24 | Spec 122's owed rules (Story 9). Review round 1 (Fable; 1 blocking, 8 major, 12 minor, 3 questions) fixed: session-held records are scoped by collection; a write with no kind is refused once households show; working state is per member (Q6); the scanner's refusals and the switch's `return_to` are stated; the refusal to delete is the user model's; more live strings in decision 14 |
 | 0.3.0 | 2026-12-24 | Review round 2 (Fable; 0 blocking, 2 major, 7 minor) fixed, not re-reviewed: making a household collection resets its members' choice; a departed or deleted member's working state goes, with a criterion; AC-9.2, AC-5.2, the unchecked list, the migrations' reversal and the supersession of spec 122 corrected |
 | 1.0.0 | 2026-12-24 | Gate A: approved; Q1 ruled, spec 127 takes the wording; Q2 to Q6 pending the maintainer. No behaviour changes |
+| 1.0.1 | 2026-12-24 | AC-3.6 corrected during execution: the apply takes no id, so there is no 404 for another member's previewed apply; it matches the Error Scenarios row. No behaviour changes |

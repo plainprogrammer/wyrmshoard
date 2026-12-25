@@ -23,3 +23,9 @@ Finding: GET scanner printings is unchecked, and card readings are refused for a
 Ruling: Spec 122 merged (PR 565, 8d11d9ff), so O1 to O6 are built here; merge origin/main after T10 and before T4, take spec 122 controllers as unchecked then (T14 first part), build the rest of T14 after T12 — the coordinator's msg_b8ba80c836b8 and the plan's T14 — a longer conflict resolution
 Task T9: complete — commits 94c2f1ee..dc5c5a9a — tests: bin/ci fast 6060 examples, 0 failures, 1 pending
 Task T10: complete — commits dc5c5a9a..3702f71c — tests: bin/ci fast 6087 examples, 0 failures; system specs by file 225, 0 failures
+Ruling: Merged origin/main (spec 122) before T4 — the leave page counted Current.account, now the working collection, so it counts the reader own account; spec 122 three removal and leave controllers act on no collection; spec 122 AC-3.8 narrowed to households and invitations tables (spec 123 supersedes it in part) — a household query on a page
+Finding: db:prepare after a merge re-dumps db/schema.rb with Solid Queue tables; stripped before the merge commit — noted
+Task T4: complete — commits 69c84f55..72d6444c — tests: user, admin and household specs 247 examples, 0 failures
+Task T6: complete — commits 72d6444c..5cccc379 — tests: bin/ci fast 6255 examples, 0 failures, 1 pending; six system spec files 55, 0 failures
+Ruling: AC-3.6 previewed apply is not a 404 (spec PATCH 1.0.1) — the apply takes no id and reads only the sender own preview, as the Error Scenarios row says — a lookup across members added later only to pick a status
+Finding: CollectionImport::Apply reads the upload twice with the same SQL, so the query cache can answer the read inside the transaction; one member two tabs only, predates this branch — noted
