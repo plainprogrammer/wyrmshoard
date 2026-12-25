@@ -58,6 +58,18 @@ RSpec.describe CollectionWordsHelper, type: :helper do
     end
   end
 
+  describe "#back_to_collection_label" do
+    it "names the collection the link goes back to", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.back_to_collection_label).to eq("Back to your collection")
+
+      work_in_household_collection
+
+      expect(helper.back_to_collection_label).to eq("Back to the household collection")
+    end
+  end
+
   describe "#in_household_collection" do
     it "names the household collection in a household collection session" do
       work_in_household_collection

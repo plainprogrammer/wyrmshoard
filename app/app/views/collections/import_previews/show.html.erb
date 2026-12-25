@@ -8,10 +8,11 @@
     </div>
   </div>
   <div class="c-import">
+    <% held = by_collection("your collection", "the household collection") %>
     <% if @import.applicable? %>
-      <p class="c-status__message">This file can be applied. Previewing changed nothing in your collection.</p>
+      <p class="c-status__message">This file can be applied. Previewing changed nothing in <%= held %>.</p>
     <% else %>
-      <p class="c-status__message c-status__message--alert">This file can't be applied: <% problem_total = @import.problem_rows.size + @import.proxy_problem_rows.size + @import.wish_problem_rows.size %><%= pluralize(number_with_delimiter(problem_total), "row") %> <%= problem_total == 1 ? "has" : "have" %> problems. Previewing changed nothing in your collection.</p>
+      <p class="c-status__message c-status__message--alert">This file can't be applied: <% problem_total = @import.problem_rows.size + @import.proxy_problem_rows.size + @import.wish_problem_rows.size %><%= pluralize(number_with_delimiter(problem_total), "row") %> <%= problem_total == 1 ? "has" : "have" %> problems. Previewing changed nothing in <%= held %>.</p>
     <% end %>
     <% if (sentence = import_whose_file(@import, Current.account)) %>
       <p class="c-import__note"><%= sentence %></p>
@@ -20,7 +21,7 @@
       <p class="c-import__note" id="places_note">This file was written before lots could be in a location, so its lots would be in none.</p>
     <% end %>
     <% if @import.applicable? && @import.plan.nothing_to_change? %>
-      <p class="c-status__message">This file has nothing to change: your collection already holds what it describes.</p>
+      <p class="c-status__message">This file has nothing to change: <%= held %> already holds what it describes.</p>
     <% end %>
     <%= render "catalog/not_loaded", titles: @unloaded_catalogs, named: @catalogs_named %>
     <dl class="c-stats">
@@ -35,7 +36,7 @@
       <section>
         <div class="c-section__head"><h2 class="c-section__title">Profile</h2></div>
         <ul class="c-list c-import__list" id="profile_notes">
-          <% if @import.currency_change %><li>Your prices would be shown in <%= @import.currency_change.to %> instead of <%= @import.currency_change.from %>. Nothing is converted.</li><% end %>
+          <% if @import.currency_change %><li><%= by_collection("Your prices", "The household collection's prices") %> would be shown in <%= @import.currency_change.to %> instead of <%= @import.currency_change.from %>. Nothing is converted.</li><% end %>
           <% if @import.view_change %><li>Your collection view would change to <%= @import.view_change %>.</li><% end %>
           <% if @import.other_name %><li>The file's name is <%= @import.other_name %>. Importing won't change yours.</li><% end %>
           <% if @import.other_email_address %><li>The file's email address is <%= @import.other_email_address %>. Importing won't change yours.</li><% end %>
@@ -129,7 +130,7 @@
     <% end %>
     <div class="c-form__actions">
       <%= link_to "Choose another file", new_collection_import_preview_path, class: "c-btn c-btn--secondary" %>
-      <%= link_to "Back to your collection", collection_path, class: "c-btn c-btn--secondary" %>
+      <%= link_to back_to_collection_label, collection_path, class: "c-btn c-btn--secondary" %>
     </div>
   </div>
 </main>

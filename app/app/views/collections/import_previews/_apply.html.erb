@@ -1,14 +1,15 @@
 <% plan = import.plan %>
+<% download = by_collection("Download your current collection first", "Download the household collection as it is now first") %>
 <% if upload %>
   <%= form_with url: collection_import_path, class: "c-form", data: { turbo: false } do |form| %>
     <%= hidden_field_tag :fingerprint, upload.fingerprint %>
     <% if plan.removes? %>
-      <p class="c-import__note">Applying removes <%= import_removals(import) %> and can't be undone. <%= link_to "Download your current collection first", collection_export_link %>.</p>
+      <p class="c-import__note">Applying removes <%= import_removals(import) %> and can't be undone. <%= link_to download, collection_export_link %>.</p>
       <div class="c-field">
         <label class="c-check"><%= check_box_tag :confirm_removal, "1", false, required: true %> I understand this removes <%= import_removed_counts(plan) %></label>
       </div>
     <% else %>
-      <p class="c-import__note">Applying can't be undone. <%= link_to "Download your current collection first", collection_export_link %>.</p>
+      <p class="c-import__note">Applying can't be undone. <%= link_to download, collection_export_link %>.</p>
     <% end %>
     <p class="c-import__note">This preview is kept for an hour.</p>
     <div class="c-form__actions"><%= form.submit "Apply import", class: "c-btn c-btn--primary" %></div>

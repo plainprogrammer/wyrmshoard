@@ -41,10 +41,26 @@ class CollectionImport
   MAX_PRICE_CENTS = (2**63) - 1
   PRICE_TOO_LARGE = "price_paid is too large to record".freeze
   # An older file against the collector's decks (spec 062 AC-7.4a, AC-7.4b): its places and their decks share one name space and
-  # one limit, and applying the file would replace the places and leave the decks.
+  # one limit, and applying the file would replace the places and leave the decks. Each has the own collection's reading and
+  # the household collection's (spec 127 decision 1), chosen by the account the file is read against.
   DECK_NAME_TAKEN = "A deck you have is called “%s”, like a place in this file. Rename one of them and preview again.".freeze
+  HOUSEHOLD_DECK_NAME_TAKEN = "A deck in the household collection is called “%s”, like a place in this file. Rename one of them and preview again.".freeze
   TOO_MANY_WITH_DECKS = "This file and your decks together would have more than #{Location::MAX_PER_ACCOUNT} locations.".freeze
+  HOUSEHOLD_TOO_MANY_WITH_DECKS = "This file and the household collection's decks together would have more than #{Location::MAX_PER_ACCOUNT} locations.".freeze
   UNKNOWN_FORMAT = "This instance doesn't know the format “%s” of %s.".freeze
+
+  # The refusal of an older file that names a place like a deck the account has, by whose collection it is.
+  #
+  # @param name [String] the deck's name
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.deck_name_taken_message(name, account) = format(account&.shared? ? HOUSEHOLD_DECK_NAME_TAKEN : DECK_NAME_TAKEN, name)
+
+  # The refusal of an older file whose places and the account's decks would pass the limit, by whose collection it is.
+  #
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.too_many_with_decks_message(account) = account&.shared? ? HOUSEHOLD_TOO_MANY_WITH_DECKS : TOO_MANY_WITH_DECKS
 
   Refusal = Data.define(:rule, :at, :reason)
   # What applying would do to the account's currency (spec 038 decision 7).
@@ -353,9 +369,9 @@ class CollectionImport
       taken = held_decks.index_by(&:key)
       names = file_location_names
       index = names.index { |name| taken.key?(Location::Name.key(name)) }
-      return refuse("deck_name_taken", "/locations/#{index}", format(DECK_NAME_TAKEN, taken.fetch(Location::Name.key(names[index])).name)) if index
+      return refuse("deck_name_taken", "/locations/#{index}", self.class.deck_name_taken_message(taken.fetch(Location::Name.key(names[index])).name, @account)) if index
 
-      refuse("too_many_with_decks", "/locations", TOO_MANY_WITH_DECKS) if names.size + held_decks.size > Location::MAX_PER_ACCOUNT
+      refuse("too_many_with_decks", "/locations", self.class.too_many_with_decks_message(@account)) if names.size + held_decks.size > Location::MAX_PER_ACCOUNT
     end
 
     def newer(version)

@@ -185,8 +185,6 @@ RSpec.describe "The household collection's result lines", type: :request do
     "collections/moves#create" => "T5",
     "collections/bulk_removals#create" => "T5",
     "collections/bulk_removals/undos#create" => "T5",
-    "collections/imports#create" => "T4",
-    "currencies#update" => "T4",
     "locations#create" => "T5",
     "locations#update" => "T5",
     "locations#destroy" => "T5",

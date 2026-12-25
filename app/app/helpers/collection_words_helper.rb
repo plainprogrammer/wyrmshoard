@@ -37,6 +37,11 @@ module CollectionWordsHelper
   # @return [String]
   def changed_in_collection = by_collection("Changed in your collection", "Changed in the household collection")
 
+  # The link from the import's preview and its failure back to the collection page.
+  #
+  # @return [String]
+  def back_to_collection_label = by_collection("Back to your collection", "Back to the household collection")
+
   # The placeholder and accessible name of the collection page's search field, in both its modes.
   #
   # @return [String]

@@ -28,7 +28,8 @@ class Collections::ImportsController < ApplicationController
 
     def notice_for(plan)
       counts = plan.counts
-      lots = "Imported: #{helpers.pluralize(counts[:added], "lot")} added, #{counts[:changed]} changed, #{counts[:removed]} removed"
+      imported = helpers.by_collection("Imported", "Imported into the household collection") # spec 127 decision 3
+      lots = "#{imported}: #{helpers.pluralize(counts[:added], "lot")} added, #{counts[:changed]} changed, #{counts[:removed]} removed"
       currency = "prices now shown in #{plan.currency_change.to}" if plan.currency_change # spec 038 decision 7
       [ lots, location_sentence(plan.locations), deck_sentence(plan.decks), proxy_sentence(plan.proxies), wish_sentence(plan.wishes), currency ].compact.join("; ")
     end

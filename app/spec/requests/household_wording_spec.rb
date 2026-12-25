@@ -31,11 +31,6 @@ RSpec.describe "The words of the household collection's pages", type: :request d
 
   # Sentences a later task of the plan words, by that task; each goes as its task words it.
   def not_yet_sentences = {
-    /\APreviewing (shows what importing it would do and changes|changed) nothing in your collection\.\z/ => "T4",
-    /\ADownload your current collection first\.\z/ => "T4",
-    /\AThis file was written before .+, so your \w+ would stay/ => "T4",
-    /\ABack to your collection\z/ => "T4",
-    /\AChanging the currency doesn't convert the prices you've entered\.\z/ => "T4",
     /\ARemoved [\d,]+ items? from your collection\.\z/ => "T5",
     /\AAdded .+ to your collection, and you still want [\d,]+\.\z/ => "T5"
   }
