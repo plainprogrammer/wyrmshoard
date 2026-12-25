@@ -39,13 +39,16 @@ class CollectionGrid
   private
     # One statement for the page's printings, all of their lots (the name filter doesn't narrow it, spec 033 AC-1.8). Nil for
     # every printing while the collection shows no place ({#place_column?}), and under a location filter, which
-    # names the one place (spec 037 decision 3). The join reads every kind of location: a lot is followed to where it is, and a
+    # names the one place (spec 037 decision 3). "Borrowed" is the exception: it names no one place, so the line is drawn,
+    # over the lent lots alone, and says who has each card (spec 142 decision 15). The join reads every kind of location: a lot is followed to where it is, and a
     # zone's parent is joined too, so its tile reads "Deck › Zone" from the one statement (spec 062 AC-5.4). A borrower's
     # loans are several locations and one place, "Borrowed by <name>", so their copies are counted together (spec 142).
     def places_of(entry_ids)
-      return {} unless place_column? && location.empty?
+      lent = location == CollectionFilter::Place::BORROWED
+      return {} unless place_column? && (location.empty? || lent)
 
-      rows = @account.lots.where(catalog_entry_id: entry_ids).left_joins(:location)
+      lots = lent ? @account.lots.borrowed : @account.lots
+      rows = lots.where(catalog_entry_id: entry_ids).left_joins(:location)
         .joins("LEFT JOIN locations parents ON parents.id = locations.parent_id")
         .group(:catalog_entry_id, :location_id).pluck(:catalog_entry_id, Arel.sql("SUM(lots.quantity)"), "locations.name", "locations.name_key",
           "parents.name", "parents.name_key", "locations.kind")

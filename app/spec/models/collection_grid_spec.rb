@@ -75,6 +75,15 @@ RSpec.describe CollectionGrid, type: :model do
       expect(place).to have_attributes(name: "Borrowed by Sam", more: 1)
     end
 
+    it "names who has each card under the Borrowed filter, counting borrowed places only (decision 15)", :aggregate_failures do
+      lend(1)
+      lend(2, to: create(:user, name: "Ada"))
+      put(5, nil) # most copies, and no borrower
+      tile = described_class.new(account:, query: nil, page: nil, location: CollectionFilter::Place::BORROWED).tiles.sole
+
+      expect([ tile.quantity, tile.place.name, tile.place.more ]).to eq([ 3, "Borrowed by Ada", 1 ])
+    end
+
     it "asks nothing about loans for a collector's own collection", :aggregate_failures do
       grid = described_class.new(account: create(:user).account, query: nil, page: nil)
 
