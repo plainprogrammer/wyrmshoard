@@ -147,6 +147,14 @@ RSpec.describe "Admin price refresh log", type: :request do
       expect(row_of(clean).css("a")).to be_empty
     end
 
+    it "words one withheld removal in the singular (AC-1.4)" do
+      held_back = run_at(december(22), removals_withheld: 1)
+
+      read_at(now)
+
+      expect(part(held_back, "counts")).to eq("0 changed · 0 newly priced · 0 removed · 0 unchanged · 1 removal withheld")
+    end
+
     it 'shows the database size, "Not measured", or nothing while running (AC-1.5)', :aggregate_failures do
       measured = run_at(december(19), database_bytes: 432_013_312)
       closed = %w[finished skipped failed].map { run_at(december(20), status: it) }

@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable; no ADR). Decisions 1, 2, 5 and 6 are the coordinator's rulings, which the maintainer may veto before the merge
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Branch:** `132-admin-price-refresh-log`
@@ -62,7 +62,7 @@ The daily price refresh records every run, but an admin can only read the record
 - [ ] **AC-1.1** Given an admin When they open the account menu or More Then each holds a link "Price refreshes", after "Catalog" and before "Jobs", which opens the page.
 - [ ] **AC-1.2** Given a signed-in collector who isn't an admin When they open More or the account menu Then neither holds the link; and When they request the page's address Then the response is 404. Given nobody signed in When the address is requested Then they are sent to sign in, on an open catalog too.
 - [ ] **AC-1.3** Given several runs of a source When the page is opened Then they are listed newest first, each with its start as a UTC date and time and one of the words "Finished", "Failed", "Skipped" or "Running".
-- [ ] **AC-1.4** Given a finished run that repriced 1,204, added 30, removed 12 and left 98,000 unchanged When listed Then it reads "1,204 changed", "30 newly priced", "12 removed" and "98,000 unchanged"; and Given it withheld 3 removals Then it also reads "3 removals withheld", which is otherwise left out.
+- [ ] **AC-1.4** Given a finished run that repriced 1,204, added 30, removed 12 and left 98,000 unchanged When listed Then it reads "1,204 changed", "30 newly priced", "12 removed" and "98,000 unchanged"; and Given it withheld 3 removals Then it also reads "3 removals withheld", which is otherwise left out (one reads "1 removal withheld").
 - [ ] **AC-1.5** Given a run whose database size was recorded as 432,013,312 bytes When listed Then it reads "Prices database" with "412 MB"; Given a finished, skipped or failed run with no size recorded Then "Not measured"; Given a running run Then there is no such line.
 - [ ] **AC-1.6** Given a run with every measurement and history figure recorded When its "Run details" disclosure is opened Then it lists the figures of Design and Contracts under their labels and in their formats; Given a run lacking some Then those labels aren't there; and the disclosure opens with scripting off.
 - [ ] **AC-1.7** Given an instance with no run yet When the page is opened Then it says "No price refresh has run yet. Prices appear after the first daily refresh." and shows no list and no page links.
@@ -138,7 +138,7 @@ In the list, for every run: the start (UTC), the status word, then by status:
 | Skipped | "Skipped:" and the stored reason; no counts |
 | Running | the counts when any is above 0; the no-progress sentence when left behind |
 
-The counts are five: "changed" (`repriced`), "newly priced" (`added`), "removed" (`removed`) and "unchanged" (`unchanged`), plus "removals withheld" (`removals_withheld`) when above 0. Then "Prices database" (`database_bytes`, decision 6).
+The counts are five: "changed" (`repriced`), "newly priced" (`added`), "removed" (`removed`) and "unchanged" (`unchanged`), plus "removals withheld" (`removals_withheld`) when above 0, "removal withheld" when it is 1. Then "Prices database" (`database_bytes`, decision 6).
 
 "Run details", each only when the run has it (a nil column is "doesn't have"):
 
@@ -232,3 +232,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-25 | Initial draft |
+| 1.0.1 | 2026-12-25 | PATCH: a count of one reads "1 removal withheld" (AC-1.4, What a run shows) |

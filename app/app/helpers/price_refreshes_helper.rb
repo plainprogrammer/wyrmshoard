@@ -35,7 +35,8 @@ module PriceRefreshesHelper
     return [] unless price_run_counted?(run)
 
     counts = { "changed" => run.repriced, "newly priced" => run.added, "removed" => run.removed, "unchanged" => run.unchanged }
-    counts["removals withheld"] = run.removals_withheld if run.removals_withheld.positive?
+    withheld = run.removals_withheld
+    counts["removal".pluralize(withheld) + " withheld"] = withheld if withheld.positive?
     counts.map { |words, count| "#{number_with_delimiter(count)} #{words}" }
   end
 
