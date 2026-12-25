@@ -9,3 +9,17 @@ Ruling: Gate B — approved by the coordinator under the maintainer's delegation
 Ruling: Task order T0, T1, T2, T3, T5, T7, T8, T9, T10, T4, T6, T11, T12, T14, T13 — Gate B's condition; none of T5 to T10 consumes what T4, T6 or T11 produce — a task found to need one of them moves it earlier
 Ruling: Implementer subagents on sonnet take consecutive tasks in turn, in this worktree — the coordinator's brief asks for them, and overrides the Native mode's own-session rule — one extra handoff per batch
 Phase: execute — started — 2026-12-24
+Ruling: One push only (coordinator, msg_fde63868f2d3) — before it, verification.md says the full bin/ci runs in the pre-push hook and the image and upgrade checks in CI, figures recorded in the PR body; no records-only second push — a stale figure in verification.md
+Task T0: complete — commits c4521790..b8a1c6c3 — tests: within T1
+Task T1: complete — commits c4521790..b8a1c6c3 — tests: models, upgrade and migration specs 327 examples, 0 failures
+Task T2: complete — commits b8a1c6c3..f267de06 — tests: bin/ci fast on 3455a691 5963 examples, 0 failures, 1 pending (macOS); comment-only fix after, 23 examples, 0 failures
+Ruling: The backfill migration resets the session choice of the members of each household it makes a collection for — spec decision 2 says every write that makes one does, and the plan named only the model — none
+Ruling: The household page lead sentence sits on the page of a household whose households do not show, not on the two member page as the T3 test bullet reads — spec 113 decision 6 places it there and spec 123 decision 10 takes that page — a wrong line on one page
+Task T3: complete — commits f267de06..2d7e5800 — tests: bin/ci fast 3000 examples on one worker line, 0 failures
+Task T5: complete — commits 2d7e5800..f2a7a9d9 — tests: 567 request and model examples and 22 bulk system examples, 0 failures
+Task T7: complete — commits f2a7a9d9..433b007c — tests: bin/ci fast 6037 examples, 0 failures, 1 pending
+Task T8: complete — commits 433b007c..94c2f1ee — tests: bin/ci fast 6050 examples, 0 failures; system specs by file 157, 0 failures
+Finding: GET scanner printings is unchecked, and card readings are refused for anyone whose households show, until T9 (decision 7) — noted
+Ruling: Spec 122 merged (PR 565, 8d11d9ff), so O1 to O6 are built here; merge origin/main after T10 and before T4, take spec 122 controllers as unchecked then (T14 first part), build the rest of T14 after T12 — the coordinator's msg_b8ba80c836b8 and the plan's T14 — a longer conflict resolution
+Task T9: complete — commits 94c2f1ee..dc5c5a9a — tests: bin/ci fast 6060 examples, 0 failures, 1 pending
+Task T10: complete — commits dc5c5a9a..3702f71c — tests: bin/ci fast 6087 examples, 0 failures; system specs by file 225, 0 failures
