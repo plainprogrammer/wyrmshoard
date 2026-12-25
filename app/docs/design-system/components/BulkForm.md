@@ -62,3 +62,5 @@ The table in bulk mode as one form, so every tick reaches the server with whatev
 - Toggling the header with scripting moves every row and its baseline to the header's state and sets `header_toggled` to `"1"`, so a later untick or tick on that page reaches the server as a change and the action covers exactly the copies the count shows (AC-5.10).
 - The checkbox column is as narrow as its box (`width:1%`); each checkbox's `aria-label` names its row, and a ticked row carries `aria-selected="true"`.
 - Scripting only enhances: it updates the count live, shows the header checkbox's mixed state and leaves bulk mode on Esc.
+
+**In the household collection** (spec 127). The search field's placeholder and accessible name are "Search the household collection" (AC-1.1).

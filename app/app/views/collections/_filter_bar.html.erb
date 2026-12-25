@@ -1,6 +1,6 @@
 <%# locals: (listing:, sort:, view:) %>
 <%= form_with url: collection_path, method: :get, class: "c-filterbar", role: "search" do |form| %>
-  <label class="c-input"><%= render "icons/search" %><%= form.search_field :q, value: listing.query, placeholder: "Search your collection", "aria-label": "Search your collection",
+  <label class="c-input"><%= render "icons/search" %><%= form.search_field :q, value: listing.query, placeholder: collection_search_label, "aria-label": collection_search_label,
         data: { search_shortcut_target: "input" } %><kbd>/</kbd></label>
   <% if listing.choices? %>
     <div class="c-filterbar__filters"><%= render "collections/location_select", listing: %><%= form.submit "Filter", name: nil, class: "c-btn c-btn--secondary c-btn--sm" %></div>

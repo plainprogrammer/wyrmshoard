@@ -12,3 +12,5 @@ A single-line text field; with a leading search icon it is the collection search
 - Placeholders give an example, never the label.
 - Border is `line-strong` (3:1 on every surface); don't lighten it.
 - In Rails: `form.search_field :q, placeholder: …` inside the label.
+
+**In the household collection** (spec 127). The collection's search field reads "Search the household collection", placeholder and accessible name alike (AC-1.1).

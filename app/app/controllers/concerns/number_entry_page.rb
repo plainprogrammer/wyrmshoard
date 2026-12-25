@@ -32,6 +32,7 @@ module NumberEntryPage
         **helpers.number_entry_destination_params(destination))
     end
 
-    # " You now want 3.", how a wish line's answers say what its wish wants after it (spec 118 AC-2.3, AC-3.2).
-    def now_wanted(wish) = " You now want #{wish.quantity.to_fs(:delimited)}."
+    # " You now want 3.", how a wish line's answers say what its wish wants after it (spec 118 AC-2.3, AC-3.2); the
+    # household's reading of it in the household collection (spec 127).
+    def now_wanted(wish) = " #{helpers.now_wants(wish.quantity)}"
 end

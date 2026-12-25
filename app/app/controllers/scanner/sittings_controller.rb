@@ -5,7 +5,7 @@
 class Scanner::SittingsController < ApplicationController
   include ScannerSitting
 
-  GONE = "That location isn't one of yours any more. Choose again.".freeze
+  GONE = Location::GONE # the own collection's reading; a refusal takes the working collection's through Location.gone_message
   UNKNOWN_CONDITION = "That isn't a known condition. Choose again.".freeze
 
   def update
@@ -23,7 +23,7 @@ class Scanner::SittingsController < ApplicationController
       # A place or a zone of the account (spec 065 decision 8); a deck's own row is not a place. The guard is ID_TEXT, so "12abc"
       # and "012" are refused, not cast to 12, and a longer id never reaches a SQLite bind.
       location = Current.account.locations.placeable.includes(:parent).find_by(id: value) if value.match?(Location::ID_TEXT)
-      return refuse(GONE) if value.present? && location.nil?
+      return refuse(Location.gone_message(Current.account)) if value.present? && location.nil?
 
       choices[:location] = location
     end

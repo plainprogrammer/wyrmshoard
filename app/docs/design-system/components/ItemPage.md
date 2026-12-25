@@ -46,3 +46,5 @@ One card in your collection, at desktop width: the card image, its rules text, w
 - Set codes and collector numbers are always `SET · number` in mono.
 - The category chip reads "Magic: The Gathering", not just "Trading cards", on a card's own page.
 - The image in this mock is a flat placeholder; prices and printings are illustrative.
+
+**In the household collection** (spec 127). "Household copies" heads the lots, with "The household collection doesn't have this card yet." when there is none; a card in no deck shows "This card isn't in any of the household collection's decks."; the wishlist line is "On the household wishlist: want 2", its link "the household wishlist" (AC-1.2).

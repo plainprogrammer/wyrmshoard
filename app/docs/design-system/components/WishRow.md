@@ -119,3 +119,5 @@ The menu names of the same rows (see "The menu" below):
 The link text is "your wishlist", to the Wishlist; the number is the sum of the card's wishes, whichever printing they name. It is `ink-muted`, its link in the app's link colour with the `focus` ring. Directly in the card body it sits close under the head: the body's flex gap (`space-6`) supplies the room, and the line pulls up by `space-4` (a top margin of minus `space-4`, so 8px under the head and the gap below). Inside a face section (`c-face`) it takes no margin (`ItemPage`).
 
 Used by `WishlistPage`. The preview is `previews/WishRow.html`: the eight sample rows in a 640px and a 313px container, then a retired printing with no image and an image of another proportion.
+
+**In the household collection** (spec 127). A row's counts read "Want 1 · The household owns 0", and the card page's line "On the household wishlist: want 2" (AC-1.2, AC-1.3). "You'd pay" and "At or under your price" stay (decision 4).

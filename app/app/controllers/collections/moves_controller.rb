@@ -15,7 +15,7 @@ class Collections::MovesController < ApplicationController
 
   def create
     @to = params[:to].to_s
-    return refuse(alert: BulkSelection::NONE_LEFT, copies: 0) unless selection?
+    return refuse(alert: BulkSelection.none_left_message(Current.account), copies: 0) unless selection?
 
     @copies = @selection.copies
     return refuse(to_errors: [ Lot::BulkMove::CHOOSE ]) if @to.blank?
@@ -53,7 +53,7 @@ class Collections::MovesController < ApplicationController
     # The order of answers (decision 6): BulkSelected has answered a GET with nothing selected; an account with no place and
     # no deck has nothing to move to, whatever was submitted. The selection is kept.
     def require_choices
-      redirect_to @bulk_path, status: :see_other, alert: Lot::BulkMove::NO_LOCATIONS unless @choices.any?
+      redirect_to @bulk_path, status: :see_other, alert: Lot::BulkMove.no_locations_message(Current.account) unless @choices.any?
     end
 
     # What the To field offers: the prompt, "No location" (left out under the "No location" filter), Places and Decks, the

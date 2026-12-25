@@ -4,8 +4,8 @@
      data-bulk-selection-matching-value="<%= table.matching_quantity %>" data-bulk-selection-base-value="<%= state.copies_off_page %>">
   <div class="c-bulkhead">
     <div class="c-filterbar" role="search">
-      <label class="c-input"><%= render "icons/search" %><%= search_field_tag :q, table.query, form: "bulk", id: nil, placeholder: "Search your collection",
-            "aria-label": "Search your collection", data: { search_shortcut_target: "input" } %><kbd>/</kbd></label>
+      <label class="c-input"><%= render "icons/search" %><%= search_field_tag :q, table.query, form: "bulk", id: nil, placeholder: collection_search_label,
+            "aria-label": collection_search_label, data: { search_shortcut_target: "input" } %><kbd>/</kbd></label>
       <% if table.choices? %>
         <div class="c-filterbar__filters"><%= render "collections/location_select", listing: table, form: "bulk" %><%= button_tag "Filter", type: "submit", form: "bulk", name: "go", value: "filter", class: "c-btn c-btn--secondary c-btn--sm" %></div>
       <% else %>

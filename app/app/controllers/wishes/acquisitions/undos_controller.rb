@@ -6,6 +6,7 @@
 class Wishes::Acquisitions::UndosController < ApplicationController
   SPENT = "This can no longer be undone.".freeze
   CHANGED = "Those copies have changed in your collection, so this can't be undone.".freeze
+  HOUSEHOLD_CHANGED = "Those copies have changed in the household collection, so this can't be undone.".freeze
 
   def create
     record = Current.account.wish_acquisitions.where(session: Current.session).find(params[:acquisition_id])
@@ -16,18 +17,21 @@ class Wishes::Acquisitions::UndosController < ApplicationController
   rescue Wish::Acquisition::NotUndoable
     refuse(SPENT)
   rescue Wish::Acquisition::CopiesChanged
-    refuse(CHANGED)
+    refuse(changed_message)
   rescue ActiveRecord::RecordInvalid => error
     # The wish would pass 9,999, in its own sentence; else the lot no longer saves, a catalog refresh having changed its printing.
-    refuse(error.record.is_a?(Wish) ? error.record.errors.first.message : CHANGED)
+    refuse(error.record.is_a?(Wish) ? error.record.errors.first.message : changed_message)
   end
 
   private
     def notice_for(undone)
       entry = undone.entry
-      "Undid #{undone.quantity.to_fs(:delimited)} × #{entry.display_name} (#{helpers.set_number(entry)}), " \
-        "and you now want #{undone.wanted.to_fs(:delimited)}."
+      wants = helpers.by_collection("you now want", "the household now wants")
+      "Undid #{undone.quantity.to_fs(:delimited)} × #{entry.display_name} (#{helpers.set_number(entry)})" \
+        "#{helpers.in_household_collection}, and #{wants} #{undone.wanted.to_fs(:delimited)}."
     end
+
+    def changed_message = helpers.by_collection(CHANGED, HOUSEHOLD_CHANGED)
 
     def refuse(message) = redirect_to(return_path, status: :see_other, alert: message)
 

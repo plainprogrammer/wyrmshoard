@@ -10,7 +10,7 @@
     </div>
   </div>
   <% if @listing.total_count.zero? %>
-    <p class="c-empty">Your wishlist lists the cards you want. Search for a card and choose Add to wishlist. <%= link_to "Search cards", catalog_entries_path %></p>
+    <p class="c-empty"><%= by_collection("Your wishlist lists the cards you want.", "The household wishlist lists the cards the household wants.") %> Search for a card and choose Add to wishlist. <%= link_to "Search cards", catalog_entries_path %></p>
   <% else %>
     <div class="c-collection">
       <%= form_with url: wishes_path, method: :get, class: "c-filterbar", role: "search" do |form| %>

@@ -103,3 +103,5 @@ All four are detail pages: `c-appbar--detail` with a back arrow, Decks the curre
 - The preview is `previews/AddNewCopy.html` (and `AddNewCopyPhone.html`), drawn with the over-the-count refusal.
 
 Sources: spec 068 decisions 3 to 6, AC-1.2 to AC-1.9, AC-3.1 to AC-3.4, AC-9.1 to AC-9.3; spec 070 decisions 5, 10 and 11, AC-4.1 to AC-4.9, AC-6.1 and AC-6.5. The selects' touch floor is the app-wide rule of spec 072 (`Form`, `FilterSelect`).
+
+**In the household collection** (spec 127). The chooser's muted line reads "Choose a printing. A proxy is a card the deck needs that the household collection doesn't have." (AC-1.5). The removal's line says "No copy in the household collection is removed or changed." (AC-1.4), and each result line names the household collection, such as "Added 2 × Lightning Bolt (MH2 · 138) to Izzet Tempo › Main in the household collection, replacing 2 proxies." (decisions 2 and 3, AC-2.1).

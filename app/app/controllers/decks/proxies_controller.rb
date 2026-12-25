@@ -25,7 +25,7 @@ class Decks::ProxiesController < ApplicationController
     if @addition.save
       added = helpers.pluralize(helpers.number_with_delimiter(Deck::Proxy.parse_quantity(@addition.quantity)), "proxy", "proxies")
       redirect_to deck_path(@deck), status: :see_other,
-        notice: "Added #{added} of #{helpers.proxy_name(@addition.proxy)} to #{helpers.proxy_zone_label(@deck, @zone)}."
+        notice: "Added #{added} of #{helpers.proxy_name(@addition.proxy)} to #{helpers.proxy_zone_label(@deck, @zone)}#{helpers.in_household_collection}."
     else
       render_form(@addition, status: :unprocessable_content)
     end
@@ -42,14 +42,14 @@ class Decks::ProxiesController < ApplicationController
 
     @proxy.change_quantity!(count)
     redirect_to deck_path(@deck), status: :see_other,
-      notice: "Changed the proxies of #{helpers.proxy_name(@proxy)} in #{helpers.proxy_zone_label(@deck, @proxy.zone)} to #{helpers.number_with_delimiter(count)}."
+      notice: "Changed the proxies of #{helpers.proxy_name(@proxy)} in #{helpers.proxy_zone_label(@deck, @proxy.zone)} to #{helpers.number_with_delimiter(count)}#{helpers.in_household_collection}."
   end
 
   # Removes the proxy (AC-3.4); the confirmation page is `Decks::Proxies::RemovalsController#new`.
   def destroy
     @proxy.destroy!
     redirect_to deck_path(@deck), status: :see_other,
-      notice: "Removed the proxies of #{helpers.proxy_name(@proxy)} from #{helpers.proxy_zone_label(@deck, @proxy.zone)}."
+      notice: "Removed the proxies of #{helpers.proxy_name(@proxy)} from #{helpers.proxy_zone_label(@deck, @proxy.zone)}#{helpers.in_household_collection}."
   end
 
   private
