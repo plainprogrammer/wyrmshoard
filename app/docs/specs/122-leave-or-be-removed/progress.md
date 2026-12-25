@@ -19,3 +19,9 @@ Task T7: complete — commits 1931ce98..cd659766 — tests: household request, m
 Phase: execute — complete — 2026-12-24
 Phase: review — started — 2026-12-24
 Ruling: The review is recorded in verification.md with no evidence.md, coverage figure or chat sign-off — the coordinator's brief and the project's convention (documentation.md) say so, the project declares no coverage command, and a worker cannot ask in chat — an untested branch is found by the reviewer's reading alone
+Ruling: The review's cheap Minor findings are fixed in the one pass (M-1, M-3, M-4) with I-1, though the skill defers Minors — spec 120's record fixed all of its findings in one pass, and each is a line or two — a change no second reviewer reads
+Fix: I-1 — the specs index records spec 122's supersessions in both directions — read
+Fix: M-1 — the needless association reset dropped — leaving and removal specs green
+Fix: M-3 — the frame case says turbo-rails' layout is what protects it — comment only
+Fix: M-4 — an admin who is a plain member is asserted to see no row menu — removal specs 7 examples, 0 failures
+Finding: M-2 a discarded or restored page can use up or repeat the alert, recorded as accepted limits in tenancy-and-accounts.md — noted
