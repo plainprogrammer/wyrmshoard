@@ -146,6 +146,17 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect(strings.map(&:length).max).to be <= 1_000
   end
 
+  # The preview writes these with `humanize` and `presence`, whose regexps have the same timeout to fit in.
+  it "describes a wish for a list with no string longer than 1,000 characters" do
+    wish = import_wish(import_printing)
+    long = "x" * 5_000
+    wish = wish.merge("entry" => wish["entry"].transform_values { long }, "finish" => long)
+
+    described = with(wish).wish_rows.first.described
+
+    expect(described.values.grep(String).map(&:length)).to eq([ 1_000 ] * 4)
+  end
+
   # The rule and field of each problem of one wish with +value+ at +path+ of the file's wish.
   def judged(entry, path, value)
     wish = import_wish(entry)

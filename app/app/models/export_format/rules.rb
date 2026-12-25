@@ -167,11 +167,12 @@ module ExportFormat
       data.merge("wishes" => data["wishes"].map { |row| bounded(row, wish, version) })
     end
 
-    # For the schema alone: +value+ with each string too long for a pattern replaced by a short one that +definition+ judges
-    # the same way, so the problems are those of the file as written. json_schemer runs a pattern whatever maxLength said, so
-    # a string over its maxLength is cut to one character more, which still fails it; one with no maxLength over
-    # LONGEST_PATTERNED gets its pattern's stand-in. The file's own values are untouched: whatever reads them afterwards
-    # (the rules a schema can't state, the reader) bounds what it reads itself.
+    # For the schema alone: +value+ with each string too long for a pattern replaced by a short one. json_schemer runs a
+    # pattern whatever maxLength said, so a string over its maxLength is cut to one character more: it still fails maxLength,
+    # and its pattern judges what is left, which need not be what it would say of the whole. A string with no maxLength over
+    # LONGEST_PATTERNED gets its pattern's stand-in, which the pattern judges as it would the string. The file's own values
+    # are untouched, so whatever reads them afterwards (the rules a schema can't state, the reader, a list) bounds what it
+    # reads itself.
     #
     # @param value [Object] a row of the file, or a value in one
     # @param definition [Hash] the part of the version's schema that judges it
@@ -183,7 +184,10 @@ module ExportFormat
       case value
       when Hash
         properties = definition.fetch("properties", {})
-        value.to_h { |key, item| [ key, properties.key?(key) ? bounded(item, properties[key], version) : item ] }
+        value.reduce(value) do |copy, (key, item)|
+          short = properties.key?(key) ? bounded(item, properties[key], version) : item
+          short.equal?(item) ? copy : copy.merge(key => short)
+        end
       when String then short_enough(value, definition)
       else value
       end

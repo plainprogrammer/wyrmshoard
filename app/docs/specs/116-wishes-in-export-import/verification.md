@@ -70,7 +70,3 @@ Spec 117 merged first (PR #554), so this pull request adds the line spec 117 AC-
 ## Open
 
 - No open question. The maintainer ruled Open Questions 1, 2, 3 and 5 on 2026-12-24, each as recommended and built, so ADR 0035 is Accepted and no code changed.
-
-## Fix after the merge (2026-12-24)
-
-On `main`, "refuses a price of millions of digits without converting it" raised `Regexp::TimeoutError` on a slow runner (runs 51677959841 and 51679382900): only the note was cut before the schema check, so `max_price`'s pattern read all 30,000,000 digits. Every string of a wish is now bounded before the validator sees it, with the same problems as before; the rule is in [`data-portability.md`](../../architecture/data-portability.md). Lots and proxies are still #560.
