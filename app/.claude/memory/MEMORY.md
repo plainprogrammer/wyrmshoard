@@ -106,4 +106,7 @@
 - [Subagent briefs carry the prompting commands](subagent-briefs-carry-the-prompting-commands.md) — a dispatch without the run's permission-prompt list let an implementer run a production-environment check and stall 49 minutes (spec 112)
 - [Merge one-line paragraphs by sentence](merge-one-line-paragraphs-by-sentence.md) — CLAUDE.md, index and area doc conflicts: split by sentence, `git merge-file --diff3`, rejoin, grep for markers mid-line
 - [A second sign_in_as only redirects](request-spec-second-sign-in-only-redirects.md) — a request spec looping over users tests only the first; sign out between them (spec 120)
+
+- [No forced index for a small linear read](no-forced-index-for-a-small-linear-read.md) — accept it and record the figure and query plan in the area doc (spec 125 Gate A); forced plans are for costs that grow per slice
+- [Measure with a spec outside the tree](measure-with-a-spec-file-outside-the-tree.md) — a scratchpad spec run by absolute path gets factories and rollback: a Gate A figure with no code committed
 - [Design previews are unrendered](design-previews-are-unrendered.md) — no spec renders design-system previews; screenshot a changed one with a throwaway system spec opening its file:// URL (spec 124)
