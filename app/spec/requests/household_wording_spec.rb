@@ -6,8 +6,9 @@ require "rails_helper"
 #
 # Judged: the text of the body without scripts, styles and the switch (whose "My collection" is spec 113's), every
 # `aria-label`, `placeholder`, `title` and `alt`, the label of every submit and button input, and `<title>`. The
-# sentences the page's scripts write (the scanner's camera and capture lines, `app/javascript/scanner/`) aren't reached;
-# all of them speak of the reader acting or choosing (spec 127 decision 4).
+# sentences the page's scripts write (the scanner's camera, session, capture and add lines, in
+# `app/javascript/controllers/`, `card_reader_controller.js` above all) aren't reached; those that say "you" or "your"
+# speak of the reader acting, or of their own browser, connection and session (spec 127 decision 4).
 RSpec.describe "The words of the household collection's pages", type: :request do
   include CollectionPagesHelpers
 
