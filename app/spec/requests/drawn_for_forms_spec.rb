@@ -130,7 +130,7 @@ RSpec.describe "The collection a page's forms carry", type: :request do
       sign_in_as(owner)
       use_household_collection(owner)
 
-      [ household_path, admin_users_path, new_admin_user_path, edit_admin_user_path(other), new_admin_user_deletion_path(other),
+      [ household_path, edit_household_path, admin_users_path, new_admin_user_path, edit_admin_user_path(other), new_admin_user_deletion_path(other),
         admin_catalog_path, admin_price_refreshes_path, admin_jobs_path, licences_path ].each do |path|
         get path
         expect_no_drawn_for(path, "shared")
