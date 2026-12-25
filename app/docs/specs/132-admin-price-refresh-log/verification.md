@@ -51,3 +51,11 @@ Changed branches the reviewer found without a test, by hand (the project declare
 with no run on the page itself; the page with no registered source (tested on the model); one of `free_pages` and
 `page_size` without the other (a run records both or neither); `FailureReason` raising for a type with no catalog source
 (no shipped build reaches it).
+
+## Distillation
+
+2026-12-25, before the merge. `prices.md` has what an admin reads of the runs (its section "What an admin reads", the
+daily-failure section, the reason nothing is discarded, the constant, Sources and a distillation log row), with M1, M3
+and M5 of the review written into it; `tenancy-and-accounts.md` names the new admin link; the area index's Prices row
+names spec 132 (M6). `CLAUDE.md` points to `prices.md`. The specs index reads Frozen, retirement owed, and supersedes
+nothing. No ADR.
