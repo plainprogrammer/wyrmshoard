@@ -21,7 +21,7 @@
         <% if entry.missed_above %>
           <li class="c-runlog__gap"><%= missed_days_sentence(entry.missed_above) %></li>
         <% end %>
-        <%= render "run", run: entry.run %>
+        <%= render "run", run: entry.run, collectible_type: @log.collectible_type %>
         <% if entry.missed_below %>
           <li class="c-runlog__gap"><%= missed_days_sentence(entry.missed_below) %></li>
         <% end %>
