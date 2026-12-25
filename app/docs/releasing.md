@@ -69,6 +69,12 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **Password reset by email (spec 126, #395).** No migration, and nothing changes unless the instance has both a mail
+  server and `WYRMS_HOARD_URL`, the address people use to reach it. An instance that already set up SMTP keeps starting,
+  with password reset off and one log line per process naming the variable. A value the app refuses stops the start. To
+  set it under Compose, download this release's `compose.yaml`: an older one passes no `WYRMS_HOARD_URL` to the app.
+  Under Kamal it goes under `env: clear:`. An older image ignores the variable, so going back needs no change for it.
+  Turn off your mail provider's click tracking and link rewriting. See the README's "Email".
 - **Price history levels (spec 119, #368). An upgraded instance records less history unless you say otherwise.** 0.4.0
   recorded the history of every priced printing. From its first price refresh, this release records it only for the
   printings someone on the instance owns (and the English printing an owned card of another language is priced through),
@@ -90,8 +96,8 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
   is now format version 5, which carries the wish list, and this release reads files of versions 1 to 5. An instance on
   an older release can't read a version 5 file and refuses it as written by a newer version, even for a collector with no
   wishes, so upgrade every instance an export is restored on before restoring.
-- **Outbound mail settings (spec 112, #444).** No migration, and nothing changes unless you set one. The app sends no
-  email yet. To set them under Compose, download this release's `compose.yaml`: an older one passes none of them to the
+- **Outbound mail settings (spec 112, #444).** No migration, and nothing changes unless you set one. Password reset (the
+  note above) is what sends mail. To set them under Compose, download this release's `compose.yaml`: an older one passes none of them to the
   app. Under Kamal the settings go under `env: clear:` and the password under `env: secret:`. See the README's "Email".
 - **No master key under Kamal (spec 103, #442).** No migration, and nothing changes for a Compose instance, which already
   needs only `SECRET_KEY_BASE`. `config/deploy.yml` and `.kamal/secrets` now pass `SECRET_KEY_BASE`, read from your shell,

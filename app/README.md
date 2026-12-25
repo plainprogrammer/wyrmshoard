@@ -203,6 +203,7 @@ the file and start it.
 | `WYRMS_HOARD_SMTP_TLS_VERIFY` | no       | `true`                | `false` (or `0`, `no`, `off`) stops the server's certificate and host name being checked                                             |
 | `WYRMS_HOARD_SMTP_DOMAIN`     | no       | `localhost.localdomain` | The name the app gives in the SMTP greeting                                                                                        |
 | `WYRMS_HOARD_MAILER_FROM_ADDRESS` | with an SMTP address | `from@example.com` | The sender of the app's email: `a@b.example` or `Name <a@b.example>`                                                     |
+| `WYRMS_HOARD_URL`             | for password reset | none        | The address people use to reach this instance, such as `https://hoard.example.org`; links in email start with it (see [Email](#email)) |
 
 Each collector chooses their own currency from More → Currency (or Currency in the account menu); `WYRMS_HOARD_CURRENCY` is only where a new account starts, and changing it later changes no existing account. Changing a currency converts nothing: prices keep their amounts and are shown with the new symbol. An unsupported code stops the app at boot, naming the setting.
 
@@ -405,19 +406,23 @@ one does, an [open catalog](#open-catalog) would show that to visitors who aren'
 
 ### Email
 
-The app sends no email yet. These settings get an instance ready for the features that will; leave them all unset and
-nothing changes. To use a mail server, give its address and the sender, and the account and password if the server
-asks for them. The [variable table](#docker-compose) lists every setting and its default.
+The app sends one email: a link to set a new password, for a person who forgot theirs. Password reset by email needs
+two things, a mail server (SMTP) and `WYRMS_HOARD_URL`, the address people use to reach the instance. Without both there
+is no "Forgot your password?" on the sign-in page, and an admin or the [user command](#accounts) still sets a password.
+To use a mail server, give its address and the sender, and the account and password if the server asks for them. The
+[variable table](#docker-compose) lists every setting and its default.
 
-- **Docker Compose:** set the `WYRMS_HOARD_SMTP_*` settings and `WYRMS_HOARD_MAILER_FROM_ADDRESS` in your shell or in
-  the `.env` file, then run `docker compose up -d`. Use this release's `compose.yaml`: it passes on the settings named in
-  the table, so an older file passes none of them, and a misspelled name never reaches the app. For example, in `.env`:
+- **Docker Compose:** set the `WYRMS_HOARD_SMTP_*` settings, `WYRMS_HOARD_MAILER_FROM_ADDRESS` and `WYRMS_HOARD_URL`
+  in your shell or in the `.env` file, then run `docker compose up -d`. Use this release's `compose.yaml`: it passes
+  on the settings named in the table, so an older file passes none of them, and a misspelled name never reaches the
+  app. For example, in `.env`:
 
   ```sh
   WYRMS_HOARD_SMTP_ADDRESS=smtp.example.org
   WYRMS_HOARD_SMTP_USERNAME=hoard@example.org
   WYRMS_HOARD_SMTP_PASSWORD='your-password'
   WYRMS_HOARD_MAILER_FROM_ADDRESS="Wyrm's Hoard <hoard@example.org>"
+  WYRMS_HOARD_URL=https://hoard.example.org
   ```
 
   Put a password that holds `$` in single quotes, as above. Without them Compose reads `$` and the name after it as a
@@ -441,9 +446,27 @@ sender or a user name with no password, stops the app at boot with a message tha
 `WYRMS_HOARD_SMTP_` name the release doesn't know, when it reaches the app (under Kamal or `docker run`): before you go
 back to an older release, remove any setting that the newer one added.
 
+**Password reset.** A link works once and for 30 minutes, and setting the new password signs that person out
+everywhere. For it to work well:
+
+- **Give the instance's address as `WYRMS_HOARD_URL`:** `http` or `https`, a host name or IP address (an IPv6 one in
+  brackets) and, if you need one, a port, with no path, user name or query; write a non-ASCII host name in its `xn--…`
+  form. Links in email are built from it alone, never from a request. With `WYRMS_HOARD_HTTPS=true` it must be `https`.
+  A mistake stops the app at boot with a message that names the variable. With SMTP set and no address, the app starts,
+  password reset stays off and each process logs one line saying so.
+- **Turn off your mail provider's click tracking and link rewriting.** A rewritten link sends the click through the
+  provider, which can then keep a working link, and can lose the part of the link that carries the token.
+- **Name your reverse proxy in `WYRMS_HOARD_TRUSTED_PROXIES`** unless it has a private address, which is trusted
+  already. Behind a proxy the app doesn't trust, every client shares one limit (20 asks an hour).
+
+One email address gets at most 3 reset emails in 15 minutes and 10 in a day, and the instance takes at most 500 asks an
+hour. A delivery that fails shows on the admin jobs page, `/admin/jobs`, once its tries are used up.
+
 ### Accounts
 
 Each person has their own account and collection. The first account is the admin: whoever signs up first, or whoever you create with the user command. The admin opens or closes sign-up and manages users under **Users and sign-up** in the avatar menu (or **More** on a phone).
+
+A person who forgets their password sets a new one through **Forgot your password?** on the sign-in page, where the instance can send mail and knows its address (see [Email](#email)). On an instance without mail, an admin sets a new password under **Users and sign-up**, or you run the user command.
 
 The user command sets a user's password, or creates an admin if no user has that email. It takes the password from `WYRMS_HOARD_PASSWORD`, or asks for it when run in a terminal, or generates one and prints it once. Setting a password signs that user out everywhere.
 
