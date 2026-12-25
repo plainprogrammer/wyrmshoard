@@ -102,7 +102,7 @@ class Prices::Reader
 
         @readings[[ entry.id, finish ]] ||= @sources_by_type.fetch(entry.collectible_type).lazy.filter_map { |source| reading_from(source, entry, finish) }.first
       end
-      @notes = @readings.values.compact.map { |reading| Note.new(**reading.to_h.slice(*Note.members)) }.uniq
+      @notes = @readings.values.compact.map(&:note).uniq
     end
 
     # Statement 1: the twin of each entry that needs one, by entry id, by `Prices::Twins`' rule.

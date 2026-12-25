@@ -93,6 +93,13 @@ RSpec.describe MTG::Collecting, type: :model do
       expect(found).to eq(both.id => %w[nonfoil foil], foil.id => %w[foil])
       expect(statements.size).to eq(1)
     end
+
+    it "asks nothing for no printing", :aggregate_failures do
+      found = nil
+
+      expect(count_queries { found = described_class.finishes_by_entry([]) }).to eq(0)
+      expect(found).to eq({})
+    end
   end
 
   describe ".searchable_entries_with (spec 117 decision 2)" do
