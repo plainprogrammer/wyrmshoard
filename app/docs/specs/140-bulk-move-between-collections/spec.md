@@ -1,8 +1,8 @@
 # Feature 140: Move Many Lots Between Collections from Bulk Mode
 
 **Type:** architectural
-**Status:** Draft
-**Version:** 0.3.0
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable). Decisions 6, 8 and 9 are pending the maintainer and followed as recommended
+**Version:** 1.0.0
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** spec 139 with ADR 0038 ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), moving one lot's copies between collections; built in parallel and not on `main`, read at its draft 0.2.0), [spec 006](../006-collection-list-view/spec.md) (bulk mode and its selection), [spec 041](../041-move-many-lots/spec.md) (bulk "Move to…"), [spec 113](../113-households-design-system/spec.md) (decisions 8, 9, 11: the action, the page and the words), [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the working collection, the drawn-for rule, what a session holds), [spec 127](../127-household-collection-wording/spec.md) (the words and the standing checks)
@@ -269,3 +269,4 @@ No new storage and no background work. A move's lock time is bounded by decision
 | 0.1.0 | 2026-12-25 | First draft from #386, specs 006, 041, 113, 123, 127 and the area doc; spec 139 not yet written |
 | 0.2.0 | 2026-12-25 | Review round 1 (Fable, read-only; 3 blocking, 9 major, 8 minor, 5 questions): spec 139's draft and ADR 0038 taken as built on; the unsaveable lot; the three standing checks; the changed-selection refusal (P3); a committed measurement and a cap (P2); every kind of working state; departures; times; parity with the one-lot move; the order of answers; P1 reframed |
 | 0.3.0 | 2026-12-25 | Review round 2 (0 blocking, 2 major, 9 minor) and spec 139's draft 0.2.0: the GET over the cap; the counted digest defined; the household stamp closes the changed-household case; crawl and sweep through `crossing_pages`; testable forms of AC-3.5, 3.8, 3.9, 4.3 and 4.5; the lock's duration and stacking; the check and lock order stay in `Household::Crossing` (coordinator) |
+| 1.0.0 | 2026-12-25 | Gate A |
