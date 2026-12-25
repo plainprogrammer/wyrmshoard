@@ -25,3 +25,4 @@ Fix: M2 — both directions of the supersessions in the specs index — checked 
 Fix: M5 — the design proof's header comment — design proof green
 Finding: M3, an admin's refused delete can raise if a promotion lands before the words for it; admin controller is spec 131's — deferred
 Finding: M4, nothing asserts the design proof sample's separator — deferred
+Handoff: execute — done: built, reviewed SPEC-ALIGNED, main merged at e92cf4e8 — next: integration, distill, a push slot, the draft PR — open: none

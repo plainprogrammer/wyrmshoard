@@ -19,6 +19,8 @@ ran against a deleted user: no insert happened, and the failure read as if the c
 
 ## What to do next time
 
+A group's `before` block is wiped the same way, also where `:committed` tags one example and not the group, since the tag's hooks belong to the example and run after the group's (spec 130).
+
 In a file with a `:committed` group, use a lazy `let` for records and force it inside the example (or in a `before` of
 the committed group itself).
 
