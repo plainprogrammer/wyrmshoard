@@ -1,6 +1,6 @@
 # MoveBetweenCollections
 
-Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113 before anything builds it: one lot by #385, many lots from bulk mode by #386, a deck by #387. Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
+Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113: one lot is built (spec 139, #385); many lots from bulk mode (#386) and a deck (#387) are not yet. Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
 
 - The actions show only when households show (`CollectionSwitch`).
 - Only your own collection and the household collection are ever offered; another member's never is.
@@ -35,6 +35,7 @@ A `Form` page in `Move copies`' shape, whose `main` carries `c-household`. It is
   <form class="c-form" action="#" method="post">
     <input type="hidden" name="kind" value="personal">
     <input type="hidden" name="direction" value="shared">
+    <input type="hidden" name="household_stamp" value="…">
     <div class="c-field">
       <label class="c-field__label" for="move_copies">Copies</label>
       <label class="c-input"><input type="number" id="move_copies" name="move[copies]" min="1" max="3" value="2" inputmode="numeric" required></label>
@@ -60,9 +61,10 @@ The two directions:
 | Button | "Move to household" | "Move to my collection" |
 
 - The picker is the grouped picker of `Form` over the destination's own places and deck zones only, "No location" first and chosen. A destination with no places still moves, to "No location".
-- No Undo is drawn: #385 decides for one lot, #386 for many.
+- No Undo: one lot has none (spec 139); #386 decides for many.
+- The stats line is the lot's usual line, so it also shows the set, number, finish, language and price paid.
 
-**Price paid.** When the two collections' currencies differ and a moving copy has a price paid, the page adds a line saying what happens to it: "Price paid stays 4.00 and is read in GBP there.", or, for a selection or a deck, "Prices paid stay as written and are read in GBP there." What the move does with the price, and with a merge, is #385's.
+**Price paid.** When the two collections' currencies differ and a moving copy has a price paid, the page adds a line saying what happens to it: "Price paid stays 4.00 and is read in GBP there.", or, for a selection or a deck, "Prices paid stay as written and are read in GBP there." One lot's move keeps the price as the number it is and merges only into a lot of the same identity (spec 139).
 
 ```html
 <p class="c-field__hint">Price paid stays 4.00 and is read in GBP there.</p>
@@ -161,7 +163,7 @@ Each is a `StatusMessage`, and lands in the collection you are in: a lot on its 
 | A selection | "Moved 12 items to the household collection, Shelf box." | "Moved 12 items to your collection, Blue binder." |
 | A deck | "Moved Goblins to the household collection." | "Moved Goblins to your collection." |
 
-With "No location" the place is left out of the line. The last clause of a lot's line shows only when copies remain, and takes the plural for more than one ("and 2 are still in your collection"). It is one sentence, as `StatusAction` asks if #385 adds Undo.
+With "No location" the place is left out of the line. The last clause of a lot's line shows only when copies remain, and takes the plural for more than one ("and 2 are still in your collection"). It is one sentence, as `StatusAction` asks of a line with an Undo.
 
 ## Contracts
 

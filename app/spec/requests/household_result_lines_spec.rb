@@ -34,6 +34,11 @@ RSpec.describe "The household collection's result lines", type: :request do
       post lot_move_path(owned), params: { move: { copies: "1", location_id: place.id }, **drawn_for_household }
       flash[:notice]
     },
+    "lots/crossings#create" => -> {
+      post lot_crossing_path(owned), params: { direction: "personal", household_stamp: Household::Crossing.stamp(shared),
+        move: { copies: "1", location_id: "" }, **drawn_for_household }
+      flash[:notice]
+    },
     "collections/condition_changes#create" => -> {
       select_owned
       post collection_condition_change_path, params: { condition: "", **drawn_for_household }
@@ -183,6 +188,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "lots#update" => -> { "Saved in the household collection." },
     "lots#destroy" => -> { "Removed 2 × #{shown} from the household collection." },
     "lots/moves#create" => -> { "Moved 1 × #{shown} to Binder in the household collection." },
+    "lots/crossings#create" => -> { "Moved 1 × #{shown} to your collection, and 1 is still in the household collection." },
     "collections/condition_changes#create" => -> { "Cleared the condition of 2 items in the household collection." },
     "collections/moves#create" => -> { "Moved 2 items to Binder in the household collection." },
     "collections/bulk_removals#create" => -> { "Removed 2 items from the household collection." },
@@ -278,6 +284,14 @@ RSpec.describe "The household collection's result lines", type: :request do
 
       post lot_move_path(shared.lots.sole), params: { move: { copies: "1", location_id: "" }, **drawn_for_household }
       expect(flash[:notice]).to eq("Moved 1 × #{shown} to no location in the household collection.")
+    end
+
+    # The one line here that names no household collection: a crossing names the collection the copies went to (spec 113).
+    it "for a whole lot moved to the member's own collection (spec 139 AC-2.4)" do
+      post lot_crossing_path(owned), params: { direction: "personal", household_stamp: Household::Crossing.stamp(shared),
+        move: { copies: "2", location_id: "" }, **drawn_for_household }
+
+      expect(flash[:notice]).to eq("Moved 2 × #{shown} to your collection.")
     end
 
     it "for a condition set and a move that leaves some where they are", :aggregate_failures do

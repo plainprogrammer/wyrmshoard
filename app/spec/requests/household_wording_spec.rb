@@ -32,7 +32,19 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     # The reader acting (decision 4): the sitting's end.
     /\AYou added \d+ cards? to the household collection in this sitting\.\z/,
     # The reader as a person, here their connection (decision 4): the scanner's notice that it couldn't load.
-    /\ACheck your connection and load it again\.\z/
+    /\ACheck your connection and load it again\.\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139).
+    /\AMove copies of .+ to your collection\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139).
+    /\APlace in your collection\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139).
+    /\AOnly you can see them there\.\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139).
+    /\AMove to my collection\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139): the card page's row menu item.
+    /\AMove to my collection…\z/,
+    # The member's own collection, the destination, seen from the household's (spec 139).
+    /\AMoved .+ to your collection.*\z/
   ]
 
   # Elements that carry on a sentence; any other one ends it, as does a link styled as a control of its own and each item
@@ -183,7 +195,8 @@ RSpec.describe "The words of the household collection's pages", type: :request d
 
     it "sweeps every page of a collection", :aggregate_failures do
       records = fill(create(:user).account)
-      swept = pages(records).map { Rails.application.routes.recognize_path(it, method: :get).values_at(:controller, :action).join("#") }
+      every_page = pages(records) | crossing_pages(records) # a person alone has no crossing page among their pages
+      swept = every_page.map { Rails.application.routes.recognize_path(it, method: :get).values_at(:controller, :action).join("#") }
 
       expect(read_routes - swept - unswept.keys).to be_empty, "the sweep opens no page of #{(read_routes - swept - unswept.keys).join(", ")}"
       expect(unswept.keys - read_routes).to be_empty

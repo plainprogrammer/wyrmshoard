@@ -16,6 +16,26 @@ module CollectionPagesHelpers
     end.uniq
   end
 
+  # The pages that move something across to the member's other collection (spec 139). They are 404 unless households
+  # show, so {#pages} holds them only then.
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def crossing_pages(records) = [ new_lot_crossing_path(records[:lot]) ]
+
+  # The routes of {#write_routes} whose controller moves something across.
+  #
+  # @return [Array<String>] each as "controller#action"
+  def crossing_write_routes
+    write_routes.select { "#{it.split("#").first}_controller".camelize.constantize.include?(CrossesCollections) }
+  end
+
+  # Whether households show for the member of +records+' collection, asked at each call: a write can change it.
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Boolean]
+  def crossings_show?(records) = records[:account].shared? || records[:account].user.household_collection_shows?
+
   # A printing of its own card, as an import file can name it.
   #
   # @param name [String]
@@ -82,13 +102,14 @@ module CollectionPagesHelpers
     BulkSelection.for(Session.find_by!(user:), account).restart!(query: "", sort: CollectionTable::Sort.parse(nil, nil), all: true)
   end
 
-  # The path of every page of a collection, over the data of +records+.
+  # The path of every page of a collection, over the data of +records+; {#crossing_pages} among them only while households
+  # show.
   #
   # @param records [Hash] what {#fill} returned
   # @return [Array<String>]
   def pages(records)
     card, deck, proxy, set = records.values_at(:card, :deck, :proxy, :set)
-    [
+    every_page = [
       collection_path, collection_path(view: "table"), collection_path(view: "grid"), collection_path(bulk: 1),
       catalog_entries_path, catalog_entries_path(q: "Crawl"), catalog_entry_path(card), catalog_identity_path(card.identity),
       new_catalog_entry_lot_path(card), new_catalog_entry_deck_addition_path(card), new_catalog_entry_wish_addition_path(card),
@@ -109,10 +130,12 @@ module CollectionPagesHelpers
       more_path, scanner_path, new_scanner_sitting_ending_path,
       scanner_printings_path(card: card.identity.external_key, key: "f" * 32, kind: records[:account].kind)
     ]
+    crossings_show?(records) ? every_page + crossing_pages(records) : every_page
   end
 
-  # Pages only a write leads to: a removal's and a Got it's Undo in the status line, a number-entry line with two matches
-  # and an import's preview. Yields once on each, with its name, the page as `response`.
+  # Pages only a write leads to: a removal's and a Got it's Undo in the status line, a number-entry line with two matches,
+  # an import's preview and, while households show, a crossing's line. Yields once on each, with its name, the page as
+  # `response`.
   #
   # @param user [User] signed in, and working in the collection of +records+
   # @param records [Hash] what {#fill} returned
@@ -133,5 +156,21 @@ module CollectionPagesHelpers
     file = import_upload_file(import_file(user, [ import_row(records[:card]) ]))
     post collection_import_preview_path, params: { export_file: file, kind: }
     yield "the import preview"
+    return unless crossings_show?(records)
+
+    cross_one_copy(user, records)
+    yield "a crossing's line"
+  end
+
+  # Moves one of two copies of a new lot of the collection of +records+ to the other one, and follows to its line.
+  #
+  # @param user [User] signed in, working in that collection, and one households show for
+  # @param records [Hash] what {#fill} returned
+  # @return [void]
+  def cross_one_copy(user, records)
+    lot = create(:lot, account: records[:account], entry: records[:card], finish: "nonfoil", price_paid_cents: 1, quantity: 2)
+    post lot_crossing_path(lot), params: { kind: records[:account].kind, direction: records[:account].shared? ? "personal" : "shared",
+      household_stamp: Household::Crossing.stamp(user.household_collection), move: { copies: "1", location_id: "" } }
+    follow_redirect!
   end
 end

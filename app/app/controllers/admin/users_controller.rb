@@ -65,12 +65,18 @@ class Admin::UsersController < ApplicationController
     # The removal page offers no button for a household's only manager (spec 120 decision 14) or for the only member of one
     # whose collection holds something (spec 123 decision 11), so this answers a delete that arrives anyway. Any other
     # refusal of the model raises, as `destroy!` would.
+    #
+    # The words are read after the model's transaction has ended, so by then neither rule may hold (#577): the model's
+    # error says it was one of the two, and the admin is asked to try again. The delete isn't tried again here, since that
+    # could delete what the admin was never shown, a household that has lost its other member for one.
     def refuse_the_delete
       others = @user.members_stranded_by_delete
       sentence = if others.any?
         helpers.stranded_household_sentence(@user, others)
       elsif @user.household_collection_stranded_by_delete?
         helpers.stranded_collection_sentence(@user)
+      elsif @user.errors[:base].any?
+        helpers.changed_household_sentence(@user)
       end
       raise ActiveRecord::RecordNotDestroyed.new("Failed to destroy the user", @user) unless sentence
 

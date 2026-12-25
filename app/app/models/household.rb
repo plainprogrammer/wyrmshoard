@@ -1,6 +1,7 @@
 # A named group of accounts (spec 090, ADR 0030). It starts as one user's, others come in by joining
-# (`Household::Joining`, spec 120) and go by leaving or being removed (`Household::Leaving`, spec 122). It is the
-# household's, not the collector's, so it is never scoped through `Current.account` and no request names one.
+# (`Household::Joining`, spec 120) and go by leaving or being removed (`Household::Leaving`, spec 122), and a manager of it
+# renames it ({.rename_by}, spec 143). It is the household's, not the collector's, so it is never scoped through
+# `Current.account` and no request names one.
 class Household < ApplicationRecord
   NAME_LIMIT = 100
   # The name of a household of one is the user's name followed by this: 12 characters, so the user's name is cut to 88.
@@ -11,7 +12,12 @@ class Household < ApplicationRecord
   has_many :accounts, dependent: nil # likewise, so a delete can never reach an account and, through its cascades, a collection
   has_one :invitation, class_name: "Household::Invitation", dependent: :delete # a code goes with its household (spec 120)
 
-  validates :name, presence: true, length: { maximum: NAME_LIMIT }
+  # As a user's name is, so a name typed with spaces around it isn't stored or counted with them (spec 143 decision 4).
+  normalizes :name, with: ->(name) { name.strip }
+
+  # The two sentences under the Rename field (spec 113 decision 8).
+  validates :name, presence: { message: "Enter a name." },
+    length: { maximum: NAME_LIMIT, message: "A name can be at most #{NAME_LIMIT} characters." }
 
   before_destroy :refuse_while_held, prepend: true
 
@@ -23,6 +29,27 @@ class Household < ApplicationRecord
   # @param user_name [String] the user's name
   # @return [String]
   def self.name_for(user_name) = "#{user_name.to_s.slice(0, NAME_LIMIT - SUFFIX.length)}#{SUFFIX}"
+
+  # Renames the household +user+ manages (spec 143 decision 3), with the membership read in the transaction that writes
+  # and past the query cache: a person who has stepped down, or joined another household, since the request began renames
+  # nothing. Writes the name and `updated_at` of that one household, and nothing when the name is the one it had or is
+  # refused. No caller names a household, so it is the one the user manages when this runs.
+  #
+  # @param user [User]
+  # @param name [String] as typed
+  # @return [Household, nil] nil, with nothing written, when the user manages no household; else their household, with the
+  #   sentence on `errors[:name]` when the name is refused (`name_was` is still the stored one)
+  # @raise [ActiveRecord::ActiveRecordError] when the write fails, with nothing changed
+  def self.rename_by(user, name)
+    ActiveRecord::Base.uncached do
+      transaction do
+        membership = Membership.find_by(user_id: user.id)
+        next unless membership&.manager?
+
+        membership.household.tap { it.update(name:) }
+      end
+    end
+  end
 
   # The household collection: its account of kind shared (spec 123 decision 1). Read from the database at each call.
   #

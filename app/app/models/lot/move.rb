@@ -24,15 +24,19 @@ class Lot::Move
   def location_id = to&.id.to_s # the To select's value
 
   # Returns the lot that now holds the copies. Raises ActiveRecord::RecordInvalid, with the reason on this form, and changes
-  # nothing, when the copies or the destination are wrong or the result would pass the cap.
+  # nothing, when the copies or the destination are wrong or the result would pass the cap, and
+  # ActiveRecord::RecordNotFound when the lot is gone or is no longer the account's.
   def call!
     # SQLite opens the transaction IMMEDIATE, so this is the only writer. The lot is read again under that lock and the move is
     # judged against it: the form was built from a lot read before the lock, and a second submit of it (two tabs, a double
     # click) would otherwise pass the range and "already there" checks on a quantity and a place that no longer hold, and
     # create or lose copies (plan review round 2, M1). The twin below is read under the same lock; the unique index on lot_key
-    # stays the backstop. A lot deleted meanwhile raises RecordNotFound (404).
+    # stays the backstop. A lot deleted meanwhile, or whose row left the account, raises RecordNotFound (404).
     Lot.transaction do
+      owner = lot.account_id # before the reload, which would follow the row to whatever account it names now
       lot.reload
+      raise ActiveRecord::RecordNotFound unless lot.account_id == owner
+
       raise ActiveRecord::RecordInvalid, self unless valid?
 
       count == lot.quantity ? move_whole : split

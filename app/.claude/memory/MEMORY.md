@@ -115,3 +115,4 @@
 - [bin/ci fast outruns the foreground limit](ci-fast-outruns-the-foreground-limit.md) — 7 to 17 min with two workers by load; run it in the background (spec 131)
 - [Check a changed table at 820px](check-a-changed-table-at-820px.md) — phone and desktop widths missed words broken mid-column between them (spec 131)
 - [Implementers leave instruction files alone](implementers-leave-instruction-files-alone.md) — edit CLAUDE.md and .claude/rules in the supervising session, not in an implementer's task (spec 130)
+- [Narrow read after post-review fixes](narrow-read-after-post-review-fixes.md) — behaviour added by the fix pass is read by the same reviewer, and recorded (spec 139)

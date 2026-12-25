@@ -27,13 +27,22 @@ RSpec.describe "The collection a page's forms carry", type: :request do
 
   def export_links = html.css("a[href^='#{collection_export_path}']").map { it["href"] }
 
-  def expect_drawn_for(kind, page, found)
+  def expect_drawn_for(kind, page, found, stamp:)
     expect([ 200, 409, 422 ]).to include(response.status), "#{page} answered #{response.status}"
     write_forms.each do |form|
       expect(kind_fields(form)).to eq([ [ "hidden", kind ] ]), "#{page}: the form to #{form["action"]} carries #{kind_fields(form).inspect}"
+      expect_stamped(page, form, stamp)
       found << route_of(form)
     end
     expect(export_links).to all(eq(collection_export_path(kind:))), "#{page}: the export links are #{export_links.inspect}"
+  end
+
+  # A form that moves something across also says which household it was drawn in (spec 139 decision 4).
+  def expect_stamped(page, form, stamp)
+    return unless crossing_write_routes.include?(route_of(form))
+
+    stamps = form.css("input[type=hidden][name=household_stamp]").map { it["value"] }
+    expect(stamps).to eq([ stamp ]), "#{page}: the form to #{form["action"]} carries the stamps #{stamps.inspect}"
   end
 
   # Opens every page of the collection +user+ works in and checks its forms and links.
@@ -41,12 +50,16 @@ RSpec.describe "The collection a page's forms carry", type: :request do
     records = fill(account)
     work_in(user, records)
     found = []
+    # A person with no household collection is drawn no form that needs a stamp.
+    stamp = user.household_collection && Household::Crossing.stamp(user.household_collection)
     pages(records).each do |path|
       get path
-      expect_drawn_for(account.kind, path, found)
+      expect_drawn_for(account.kind, path, found, stamp:)
     end
-    pages_after_a_write(user, records) { expect_drawn_for(account.kind, it, found) }
-    expect(write_routes - found.uniq - script_sent).to be_empty, "no crawled form posts to #{(write_routes - found.uniq - script_sent).join(", ")}"
+    pages_after_a_write(user, records) { expect_drawn_for(account.kind, it, found, stamp:) }
+    # A person households don't show for has no crossing page to crawl: the route is 404 to them (spec 139).
+    missed = write_routes - found.uniq - script_sent - (crossings_show?(records) ? [] : crossing_write_routes)
+    expect(missed).to be_empty, "no crawled form posts to #{missed.join(", ")}"
   end
 
   describe "every write form of every collection page (AC-5.2)" do
@@ -130,7 +143,7 @@ RSpec.describe "The collection a page's forms carry", type: :request do
       sign_in_as(owner)
       use_household_collection(owner)
 
-      [ household_path, admin_users_path, new_admin_user_path, edit_admin_user_path(other), new_admin_user_deletion_path(other),
+      [ household_path, edit_household_path, admin_users_path, new_admin_user_path, edit_admin_user_path(other), new_admin_user_deletion_path(other),
         admin_catalog_path, admin_price_refreshes_path, admin_jobs_path, licences_path ].each do |path|
         get path
         expect_no_drawn_for(path, "shared")
