@@ -27,6 +27,12 @@ class Membership < ApplicationRecord
   # @return [Boolean]
   def may_remove?(other) = manager? && other.member? && other.household_id == household_id
 
+  # Whether the holder may make the holder of another membership a manager (spec 130 decision 2).
+  def may_promote?(other) = raise(NotImplementedError)
+
+  # Whether the holder may stop being a manager, given the household's memberships (spec 130 decision 3).
+  def may_step_down?(memberships) = raise(NotImplementedError)
+
   private
     def keeps_a_manager
       errors.add(:role, "can't change: a household needs a manager.") unless household.memberships.manager.where.not(id:).exists?
