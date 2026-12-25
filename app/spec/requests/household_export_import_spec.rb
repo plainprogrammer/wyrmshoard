@@ -125,8 +125,8 @@ RSpec.describe "Export and import of the household collection", type: :request d
       preview(file_with(household_profile("Ada's household")), household: false)
 
       expect(response).to have_http_status(:ok)
-      expect(shown).to include("This file holds a household collection, “Ada's household”.")
-      expect(shown).to include("This file holds a household collection. Applying it replaces your collection.")
+      expect(shown).to include("This file holds a household collection, “Ada's household”. Applying it replaces your collection.")
+      expect(shown.to_s.scan("This file holds").size).to eq(1)
       expect(shown).not_to include("The file's name is", "The file's email address is", "Your collection view would change")
 
       apply(household: false)
@@ -141,7 +141,7 @@ RSpec.describe "Export and import of the household collection", type: :request d
 
       preview(file_with(persons_profile(view: other_view)))
 
-      expect(shown).to include("This file holds your collection. Applying it replaces the household collection.")
+      expect(shown).to include("This file holds a person's collection. Applying it replaces the household collection.")
       expect(shown).to include("The file's name is Grace Example. Importing won't change yours.", "The file's email address is grace@example.test.")
       expect(shown).not_to include("holds a household collection", "Your collection view would change")
 

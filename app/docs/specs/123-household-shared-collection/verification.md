@@ -1,6 +1,6 @@
 # Verification: spec 123 (work in the household's shared collection), pull request A
 
-Spec: [`spec.md`](spec.md) v1.0.1. Issue [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384). Story 8 (the
+Spec: [`spec.md`](spec.md) v1.0.2. Issue [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384). Story 8 (the
 wording inside the household collection) is spec 127's, pull request B.
 
 ## Implementation review
@@ -13,7 +13,7 @@ finding, seven Minor. The reviewer read the code and tests and ran nothing. One 
 | M-1 | A bulk-removal or Got it Undo of household copies survived a departure and worked again after a rejoin | A departure ends the departed person's selections and Undos in the household collection |
 | M-2 | A request running while a removal commits can leave a list or sitting that a rejoin brought back; a doc line about it was wrong | A join discards what the person holds in the collection joined; the doc line is corrected. The write itself is still accepted (below) |
 | M-3 | A `kind=shared` form of an old household, sent after joining another and switching, writes into the new one | No change: the spec's error scenario states it; for the maintainer |
-| M-4 | Decision 13's preview sentences: a household's file says "This file holds a household collection" twice in the own collection, and any person's file says "This file holds your collection." in the household's | No change: they are the spec's words; with the coordinator |
+| M-4 | Decision 13's preview sentences: a household's file says "This file holds a household collection" twice in the own collection, and any person's file says "This file holds your collection." in the household's | Reworded on the coordinator's word, test first (spec 1.0.2): one line for a household's file, and "a person's collection" |
 | M-5 | Reversing the working-state migration could fail on a row with no member beside the account's own | The reversal removes such a row |
 | M-6 | `Session` kept an unused `has_one :bulk_selection` that ignored the collection | Removed |
 | M-7 | A departed member's selection and Undo rows lingered | As M-1 |
@@ -87,7 +87,7 @@ member and collection). Taken during execution: [`progress.md`](progress.md).
 
 - A write request already being answered when a removal commits can finish into the household collection, as a write made
   a moment earlier would have. A list or sitting it leaves is reached by no page and goes at a rejoin.
-- M-3 above.
+- M-3 above, stated in the spec's Error Scenarios.
 
 ## Deviations
 
