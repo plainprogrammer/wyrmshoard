@@ -39,13 +39,16 @@ RSpec.describe "Leaving a household", type: :request do
       expect([ leave_link.text, leave_link["class"] ]).to eq([ "Leave household", "c-btn c-btn--secondary" ])
     end
 
-    it "is not shown to the only manager (AC-1.6)", :aggregate_failures do
+    # Spec 130 decision 6, ruling P1: it supersedes spec 122 AC-1.6's "no Leave section".
+    it "shows the only manager the Leave section, whose link is refused", :aggregate_failures do
       sign_in_as(ada)
 
       get household_path
 
-      expect(headings).to eq([ "Members", "Invitation code" ])
-      expect(leave_link).to be_nil
+      expect(headings).to eq([ "Members", "Invitation code", "Leave" ])
+      expect(main.css("section").last.css("p").map { it.text.squish }).to eq([ "You keep your own collection.", "Leave household" ])
+      get leave_link["href"]
+      expect(main.at("h1").text).to eq("You're the only manager")
     end
 
     it "is shown to a manager beside another manager", :aggregate_failures do
