@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.2.4
+**Version:** 0.2.5
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (merged as PR #587: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
@@ -142,6 +142,7 @@ The pull request's body lists the choices ruled by the coordinator (decisions 3,
 - [ ] **AC-7.4** Given a file with a borrowed lot When it is previewed, or an apply is sent, in an own collection Then it is refused with "This file has borrowed copies, which only a household collection can hold." and nothing changes.
 - [ ] **AC-7.5** Given any copy is borrowed When a file is previewed in the household collection, or one previewed before is applied Then it says "3 copies are borrowed. Mark them returned before applying a file." and nothing changes.
 - [ ] **AC-7.6** Given a file whose apply to an own collection would remove a deck or zone holding borrowed copies When it is applied Then it is refused inside the apply's write, naming the deck, and nothing changes; and given any other file Then it applies and leaves loans as they were.
+- [ ] **AC-7.7** Given a household file whose borrowed copies of one identity (printing, finish, condition, price paid), over every borrower and source, sum past 9,999 When it is previewed or applied Then it reads "This file has more than 9,999 borrowed copies of one card in the same finish, condition and price paid." and nothing changes (decision 16; wording added while building, the maintainer may veto before merge).
 
 ### Story 8: Nobody reaches what isn't theirs
 
@@ -319,3 +320,4 @@ None.
 | 0.2.0 | 2026-12-25 | Review round 1: spec 139's draft 0.2.0 consumed (the household stamp, `direction`, `Lot::Crossing`); where the new kind is read; the name rules and the departure's write; format change and loans; the cap by identity; the migration claim corrected and re-measured; AC-4.7, AC-5.8, AC-8.6, AC-8.7 and Story 9 |
 | 0.2.3 | 2026-12-25 | Spec 139 merged: the names it gives were checked against the code. Added: the move to the other collection has no borrowed guard of its own, the crawl's list of crossing pages goes by the collection's kind, and `Lot#revise!` and `Lot#remove!` stay as they are |
 | 0.2.4 | 2026-12-25 | Gate B: AC-8.7 refuses whenever the deck holds more borrowed copies than the page was drawn with; AC-4.5 gains the sentence of a "Borrowed" search that matches nothing |
+| 0.2.5 | 2026-12-25 | Built: AC-7.7 added, so that a hand-made household file cannot break decision 16's cap |

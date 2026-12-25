@@ -19,3 +19,6 @@ Task T7: complete — commits f1ab7ee5..f1ab7ee5 — tests: batch 4's bin/ci fas
 Task T8: complete — commits c8484a2e..c8484a2e — tests: same run; system specs of the changed pages, 182 examples, 0 failures
 Task T9: complete — commits 824acb5b..824acb5b — tests: batch 5's bin/ci fast, 7052 examples, 0 failures, 1 pending (implementer's run)
 Task T10: complete — commits 05f7ef2c..05f7ef2c — tests: same run; system specs of the changed pages, 216 examples, 0 failures
+Ruling: spec PATCH v0.2.5: AC-7.7 refuses a household file whose borrowed copies of one identity pass 9,999 — decision 16 is what Repoint and Returning rely on — a veto changes one sentence
+Task T11: complete — commits 3505e011..3505e011 — tests: batch 6's bin/ci fast, 7097 examples, 0 failures, 1 pending (implementer's run)
+Task T12: complete — commits 4dbc28eb..e7aae431 — tests: bin/ci fast at e7aae431, 7102 examples, 0 failures, 1 pending (implementer's run)
