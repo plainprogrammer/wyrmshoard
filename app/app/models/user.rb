@@ -209,9 +209,13 @@ class User < ApplicationRecord
     # A household collection that holds something is never thrown away, so its household's only member isn't deleted (spec
     # 123 decision 11, Q5): refused here, beside the only manager, so no path deletes the user and leaves a
     # household with no member.
+    #
+    # A refusal reads the household into the `membership` association before it aborts, as the manager's does: the admin's
+    # words may name it after the transaction, when the user may be gone or in another one (#577).
     def keep_a_member_for_the_household_collection
       return unless household_collection_stranded_by_delete?
 
+      membership&.household
       errors.add(:base, "is the only member of a household whose household collection isn't empty.")
       throw :abort
     end

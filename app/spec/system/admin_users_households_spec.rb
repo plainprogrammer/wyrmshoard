@@ -44,6 +44,26 @@ RSpec.describe "Households on the admin users page, with long names", type: :sys
     expect(page).to have_css("h1", text: "can't be deleted yet")
   end
 
+  # Someone joins after the confirmation is drawn, so the delete is refused, and leaves again before the refusal is worded.
+  it "fits the alert of a household that changed under a refused delete at 360px (#577)", :aggregate_failures do
+    open_in_narrow_frame(new_admin_user_deletion_path(alone), width: 360, ready: "main")
+    sam = join_household(create(:user), of: alone)
+    allow(User).to receive(:find).and_wrap_original do |find, *args|
+      find.call(*args).tap do |user|
+        allow(user).to receive(:destroy).and_wrap_original do |destroy|
+          destroy.call.tap { Household::Leaving.new(user: User.find_by!(id: sam.id)).leave! }
+        end
+      end
+    end
+
+    within_narrow_frame do
+      click_button "Delete #{alone.name}"
+
+      expect(page).to have_css(".c-status__message--alert", text: "#{"H" * 100} changed just now, so nothing was deleted. Try again.")
+    end
+    expect(narrow_frame_fits?).to be(true)
+  end
+
   it "shows each listed household's name, members and copies at 360px (AC-1.9)", :aggregate_failures do
     open_in_narrow_frame(admin_users_path, width: 360, ready: "main")
 

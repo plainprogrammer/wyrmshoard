@@ -96,6 +96,15 @@ module HouseholdsHelper
     "#{user.name} is the only member of a household whose household collection isn't empty."
   end
 
+  # What an admin is told when a refused delete can no longer say why, because the household changed in between (#577).
+  # It names the household by its stored name, the one that refused: the user's refusal has read it into `membership`.
+  #
+  # @param user [User] a user whose delete the model has just refused
+  # @return [String]
+  def changed_household_sentence(user)
+    "#{user.membership.household.name} changed just now, so nothing was deleted. Try again."
+  end
+
   # What deleting a household's only member does to the household (spec 131 decision 5). It names the household by its
   # stored name, which need not be the user's.
   #
