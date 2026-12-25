@@ -85,3 +85,7 @@ A read-only reviewer on `opus`, high effort, over `git diff 1a65fbee...HEAD` at 
 2. AC-9.2 had one stopping point only. A second example stops after `loans` is made, before its indexes, with one old check gone.
 
 The reviewer traced, and found sound: the re-read inside each write; the writes against specs 139 and 141; that no existing lot can become borrowed; that `loans.zone_id` is read only from the borrower's side; that no departure strands a loan; the import's second judgement inside its write; the migration's order; and that the closed-lot list fails for an unlisted write route. It executed nothing and saw no page rendered. It did not trace an Undo of a number entry, a scan or a Got it after a borrow has taken from the lot it added to, and did not measure speed on a large collection.
+
+## Distillation
+
+2026-12-25: into [tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the loan, the one key across accounts, borrowing and returning, departure, rename and deletion), [collection and lots](../../architecture/collection-and-lots.md) (loan locations, the closed lot, the deck's and the card page's counts, removal, format change and move) and [data portability](../../architecture/data-portability.md) (the borrowed form and the refusals). The design system's part is `BorrowedCopies`. The plan's retirement is owed after the merge.
