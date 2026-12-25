@@ -1,12 +1,14 @@
 require "ipaddr"
 
-# The limits on asking for a password reset (spec 126 decision 6), kept where the sign-in limit's are and reset the same
-# way. They are checked in the order they are declared, and one that refuses halts the request, so it counts nothing
-# against a later one. Include it after the gates, so that a request refused by one of those never counts either.
+# The limits on password reset (spec 126 decision 6), on asking for a link and on setting a password with it, kept where
+# the sign-in limit's are and reset the same way. They are checked in the order they are declared, and one that refuses
+# halts the request, so it counts nothing against a later one. Include it after the gates, so that a request refused by
+# one of those never counts either.
 #
-# The including controller defines `refuse_reset_request` (the 429 for a client's and the instance's limits) and
-# `answer_as_sent` (what an accepted request answers), which is also the answer over an address's limit: an answer of
-# its own would say that somebody asked for the address lately.
+# The including controller defines `refuse_reset_request` (the 429 for a client's and the instance's limits on asking),
+# `answer_as_sent` (what an accepted asking answers), which is also the answer over an address's limit, since an answer
+# of its own would say that somebody asked for the address lately, and `refuse_password_change` (the 429 on setting a
+# password).
 #
 # @see file:tenancy-and-accounts.md
 module PasswordResetLimits
@@ -38,6 +40,9 @@ module PasswordResetLimits
       by: -> { reset_address_key }, with: -> { answer_as_sent }, store: store
     rate_limit to: ADDRESS_DAILY, within: 24.hours, only: :create, name: "address_daily",
       by: -> { reset_address_key }, with: -> { answer_as_sent }, store: store
+    # By client and token, so that people behind one address can't block each other's last step.
+    rate_limit to: CHANGE_BURST, within: 3.minutes, only: :update, name: "change_burst",
+      by: -> { "#{reset_client} #{reset_token_key}" }, with: -> { refuse_password_change }, store: store
   end
 
   private
@@ -55,8 +60,15 @@ module PasswordResetLimits
     # What an address's limits are counted under: a keyed digest of the address as the app would store it, so the cache
     # holds no address. Nothing is looked up, so it is the same work whether or not the address has an account.
     def reset_address_key
-      key = Rails.application.key_generator.generate_key("password reset address limit", 32)
-      OpenSSL::HMAC.hexdigest("SHA256", key, User.normalize_value_for(:email_address, submitted_address))
+      reset_digest("password reset address limit", User.normalize_value_for(:email_address, submitted_address))
+    end
+
+    # What a submitted token is counted under: a keyed digest of it as tidied, so a pasted link counts as its token and
+    # the cache holds no token.
+    def reset_token_key = reset_digest("password reset change limit", PasswordReset.token_in(params[:token]))
+
+    def reset_digest(purpose, value)
+      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key(purpose, 32), value)
     end
 
     # The address the request sent. A parameter that isn't a string is blank (spec 126 FR-1): handed to the lookup, a

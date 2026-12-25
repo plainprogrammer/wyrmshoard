@@ -1,0 +1,28 @@
+<% content_for :title, "Set a new password · Wyrm's Hoard" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% content_for :appbar, render("layouts/brand_appbar") %>
+<main class="c-main c-auth">
+  <h1 class="c-pagehead__title">Set a new password</h1>
+  <p>This signs you out on every device.</p>
+  <% if @dead_link %>
+    <p><%= link_to "Ask for a new link", new_password_reset_path %></p>
+  <% end %>
+  <%= form_with url: password_reset_path, method: :patch, class: "c-form" do |form| %>
+    <%# Never `hidden` from the server: without scripting, the link from the email is pasted here (spec 126 decision 4). %>
+    <div class="c-field">
+      <%= form.label :token, "Reset link", class: "c-field__label" %>
+      <label class="c-input"><%= form.text_field :token, value: @token, autocomplete: "off", autocapitalize: "none", spellcheck: "false" %></label>
+      <p class="c-field__hint">Paste the whole link from the email.</p>
+    </div>
+    <% [ [ :password, "Password" ], [ :password_confirmation, "Confirm password" ] ].each do |field, label| %>
+      <% messages = @user ? @user.errors.full_messages_for(field) : [] %>
+      <div class="c-field<%= " c-field--invalid" if messages.any? %>">
+        <%= form.label field, label, class: "c-field__label" %>
+        <label class="c-input"><%= form.password_field field, autocomplete: "new-password", "aria-describedby": field_error_describedby("#{field}-error", messages) %></label>
+        <% if field == :password %><p class="c-field__hint">At least <%= User::PASSWORD_MINIMUM %> characters.</p><% end %>
+        <%= render "shared/field_errors", messages:, id: "#{field}-error" %>
+      </div>
+    <% end %>
+    <div class="c-form__actions"><%= form.submit "Set new password", class: "c-btn c-btn--primary" %></div>
+  <% end %>
+</main>
