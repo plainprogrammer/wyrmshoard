@@ -28,9 +28,11 @@ class Household
     # @return [Symbol] `:ready`, or `:alone` (a household of one has nothing to leave) or `:only_manager` (spec 122 ruling P2)
     def check
       @household_name = nil
-      return :alone if Joining.open_to?(@user)
-
       membership = Membership.find_by!(user_id: @user.id)
+      # Asked here, and not of `Household::Joining.open_to?`: who may join is a rule of its own, which can tighten (spec 122 O3)
+      # without a household of one gaining anything to leave.
+      return :alone unless Membership.where(household_id: membership.household_id).where.not(id: membership.id).exists?
+
       @household_name = membership.household.name
       membership.last_manager? ? :only_manager : :ready
     end

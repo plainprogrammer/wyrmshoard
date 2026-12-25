@@ -6,9 +6,8 @@ class Household
   #
   # @see file:tenancy-and-accounts.md
   class Joining
-    # Whether this person may join another household: only when theirs holds no one else (spec 120 decision 8; the maintainer's ruling of 2026-12-24). The one home of that rule: `check`, `join!` and the household page ask it, and
-    # so does `Household::Leaving#check`, since a person for whom it is true has nothing to leave. One query, read from the
-    # database and never from the user's `membership` association.
+    # Whether this person may join another household: only when theirs holds no one else (spec 120 decision 8; the maintainer's ruling of 2026-12-24). The one home of that rule: `check`, `join!` and the household page ask it. One
+    # query, read from the database and never from the user's `membership` association.
     #
     # @param user [User]
     # @return [Boolean]
