@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.2.3
+**Version:** 0.2.4
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (merged as PR #587: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
@@ -105,7 +105,7 @@ The pull request's body lists the choices ruled by the coordinator (decisions 3,
 - [ ] **AC-4.2** Given borrowed copies of a card When the household card page is opened Then Owned equals Free to use plus In decks plus a "Borrowed" count (absent at 0), and no "Add to deck" or "Use my copy" of the household collection offers a borrowed copy.
 - [ ] **AC-4.3** Given a borrowed lot When its row menu is opened Then it holds "Mark returned…" and none of Edit, Move copies, Move to my collection or Remove; and when any of those is requested by hand Then 404 and nothing changes.
 - [ ] **AC-4.4** Given borrowed lots under the filter When bulk mode is used in the household collection Then they have no checkbox, "Select all" and every bulk action leave them out, and the bar says "N borrowed copies can't be selected."; and given a loan location's id sent by hand as the filter Then nothing is selected.
-- [ ] **AC-4.5** Given a borrowed copy When the location filter's "Borrowed" is chosen Then exactly the borrowed lots show; and given any location picker or the Locations page Then no loan location is in it; and given a household collection at its limit of 500 places and decks When a member borrows Then it lends, a loan neither counted toward the limit nor refused by it.
+- [ ] **AC-4.5** Given a borrowed copy When the location filter's "Borrowed" is chosen Then exactly the borrowed lots show; and given any location picker or the Locations page Then no loan location is in it; and given a search under "Borrowed" that matches nothing Then it reads `No borrowed cards in the household collection match "<q>".` (coordinator ruling on wording at Gate B, 2026-12-25; the maintainer may veto before merge); and given a household collection at its limit of 500 places and decks When a member borrows Then it lends, a loan neither counted toward the limit nor refused by it.
 - [ ] **AC-4.6** Given a household with borrowed copies When the admin users page or a "household collection isn't empty" page is opened Then they are counted as the household's copies, and no admin page names a borrowed card.
 - [ ] **AC-4.7** Given a household collection with no place and no deck and a borrowed copy When its table is opened Then the place column shows "Borrowed by <name>" and the location filter offers "Borrowed".
 
@@ -153,7 +153,7 @@ The pull request's body lists the choices ruled by the coordinator (decisions 3,
 - [ ] **AC-8.4** Given a member of the household who is not the borrower When they use the app Then no page of theirs shows the borrower's deck, and a return from that deck is a 404.
 - [ ] **AC-8.5** Given a failure part way through any borrow, return or deck removal When the write ends Then neither collection has changed.
 - [ ] **AC-8.6** Given a page drawn while the member was in one household When they have joined another and it is sent Then nothing changes and it reads "Nothing was changed. Reload the page and try again."
-- [ ] **AC-8.7** Given a deck's removal or format page drawn before any copy was borrowed for it When it is sent after one was Then nothing changes and it reads that line.
+- [ ] **AC-8.7** Given a deck's removal or format page When it is sent after the deck came to hold more borrowed copies than it held when the page was drawn, none included Then nothing changes and it reads that line: both forms carry the borrowed count the page was drawn with (coordinator ruling at Gate B, 2026-12-25).
 
 ### Story 9: The upgrade keeps every location
 
@@ -318,3 +318,4 @@ None.
 | 0.2.1 | 2026-12-25 | Review round 2 (no Blocking or Major): the room check, the folded name in a file, spec 139 0.3.1, the check's status word, the format change as the one other change of a borrowed lot |
 | 0.2.0 | 2026-12-25 | Review round 1: spec 139's draft 0.2.0 consumed (the household stamp, `direction`, `Lot::Crossing`); where the new kind is read; the name rules and the departure's write; format change and loans; the cap by identity; the migration claim corrected and re-measured; AC-4.7, AC-5.8, AC-8.6, AC-8.7 and Story 9 |
 | 0.2.3 | 2026-12-25 | Spec 139 merged: the names it gives were checked against the code. Added: the move to the other collection has no borrowed guard of its own, the crawl's list of crossing pages goes by the collection's kind, and `Lot#revise!` and `Lot#remove!` stay as they are |
+| 0.2.4 | 2026-12-25 | Gate B: AC-8.7 refuses whenever the deck holds more borrowed copies than the page was drawn with; AC-4.5 gains the sentence of a "Borrowed" search that matches nothing |
