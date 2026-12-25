@@ -1,7 +1,7 @@
 # Implementation Plan: Move Copies Between My Collection and the Household's
 
 **Goal:** A member moves some or all of one lot's copies between their own collection and the household's, through one crossing service, and no write of a lot puts moved copies back.
-**Spec:** docs/specs/139-move-copies-between-collections/spec.md (0.3.2)
+**Spec:** docs/specs/139-move-copies-between-collections/spec.md (0.3.3)
 **Decisions:** docs/adr/0038-one-write-may-cross-between-two-collections.md
 **Created:** 2026-12-25
 
@@ -26,7 +26,7 @@ A move can change or delete a lot under any other request. Each write of a lot, 
 | `Lot#revise!` (edit a copy) | Yes: the controller's lot, and the form's quantity | **Task T3:** re-read inside the write; refuse a stale shown quantity |
 | `LotsController#destroy` | Yes: the controller's lot | **Task T3:** `Lot#remove!` re-reads inside its write |
 | `BulkRemoval#undo!` | Yes: its own `lots_data` (two requests restore twice; no move needed) | **Task T3:** `lock!` inside the write |
-| `Lot::Move#call!` | No | `lot.reload` inside its transaction |
+| `Lot::Move#call!` | Takes the controller's lot | `lot.reload` inside its transaction |
 | `Lot::MoveIntoZone#call!`, `Deck::Addition#take` | No | lots read by id inside the transaction; no earlier query of them in the request |
 | `Deck::Proxy::UseCopies`, `AddCopy` | No | `proxy.reload` inside (clears the query cache); shown counts compared |
 | `Wish::GotIt#save`, `Wish::Acquisition#undo!` | No | `lock!` inside; lot read inside |
@@ -43,7 +43,7 @@ Not ours (spec 141's): proxy add, number-entry add and scanner Set racing a dele
 2. **A cached or pre-read row judged.** Pinned in T2: "judges the lot as it is, not as the caller's query cache has it".
 3. **A stale page putting copies back.** Pinned in T3: "refuses an edit drawn before the copies moved, and merges nothing".
 4. **A private card landing in another household.** Pinned in T1 (stamp refusals) and T4: "moves nothing for a page drawn in the household since left".
-5. **Standing crawls passing because a crossing page was left out.** Pinned in T6: the wording spec's route guard and the drawn-for crawl's `household_stamp` expectation.
+5. **Standing crawls passing because a crossing page was left out.** Pinned in T4: the wording spec's route guard and the drawn-for crawl's `household_stamp` expectation.
 
 ## Wave 0: Contracts and Stubs
 
@@ -153,13 +153,13 @@ Run `bin/rspec spec/models/household/crossing_spec.rb` and confirm it FAILS with
 - Consumes: T0.
 - Produces: the implementation of T0's contract.
 
-Behaviour: `stamp` is the hex HMAC-SHA256 of the account's id under `Rails.application.key_generator.generate_key("household/crossing")`. `write` runs `ActiveRecord::Base.uncached { ActiveRecord::Base.transaction { … } }` (joining a caller's); its first statement is a write that touches no row (`Account.where(id: nil).update_all("id = id")`, with a comment why); then it reads the user's own personal account by the user's id and `user.household_collection`; raises `Refused` unless both exist, `Account.kinds.value?(to)` and the stamp matches by `ActiveSupport::SecurityUtils.secure_compare`; yields `(the other, to)`. The class comment states the contract of the spec's "What specs 140 to 142 build on" row, `@see file:tenancy-and-accounts.md`.
+Behaviour: `stamp` is the hex HMAC-SHA256 of the account's id under `Rails.application.key_generator.generate_key("household/crossing")`. `write` runs `ActiveRecord::Base.uncached { ActiveRecord::Base.transaction { … } }` (joining a caller's); its first statement is a write that touches no row (`Account.where(id: nil).update_all("id = id")`, with a comment why); then it reads the user's own personal account by the user's id and `user.household_collection`; raises `Refused` unless both exist, `Account.kinds.value?(to)`, `stamp.is_a?(String)` (an array or nil from a request is refused, not an error) and the stamp matches by `ActiveSupport::SecurityUtils.secure_compare`; yields `(the other, to)`. The class comment states the contract of the spec's "What specs 140 to 142 build on" row, `@see file:tenancy-and-accounts.md`.
 
 **Test cases:**
 - T0's cases pass.
-- `reads past the query cache inside the block` — Given a `ActiveRecord::Base.cache` block that has read a lot, and a raw `ActiveRecord::Base.lease_connection.raw_connection.execute` UPDATE of its quantity, when the block of `write` reads it, then it sees the new quantity.
-- `holds the write lock inside a transaction begun deferred` — tags `:backup, :committed` (check `clear_instance!` in `spec/support/backup_helpers.rb`): Given `ActiveRecord::Base.transaction(joinable: false)`, when inside `write`'s block a second `SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database)` with `busy_timeout = 0` runs `BEGIN IMMEDIATE`, then it raises `SQLite3::BusyException`. Must FAIL before the no-row write is added (prove that: add the lock write last).
-- `fails, writing nothing, when the caller's snapshot is stale` — tags `:backup, :committed`: Given an outer `transaction(joinable: false)` that has read a row, when a second connection commits a change and `write` is called, then `ActiveRecord::StatementInvalid` (or a subclass) is raised and the block does not run.
+- `reads past the query cache inside the block` — Given an `ActiveRecord::Base.cache` block, when `write`'s block reads a lot's quantity, changes it with `ActiveRecord::Base.lease_connection.raw_connection.execute` (which clears no cache; precedent `spec/models/user/start_session_spec.rb`), and reads it again, then the second read sees the new value. (Both reads inside the block: the lock write itself clears the cache, so a read before the block proves nothing.)
+- `holds the write lock inside a transaction begun deferred` — tags `:backup, :committed` (see `clear_instance!` and `instance_database` in `spec/support/backup_helpers.rb`, and `spec/backup_prices_spec.rb` for the tags): Given `member`, `shared` and `stamp` evaluated **before** `ActiveRecord::Base.transaction(joinable: false)` opens (their lazy `let`s would otherwise INSERT inside it and take the lock, so the case could not fail), when inside `write`'s block a second `SQLite3::Database` on the test database with `busy_timeout = 0` runs `BEGIN IMMEDIATE`, then it raises `SQLite3::BusyException`. Close the second connection in `ensure`. It must FAIL before the no-row write is added (prove that: add the lock write last).
+- `fails, writing nothing, when the caller's snapshot is stale` — tags `:backup, :committed`: Given the same lets evaluated first and an outer `transaction(joinable: false)` that only reads (a `count`), when a second connection commits a change to an existing row (`UPDATE households SET name = name` for the member's household) and `write` is called, then `ActiveRecord::StatementInvalid` (or a subclass) is raised and the block does not run.
 - `refuses a member removed from the household` — Given `stamp` taken, when the member leaves (`Household::Leaving`, as `spec/models/household/leaving_spec.rb` does) and `write` is called, then `Refused`.
 
 **Implements:** FR-1 | **Satisfies:** AC-3.8, AC-3.9
@@ -203,6 +203,8 @@ Build with `household_of_two`, `stamp = Household::Crossing.stamp(shared)`, entr
 **Depends on:** T1
 **Wave:** 2
 
+## Wave 3: The racing writes
+
 ### Task T3: No write puts moved copies back
 
 **Files:**
@@ -211,9 +213,13 @@ Build with `household_of_two`, `stamp = Household::Crossing.stamp(shared)`, entr
 
 **Interfaces:**
 - Consumes: `Lot::Move.new(lot:, to:, copies:).call!`, `Lot::Crossing` (T2).
-- Produces: `Lot::CHANGED = "This lot changed. Check the quantity and try again."`; `Lot#revise!(attributes, shown_quantity: nil) -> Lot`; `Lot#remove! -> Integer` (the copies removed; raises `RecordNotFound` when gone).
+- Produces: `Lot::CHANGED = "This lot changed. Check the quantity and try again."`; `Lot#revise!(attributes = {}, shown_quantity: nil, **more) -> Lot` (it assigns `attributes.merge(more)`: 16 existing calls in `spec/` pass the attributes without braces, and must keep working unchanged); `Lot#remove! -> Integer` (the copies removed; raises `RecordNotFound` when gone).
 
-Behaviour: `revise!` calls `lock!` first inside its transaction (reload; SQLite already holds the write lock), then refuses with `Lot::CHANGED` on `quantity` when `shown_quantity.present?` and it is not the stored quantity, then assigns. `LotsController#update` passes `shown_quantity: params[:shown_quantity]`, passes `location:` only when the request has the key, and on the stale refusal redraws with the current quantity in the field; `edit.html.erb` passes `shown_quantity:` to `lots/form` (the partial already has the local): the submitted value on an ordinary 422, `@lot.quantity_in_database` otherwise. `remove!` is `with_lock { quantity.tap { destroy! } }`. `LotsController#destroy` loads the entry first, calls `remove!`, and says the number it returns. `BulkRemoval#undo!` does `lock!` then `raise NotUndoable unless undoable?` inside its transaction.
+Behaviour of `revise!`, inside its transaction and before assigning anything: `owner = account_id`; `lock!` (reload; SQLite already holds the write lock); `raise ActiveRecord::RecordNotFound unless account_id == owner` (decision 10, "through the account": a later feature may move a row in place); then, when `shown_quantity.present?` and `shown_quantity.to_s != quantity.to_s`, `errors.add(:quantity, :stale, message: CHANGED)` and `raise ActiveRecord::RecordInvalid, self`.
+
+`LotsController#update` passes `shown_quantity: params[:shown_quantity]` and passes `location:` only when the request has the key. In its `rescue ActiveRecord::RecordInvalid`: if `@lot.errors.of_kind?(:quantity, :stale)`, set `@form.quantity = @lot.quantity.to_s` and `@shown_quantity = @lot.quantity`; otherwise `@shown_quantity` stays what was submitted. `edit.html.erb` passes `shown_quantity: @shown_quantity || params[:shown_quantity].presence || @lot.quantity_in_database` to `lots/form` (the partial already has the local). A send with no shown quantity is not checked (accepted, spec decision 10).
+
+`remove!`: inside `with_lock`, the same owner check, then `quantity.tap { destroy! }`. `with_lock` reloads, so `LotsController#destroy` takes `entry = @lot.entry` first, calls `remove!`, and says the number it returns. `BulkRemoval#undo!` does `lock!` then `raise NotUndoable unless undoable?` inside its transaction.
 
 **Test cases:**
 - Model, each as "read the lot, cross or move, then write the stale object", once with `Lot::Move` and once with `Lot::Crossing`:
@@ -221,35 +227,40 @@ Behaviour: `revise!` calls `lock!` first inside its transaction (reload; SQLite 
   - `merges only what is left when no quantity is shown` — the same without `shown_quantity` and without a quantity attribute: the twin gains 1.
   - `finds no lot to edit or remove once all have moved` (AC-6.2) — `revise!` and `remove!` raise `RecordNotFound`, nothing changes (crossing; and a whole `Lot::Move` that merged into a twin).
   - `removes what is left` (AC-6.3) — returns 1.
+  - `finds no lot whose row left the account` — `update_columns(account_id: other.id)`; the stale object's `revise!` and `remove!` raise `RecordNotFound`, nothing written.
   - `restores a bulk removal once for two that read it` (AC-6.4) — two `BulkRemoval.find`s; second `undo!` raises `NotUndoable`; quantities restored once.
 - Request (`PATCH lot_path`, `DELETE lot_path`):
   - `answers the old edit page with 422, the current quantity and the sentence` — GET edit, move, PATCH with `shown_quantity: "3"`; body has `Lot::CHANGED` and `value="1"` in quantity and `shown_quantity`; then a second PATCH as redrawn saves.
   - `keeps the shown quantity through another refusal` — a bad price with `shown_quantity: "3"` redraws the hidden field as 3.
-  - `says the copies it removed` — DELETE after a partial move: "Removed 1 × …".
-  - `answers 404 for a removal of a lot that has moved` — no notice.
-- Existing `spec/requests/lots_spec.rb`, `spec/models/lot_spec.rb`, `spec/requests/lot_locations_spec.rb` and bulk removal specs still pass.
+  - `says the copies it removed` — DELETE after a partial move: "Removed 1 × …". (A pin: it passes before the change, since the request reads the lot fresh; the red cases are the model's and the edit's 422.)
+  - `answers 404 for a removal of a lot that has moved` — no notice. (A pin, likewise.)
+- Existing specs still pass: `spec/requests/lots_spec.rb` (its place race included), `spec/models/lot_spec.rb`, `spec/models/lot_proxy_isolation_spec.rb`, `spec/models/number_entry/line_spec.rb`, `spec/models/scanner/sitting_entry_spec.rb`, `spec/lib/wyrms_hoard/scanner_findings/sitting_report_spec.rb` and the bulk removal specs.
 
 **Implements:** FR-1 | **Satisfies:** AC-6.1 to 6.4
 **Depends on:** T2
-**Wave:** 2
+**Wave:** 3
 
-## Wave 3: The page
+## Wave 4: The page and the standing checks
 
 ### Task T4: Controller, route, move page and landing
 
 **Files:**
 - Create: `app/controllers/concerns/crosses_collections.rb`, `app/controllers/lots/crossings_controller.rb`, `app/views/lots/crossings/new.html.erb`, `spec/requests/lot_crossings_spec.rb`
-- Modify: `config/routes.rb` (`resource :crossing, only: %i[new create], module: :lots` under `resources :lots`), `app/controllers/concerns/collection_landing.rb` (add `"lots/crossings"` to the card list), `spec/import_apply_core_spec.rb` (the concern, controller and view)
+- Modify: `config/routes.rb` (`resource :crossing, only: %i[new create], module: :lots` under `resources :lots`), `app/controllers/concerns/collection_landing.rb` (add `"lots/crossings"` to the card list), `app/helpers/lots_helper.rb`, `spec/import_apply_core_spec.rb` (the concern, controller and view), `spec/support/collection_pages.rb`, `spec/requests/drawn_for_forms_spec.rb`, `spec/requests/household_wording_spec.rb`, `spec/requests/household_result_lines_spec.rb`
 
 **Interfaces:**
 - Consumes: `Lot::Crossing`, `Household::Crossing.stamp`, `DrawnForCollection::RELOAD`, `collection_landing(address, account:)`, `Location::Choices`, `location_options`, `lot_line`, `lot_place`, `set_number`, `by_collection`.
 - Produces: `CrossesCollections` with private `other_kind -> String`, `other_collection -> Account`, `household_stamp -> String` (all `helper_method`), `refuse_crossing`; routes `new_lot_crossing_path(lot)`, `lot_crossing_path(lot)`; controller `lots/crossings`.
 
-`CrossesCollections`: `before_action` 404 (`raise ActiveRecord::RecordNotFound`) unless `Current.households_show?`; for a request that is not GET/HEAD, 404 unless `params[:direction] == other_kind`; `rescue_from Household::Crossing::Refused, with: :refuse_crossing`, which does `redirect_to collection_landing(request.fullpath, account: Current.account), status: :see_other, alert: DrawnForCollection::RELOAD`.
+`CrossesCollections`: `before_action` 404 (`raise ActiveRecord::RecordNotFound`) unless `Current.households_show?`; (memoise `other_collection`, which `household_stamp` asks for too); for a request that is not GET/HEAD, 404 unless `params[:direction] == other_kind`; `rescue_from Household::Crossing::Refused, with: :refuse_crossing`, which does `redirect_to collection_landing(request.fullpath, account: Current.account), status: :see_other, alert: DrawnForCollection::RELOAD`.
 
 `Lots::CrossingsController`: `new` reads `Current.account.lots.includes({ location: :parent }, entry: :set).find(params[:lot_id])`; `create` reads **no** lot before `Lot::Crossing#call!` and passes `copies: params.expect(move: %i[copies location_id])[:copies].to_s` (absent is blank), `to: params[:direction]`, `stamp: params[:household_stamp]`; on success 303 to `catalog_entry_path(move.lot.entry, **card_params)`; on `RecordInvalid` reads the lot and redraws with 422. Line: `"Moved N × Name (SET · 1) to the household collection[, <place label>][, and R is|are still in your collection]."`, and for `to: "personal"` "to your collection" and "in the household collection"; numbers delimited.
 
 View: exactly the design doc's "A lot: the move page" (in `lots/moves/new.html.erb`'s shape, `main.c-main.c-page.c-household`, appbar and tabbar): title "Move copies · Wyrm's Hoard"; heading, stats (`lot_line · lot_place · ×N · in your collection|in the household collection`), hidden `direction` and `household_stamp` (`kind` is added by `form_with`), Copies, the picker over `Location::Choices.new(other_collection)` with `[["No location", ""]]` leading and nothing left out (drawn even when the destination has no place), its hint, the price line only when the lot has a price and the currencies differ (`Price paid stays <%= @lot.price_paid %> and is read in <%= other_collection.currency %> there.`), "Move to household" / "Move to my collection", Cancel.
+
+`lots_helper.rb`: the redraw and the page draw a lot's condition by `conditions.fetch(lot.condition)`, which raises `KeyError` for one the vocabulary no longer lists (AC-3.10). `lot_condition`, `lot_summary` and `lot_label` fetch with a fallback, `fetch(lot.condition) { [ lot.condition.humanize, lot.condition.humanize ] }`, as `decks_helper.rb` does.
+
+**The standing checks, in this task, since the new route turns them red:** `spec/support/collection_pages.rb` gains `crossing_pages(records)` (`[ new_lot_crossing_path(records[:lot]) ]`), `crossing_write_routes` (the `write_routes` whose controller includes `CrossesCollections`) and `crossings_show?(records)` (`records[:account].shared? || records[:account].user.household_collection_shows?`, asked at each call). `pages(records)` appends `crossing_pages` only then. `pages_after_a_write` ends, only then, with one crossing and its landing page: `create(:lot, account: records[:account], entry: records[:card], finish: "nonfoil", price_paid_cents: 1, quantity: 2)`, `post lot_crossing_path(lot)` with `kind`, `direction` (the other kind), `household_stamp` and `move: { copies: "1", location_id: "" }`, `follow_redirect!`, `yield "a crossing's line"`. The drawn-for crawl subtracts `crossing_write_routes` from its guard when crossings don't show, and expects one `input[name=household_stamp]` in every form posting to one. The wording spec's route guard adds `crossing_pages(records)` always; its `allowed_sentences` gains, each with the reason "the member's own collection, the destination, seen from the household's (spec 139)": "Move copies of … to your collection", "Place in your collection", "Only you can see them there.", "Move to my collection", and "Moved … to your collection…". The result-lines table gains `"lots/crossings#create"` (a partial move from the household collection: `post lot_crossing_path(owned)` with `direction: "personal"`, `household_stamp:`, `move: { copies: "1", location_id: "" }`), and one example pins the whole-lot line "Moved 2 × House Card (…) to your collection." with the reason: a crossing names the collection the copies went to (spec 113). Each new expectation is seen to fail when its sentence, stamp field or page is left out (try one by hand, then restore).
 
 **Test cases:**
 
@@ -260,25 +271,29 @@ A request spec, with `sign_in_as`, `use_household_collection`, `drawn_for_own` a
 - `says what becomes of the price only when the currencies differ` (AC-4.1) — "4.00"/"1234.50", equal currencies, no price.
 - `moves and says where` (AC-1.3, 1.4, 1.6, 2.2, 2.4) — each exact line, `from=collection` carried.
 - `keeps a household of one in the household collection` (AC-2.3).
-- `answers 422 with the field's error` (AC-3.1 including absent, 3.2, 3.10).
-- `answers 404` (AC-3.3, 3.4, 3.6 with no kind and own kind, 3.7).
+- `answers 422 with the field's error` (AC-3.1 including absent, 3.2, 3.10 for a finish and for a condition; the page's GET answers 200 for both too).
+- `answers 404` (AC-3.3, 3.4 for the page and the send, 3.6 with no kind and own kind, 3.7).
+- `runs the same statements whatever either collection holds` — `count_queries` (as other request specs do) around one move with 1 and with 20 other lots in each collection (NFR).
 - `leaves kind=shared to the drawn-for rule when households do not show` (AC-3.6).
 - `refuses a page drawn before the switch` (AC-3.5).
-- `moves nothing for a page drawn in the household since left` (AC-3.8) — GET as household A's member, leave and join B as the household helpers and `Household::Leaving` do, POST with the old stamp: card page, `DrawnForCollection::RELOAD`, no collection changed; also no stamp and an altered one, with no Referer.
+- `moves nothing for a page drawn in the household since left` (AC-3.8) — GET as household A's member, leave and join B as the household helpers and `Household::Leaving` do, POST with the old stamp: card page, `DrawnForCollection::RELOAD`, no collection changed; also no stamp, an altered one and `household_stamp[]=x`, with no Referer.
 - `answers a household page sent after a change of household` (AC-3.8a) — in the own collection the drawn-for alert; switched into B's, the reload alert on the collection page.
 - `lands the switch on the card's page` (AC-1.9) — POST `working_collection_path` with `return_to: new_lot_crossing_path(lot)`.
 - `sends a visitor to sign in`.
+- The four standing specs and `spec/requests/drawn_for_spec.rb` pass.
 
-**Implements:** FR-1, FR-2 | **Satisfies:** AC-1.2 to 1.4, 1.7, 1.9, 2.1 to 2.4, 3.1 to 3.8a, 4.1
+In the household collection the title reads "Move copies · Household · Wyrm's Hoard" (the layout adds the word).
+
+**Implements:** FR-1, FR-2 | **Satisfies:** AC-1.2 to 1.4, 1.7, 1.9, 2.1 to 2.4, 3.1 to 3.8a, 3.10, 4.1
 **Depends on:** T2
-**Wave:** 3
+**Wave:** 4
 
-## Wave 4: The way in and the standing checks
+## Wave 5: The way in
 
 ### Task T5: The row menu item
 
 **Files:**
-- Modify: `app/views/catalog/entries/_copies.html.erb`, `spec/requests/lot_crossings_spec.rb`
+- Modify: `app/views/catalog/entries/_copies.html.erb`, `spec/requests/lot_crossings_spec.rb`, `spec/requests/household_wording_spec.rb` (allow "Move to my collection…", same reason)
 
 **Interfaces:**
 - Consumes: `new_lot_crossing_path`, `Current.households_show?`, `by_collection`.
@@ -294,29 +309,11 @@ The spec's claim that the item costs no query is verified by reading (`household
 
 **Implements:** FR-2 | **Satisfies:** AC-1.1
 **Depends on:** T4
-**Wave:** 4
+**Wave:** 5
 
-### Task T6: The standing checks learn crossings
+## Wave 6: The flow and the rules
 
-**Files:**
-- Modify: `spec/support/collection_pages.rb`, `spec/requests/drawn_for_forms_spec.rb`, `spec/requests/household_wording_spec.rb`, `spec/requests/household_result_lines_spec.rb`
-
-**Interfaces:**
-- Consumes: T4's routes; `CrossesCollections`; `Household::Crossing.stamp`.
-- Produces: `CollectionPagesHelpers#crossing_pages(records) -> Array<String>`, `#crossing_write_routes -> Array<String>`, `#crossings_show?(records) -> Boolean`.
-
-`crossing_write_routes` = the `write_routes` whose controller includes `CrossesCollections`. `crossings_show?(records)` = `records[:account].shared? || records[:account].user.household_collection_shows?`, asked at each call. `pages(records)` appends `crossing_pages(records)` (`[ new_lot_crossing_path(records[:lot]) ]`) only then. The drawn-for crawl subtracts `crossing_write_routes` from its guard when they don't show, and expects one `input[name=household_stamp]` in every form posting to one. The wording spec's route guard adds `crossing_pages(records)` always; its `allowed_sentences` gains, each with the reason "the member's own collection, the destination, seen from the household's (spec 139)": the heading "Move copies of … to your collection", "Place in your collection", "Only you can see them there.", "Move to my collection" (button) and "Move to my collection…" (menu), and the line "Moved … to your collection…". The result-lines table gains `"lots/crossings#create"` (a partial move from the household collection: `post lot_crossing_path(owned)` with `direction: "personal"`, `household_stamp:`, `move: { copies: "1", location_id: "" }`), and one example pinning the whole-lot line "Moved 2 × House Card (…) to your collection." with the reason: a crossing names the collection the copies went to (spec 113).
-
-**Test cases:**
-- The three request specs and `spec/requests/drawn_for_spec.rb` pass, and each new expectation is seen to fail when the crossing page, its stamp field or its sentence is left out (try one by hand, then restore).
-
-**Implements:** FR-2 | **Satisfies:** AC-2.4
-**Depends on:** T4
-**Wave:** 4
-
-## Wave 5: The flow and the rules
-
-### Task T7: A system example, and the tenancy rule
+### Task T6: A system example, and the tenancy rule
 
 **Files:**
 - Create: `spec/system/lot_crossings_spec.rb`
@@ -332,14 +329,14 @@ The rule gains one line: a write of two accounts goes only through `Household::C
 - `gives copies to the household from a card's page at 360px` — Given a household of two and a lot of 3 in the own collection, when the page is opened at 360px it doesn't scroll sideways; the row menu's "Move to household collection…" is followed by keyboard, 2 copies go to "Shelf box", and the status says the line; then the switch shows them in the household collection.
 
 **Implements:** FR-2 | **Satisfies:** AC-1.1 to 1.3
-**Depends on:** T5, T6
-**Wave:** 5
+**Depends on:** T5
+**Wave:** 6
 
-## Wave 6: Integration Verification
+## Wave 7: Integration Verification
 
 **Implements:** All FRs | **Satisfies:** All ACs
 **Depends on:** All earlier waves
-**Wave:** 6
+**Wave:** 7
 
 - `bin/ci checks`, then `PARALLEL_TEST_PROCESSORS=2 bin/ci fast`, then `bin/rspec spec/system/lot_crossings_spec.rb spec/system/lot_moves_spec.rb spec/system/households_spec.rb`; all pass. The full suite runs in the pre-push hook, with a slot.
 - Each acceptance criterion checked against an example and recorded in `verification.md`.
