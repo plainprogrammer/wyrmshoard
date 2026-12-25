@@ -367,8 +367,8 @@ RSpec.describe "A write drawn for one collection", type: :request do
 
       expect(unchecked).to eq(%w[
         Admin::Catalogs::OperationRetriesController Admin::Catalogs::OperationStartsController Admin::CatalogsController
-        Admin::Jobs::DiscardsController Admin::Jobs::RetriesController Admin::JobsController Admin::SignUpSettingsController
-        Admin::Users::DeletionsController Admin::UsersController Households::InvitationsController
+        Admin::Jobs::DiscardsController Admin::Jobs::RetriesController Admin::JobsController Admin::PriceRefreshesController
+        Admin::SignUpSettingsController Admin::Users::DeletionsController Admin::UsersController Households::InvitationsController
         Households::JoinConfirmationsController Households::Members::RemovalsController Households::MembersController
         Households::Memberships::RemovalsController Households::MembershipsController HouseholdsController LicencesController
         PasswordResetsController RegistrationsController Scanner::Measurements::CapturesController Scanner::Measurements::EventsController

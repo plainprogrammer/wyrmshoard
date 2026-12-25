@@ -13,10 +13,17 @@ RSpec.describe "the price source contract is core", type: :model do
        app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb app/models/wish/market_prices.rb
        app/views/wishes/_prices.html.erb]
   end
+  # Spec 132 FR-1: the price log's page is core too, so a source's name reaches it only from its stored row.
+  let(:price_log_files) do
+    %w[app/controllers/admin/price_refreshes_controller.rb app/helpers/price_refreshes_helper.rb
+       app/views/admin/price_refreshes/index.html.erb app/views/admin/price_refreshes/_run.html.erb]
+  end
+  # An assignment or a merge into the price source registry, in any of the ways Ruby writes one.
+  let(:registration) { /Prices\.sources\s*(\[[^\]]*\]\s*=(?!=)|=(?!=)|\.(merge!|store\b|update\b))/ }
   let(:core_files) do
     %w[app/models/prices.rb app/models/prices/**/*.rb app/models/price_source.rb app/models/price_series.rb app/models/current_price.rb app/models/price_change.rb app/models/price_refresh_run.rb app/jobs/prices/**/*.rb
        config/initializers/price_history.rb]
-      .concat(price_display_files)
+      .concat(price_display_files, price_log_files)
       .flat_map { |pattern| Rails.root.glob(pattern) }
   end
 
@@ -36,6 +43,21 @@ RSpec.describe "the price source contract is core", type: :model do
 
     expect(covered).to include("app/models/prices/history_level.rb", "app/models/prices/history_catch_up.rb", "app/models/prices/tracked_printings.rb",
                                "app/models/prices/twins.rb", "config/initializers/price_history.rb")
+  end
+
+  it "covers the price log's files" do
+    covered = core_files.map { |file| file.relative_path_from(Rails.root).to_s }
+
+    expect(covered).to include(*price_log_files)
+  end
+
+  # Spec 132 AC-1.9. It reads the code, not the registry, so a source an example adds doesn't count.
+  it "keeps to one registered price source, or the price log needs a choice of source" do
+    registered = Rails.root.glob("{app,config,lib}/**/*.{rb,rake,erb}").flat_map do |file|
+      [ file.relative_path_from(Rails.root).to_s ] * file.read.scan(registration).size
+    end
+
+    expect(registered.size).to eq(1), "the price log page needs a choice of source: price sources are registered in #{registered}"
   end
 
   it "has a matcher that flags a name, so the guard can fail" do

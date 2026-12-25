@@ -1,0 +1,8 @@
+<%# locals: (run:) %>
+<%# One run of the log. It asks the run for no association: the source is the page's, and a read per row would cost one. %>
+<%= tag.li class: "c-runlog__run", id: dom_id(run) do %>
+  <div class="c-runlog__head">
+    <%= utc_time(run.started_at) %>
+    <span class="c-runlog__status"><%= price_run_status(run) %></span>
+  </div>
+<% end %>
