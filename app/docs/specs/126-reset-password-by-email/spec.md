@@ -8,6 +8,7 @@
 **Branch:** `126-reset-password-by-email`
 **Issue:** [#395](https://github.com/plainprogrammer/wyrmshoard/issues/395)
 **Decision record:** [ADR 0037](../../adr/0037-password-reset-by-signed-link.md)
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`release-and-deploy.md`](../../architecture/release-and-deploy.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
