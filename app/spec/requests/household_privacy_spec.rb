@@ -141,8 +141,8 @@ RSpec.describe "A household's privacy", type: :request do
     [ rails_blob_path(blob), rails_disk_service_path(token, filename: blob.filename) ]
   end
 
-  def blob_answers(upload)
-    blob_paths(upload).map do |path|
+  def blob_answers(paths)
+    paths.map do |path|
       get path
       response.status
     end
@@ -267,7 +267,7 @@ RSpec.describe "A household's privacy", type: :request do
       end
 
       it "serves nobody else its stored file" do
-        expect(blob_answers(theirs.upload)).to eq([ 404, 404 ])
+        expect(blob_answers(blob_paths(theirs.upload))).to eq([ 404, 404 ])
       end
 
       it "refuses a write of the requester's own that names one of its places, zones or proxies", :aggregate_failures do
@@ -350,39 +350,45 @@ RSpec.describe "A household's privacy", type: :request do
   # The household collection, asked for by someone who can't reach it, on a session that says it works in the household
   # collection: theirs resolves to their own household's collection when they have one, and else to their own account.
   describe "the household collection, to a user who isn't in the household (AC-4.2)" do
-    def expect_no_way_in(theirs, user, kind:)
+    # The household's records and its stored file as furnished, every kind of record there to be asked for.
+    def furnished_household_by(user)
+      theirs = furnish(user, "Shared", number: "1", household: true)
+      expect(snapshot(shared)).to all(be_present)
+      [ theirs, blob_paths(theirs.upload) ]
+    end
+
+    def expect_no_way_in(theirs, file, user, kind:)
       use_household_collection(user)
       before = snapshot(shared)
 
-      expect(before).to all(be_present) # every kind of record is there to be asked for
       expect(answered(theirs, kind:)).to eq([])
       expect(shown_of(theirs, kind:)).to eq([])
-      expect(blob_answers(theirs.upload)).to eq([ 404, 404 ])
+      expect(blob_answers(file)).to eq([ 404, 404 ])
       expect(snapshot(shared)).to eq(before)
     end
 
     it "gives nothing to a user alone in another household", :aggregate_failures do
-      theirs = furnish(ada, "Shared", number: "1", household: true)
+      theirs, file = furnished_household_by(ada)
       eve = create(:user, name: "Eve")
       as(eve, household: false)
 
-      expect_no_way_in(theirs, eve, kind: drawn_for_own)
+      expect_no_way_in(theirs, file, eve, kind: drawn_for_own)
     end
 
     it "gives nothing to a member of another household that has a collection of its own", :aggregate_failures do
-      theirs = furnish(ada, "Shared", number: "1", household: true)
+      theirs, file = furnished_household_by(ada)
       eve, = household_of_two
       as(eve, household: false)
 
-      expect_no_way_in(theirs, eve, kind: drawn_for_household)
+      expect_no_way_in(theirs, file, eve, kind: drawn_for_household)
     end
 
     # Sam's browser stays signed in, so the session asking is the one that made the records, its Undos included.
     it "gives nothing to a member who was removed, not even what they made there", :aggregate_failures do
-      theirs = furnish(sam, "Shared", number: "1", household: true)
+      theirs, file = furnished_household_by(sam)
       Household::Leaving.new(user: ada).remove!(sam.id)
 
-      expect_no_way_in(theirs, sam, kind: drawn_for_own)
+      expect_no_way_in(theirs, file, sam, kind: drawn_for_own)
     end
   end
 end
