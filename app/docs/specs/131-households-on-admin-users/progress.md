@@ -7,3 +7,8 @@ Phase: specify — complete — 2026-12-25
 Ruling: Native mode, each acceptance criterion a task — bounded mini-spec with no plan, as the coordinator confirmed — the brief's implementer subagents are not used for one page's change
 Ruling: Baseline is bin/ci fast with two workers, not the full suite — the full run needs a coordinator slot and is taken before the push — a system spec already failing on the base would show only then
 Phase: execute — started — 2026-12-25
+Task 1: households on the users page (AC-1.1 to AC-1.8) — complete — c30f48e7
+Task 2: long names on both admin pages (AC-1.9) — complete — 4cf0cd2d
+Task 3: the household's sentence on the delete confirmation (AC-2.1 to AC-2.3) — complete — c30f48e7
+Ruling: Between 640 and 899px of container both admin tables keep the narrow layout — five columns broke "Admin" and an email address mid-word at 820px, seen in screenshots — the maintainer may want the columns at that width
+Phase: execute — complete — 2026-12-25
