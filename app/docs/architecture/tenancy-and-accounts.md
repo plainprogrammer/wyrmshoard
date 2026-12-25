@@ -371,3 +371,4 @@ Deleting a user removes, in this order, their membership (deleted without the me
 | 2026-12-24 | Spec 120 (households of several users: invitation codes, joining, the household page, the code's lookup as a cross-account read, the attempt limit and the admin's refusal; #381) | #558 |
 | 2026-12-24 | Spec 125 (the price refresh also reads across accounts which printings and cards wishes name; #493) | spec 125's pull request |
 | 2026-12-24 | Spec 122 (leaving a household and removing a member, `Household#admit!` as the one place a membership is replaced, the removed member's alert, the accepted limits and what is owed to #383 and #384; #382) | spec 122's pull request |
+| 2026-12-24 | Spec 126 (password reset by email: when it is offered, the signed link, asking and setting, what ends a link and a session, the limits and the client key, the delivery job, what stays out of logs, the accepted limits; ADR 0037; #395) | spec 126's pull request |

@@ -458,3 +458,4 @@ The proof stops each instance it boots and compares databases (the previous rele
 | 2026-12-24 | Spec 119 AC-1.5 (`WYRMS_HOARD_PRICE_HISTORY` passed through Compose, checked by `spec/image_publishing_spec.rb`; `config/deploy.yml`'s commented lines are owed to the maintainer; #368) | #556 |
 | 2026-12-24 | Spec 120 decision 15 and AC-4.3 to AC-4.5 (a restore ends every household invitation code; the next seed's household of two and live code; the restore leg's second allowance; #381) | #558 |
 | 2026-12-24 | Spec 122 AC-4.4 (the next seed's removed member, whose alert is owed; #382) | spec 122's pull request |
+| 2026-12-24 | Spec 126 (`WYRMS_HOARD_URL`: its shape, what stops a boot, the warning with mail and no address, the Compose pass-through; Action Mailer's silenced log; #395) | spec 126's pull request |
