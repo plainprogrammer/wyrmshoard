@@ -41,6 +41,10 @@ The parts that come and go (spec 105 decisions 3, 4 and 5). A part that is absen
 <!-- no market price, and a price from the printings when no printing is named -->
 <span class="c-wish__market is-muted">No market price</span>
 <span class="c-wish__market">Market from <span class="is-data">$1.42</span></span>
+<!-- a price in another currency than the account's, written with its code -->
+<span class="c-wish__market">Market from <span class="is-data">$2.10 USD</span></span>
+<!-- a twin's price: the tag after the amount, inside the market line (spec 124 decision 5, AC-1.7) -->
+<span class="c-wish__market">Market <span class="is-data">$3.10</span> <span class="c-price__tag">English printing</span></span>
 ```
 
 **Why a row, not a tile (spec 105 decision 2).** A wish carries two counts, two prices, a tag and a note, which a grid tile cannot hold in a readable line, and spec 094's own sketch is rows. `UnownedTile` stays the tile for a card you don't own wherever a tile is shown (search results, a card's printings); a grid of wishes, if one is ever asked for, would use that pattern. The Wishlist page is a list. The row says "You own 0" in words, as the tile says "Not owned", and never fades, tints or overlays the image.
@@ -55,7 +59,7 @@ The parts that come and go (spec 105 decisions 3, 4 and 5). A part that is absen
 | Swords to Plowshares | Any printing · Foil | Want 1 · You own 3 | Market from $2.10 | You'd pay $2.50 | At or under your price | none |
 | Mana Crypt | 2XM · 270 · Retired · Foil | Want 1 · You own 0 | No market price | You'd pay $40.00 | none | none |
 | Force of Will | ALL · 28 · Nonfoil | Want 9,999 · You own 1,204 | Market $62,000.00 | You'd pay $55,000.00 | none | none |
-| A card in two currencies | Any printing · Any finish | Want 1 · You own 0 | Market from $2.10 | You'd pay £3.00 | none (two currencies) | none |
+| A card in two currencies | Any printing · Any finish | Want 1 · You own 0 | Market from $2.10 USD | You'd pay £3.00 | none (two currencies) | none |
 | A card with no image | Any printing · Any finish | Want 1 · You own 0 | Market from $0.25 | none | none | none |
 
 The menu names of the same rows (see "The menu" below):
@@ -87,23 +91,21 @@ The menu names of the same rows (see "The menu" below):
 - "You own" is an exact match: the copies of the card, or of the printing the wish names, narrowed to the finish when it names one. A copy with no recorded finish counts only towards "any finish"; copies in decks count; proxies never do (spec 110 decision 6).
 - A named printing always shows its finish, "Nonfoil" included: "ALL · 28 · Nonfoil", "C21 · 263 · Foil". A wish for any printing says "Any printing", and a wish for any finish says "Any finish".
 - "Retired" is a `c-tag` after the printing's set and number, this spec's choice (the printings page writes it as muted text). A wish on a printing the catalog retires stays, tagged "Retired", as owned copies do (spec 094).
-- The tag is a success badge: `c-badge c-badge--success` with the check icon `Badge` draws, the words "At or under your price" and no class of its own. It shows only when both prices are present and in one currency. A row in two currencies shows both and no tag; a row with no market price shows no tag. The words and the icon carry the meaning, never the colour alone. Its label is longer than `Badge`'s one or two words, an exception `Badge` records: it is never cut or wrapped inside, about 165px wide, so it fits a 313px row on its own line.
+- The tag is a success badge: `c-badge c-badge--success` with the check icon `Badge` draws, the words "At or under your price" and no class of its own. It shows only when the row has both prices, the market price is in the account's currency and it is at or under the price you'd pay (spec 124 decision 4, AC-1.1, AC-1.2). A row in two currencies shows both and no tag, since nothing is converted (AC-1.8); a row with no market price shows no tag (AC-1.6). The words and the icon carry the meaning, never the colour alone. Its label is longer than `Badge`'s one or two words, an exception `Badge` records: it is never cut or wrapped inside, about 165px wide, so it fits a 313px row on its own line.
 - "You own" at or above "Want" is shown as is, with nothing marking it. A wish for 4 is one row.
-- The source and the date of the prices are the footer's, once per page, not a row's (spec 094 decision 9).
+- The source and the date of the prices are a note under the list, once, not a row's (`WishlistPage`; spec 124 decision 6, AC-1.9, which reads spec 094 decision 9's "footer line" as that note).
+- "Market $X" is the price of a wish that names a printing and a finish; a wish that leaves either open reads "Market from $X", even when only one price was found (spec 124 decision 3). Which price that is: [collection and lots](../../architecture/collection-and-lots.md#the-wish-list).
+- A row with no market price reads "No market price", muted, with or without a price you'd pay. A row whose collectible type has no price source shows no market line and no tag, and without a "You'd pay" it has no prices block (spec 124 decision 5, AC-1.6, AC-1.11).
+- A price that is another printing's carries `MarketPrice`'s tag, "English printing" (the language's name from the source), after the amount; a price in another currency than the account's is written with its code (spec 124 decision 5, AC-1.7, AC-1.8).
 - A row with no price, no tag or no note has no empty line where it would sit: the part is left out.
 
 **The menu (spec 105 decision 6).** The row's "…" is `TableActions`' `Menu`: Got it, Edit, then after a separator Remove (`c-menu__item--danger`, last, to a confirm page; `ConfirmPage`). The trigger's name carries the card, the printing and the finish, because one card can be wished twice: "Actions for Sol Ring, C21 · 263 · Foil" for a named printing and finish; "any printing" and "any finish" in lower case when the wish doesn't name one ("Actions for Lightning Bolt, any printing, any finish", "Actions for Swords to Plowshares, any printing, Foil", "Actions for Counterspell, MH2 · 267 · any finish"). A named printing is written as the printing line writes it, `SET · number`, and "Retired" is left out of the name. The trigger is `TableActions`' small icon button, 28px square with a mouse and at least 44px square on a touch screen (README, Touch rule, spec 075); a row near the bottom of a phone opens its menu clear of the tab bar (`Menu`, spec 074). Got it, Edit and Remove are `GotIt` and `AddToWishlist`.
-
-**The row as built today (spec 105 decision 17; spec 110 decision 10; spec 117 decision 1).** The page is built (#489), with Got it (#492), before prices (#491). The menu is the finished one: Got it, Edit, a separator and Remove. Until prices land:
-
-- the prices block holds only "You'd pay $X" when there is one: no "Market" line, no "No market price" and no tag; a row with no "You'd pay" has no prices block at all.
-
-The states in the table above are the finished page's.
 
 **Widths (spec 105 decisions 3 and 5).**
 
 - The width the row is measured at is 313px: a 360px phone, less the classic scrollbar and the page's 32px of gutters, as spec 060 measured. A live page's body also keeps the browser's 8px margins, so a container can be a few pixels narrower (312px, or 297px with a classic scrollbar); the row wraps rather than overflows, and a row never scrolls sideways at 313px.
 - The name, the printing line, the counts, the note and the prices break inside a word and may shrink: a 141-character name or a 200-character note with no space stays in a 313px row, breaking inside the word. The widest figures, "Want 9,999 · You own 1,204" and "Market $62,000.00 · You'd pay $55,000.00", fit at 313px.
+- "Market from $62,000.00 USD" with "English printing" and "You'd pay £99,999,999.99", and in one currency the same row with both tags, read whole, with no sideways scroll, at 313, 639, 640, 899 and 900px of container (spec 124 AC-3.4; `spec/system/wishlist_prices_spec.rb`).
 - The preview shows the part at both widths side by side, a 640px container and a 313px one, and an image that isn't 63:88 shown whole in the slot.
 
 **Focus and touch.** The name link and the menu trigger show the 2px `focus` ring on keyboard focus. Text takes only token colours (`ink`, `ink-muted`, `brand`, `success`). On a touch screen the "…" trigger takes the 44px floor from the existing Touch rule; nothing in the row sets a height of its own.

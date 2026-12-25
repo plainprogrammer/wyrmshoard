@@ -16,15 +16,20 @@
       <%= form_with url: wishes_path, method: :get, class: "c-filterbar", role: "search" do |form| %>
         <label class="c-input"><%= render "icons/search" %><%= form.search_field :q, value: @listing.query, placeholder: "Filter by name", "aria-label": "Filter by name" %></label>
         <div class="c-filterbar__filters">
-          <label class="c-select"><span class="c-field__label">Sort</span><%= form.select :sort, [ [ "Name", "name" ], [ "Newest", "newest" ] ], { selected: @listing.sort } %></label>
+          <label class="c-select"><span class="c-field__label">Sort</span><%= form.select :sort, [ [ "Name", "name" ], [ "Market price", "market" ], [ "Newest", "newest" ] ], { selected: @listing.sort } %></label>
           <%= form.submit "Filter", name: nil, class: "c-btn c-btn--secondary c-btn--sm" %>
         </div>
       <% end %>
       <% if @listing.matching_count.zero? %>
         <p class="c-empty">No cards match "<%= @listing.query %>". Check the spelling or try part of the name.</p>
       <% else %>
+        <% if @listing.over_price_sort_limit? %>
+          <p class="c-price__note">Sorting by market price works for up to <%= number_with_delimiter(Wish::List::PRICE_SORT_LIMIT) %> wishes. Filter by name to sort these.</p>
+        <% end %>
         <ul class="c-wishlist"><%= render partial: "wishes/row", collection: @listing.rows, as: :row, locals: { return_to: request.fullpath } %></ul>
-        <%= render "catalog/pagination", pagination: @listing.pagination, link_params: { q: @listing.query.presence, sort: (@listing.sort if @listing.sort == "newest") } %>
+        <%# Where the prices come from, once for the page's rows (spec 124 decision 6). %>
+        <% if (summary = @listing.price_summary) %><%= render "collections/price_note", prices: summary %><% end %>
+        <%= render "catalog/pagination", pagination: @listing.pagination, link_params: { q: @listing.query.presence, sort: (@listing.sort unless @listing.sort == "name") } %>
       <% end %>
     </div>
   <% end %>

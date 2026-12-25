@@ -6,11 +6,14 @@
 #
 # @see file:collection-and-lots.md
 class WishesController < ApplicationController
+  include PriceViewing
+
   before_action :set_wish, :set_back_path, only: %i[edit update destroy]
   before_action :set_named_entry, only: %i[edit update]
 
+  # Loaded here, not by the view, so no price is read while the page renders (spec 124 FR-2).
   def index
-    @listing = Wish::List.new(account: Current.account, query: params[:q], sort: params[:sort], page: params[:page])
+    @listing = Wish::List.new(account: Current.account, currency: price_currency, query: params[:q], sort: params[:sort], page: params[:page]).load
   end
 
   def edit

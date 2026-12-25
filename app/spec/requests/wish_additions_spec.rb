@@ -144,7 +144,7 @@ RSpec.describe "Adding to the wishlist from a card", type: :request do
         get wishes_path
         row = html.at_css("ul.c-wishlist li.c-wish")
         expect(row.css(".c-wish__body > *, .c-wish__prices > *").map { it.text.squish })
-          .to eq([ "Lightning Bolt", "M10 · 146 · Foil", "Want 1 · You own 0", "Note: for the cube", "You'd pay $4.00" ])
+          .to eq([ "Lightning Bolt", "M10 · 146 · Foil", "Want 1 · You own 0", "Note: for the cube", "No market price", "You'd pay $4.00" ])
       end
 
       it "keeps a price and note left blank and replaces them when given", :aggregate_failures do # AC-2.5

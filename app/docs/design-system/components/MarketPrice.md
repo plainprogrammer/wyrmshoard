@@ -1,6 +1,6 @@
 # MarketPrice
 
-What a printing trades for, with where the price comes from and the day it is current as of. It appears in two places: a block on the card page, one row per finish, and a Market cell in each row of the collection table with one note under the table. Nothing else shows a market price (spec 101 decision 8).
+What a printing trades for, with where the price comes from and the day it is current as of. It appears in three places: a block on the card page, one row per finish; a Market cell in each row of the collection table with one note under the table; and a line in each row of the Wishlist with one note under the list. Nothing else shows a market price (spec 101 decision 8; spec 124, which adds the wish row).
 
 **What the page provides**: the prices, read by `Prices::Reader` and prepared by the controller (a view runs no query); the words come from the source (its label for the series, its name, its address and its attribution text), so the pattern names no marketplace.
 
@@ -33,7 +33,7 @@ A `<section class="c-price">` in the item's body, after the card's details and b
 
 ## The collection table's cell and note
 
-The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. It also carries `c-table__market`, which hides the column and the note under the table for a container of 640 to 899px (spec 101 AC-2.8): the #208 and spec 048 sizing of the name column leaves that band no room for the column, and the widest realistic row (a 20-character name, a place, a paid price, a three-digit price with its currency code and the twin's tag) needs a table 859.5px wide, so it fits a container from 900px up. The price is in the phone line below 640px, a 640 to 899px table shows no market price, and the card page always does. The cell is one copy's price, never multiplied by the row's quantity.
+The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`, so it hides on a phone with the other optional columns. It also carries `c-table__market`, which hides the column for a container of 640 to 899px, and the same rule hides the note under the table, named as the table's later sibling (`.c-table ~ .c-price__note`), so a note that follows no table, such as the wish list's, shows at every width (spec 101 AC-2.8; spec 124 FR-2, AC-3.4): the #208 and spec 048 sizing of the name column leaves that band no room for the column, and the widest realistic row (a 20-character name, a place, a paid price, a three-digit price with its currency code and the twin's tag) needs a table 859.5px wide, so it fits a container from 900px up. The price is in the phone line below 640px, a 640 to 899px table shows no market price, and the card page always does. The cell is one copy's price, never multiplied by the row's quantity.
 
 ```html
 <th class="is-num is-opt c-table__market">Market</th>
@@ -53,15 +53,25 @@ The column is "Market", after "Paid": `th.is-num.is-opt` and `td.is-num.is-opt`,
 
 Below 640px of the container the Market column is hidden, and the price goes into the line under the name (`c-table__sub`), after the finish, condition and language and before the place, so the place stays last: "MH3 · 214 · Foil · NM · EN · $1.42 · Binder", and a price that is a twin's carries its tag after it: "MH3 · 214 · Foil · NM · JA · $3.10 English printing · Binder". A row with no price adds nothing to the line, which is then exactly what it was.
 
+## The wish row and the note under the list
+
+The row is `WishRow`'s: the market line is its `c-wish__market`, not a `c-price__amount`, and reads "Market $X", "Market from $X" or "No market price" muted. A twin's price carries `c-price__tag` after the amount, and a price in another currency is written with its code. The note is the table's, the same paragraphs and sentences, under the `ul.c-wishlist` and built from the prices the rows shown carry (`WishlistPage`, which also uses `c-price__note` for the line a price sort over its limit shows above the list) (spec 124 decisions 5 to 7, AC-1.7 to AC-1.10).
+
+```html
+<span class="c-wish__market">Market <span class="is-data">$3.10</span> <span class="c-price__tag">English printing</span></span>
+…
+<p class="c-price__note">TCGplayer market price via <a href="https://scryfall.com/docs/api" rel="noopener">Scryfall</a> · as of Nov 12</p>
+```
+
 ## States
 
-| State | Card page | Table |
-| --- | --- | --- |
-| Priced | amount per finish, source line, attribution | amount, note |
-| Finish with no price | "No price" muted | "—" muted |
-| No finish priced | "No market price for this printing." | every cell "—", note "No market price for the rows on this page." |
-| No finished refresh | "Market prices haven't been loaded yet." | cells "—", the note says the same |
-| Type with no source | no block | no column, no note |
-| Price in another currency | "$1.42 USD" and the sentence | "$1.42 USD" and the sentence once in the note |
+| State | Card page | Table | Wishlist |
+| --- | --- | --- | --- |
+| Priced | amount per finish, source line, attribution | amount, note | "Market $X" or "Market from $X", note |
+| Finish with no price | "No price" muted | "—" muted | the lowest of the other finishes asked, else "No market price" |
+| No finish priced | "No market price for this printing." | every cell "—", note "No market price for the rows on this page." | every row "No market price", the same note |
+| No finished refresh | "Market prices haven't been loaded yet." | cells "—", the note says the same | rows "No market price", the note says the same |
+| Type with no source | no block | no column, no note | no market line; no note when no row has a source |
+| Price in another currency | "$1.42 USD" and the sentence | "$1.42 USD" and the sentence once in the note | "$1.42 USD", no "At or under your price", the sentence once in the note |
 
 Both themes use tokens only; text holds 4.5:1 on `surface` and `surface-raised`.

@@ -1,6 +1,6 @@
 <%# locals: (row:, return_to:) %>
-<%# One wish (`WishRow`), with spec 110 decision 10's interim prices: what you'd pay and nothing else. The image is decorative:
-    the name is the link. A card with no printing has an empty slot and no link. %>
+<%# One wish (`WishRow`). The image is decorative: the name is the link. A card with no printing has an empty slot and no link.
+    A row with no market price to say (its type has no price source) and nothing you'd pay has no prices block. %>
 <% wish, printing = row.wish, row.printing %>
 <li class="c-wish">
   <% if printing && (image = catalog_url(printing.image_url)) %>
@@ -14,9 +14,7 @@
     <span class="c-wish__counts">Want <span class="is-data"><%= number_with_delimiter(wish.quantity) %></span> · You own <span class="is-data"><%= number_with_delimiter(row.owned) %></span></span>
     <% if wish.note %><span class="c-wish__note">Note: <%= wish.note %></span><% end %>
   </div>
-  <% if wish.max_price_cents %>
-    <div class="c-wish__prices"><span class="c-wish__pay">You'd pay <span class="is-data"><%= wish_price(wish.max_price_cents) %></span></span></div>
-  <% end %>
+  <% if row.market || wish.max_price_cents %><%= render "wishes/prices", wish:, market: row.market %><% end %>
   <details class="c-menu c-wish__menu" data-controller="menu">
     <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="<%= wish_menu_label(wish, row.name) %>"><%= render "icons/more" %></summary>
     <div class="c-menu__list">

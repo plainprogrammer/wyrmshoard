@@ -109,3 +109,4 @@
 
 - [No forced index for a small linear read](no-forced-index-for-a-small-linear-read.md) — accept it and record the figure and query plan in the area doc (spec 125 Gate A); forced plans are for costs that grow per slice
 - [Measure with a spec outside the tree](measure-with-a-spec-file-outside-the-tree.md) — a scratchpad spec run by absolute path gets factories and rollback: a Gate A figure with no code committed
+- [Design previews are unrendered](design-previews-are-unrendered.md) — no spec renders design-system previews; screenshot a changed one with a throwaway system spec opening its file:// URL (spec 124)

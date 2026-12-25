@@ -13,8 +13,9 @@ class StatementRecorder
   # The notifications to subscribe it to.
   EVENTS = /\A(sql\.active_record|render_template\.action_view|render_partial\.action_view)\z/
 
-  # The partials that make up the price block and the table's note, which must run no statement of any kind.
-  PRICE_VIEWS = %r{/(catalog/entries/_price|collections/_price_note)\.html\.erb\z}
+  # The partials that make up the price block, the note under a table or list and a wish row's prices, which must run no
+  # statement of any kind.
+  PRICE_VIEWS = %r{/(catalog/entries/_price|collections/_price_note|wishes/_prices)\.html\.erb\z}
 
   # One statement: the name of the database's configuration (`primary`, `prices`), its SQL, whether a page's template had begun to
   # render, and whether it ran inside a price partial.
