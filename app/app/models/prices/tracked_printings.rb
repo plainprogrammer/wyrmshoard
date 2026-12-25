@@ -24,8 +24,8 @@ module Prices::TrackedPrintings
       entries = Catalog::Entry.where(collectible_type:)
       named = Wish.where(catalog_entry_id: entries.select(:id)).distinct.pluck(:catalog_entry_id)
       cards = Wish.where(catalog_entry_id: nil).select(:catalog_identity_id)
-      # SQLite reads every searchable printing of the catalog for this, once a run, wished cards or none: accepted
-      # (spec 125, Gate A) rather than naming an index in the statement.
+      # A search for each wished card, through the catalog's index by card (spec 137), so the read grows with the wishes.
+      # No index is named in the statement: a rename would then break every run (spec 125, Gate A).
       named + entries.searchable.where(catalog_identity_id: cards).pluck(:id)
     end
   }.freeze

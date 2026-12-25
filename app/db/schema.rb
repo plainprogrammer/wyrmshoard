@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_180002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -100,7 +100,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_180002) do
     t.datetime "retired_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["catalog_identity_id"], name: "index_catalog_entries_on_catalog_identity_id"
+    t.index ["catalog_identity_id", "retired_at", "kind", "collectible_type"], name: "index_catalog_entries_on_identity_retired_kind_type"
     t.index ["catalog_set_id", "number", "language"], name: "index_catalog_entries_on_set_number_language"
     t.index ["catalog_set_id"], name: "index_catalog_entries_on_catalog_set_id"
     t.index ["collectible_type", "external_key"], name: "index_catalog_entries_on_collectible_type_and_external_key", unique: true
