@@ -36,3 +36,11 @@ Task T14: complete — commits d787eb34..84360d92 — tests: bin/ci fast 6311 ex
 Task T13: complete — commits 84360d92..df20d490 — tests: bin/ci checks exit 0; document-reading and household specs 347, 0 failures
 Finding: a write already being answered when a removal commits can finish into the household collection and leave a working-state row there; written as a limit in tenancy-and-accounts.md, read from code and not reproduced — noted
 Ruling: docs/releasing.md holds releases until spec 127 merges — spec 123 Delivery forbids a release between the two pull requests and spec 122 lifted the hold it relied on — a release held that the maintainer did not ask to hold
+Phase: execute — complete — 2026-12-24
+Phase: review — started — 2026-12-24
+Ruling: The review is recorded in verification.md with no evidence.md, coverage figure or chat sign-off — the coordinator brief and the project convention say so, the project declares no coverage command and a worker cannot ask in chat — an untested branch is found by the reviewer reading alone
+Finding: review M-3, a kind=shared form of an old household writes into a new one after joining and switching; the spec error scenario states it, for the maintainer — deferred
+Finding: review M-4, decision 13 preview sentences repeat and call another person file yours; spec words, with the coordinator — deferred
+Ruling: The review Minor findings M-1, M-2, M-5, M-6 are fixed in the one pass — they touch privacy, a rejoin and a rollback and are a few lines each — a change no second reviewer reads
+Ruling: M-2 is closed by discarding at the join, not by a membership check inside each write — a check would cover three of many writes and refuse cards a member added — a leftover row sits unreachable until a rejoin
+Phase: review — complete — 2026-12-24
