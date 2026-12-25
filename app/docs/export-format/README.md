@@ -133,7 +133,7 @@ A household lends copies of its collection to its members (spec 142). The copies
 
 | Field | Value | Meaning |
 |---|---|---|
-| `borrowed_by` | A string that isn't blank, of at most 100 code points | The name of the member who has the copies, as it is stored. It is not reshaped as a location's [name](#names) is. |
+| `borrowed_by` | A string that isn't blank, of at most 100 code points, holding no U+0000 | The name of the member who has the copies, as it is stored. It is not reshaped as a location's [name](#names) is. |
 | `from` | A [name](#names) of one of the file's locations, or `null` | The place the copies were borrowed from, where they belong when they come back; `null` for copies borrowed from no place, or from a place since removed. |
 
 ```json

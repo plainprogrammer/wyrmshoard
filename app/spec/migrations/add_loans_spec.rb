@@ -59,6 +59,23 @@ RSpec.describe AddLoans, :backup, :committed, type: :model do
                        "VALUES (#{account.id}, #{user.id}, datetime('now'), datetime('now'), #{place.id})")
   end
 
+  # The state of a run that stopped after `create_table`: in SQLite the table and its keys are one statement, and each
+  # index is one of its own after it. One old check has gone, the other not yet.
+  def stop_after_the_loans_table
+    connection.add_check_constraint :locations, "kind IN ('place', 'deck', 'deck_zone', 'loan')", name: "locations_kind_known_with_loan"
+    connection.add_check_constraint :locations, "length(name) BETWEEN 1 AND CASE WHEN kind = 'loan' THEN 100 ELSE 60 END",
+      name: "locations_name_length_by_kind"
+    connection.remove_check_constraint :locations, name: "locations_kind_known"
+    connection.create_table :loans do |t|
+      t.references :account, null: false, index: false, foreign_key: { on_delete: :cascade }
+      t.references :location, null: false, index: false, foreign_key: { on_delete: :cascade }
+      t.references :borrower, index: false, foreign_key: { to_table: :users, on_delete: :nullify }
+      t.references :zone, index: false, foreign_key: { to_table: :locations, on_delete: :nullify }
+      t.references :from_location, index: false, foreign_key: { to_table: :locations, on_delete: :nullify }
+      t.timestamps
+    end
+  end
+
   def expect_the_new_schema
     expect(checks).to eq(new_checks)
     expect(connection.table_exists?(:loans)).to be(true)
@@ -106,6 +123,21 @@ RSpec.describe AddLoans, :backup, :committed, type: :model do
 
     expect(everything).to eq(before)
     expect_the_new_schema
+  end
+
+  it "finishes a run that stopped with loans made, its indexes not, and an old check gone (AC-9.2)", :aggregate_failures do
+    down
+    fill
+    before = everything
+    stop_after_the_loans_table
+
+    up
+
+    expect(everything).to eq(before)
+    expect_the_new_schema
+    expect(connection.indexes(:loans).map { [ it.columns, it.unique ] }).to contain_exactly(
+      [ [ "account_id" ], false ], [ [ "location_id" ], true ], [ [ "borrower_id" ], false ], [ [ "zone_id" ], false ],
+      [ [ "from_location_id" ], false ])
   end
 
   it "runs again with nothing left to do (AC-9.2)", :aggregate_failures do

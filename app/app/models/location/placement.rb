@@ -33,7 +33,7 @@ module Location::Placement
     when nil then nil
     when "place" then name
     when "deck_zone" then { "deck" => deck_name, "zone" => zone }
-    when "loan" then { "borrowed_by" => name, "from" => from }
+    when "loan" then { "borrowed_by" => name.delete("\0"), "from" => from } # a user's name may hold U+0000, which the format refuses
     else raise ArgumentError, "a lot can't be in a location of kind #{kind.inspect}"
     end
   end

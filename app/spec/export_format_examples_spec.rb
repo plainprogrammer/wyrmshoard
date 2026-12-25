@@ -74,7 +74,7 @@ RSpec.describe "The export format's examples" do
       valid/decks-500.json valid/decks-all-formats.json valid/empty-v2.json valid/empty-v3.json valid/empty-v4.json valid/empty.json
       valid/location-name-60.json valid/locations-500.json valid/locations-nfd.json valid/lot-in-zone.json valid/lot-location-60.json valid/lot-location-nfd.json
       valid/proxies-v4.json valid/empty-v5.json valid/wishes-v5.json valid/household.json valid/household-borrowed.json])
-    expect(invalid.size).to eq(96)
+    expect(invalid.size).to eq(97)
     expect(comparison.size).to eq(33)
   end
 

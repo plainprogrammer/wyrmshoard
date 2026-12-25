@@ -92,10 +92,10 @@
       "pattern": "^([^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+( [^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+)*)?$"
     },
     "borrower_name": {
-      "description": "The name of the member who has borrowed copies, as it is stored: not blank, at most 100 code points.",
+      "description": "The name of the member who has borrowed copies, as it is stored: not blank, at most 100 code points, without U+0000.",
       "type": "string",
       "maxLength": 100,
-      "pattern": "\\S"
+      "pattern": "^[^\\u0000]*[^\\s\\u2028\\u0000][^\\u0000]*$"
     },
     "source_name": {
       "description": "The name of the location a borrowed lot came from, written as a location's name is, or null for none. The empty string passes the pattern so that minLength alone fails it.",

@@ -790,6 +790,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
     it "is not well-formed with a blank or too long name, a missing source, another key or a deck beside it", :aggregate_failures do
       expect(located(borrowed(""))).to eq([ %w[pattern /lots/0/location/borrowed_by] ])
       expect(located(borrowed("  "))).to eq([ %w[pattern /lots/0/location/borrowed_by] ])
+      expect(located(borrowed("Sam\u0000x"))).to eq([ %w[pattern /lots/0/location/borrowed_by] ]) # SQLite refuses it in a statement
       expect(located(borrowed("本" * 101))).to eq([ %w[maxLength /lots/0/location/borrowed_by] ])
       expect(located(borrowed(5))).to eq([ %w[type /lots/0/location/borrowed_by] ])
       expect(located("borrowed_by" => "Sam")).to eq([ %w[required /lots/0/location/from] ])

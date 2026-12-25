@@ -449,6 +449,11 @@
     "rule": "pattern",
     "at": "/lots/0/location/borrowed_by"
   },
+  "invalid/lot-location-borrower-nul.json": {
+    "why": "The borrower's name holds U+0000.",
+    "rule": "pattern",
+    "at": "/lots/0/location/borrowed_by"
+  },
   "invalid/lot-location-borrower-101.json": {
     "why": "The borrower's name is 101 characters, one more than a user's name can be.",
     "rule": "maxLength",

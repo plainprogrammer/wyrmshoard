@@ -749,6 +749,15 @@ RSpec.describe CollectionExport, type: :model do
       expect(JSONSchemer.schema(ExportFormatRules.schema(5), regexp_resolver: "ecma").valid?(file)).to be(true)
     end
 
+    it "leaves U+0000 out of a borrower's name, so the household's own file stays well-formed", :aggregate_failures do
+      lend("Sam\u0000Porter")
+
+      file = household_file
+
+      expect(file["lots"].map { it.dig("location", "borrowed_by") }).to eq([ "SamPorter" ])
+      expect(ExportFormatRules.problems(JSON.generate(file))).to eq([])
+    end
+
     it "folds the lots of one identity, one comparison key of the name and one source into the oldest's", :aggregate_failures do
       lend("SAM", 2, from: binder, added: Time.utc(2026, 10, 3), changed: Time.utc(2026, 10, 9))
       lend("sam", 3, from: binder, added: Time.utc(2026, 10, 2), changed: Time.utc(2026, 10, 4))
