@@ -7,6 +7,7 @@
 **Branch:** `131-households-on-admin-users`
 **Issue:** [#389](https://github.com/plainprogrammer/wyrmshoard/issues/389), households lane
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md), [spec 113](../113-households-design-system/spec.md) (decision 9, ruling 7: the words), [spec 120](../120-join-household-with-code/spec.md) (decision 14), [spec 122](../122-leave-or-be-removed/spec.md), [spec 123](../123-household-shared-collection/spec.md) (decision 11, the household collection)
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
