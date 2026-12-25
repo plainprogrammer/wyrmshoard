@@ -43,10 +43,12 @@ module WyrmsHoard
     # optional port and an optional trailing slash, which leaves no room for a user name, a path, a query or a fragment.
     # `/i` also matches some letters outside ASCII (`ſ` for s), so the text is checked to be ASCII beside it.
     URL_SHAPE = %r{\A(https?)://(\[[0-9a-f:.]+\]|[a-z0-9_.-]+)(?::(\d+))?/?\z}i
+    # A host name: labels of letters, digits, "_" and inner hyphens, between single dots, with the root's dot allowed.
+    HOST_NAME = /\A(?:[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.)*[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.?\z/
     # The port a link need not state.
     SCHEME_PORTS = { "http" => 80, "https" => 443 }.freeze
     private_constant :AUTHENTICATIONS, :TLS_MODES, :DEFAULT_PORTS, :VERIFY_VALUES, :NO_VERIFY_VALUES, :HTTPS, :URL_SHAPE,
-      :SCHEME_PORTS
+      :HOST_NAME, :SCHEME_PORTS
 
     # Reads the settings from an environment. Pure: it reads nothing but its argument, so it is safe to call again.
     #
@@ -189,14 +191,19 @@ module WyrmsHoard
 
       scheme, host = match.captures.first(2).map(&:downcase)
       port = match[3]&.to_i
-      return if host.start_with?("[") && !ipv6?(host[1...-1])
+      return unless host?(host)
       return if port && !port.between?(1, 65_535)
 
       [ scheme, host, port ]
     end
 
-    def ipv6?(text)
-      IPAddr.new(text).ipv6?
+    # Whether a host the address's shape let through is one: a bracketed one an IPv6 address, one of digits and dots an
+    # IPv4 address (so that "999.1.1.1" is a typo and no name), any other a host name.
+    def host?(host)
+      return IPAddr.new(host[1...-1]).ipv6? if host.start_with?("[")
+      return IPAddr.new(host).ipv4? if host.match?(/\A[\d.]+\z/)
+
+      HOST_NAME.match?(host)
     rescue IPAddr::Error
       false
     end

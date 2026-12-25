@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24; rulings P1 to P4 pending the maintainer)
-**Version:** 1.2.1
+**Version:** 1.2.2
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `126-reset-password-by-email`
@@ -322,7 +322,9 @@ web fonts.
   command still sets a password.
 - Rails states each request's run time in the `X-Runtime` header, and an over-limit request does less work (no
   lookup, no queued job). Removing the statement is cheap, so it is done: every reset page sends the header with a
-  constant `0`, which the middleware that adds it keeps (one line in the reset controller, nothing app-wide).
+  constant `0`, which the middleware that adds it keeps (in the reset controller, nothing app-wide), the answer to a
+  refused forgery token included. A server error's page, which Rails draws, states its own time and says nothing about an
+  address.
 - Accepted: a client can still time answers itself, so enough samples can show that an address is over its limit. It
   says nothing about whether the address has an account, which does the same work either way.
 - Accepted, as for sign-in: behind a proxy the app doesn't trust, every person is one client, and so is everyone
@@ -390,6 +392,7 @@ P1 to P4 under Rulings.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.2 | 2026-12-24 | From the implementation review: a refused forgery token is answered with no run time too; a server error's page is the exception |
 | 1.2.1 | 2026-12-24 | The third review's smaller limits accepted in words: shared addresses, and a client in a trusted range |
 | 1.2.0 | 2026-12-24 | The coordinator's ruling: the reset pages state no run time (`X-Runtime` is `0`); AC-4.10 |
 | 1.1.0 | 2026-12-24 | From the plan's read-only Fable review: an IPv6 client is its /64; the set-password limit counts by client and token; the accepted limits say that both lockouts renew and that timing shows an address over its limit; AC-4.9 |

@@ -8,6 +8,10 @@ class PasswordResetsController < ApplicationController
   # Rails states each request's run time, and a request over a limit does less work, so no answer states it (AC-4.10).
   # Prepended, so the first-run redirect says nothing either; Rack::Runtime keeps a header that is already set.
   prepend_before_action { response.headers["x-runtime"] = "0" }
+  # Raised, a refused forgery token would be answered past that header; it is answered here with Rails' own page for it.
+  rescue_from ActionController::InvalidAuthenticityToken do
+    render file: Rails.public_path.join("422.html"), status: :unprocessable_content, layout: false
+  end
   allow_unauthenticated_access
   before_action :require_password_reset
   before_action :redirect_signed_in_users, only: %i[new create]
@@ -22,7 +26,10 @@ class PasswordResetsController < ApplicationController
     user = User.find_by(email_address: submitted_address)
     PasswordReset::DeliveryJob.perform_later(user&.id, Time.current) do |job|
       # A failed queue insert returns false; unraised, it would be answered as if a link were on its way.
-      raise job.enqueue_error unless job.successfully_enqueued?
+      # A `before_enqueue` that aborts leaves no error to raise.
+      unless job.successfully_enqueued?
+        raise job.enqueue_error || ActiveJob::EnqueueError.new("password reset job was not queued")
+      end
     end
     answer_as_sent
   end

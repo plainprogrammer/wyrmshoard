@@ -298,8 +298,16 @@ RSpec.describe WyrmsHoard::MailSettings do
         "https://hoard.invalid.test:", "https://hoard .invalid.test", "https://hoard.invalid.test\nhttps://eve.test",
         "https://h\u00e9llo.invalid.test", "https://ho\u017ft.invalid.test", "https://\u212a.invalid.test",
         "https://[abc]", "https://[192.168.1.10]", "https://hoard.invalid.test:0",
-        "https://hoard.invalid.test:65536" ].each do |url|
+        "https://hoard.invalid.test:65536", "https://-", "https://.", "https://hoard..invalid.test",
+        "https://-hoard.invalid.test", "https://hoard-.invalid.test", "https://999.1.1.1", "https://10.1" ].each do |url|
         expect_refusal(environment(url:), name_of(:url))
+      end
+    end
+
+    it "reads a host of one label, with an underscore or with the root's dot", :aggregate_failures do
+      { "http://nas" => "nas", "http://my_nas.lan" => "my_nas.lan", "https://hoard.invalid.test." => "hoard.invalid.test.",
+        "https://xn--bcher-kva.invalid.test" => "xn--bcher-kva.invalid.test" }.each do |url, host|
+        expect(described_class.from_env(environment(url:)).url_options).to include(host:), url
       end
     end
 

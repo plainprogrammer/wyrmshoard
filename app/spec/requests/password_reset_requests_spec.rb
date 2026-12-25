@@ -370,6 +370,7 @@ RSpec.describe "Password reset requests", type: :request do
 
       ask
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.headers["x-runtime"]).to eq("0") # AC-4.10, on an answer the controller didn't render a page for
       expect(queued).to be_empty
 
       get new_password_reset_path
@@ -387,6 +388,37 @@ RSpec.describe "Password reset requests", type: :request do
       [ "ann@example.test", "nobody@example.test" ].each do |email|
         expect { ask(email) }.to raise_error(ActiveJob::EnqueueError, "the queue is busy")
       end
+    end
+
+    it "fails with an error, not a nil, when a callback stops the job being queued" do
+      stopper = ->(_job) { throw :abort }
+      PasswordReset::DeliveryJob.before_enqueue(&stopper)
+
+      expect { ask }.to raise_error(ActiveJob::EnqueueError, "password reset job was not queued")
+    ensure
+      PasswordReset::DeliveryJob.skip_callback(:enqueue, :before, stopper)
+    end
+
+    # FR-2: the cache is a database, so a limit's key holds neither what was asked for nor a token.
+    it "counts an asking under no readable address", :aggregate_failures do
+      keys = []
+      allow(Rails.application.config.x.sign_in_rate_limit_store).to receive(:increment)
+        .and_wrap_original { |original, key, *rest, **options| keys << key and original.call(key, *rest, **options) }
+
+      ask("Ann@Example.Test")
+
+      expect(keys.grep(/address_/).size).to eq(2)
+      expect(keys.grep(/ann@example|example\.test/i)).to be_empty
+    end
+
+    # A request the 15-minute limit refuses must not use up the day's count, so that limit is checked first.
+    it "counts no asking the 15-minute limit refused towards the day's ten" do
+      4.times do |window|
+        travel 16.minutes unless window.zero?
+        5.times { ask(from: "198.51.100.#{window + 1}") }
+      end
+
+      expect(queued.size).to eq(10)
     end
 
     it "builds the emailed link from the setting, whatever the request's Host header says", :aggregate_failures do

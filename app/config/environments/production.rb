@@ -55,7 +55,8 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
+  # A placeholder for links in email: `WyrmsHoard::MailSettings#apply` below replaces it when `WYRMS_HOARD_URL` is set
+  # (spec 126).
   config.action_mailer.default_url_options = { host: "example.com" }
 
   # The operator's SMTP server and sender (spec 112) and the instance's address (spec 126), from the environment; with

@@ -460,7 +460,7 @@ everywhere. For it to work well:
 - **Turn off your mail provider's click tracking and link rewriting.** A rewritten link sends the click through the
   provider, which can then keep a working link, and can lose the part of the link that carries the token.
 - **Name your reverse proxy in `WYRMS_HOARD_TRUSTED_PROXIES`** unless it has a private address, which is trusted
-  already. Behind a proxy the app doesn't trust, every client shares one limit (20 asks an hour).
+  already. Behind a proxy the app doesn't trust, every client shares one limit (10 asks in 3 minutes, 20 an hour).
 
 One email address gets at most 3 reset emails in 15 minutes and 10 in a day, and the instance takes at most 500 asks an
 hour. A delivery that fails shows on the admin jobs page, `/admin/jobs`, once its tries are used up.

@@ -187,11 +187,24 @@ RSpec.describe "Password resets", type: :request do
       expect(answer).to eq(changed)
     end
 
+    # FR-2: the cache is a database, so a limit's key holds no token.
+    it "counts a submission under no readable token", :aggregate_failures do
+      keys = []
+      allow(Rails.application.config.x.sign_in_rate_limit_store).to receive(:increment)
+        .and_wrap_original { |original, key, *rest, **options| keys << key and original.call(key, *rest, **options) }
+
+      submit
+
+      expect(keys.grep(/change_burst/).size).to eq(1)
+      expect(keys.select { it.include?(token) || it.include?(token.first(20)) }).to be_empty
+    end
+
     it "refuses a submission without the forgery token", :aggregate_failures do
       ActionController::Base.allow_forgery_protection = true
 
       submit
       expect(response).to have_http_status(:unprocessable_content)
+      expect(response.headers["x-runtime"]).to eq("0") # AC-4.10
       expect(unchanged?).to be(true)
 
       get edit_password_reset_path
