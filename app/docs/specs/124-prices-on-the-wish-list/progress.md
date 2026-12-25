@@ -4,3 +4,6 @@ Finding: spec review round 1 REVISE (1 blocking, 4 major, 13 minor, 2 nits) fold
 Finding: spec review round 2 APPROVE WITH CHANGES (5 minor, 4 nits) folded in, Gate A asked 2026-12-24 — noted
 Ruling: coordinator, Gate A 2026-12-24: spec 124 approved; price sort with a 1,200 limit, cheapest first, note under the list; maintainer may veto before merge — binds FR-2 — settled 2026-12-24
 Phase: specify — complete — 2026-12-24
+Phase: plan — started — 2026-12-24
+Ruling: Execution mode Native — tasks are sequential; sonnet implementers take 2 to 4 consecutive tasks each, per the coordinator's brief — cost if wrong: slower
+Finding: plan review round 1 APPROVE WITH CHANGES (1 major, 4 minor, 2 nits), round 2 APPROVE WITH CHANGES (1 minor, 1 nit), all folded in, Gate B asked 2026-12-24 — noted
