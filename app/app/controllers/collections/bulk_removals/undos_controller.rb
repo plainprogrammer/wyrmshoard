@@ -1,10 +1,11 @@
 # Undo of a bulk removal, from the status message right after it (spec 006 AC-7.4–7.7). Only the
-# session that removed can undo, so any other removal is not found (AC-8.3).
+# session that removed can undo, and only while it works in the collection it removed from (spec 123 decision 9), so any
+# other removal is not found (AC-8.3).
 class Collections::BulkRemovals::UndosController < ApplicationController
   include CollectionListing
 
   def create
-    removal = Current.session.bulk_removals.find(params[:bulk_removal_id])
+    removal = Current.session.bulk_removals.where(account: Current.account).find(params[:bulk_removal_id])
     undone = removal.undo!(sort: return_sort)
     redirect_to return_path, status: :see_other,
       notice: "Restored #{helpers.items_count(removal.copies)} to your collection.#{helpers.restored_without_location(undone.unplaced)}"

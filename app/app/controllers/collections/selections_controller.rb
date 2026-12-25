@@ -10,7 +10,7 @@ class Collections::SelectionsController < ApplicationController
     query = CollectionFilter.normalize(params[:q])
     location = CollectionFilter::Place.parse(params[:location])
     sort = CollectionTable::Sort.parse(params[:sort], params[:dir])
-    BulkSelection.for(Current.session).restart!(query:, sort:, location:)
+    BulkSelection.for(Current.session, Current.account).restart!(query:, sort:, location:)
     redirect_to helpers.collection_listing_path(bulk: 1, query:, location:, sort:), status: :see_other
   end
 
@@ -21,7 +21,7 @@ class Collections::SelectionsController < ApplicationController
     query = CollectionFilter.normalize(params[:rendered_q])
     location = CollectionFilter::Place.parse(params[:rendered_location])
     sort = CollectionTable::Sort.parse(params[:sort], params[:dir])
-    selection = BulkSelection.for(Current.session)
+    selection = BulkSelection.for(Current.session, Current.account)
     return done(selection, query, location, sort) if params[:go] == "done"
 
     selection.restart!(query:, sort:, location:) unless selection.context?(query, sort, location:)

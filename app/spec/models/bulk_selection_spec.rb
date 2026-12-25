@@ -13,6 +13,42 @@ RSpec.describe BulkSelection, type: :model do
       baseline_ids: baseline.map(&:id), header_toggled:)
   end
 
+  # Spec 123 decision 9: a session holds one selection, and it is found only for the collection it was made in.
+  describe "the session's selection for one collection" do
+    let(:session) { user.sessions.create! }
+
+    it "is for the collection the session works in unless one is named, and is made once", :aggregate_failures do
+      made = described_class.for(session)
+
+      expect(made.account).to eq(account)
+      expect(described_class.for(session)).to eq(made)
+      expect(described_class.for(session, account)).to eq(made)
+    end
+
+    it "replaces the one made for another collection, marks and all", :aggregate_failures do
+      earlier = described_class.for(session, account)
+      earlier.include!([ own.id ])
+      other = create(:user).account
+
+      replacement = described_class.for(session, other)
+
+      expect(replacement.account).to eq(other)
+      expect(described_class.where(session:)).to eq([ replacement ])
+      expect([ replacement.marks.count, BulkSelection::Mark.count ]).to eq([ 0, 0 ])
+    end
+
+    it "is read only for the collection it was made in, and reading writes nothing", :aggregate_failures do
+      expect(described_class.of(session, account)).to be_nil
+      expect(described_class.count).to eq(0)
+      made = described_class.for(session, account)
+
+      expect(described_class.of(session, account)).to eq(made)
+      expect(described_class.of(session, create(:user).account)).to be_nil
+      expect(described_class.of(user.sessions.create!, account)).to be_nil
+      expect(described_class.sole).to eq(made)
+    end
+  end
+
   it "starts empty under the default filter and sort", :aggregate_failures do
     own
     expect([ selection.lots.to_a, selection.copies, selection.context?("", default_sort) ]).to eq([ [], 0, true ])

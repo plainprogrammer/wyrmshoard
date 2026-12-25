@@ -1,6 +1,7 @@
 # A bulk removal that can be undone once, from the status message right after it (spec 006 Story 7,
-# FR-6). It belongs to the session that made it. Used or superseded, it keeps no lot data, so a
-# replayed Undo can say it no longer works.
+# FR-6). It belongs to the session that made it and to the collection it removed from, and is looked up by both
+# (spec 123 decision 9); a session has one that can be undone, whichever collection it is in. Used or superseded, it keeps
+# no lot data, so a replayed Undo can say it no longer works.
 class BulkRemoval < ApplicationRecord
   NO_LONGER_UNDOABLE = "This removal can no longer be undone.".freeze
   NotUndoable = Class.new(StandardError)

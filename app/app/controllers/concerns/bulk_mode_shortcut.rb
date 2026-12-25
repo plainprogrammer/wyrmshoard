@@ -17,7 +17,7 @@ module BulkModeShortcut
     # @return [void]
     def open_in_bulk_mode(location_filter)
       sort = CollectionTable::Sort.parse(nil, nil)
-      BulkSelection.for(Current.session).restart!(query: "", sort:, location: location_filter, all: true)
+      BulkSelection.for(Current.session, Current.account).restart!(query: "", sort:, location: location_filter, all: true)
       redirect_to helpers.collection_listing_path(bulk: 1, location: location_filter, sort:), status: :see_other
     end
 end
