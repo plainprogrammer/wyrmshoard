@@ -201,6 +201,8 @@ App additions (spec 113, in `wyrms_hoard/additions.css`): `CollectionSwitch` (`c
 
 App additions (spec 122, in `wyrms_hoard/additions.css`): no new component or class: one rule, `.c-status__message + .c-status__message`, sets `space-2` between a removed member's alert and the page's own line (`StatusMessage`).
 
+App additions (spec 132, #367, in `wyrms_hoard/additions.css`): `PriceRefreshLog` (`c-runlog`, `c-runlog__list`, `__run`, `__gap`, `__head`, `__status`, `__reason`, `__counts`, `__size`, `__details`), the admin's price refresh log: a row per run in a `c-list`, its other figures in a disclosure, and a sunken row for days with no run.
+
 ## Logo
 
 - The mark is three fanned cards, the front one vault teal with a foil diamond: a collection, one piece of which is special. It is deliberately game-neutral so it grows past trading cards.
