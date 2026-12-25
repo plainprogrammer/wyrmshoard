@@ -5,6 +5,7 @@
 **Version:** 1.0.0
 **Created:** 2026-12-25
 **Branch:** `137-searchable-lookups-by-identity`
+**Frozen:** the current rules are in [`catalog-core.md`](../../architecture/catalog-core.md) and [`prices.md`](../../architecture/prices.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
