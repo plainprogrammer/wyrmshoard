@@ -17,7 +17,7 @@ class LocationsController < ApplicationController
   def create
     @location = Current.account.locations.places.new(name: location_name)
     if @location.save
-      redirect_to locations_path, notice: "Added “#{@location.name}”.", status: :see_other
+      redirect_to locations_path, notice: "Added “#{@location.name}”#{helpers.in_household_collection}.", status: :see_other
     else
       @locations = Current.account.locations.places.ordered.to_a
       @holdings = Location::Holdings.counts(Current.account)
@@ -32,7 +32,7 @@ class LocationsController < ApplicationController
     before = @location.name
     @location.name = location_name
     if @location.save
-      redirect_to locations_path, notice: "Renamed “#{before}” to “#{@location.name}”.", status: :see_other
+      redirect_to locations_path, notice: "Renamed “#{before}” to “#{@location.name}”#{helpers.in_household_collection}.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -46,7 +46,7 @@ class LocationsController < ApplicationController
     return refuse(holdings) if holdings.any?
 
     @location.destroy!
-    redirect_to locations_path, notice: "Removed “#{@location.name}”.", status: :see_other
+    redirect_to locations_path, notice: "Removed “#{@location.name}”#{helpers.in_household_collection}.", status: :see_other
   rescue ActiveRecord::InvalidForeignKey
     refuse(@location.holdings)
   end

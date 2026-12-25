@@ -22,7 +22,8 @@ class Decks::Proxies::CopiesController < ApplicationController
     if copy.save
       redirect_to deck_path(@deck), status: :see_other,
         notice: "Added #{helpers.number_with_delimiter(copy.added)} × #{@proxy.entry.name} (#{helpers.set_number(@proxy.entry)}) to " \
-                "#{helpers.proxy_zone_label(@deck, @proxy.zone)}, replacing #{helpers.pluralize(helpers.number_with_delimiter(copy.added), "proxy", "proxies")}."
+                "#{helpers.proxy_zone_label(@deck, @proxy.zone)}#{helpers.in_household_collection}, " \
+                "replacing #{helpers.pluralize(helpers.number_with_delimiter(copy.added), "proxy", "proxies")}."
     else
       @shown_quantity = @proxy.quantity
       render :new, status: :unprocessable_content

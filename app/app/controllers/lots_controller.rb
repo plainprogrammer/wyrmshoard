@@ -18,7 +18,7 @@ class LotsController < ApplicationController
     attributes = @form.lot_attributes
     Lot.add!(account: Current.account, entry: @entry, location:, **attributes)
     redirect_to catalog_entry_path(@entry, **card_params), status: :see_other,
-      notice: "Added #{attributes[:quantity]} × #{@entry.name} (#{helpers.set_number(@entry)}) to #{location ? location.label : "your collection"}."
+      notice: "Added #{attributes[:quantity]} × #{@entry.name} (#{helpers.set_number(@entry)}) to #{helpers.added_to(location)}."
   rescue ActiveRecord::RecordInvalid => error
     @form.absorb(error.record)
     render :new, status: :unprocessable_content
@@ -34,7 +34,7 @@ class LotsController < ApplicationController
     return render(:edit, status: :unprocessable_content) unless @form.valid?
 
     @lot.revise!(@form.lot_attributes.merge(location: place))
-    redirect_to lot_return_path(@lot.entry), status: :see_other, notice: "Saved."
+    redirect_to lot_return_path(@lot.entry), status: :see_other, notice: "Saved#{helpers.in_household_collection}."
   rescue ActiveRecord::RecordInvalid
     @form.absorb(@lot)
     render :edit, status: :unprocessable_content
@@ -44,7 +44,7 @@ class LotsController < ApplicationController
     @lot.destroy!
     BulkRemoval.supersede!(Current.session)
     redirect_to lot_return_path(@lot.entry), status: :see_other,
-      notice: "Removed #{@lot.quantity} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) from your collection."
+      notice: "Removed #{@lot.quantity} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) from #{helpers.collection_words}."
   end
 
   private

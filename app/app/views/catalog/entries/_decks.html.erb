@@ -6,7 +6,7 @@
     <% if (line = card_decks_count_line(uses)).present? %><span class="c-section__count"><%= line %></span><% end %>
   </div>
   <% if uses.rows.empty? %>
-    <p class="c-empty">This card isn't in any of your decks.<% if overview.entry.deck_addable? %> <%= link_to "Add to deck", new_catalog_entry_deck_addition_path(overview.entry, **card_params) %><% end %></p>
+    <p class="c-empty"><% if household_words? %>This card isn't in any of the household collection's decks.<% else %>This card isn't in any of your decks.<% end %><% if overview.entry.deck_addable? %> <%= link_to "Add to deck", new_catalog_entry_deck_addition_path(overview.entry, **card_params) %><% end %></p>
   <% else %>
     <div class="c-collection">
       <table class="c-table" aria-labelledby="in-decks-title">
