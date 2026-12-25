@@ -1,8 +1,8 @@
 # Feature 127: One Voice Inside the Household Collection
 
 **Type:** architectural
-**Status:** Draft
-**Version:** 1.2.0
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-25 (two review rounds, no third); the maintainer may veto the three rulings before merge (Gate A rulings)
+**Version:** 1.2.1
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md), whose decision 14 and Story 8 this builds, [spec 113](../113-households-design-system/spec.md) decision 9 (the words, ruled) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md)
@@ -61,7 +61,7 @@ Spec 123 gave a household its own collection, and most pages still speak as if i
    - which collection, already: the drawn-for alerts and "You're now in your collection." (spec 123 decisions 7, 15).
 
    The labels Owned, In decks, Free to use, "N owned" and "Not owned" stay. The exact sentences the standing check allows are listed in the check, each with its reason, which is their one home.
-5. **Two running lines of the scanner stay** (proposed, for Gate A; Supersedes): the line under the camera for a card just added ("Added Sol Ring C21 · 263, foil") and "Cards you scan now: …". Decision 14 names a write because the collection bar scrolls away; the scanner has no bar and its top bar, which names the household (spec 123 decision 6), is fixed and never scrolls away. The sentences of decision 14's Scanner row, and the sitting's end, do change.
+5. **Two running lines of the scanner stay** (Gate A ruling 1; Supersedes): the line under the camera for a card just added ("Added Sol Ring C21 · 263, foil") and "Cards you scan now: …". Decision 14 names a write because the collection bar scrolls away; the scanner has no bar and its top bar, which names the household (spec 123 decision 6), is fixed and never scrolls away. The sentences of decision 14's Scanner row, and the sitting's end, do change.
 6. **Which collection a sentence speaks of.** It is the one the request works in, which for a write is the one written (spec 123 decision 7). A result line keeps the words of the collection it was written in, the sitting's end among them, though that one is put together on the next request; the link beside it opens the working collection and is worded by it. A model's sentence is chosen by its record's account, or by an account it is given; a model never asks the request. With no account, as for a visitor, the own reading.
 7. **Only pages and writes of a collection change.** A controller that acts on no collection (spec 123 decision 7: admin, household, sessions, password reset and the rest) says what it says today, whichever collection the session works in: "Saved." of the admin's user form stays.
 
@@ -165,7 +165,15 @@ No change to who can read or write anything.
 
 ## Open Questions
 
-None. Decision 3's two lines and decision 5 are proposed for Gate A.
+None.
+
+## Gate A rulings
+
+By the coordinator under the maintainer's delegation, 2026-12-25; the maintainer may veto each before the merge.
+
+1. The scanner keeps its two running lines (decision 5), superseding spec 113 decision 9 and spec 123 decision 14 in part.
+2. "Imported into the household collection: …" and "Prices in the household collection are now shown in X." (decision 3).
+3. "Price you'd pay" and "At or under your price" stay (decision 4).
 
 ## Out of Scope (Future Considerations)
 
@@ -178,3 +186,4 @@ None. Decision 3's two lines and decision 5 are proposed for Gate A.
 | 1.0.0 | 2026-12-25 | Draft for review |
 | 1.1.0 | 2026-12-25 | Review round 1 (Fable; 2 blocking, 7 major, 6 minor, 5 questions) fixed: one placement rule, the limit is 500, the sitting's end fixed at its write, models choose by account, only collection controllers change, the stays list and two standing checks, a Supersedes section and the documents |
 | 1.2.0 | 2026-12-25 | Review round 2 (Fable; 0 blocking, 2 major, 6 minor) fixed, not re-reviewed: a line that is only "The household now wants N.", the already-chosen format stays, the refusal about a changed file, what the two checks judge and miss, spec 113 superseded in part, the flash |
+| 1.2.1 | 2026-12-25 | Gate A: approved, with the three rulings recorded. No behaviour changes |
