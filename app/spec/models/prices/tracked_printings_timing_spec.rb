@@ -41,16 +41,14 @@ RSpec.describe "the tracked set's time for a wish for any printing", :timing, ty
     rows.each_slice(1_000) { Catalog::Entry.insert_all(it) } # one statement per 1,000: a single one would pass SQLite's statement size
   end
 
-  it "records the read for a card with 3,991 printings" do # rubocop:disable RSpec/ExampleLength -- one measured scenario
-    card, other = create_list(:catalog_identity, 2)
-    create_catalog(card, other)
-    create(:wish, identity: card)
-    loads = []
+  # Reads the tracked set, and keeps the event of the statement that finds the printings of the cards wished for.
+  def measured_read
     finds = []
-    found = nil
-    seconds = nil
+    loads = []
     count = ->(event) { loads << event.payload[:record_count] if event.payload[:class_name] == "Catalog::Entry" }
     keep = ->(event) { finds << event if event.payload[:sql].start_with?('SELECT "catalog_entries"."id" FROM') }
+    found = nil
+    seconds = nil
 
     ActiveSupport::Notifications.subscribed(count, "instantiation.active_record") do
       ActiveSupport::Notifications.subscribed(keep, "sql.active_record") do
@@ -59,11 +57,22 @@ RSpec.describe "the tracked set's time for a wish for any printing", :timing, ty
         seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       end
     end
-    plan = Catalog::Entry.lease_connection.select_rows("EXPLAIN QUERY PLAN #{finds.first.payload[:sql]}", "plan", finds.first.payload[:binds]).map(&:last)
+    [ found, seconds, finds.sole, loads ]
+  end
+
+  it "records the read for a card with 3,991 printings" do # rubocop:disable RSpec/ExampleLength -- one measured scenario
+    card, other = create_list(:catalog_identity, 2)
+    create_catalog(card, other)
+    _, _, unwished, _ = measured_read
+    create(:wish, identity: card)
+
+    found, seconds, find, loads = measured_read
+    plan = Catalog::Entry.lease_connection.select_rows("EXPLAIN QUERY PLAN #{find.payload[:sql]}", "plan", find.payload[:binds]).map(&:last)
 
     # rubocop:disable RSpec/Output -- the measurement is the point of this example
     puts "tracked set, a wish for any printing: #{found.size} printings of #{Catalog::Entry.count} in #{seconds.round(3)} s"
-    puts "  finding the card's printings: #{finds.first.duration.round(1)} ms, plan #{plan.inspect}"
+    puts "  finding the card's printings: #{find.duration.round(1)} ms, plan #{plan.inspect}"
+    puts "  the same statement with no wish: #{unwished.duration.round(1)} ms"
     puts "  printing records loaded: #{loads.sum}, at most #{loads.max} in one lookup"
     # rubocop:enable RSpec/Output
     expect(found.size).to eq(3_991)

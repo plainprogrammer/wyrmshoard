@@ -5,25 +5,28 @@ require "rails_helper"
 RSpec.describe Prices::Refresh, type: :model do
   def refresh = described_class.new("fake_source", job_id: "job-1")
   def day = PriceRefreshHelpers::DAY
+  def foil = Prices::Sources::Series.new(finish: "foil", currency: "USD", kind: "market")
+  def both_series = [ PriceRefreshHelpers::PLAIN, foil ]
   def history_of(entry) = PriceChange.where(catalog_entry_id: entry.id).order(:recorded_on).pluck(:recorded_on, :cents)
   # A widget printing of a card of its own, so that a wish for its card covers it alone.
   def widget(key) = widget_entry(key, identity: create(:catalog_identity, collectible_type: "widgets"))
   def seeded(key, cents = 100) = widget(key).tap { seed_price(it, cents) }
   # The file of `days` after the first, with a version of its own.
-  def use_file(records, days) = use_widget_sources(records:, version: "v#{days}", reported_on: day + days)
+  def use_file(records, days, **) = use_widget_sources(records:, version: "v#{days}", reported_on: day + days, **)
+  def quotes(key, plain, foiled) = [ widget_quote(key, plain), widget_quote(key, foiled, series: foil) ]
 
   describe "at tracked", price_history: :tracked do
     it "writes history for an unowned printing a wish names, and for no other (spec 125 AC-1.1)", :aggregate_failures do
       wished = widget("wished")
       other = widget("other")
       create(:wish, entry: wished)
-      use_file([ widget_quote("wished", 1), widget_quote("other", 2) ], 0)
+      use_file(quotes("wished", 1, 2) + quotes("other", 3, 4), 0, series: both_series)
 
       run = refresh.call
 
-      expect(history_of(wished)).to eq([ [ day, 1 ] ])
+      expect(history_of(wished)).to contain_exactly([ day, 1 ], [ day, 2 ])
       expect(history_of(other)).to be_empty
-      expect(run).to have_attributes(history_rows: 1, tracked_printings: 1)
+      expect(run).to have_attributes(history_rows: 2, tracked_printings: 1)
     end
 
     it "counts and writes once a printing that is owned and wished for both ways (spec 125 AC-1.7)", :aggregate_failures do
@@ -41,17 +44,17 @@ RSpec.describe Prices::Refresh, type: :model do
 
     it "starts a wished printing's history at the next refresh, not when it is wished (spec 125 AC-1.8)", :aggregate_failures do
       printing = widget("w-1")
-      use_file([ widget_quote("w-1", 100) ], 0)
+      use_file(quotes("w-1", 100, 200), 0, series: both_series)
       refresh.call
 
       create(:wish, identity: printing.identity)
 
       expect(history_of(printing)).to be_empty
 
-      use_file([ widget_quote("w-1", 100) ], 1)
+      use_file(quotes("w-1", 100, 200), 1, series: both_series)
       refresh.call
 
-      expect(history_of(printing)).to eq([ [ day + 1, 100 ] ])
+      expect(history_of(printing)).to contain_exactly([ day + 1, 100 ], [ day + 1, 200 ])
     end
 
     it "stops writing when the wish is removed, and deletes nothing (spec 125 AC-2.1)", :aggregate_failures do
