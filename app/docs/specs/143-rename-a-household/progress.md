@@ -8,3 +8,4 @@ Ruling: Baseline is bin/ci fast with two workers, not the full suite — the ful
 Phase: execute — started — 2026-12-25
 Ruling: Spec 1.0.1, AC-3.3 checks the line under the collection switch at 700px instead of 345 and 361px — the design system hides it below 640px — the maintainer may want that line on phones, which is CollectionSwitch's to change
 Task 1: complete — commits c6f79390..31b4a8df — tests: 141 model, migration and upgrade-check examples, 0 failures
+Task 2: complete — commits 31b4a8df..f1cc0a9f — tests: rename request spec 24 and browser spec 4, 0 failures

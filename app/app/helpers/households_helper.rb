@@ -68,7 +68,7 @@ module HouseholdsHelper
   # @return [String]
   def promotion_sentence(membership)
     name = membership.user.name
-    "A manager can create invitation codes, remove members and make other members managers. " \
+    "A manager can create invitation codes, remove members, make other members managers and rename the household. " \
       "You stay a manager, and only #{name} can give up the role. #{name} #{member_joined_on(membership)}."
   end
 
