@@ -1,7 +1,7 @@
 # Feature 132: An Admin Reads the Price Refresh Log
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable; no ADR). Decisions 1, 2, 5 and 6 are the coordinator's rulings, which the maintainer may veto before the merge
 **Version:** 1.0.0
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
@@ -42,12 +42,12 @@ The daily price refresh records every run, but an admin can only read the record
 
 ## Decisions
 
-1. **A page of its own**, "Price refreshes", at `/admin/price_refreshes`, not a part of `/admin/catalog` (**recommendation, to be ruled at Gate A**). The catalog page is a panel per collectible type with things to start and refreshes itself while they run; this is a paged log per price source with nothing to start. Sharing a page would put two unrelated page numbers and reading habits on one address.
+1. **A page of its own**, "Price refreshes", at `/admin/price_refreshes`, not a part of `/admin/catalog` (ruled at Gate A). The catalog page is a panel per collectible type with things to start and refreshes itself while they run; this is a paged log per price source with nothing to start. Sharing a page would put two unrelated page numbers and reading habits on one address.
 2. **The log is of the one price source the build registers.** A second source would need a choice on this page, and a merged list would hide one source's missed day behind the other's run. No instance can have a second today, so the choice isn't built, and the suite fails when a second is registered (AC-1.9). With no source registered, which no shipped build is, the page shows its empty state.
 3. **30 runs a page**, about a month of days with one run each, newest first by the order they were opened. A failing day can open several runs, one a retry.
 4. **Every run has the same shape whatever its end**: when it started, its status in a word and what happened in words, with the database's size by decision 6's rule. No status is collapsed, dimmed or hidden.
 5. **The other recorded figures are one disclosure away**, per run, with no script needed. The issue asks for what changed and the database size; spec 111 and the design record more, and left their wording to this page. Showing them all inline would bury the two the issue asks for.
-6. **A figure the run doesn't have is left out** of the disclosure, whether it doesn't apply or wasn't measured. The one exception is the database's size: every closed run shows it, and says "Not measured" when the run has none, which is what nil means on these rows (spec 111 decision 1). A running run doesn't show it, because it has none yet. This departs from the design system's `Details` rule ("Unknown"), and the component's document says so.
+6. **A figure the run doesn't have is left out** of the disclosure, whether it doesn't apply or wasn't measured. The one exception is the database's size: every closed run shows it, and says "Not measured" when the run has none, which is what nil means on these rows (spec 111 decision 1). A running run doesn't show it, because it has none yet. This departs from the design system's `Details` rule, under which a fact the data doesn't have says "Unknown", and that document says why: a run's missing size is a figure nobody took, not a fact about the database that someone could look up (ruled at Gate A).
 7. **A missed day is any day, not only a late one.** The line says the dates. Today is never counted, because today's run may not be due yet. The page states the fact and draws no conclusion: a day may be missed because the instance was off.
 8. **A failure is told in plain words**, with the stored error as technical detail, as the catalog page does (`AdminCatalog`, issue #84).
 
@@ -119,7 +119,7 @@ The daily price refresh records every run, but an admin can only read the record
 
 ### FR-2: One place for the current rules
 
-**Must:** `prices.md` says what the page shows, the missed-day rule and the failure sentences' home, and no longer says there is no prices page; the job's comment, `CLAUDE.md`, the design system (a component doc, the More page's doc) and the specs index say the same.
+**Must:** `Details.md`, which owns the word "Unknown", says why this page writes "Not measured"; `prices.md` says what the page shows, the missed-day rule and the failure sentences' home, and no longer says there is no prices page; the job's comment, `CLAUDE.md`, the design system (a component doc, the More page's doc) and the specs index say the same.
 
 ## Design and Contracts
 
@@ -218,7 +218,7 @@ The page renders with any run the record can hold: any status, any measurement n
 
 ## Open Questions
 
-- Decision 1 (a page of its own) is to be confirmed at Gate A.
+None.
 
 ## Out of Scope (Future Considerations)
 
