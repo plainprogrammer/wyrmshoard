@@ -7,7 +7,7 @@
     </div>
   </div>
   <% if !@addition.decks? %>
-    <p class="c-empty">You have no decks yet. Add a deck first. <%= link_to "New deck", new_deck_path %></p>
+    <p class="c-empty"><%= by_collection("You have no decks yet.", "The household collection has no decks yet.") %> Add a deck first. <%= link_to "New deck", new_deck_path %></p>
   <% else %>
     <% zone_errors = @addition.errors[:zone_id] %>
     <% quantity_errors = @addition.errors[:quantity] %>

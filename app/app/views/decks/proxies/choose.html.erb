@@ -6,7 +6,11 @@
   <div class="c-pagehead">
     <div>
       <h1 class="c-pagehead__title">Add a proxy to <%= proxy_zone_label(@deck, @zone) %></h1>
-      <p class="c-pagehead__stats">Choose a printing. A proxy is a card the deck needs that you don't own.</p>
+      <% if household_words? %>
+        <p class="c-pagehead__stats">Choose a printing. A proxy is a card the deck needs that the household collection doesn't have.</p>
+      <% else %>
+        <p class="c-pagehead__stats">Choose a printing. A proxy is a card the deck needs that you don't own.</p>
+      <% end %>
     </div>
   </div>
   <div class="c-collection">

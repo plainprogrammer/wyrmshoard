@@ -17,3 +17,5 @@ What a page or section shows when it has nothing to list: one sentence on why, a
 - It is centred text on `surface-sunken` with `radius-md`, spaced `space-6` from what's around it.
 - Its link is a brand link: `brand` colour with no underline, underlined on hover, with the `focus` ring on keyboard focus (004 FR-11).
 - The Wishlist uses it for an empty list and for a filter that matches nothing (`WishlistPage`, spec 105 decision 7): an empty list shows the sentence and a "Search cards" link and no filter bar, and a filter with no match keeps the bar.
+
+**In the household collection** (spec 127). The first two examples read "No cards in the household collection yet. …" and "The household collection doesn't have this card yet." (AC-1.1, AC-1.2).

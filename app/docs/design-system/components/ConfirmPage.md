@@ -23,3 +23,5 @@ A page that asks before a destructive action and says exactly what it will remov
 - The destructive button uses `c-btn--danger` and names the action ("Remove", "Delete Sam"); it is the only danger-coloured control on the page.
 - A change that needs confirming but destroys nothing takes the primary button (`c-btn--primary`), not `c-btn--danger`, and the sentence says what changes: making a member a manager, stopping being one, joining a household (`HouseholdPage`, #381 and #383) and moving a deck between collections (`MoveBetweenCollections`, #387) (spec 113 decision 8).
 - The section is at most 560px wide; the page keeps the app header and tab bar of the page it came from.
+
+**In the household collection** (spec 127). The lot's removal reads "This removes the whole lot from the household collection." (AC-1.4).
