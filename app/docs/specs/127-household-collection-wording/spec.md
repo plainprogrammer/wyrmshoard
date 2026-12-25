@@ -8,6 +8,7 @@
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md), whose decision 14 and Story 8 this builds, [spec 113](../113-households-design-system/spec.md) decision 9 (the words, ruled) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md)
 **Branch:** `127-household-collection-wording`
 **Issue:** [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384), which this pull request closes
+**Plan:** retired in `02c5163f71ce7d9afd18b6083b695952ebc4ba55`; read it with `git show 02c5163f71ce7d9afd18b6083b695952ebc4ba55^:./docs/specs/127-household-collection-wording/plan.md`
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`data-portability.md`](../../architecture/data-portability.md), [`scanner.md`](../../architecture/scanner.md), [`catalog-core.md`](../../architecture/catalog-core.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---

@@ -350,4 +350,4 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 | 2026-12-24 | Spec 120 AC-4.6 (households of several users and invitation codes are in no export file; the format stays version 4; #381) | #558 |
 | 2026-12-24 | Spec 122 AC-4.5 (`users.removed_from_household` is left out of the export; the format version is unchanged; #382) | #565 |
 | 2026-12-24 | Spec 123 decisions 12 and 13 (the household collection's file and its `profile`, export and import in the working collection, per-member uploads, the preview's lines about whose file it is; #384): scope, glossary, invariants, export, reading, outcomes, the stored upload, export versus backup, limits and sources | #567 |
-| 2026-12-25 | Spec 127 (the household reading of the import page, preview, refusals, applied line and currency line; #384): invariants, the preview, the apply, constants and sources | spec 127's pull request |
+| 2026-12-25 | Spec 127 (the household reading of the import page, preview, refusals, applied line and currency line; #384): invariants, the preview, the apply, constants and sources | #569 |
