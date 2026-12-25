@@ -34,6 +34,11 @@ Household::Invitation.create_or_keep!(grace.membership.household)
 # A third user joins Ada's household by a code, as a person would, so that proof also carries a household of two (spec 120 AC-4.5).
 mary = User.create!(name: "Mary", email_address: "mary@upgrade.example", password:)
 Household::Joining.new(user: mary, code: Household::Invitation.create_or_keep!(ada.membership.household).invitation_code).join!
+# A fourth joins the same way and Ada removes them, so the next release's proof carries an owed notice in
+# `users.removed_from_household` across, beside that household of two (spec 122 AC-4.4).
+joan = User.create!(name: "Joan", email_address: "joan@upgrade.example", password:)
+Household::Joining.new(user: joan, code: Household::Invitation.create_or_keep!(ada.membership.household).invitation_code).join!
+Household::Leaving.new(user: ada).remove!(joan.id)
 
 # 50 printings x 2 finishes x 5 conditions x 4 prices = 2,000 lots for Ada; Grace's collection stays empty.
 variants = %w[nonfoil foil].product(%w[near_mint lightly_played moderately_played heavily_played damaged], [ nil, 100, 250, 1999 ])

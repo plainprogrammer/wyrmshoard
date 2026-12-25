@@ -54,7 +54,7 @@ class User < ApplicationRecord
     # A user is made with its account and its household of one, as the manager (spec 090 decision 8): one write, so a failed
     # save leaves none of the three.
     def build_account_and_household
-      household = Household.new(name: Household.name_for(name))
+      household = Household.of_one(name)
       build_account(household:)
       build_membership(household:, role: :manager)
     end
