@@ -63,6 +63,8 @@ Run on 2026-12-24 on the branch with `main` at `8d11d9ff` (spec 122) merged in, 
 | `bin/ci checks` | Passed, every step |
 | `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` (every spec outside `spec/system/`) | 6314 examples, 0 failures, 1 pending (`Prices::ProcessMemory`, Linux only) |
 | `bin/rspec` on the eleven household, switch, scanner, number-entry, import and export files of `spec/system/` | 106 examples, 0 failures |
+| After the preview's rewording (spec 1.0.2): `bin/ci checks` | Passed, every step |
+| After it: `bin/rspec` on the household export and import and the preview request specs, and the preview and apply system specs | 67 examples, 0 failures |
 
 The full `bin/ci`, with every system spec, runs in the pre-push hook, and the image, backup and upgrade checks
 (`bin/image-smoke`, `bin/backup-smoke`, `bin/upgrade-smoke`) run in CI. Their figures are recorded in the pull request
