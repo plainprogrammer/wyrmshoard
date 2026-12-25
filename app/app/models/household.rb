@@ -24,7 +24,30 @@ class Household < ApplicationRecord
   # @return [String]
   def self.name_for(user_name) = "#{user_name.to_s.slice(0, NAME_LIMIT - SUFFIX.length)}#{SUFFIX}"
 
+  # The household collection: its account of kind shared (spec 123 decision 1). Read from the database at each call.
+  #
+  # @return [Account, nil] nil while the household has none
+  def shared_account = Account.shared.find_by(household_id: id)
+
+  # The household collection, made when the household has none: empty, with no user and the instance's default currency.
+  # Call it inside the transaction of the write that needs it, so the account and that write commit together; it is safe
+  # to call again. When it makes the account it also takes every member's sessions out of any household collection they
+  # had chosen, so a choice only ever means the collection it was made for (spec 123 decision 2), whoever the maker is.
+  #
+  # @return [Account]
+  # @raise [ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique] when it can't be made
+  def ensure_shared_account!
+    transaction { shared_account || make_shared_account! }
+  end
+
   private
+    # One statement over the members' sessions, on purpose: the reset is of everyone's at once and runs no session callback.
+    def make_shared_account!
+      account = Account.create!(household: self, kind: :shared)
+      Session.where(user_id: Membership.where(household_id: id).select(:user_id)).update_all(shared_collection: false)
+      account
+    end
+
     def refuse_while_held
       throw :abort if memberships.exists? || accounts.exists?
     end

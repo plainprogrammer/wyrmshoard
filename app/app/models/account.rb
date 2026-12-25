@@ -1,8 +1,10 @@
-# The tenant: owns every piece of collection data. One per user (spec 004 FR-3).
+# The tenant: owns every piece of collection data. One per user, personal (spec 004 FR-3), and at most one shared per
+# household, the household collection, which has no user (spec 123 decision 1, ADR 0036). The database holds the "at most
+# one", by a unique index of the shared accounts.
 class Account < ApplicationRecord
   has_one :user, dependent: nil
-  # The household this account is in: a user's own account (personal) is in that user's household, and a shared account (none
-  # exists yet, #384) is the household's. Required, and `NOT NULL` once spec 090's third migration has run.
+  # The household this account is in: a user's own account (personal) is in that user's household, and a shared account is
+  # the household's. Required, and `NOT NULL` once spec 090's third migration has run.
   belongs_to :household
   # Order matters: the foreign key from a lot to its location refuses deleting a location a lot is in, so the lots go first.
   # spec/models/account_spec.rb guards it (spec 032 AC-6.6).
@@ -22,6 +24,16 @@ class Account < ApplicationRecord
   attribute :currency, :string, default: -> { default_currency_code }
   validates :currency, inclusion: { in: WyrmsHoard::Currency::SYMBOLS.keys, message: "Choose one of the listed currencies." }
   enum :kind, { personal: "personal", shared: "shared" }, default: :personal, validate: true
+  validate :a_shared_account_has_no_user, if: :shared?
+
+  # "Holds something" (spec 123): a copy, a place, a deck, which is a location too, or a wish. One condition of one query,
+  # so it can be asked of an account or beside another condition about households.
+  HOLDS_SOMETHING_SQL = %w[lots locations wishes].map { "EXISTS (SELECT 1 FROM #{it} WHERE #{it}.account_id = accounts.id)" }.join(" OR ").freeze
+
+  # The accounts that hold something (see `HOLDS_SOMETHING_SQL`). Chainable.
+  #
+  # @return [ActiveRecord::Relation]
+  scope :holding_something, -> { where(HOLDS_SOMETHING_SQL) }
 
   # The code a new account starts with: the instance default. The one read of it outside the initializer, so a visitor, who
   # has no account, is shown what a new account would see without a second reader of the setting (spec 101 decision 4;
@@ -32,6 +44,22 @@ class Account < ApplicationRecord
 
   def copies_count = lots.sum(:quantity)
 
+  # Whether it has a copy, a place, a deck (with or without proxies) or a wish (spec 123). One query at each call.
+  #
+  # @return [Boolean]
+  def holds_something? = self.class.holding_something.exists?(id:)
+
+  # What it holds, counted, for a page that lists it (spec 113's refusal to throw a household collection away). Places
+  # leave out decks and their zones; wishes are counted as wishes, not as the copies they ask for. Four queries.
+  #
+  # @return [Hash{Symbol => Integer}] `:copies`, `:decks`, `:places` and `:wishes`
+  def holdings = { copies: copies_count, decks: decks.count, places: locations.places.count, wishes: wishes.count }
+
   # What a price of this account is shown with: the code and the symbol (spec 038 decision 1).
   def currency_unit = WyrmsHoard::Currency.fetch!(currency, setting: "accounts.currency")
+
+  private
+    def a_shared_account_has_no_user
+      errors.add(:user, "can't be set on a household collection") if user
+    end
 end

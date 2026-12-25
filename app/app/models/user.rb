@@ -26,6 +26,10 @@ class User < ApplicationRecord
   # otherwise create the association instance, and the next validation's autosave check would then read it.
   validate :membership_is_in_the_accounts_household, if: -> { association_cached?(:membership) && association(:membership).loaded? && association(:account).loaded? }
 
+  # A household collection is nobody's own (spec 123 decision 1). Only when the account is loaded, as above: the check
+  # reads no row of its own.
+  validate :account_is_personal, if: -> { association(:account).loaded? && account }
+
   before_validation :build_account_and_household, on: :create, unless: :account
   before_destroy :keep_a_manager_for_the_others, prepend: true
   after_destroy :remove_an_empty_household # after the account's, which `belongs_to … dependent: :destroy` registers above
@@ -57,6 +61,10 @@ class User < ApplicationRecord
       household = Household.new(name: Household.name_for(name))
       build_account(household:)
       build_membership(household:, role: :manager)
+    end
+
+    def account_is_personal
+      errors.add(:account, "can't be a household collection") unless account.personal?
     end
 
     def membership_is_in_the_accounts_household

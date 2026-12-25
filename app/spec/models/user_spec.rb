@@ -36,6 +36,15 @@ RSpec.describe User, type: :model do
     expect(build(:user, name: "james").initial).to eq("J")
   end
 
+  it "can't have a household collection as its account (spec 123 decision 1)", :aggregate_failures do
+    shared = create(:user).membership.household.ensure_shared_account!
+    user = build(:user, account: shared)
+    user.build_membership(household: shared.household, role: :member)
+
+    expect(user).not_to be_valid
+    expect(user.errors[:account]).to eq([ "can't be a household collection" ])
+  end
+
   describe "household (spec 090)" do
     it "is made with a household named for it, an account in it and a manager membership (AC-1.1)", :aggregate_failures do
       user = create(:user, name: "Ada")

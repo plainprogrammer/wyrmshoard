@@ -13,8 +13,9 @@ RSpec.describe CreateHouseholdsAndMemberships, :backup, :committed, type: :model
   let(:connection) { ActiveRecord::Base.connection }
   let(:stamp) { "2026-11-13 12:00:00" }
 
-  # Every version of the households migrations that exists, in order.
-  def versions = [ 2026_11_13_120001, 2026_11_13_120002, 2026_11_13_120003 ]
+  # Every version of the households migrations that exists, in order, then spec 123's two: its index of accounts names `kind`,
+  # so it comes down before the column can.
+  def versions = [ 2026_11_13_120001, 2026_11_13_120002, 2026_11_13_120003, 2026_12_24_160001, 2026_12_24_160002 ]
 
   def context = ActiveRecord::Base.connection_pool.migration_context
 
@@ -148,7 +149,8 @@ RSpec.describe CreateHouseholdsAndMemberships, :backup, :committed, type: :model
     # The literals are what db/schema.rb dumps for the migration; if a check's expression text differs, correct the literal to the
     # dumped text and say so, don't loosen the example.
     expect(shape(:accounts)[1..]).to eq([ [ [ "households", "household_id", nil ] ],
-      [ [ "index_accounts_on_household_id", %w[household_id], false, nil ] ], [ [ "accounts_kind_known", "kind IN ('personal', 'shared')" ] ] ])
+      [ [ "index_accounts_on_household_id", %w[household_id], false, nil ], [ "index_accounts_on_household_id_shared", %w[household_id], true, "kind = 'shared'" ] ],
+      [ [ "accounts_kind_known", "kind IN ('personal', 'shared')" ] ] ])
     expect(connection.columns(:accounts).map(&:name).sort).to eq(%w[created_at currency household_id id kind updated_at])
     expect(shape(:households)[1..]).to eq([ [], [], [ [ "households_name_length", "length(name) BETWEEN 1 AND 100" ] ] ])
     expect(shape(:memberships)[1..]).to eq([ [ [ "households", "household_id", nil ], [ "users", "user_id", :cascade ] ],

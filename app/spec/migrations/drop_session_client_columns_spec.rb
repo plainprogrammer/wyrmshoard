@@ -19,7 +19,9 @@ RSpec.describe DropSessionClientColumns, :backup, :committed, type: :model do
     ActiveRecord::Migration.verbose = true
   end
 
-  def versions = [ 2026_11_09_100001, 2026_11_09_100002, 2026_11_09_100003 ]
+  # Spec 123's migration is taken down first and run again last: it adds a later column to sessions, and the column order
+  # compared below would otherwise differ.
+  def versions = [ 2026_11_09_100001, 2026_11_09_100002, 2026_11_09_100003, 2026_12_24_160001 ]
 
   def context = ActiveRecord::Base.connection_pool.migration_context
 
