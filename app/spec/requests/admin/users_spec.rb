@@ -45,7 +45,7 @@ RSpec.describe "User administration", type: :request do
         expect(response.body).to include('<div class="c-pagehead">'), "#{path} has no page head"
       end
       get new_admin_user_deletion_path(bo)
-      expect(response.body).to include('<main class="c-main c-page">')
+      expect(response.body).to include('<main class="c-main c-page c-household">') # it wraps a long name (spec 131)
     end
 
     it "opens sign-up" do
@@ -113,7 +113,8 @@ RSpec.describe "User administration", type: :request do
       bo.sessions.create!
       kept = create(:lot, account: admin.account)
       get new_admin_user_deletion_path(bo)
-      expect(response.body).to include("This permanently deletes Bo's account and all 2 copies in their collection. It can't be undone.")
+      expect(Nokogiri::HTML5(response.body).at_css(".c-confirm p").text.squish).to eq("This permanently deletes Bo's account and all 2 " \
+        "copies in their collection. Bo is the only member of Bo's household, so the household is deleted too. It can't be undone.")
       expect { delete admin_user_path(bo) }
         .to change(User, :count).by(-1).and change(Account, :count).by(-1).and change(Lot, :count).by(-1).and change(Session, :count).by(-1)
       expect(kept.reload.quantity).to eq(1)
@@ -281,7 +282,7 @@ RSpec.describe "User administration", type: :request do
       expect_household_invariants!
     end
 
-    it "lists users only on the users page, with their own copies and nothing of the household collection (spec 123 AC-1.4)", :aggregate_failures do
+    it "lists users in the users table with their own copies, the household collection no row of it (spec 123 AC-1.4)", :aggregate_failures do
       create(:lot, account: ada.account, quantity: 2)
 
       get admin_users_path

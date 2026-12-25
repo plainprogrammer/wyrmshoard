@@ -14,14 +14,18 @@
   </section>
 
   <div class="c-collection">
-    <table class="c-table">
-      <thead><tr><th>Name</th><th class="is-opt">Email</th><th class="is-opt">Role</th><th class="is-num">Copies</th><th><span class="c-sr">Actions</span></th></tr></thead>
+    <table class="c-table c-admin__table c-admin__users">
+      <thead><tr><th>Name</th><th class="is-opt">Email</th><th class="is-opt">Role</th><th class="is-opt">Household</th><th class="is-num">Copies</th><th><span class="c-sr">Actions</span></th></tr></thead>
       <tbody>
         <% @users.each do |user| %>
+          <%# "Member" is a household's role (spec 113 ruling 7), so a user without the admin flag is a "User". %>
+          <% role = user.admin? ? "Admin" : "User" %>
+          <% alone = @household_sizes[user.membership.household_id] == 1 %>
           <tr>
-            <td><div><%= user.name %><span class="c-table__sub"><%= user.email_address %> · <%= user.admin? ? "Admin" : "Member" %></span></div></td>
+            <td><div><%= user.name %><span class="c-table__sub"><%= user.email_address %> · <%= role %> · <%= user.membership.household.name %><%= " · only member" if alone %></span></div></td>
             <td class="is-opt is-data"><%= user.email_address %></td>
-            <td class="is-opt"><%= user.admin? ? "Admin" : "Member" %></td>
+            <td class="is-opt c-admin__role"><%= role %></td>
+            <td class="is-opt"><%= user.membership.household.name %><% if alone %> <span class="is-muted">· only member</span><% end %></td>
             <td class="is-num"><%= number_with_delimiter(@copies.fetch(user.account_id, 0)) %></td>
             <td class="c-table__actions">
               <details class="c-menu" data-controller="menu">
@@ -40,5 +44,6 @@
       </tbody>
     </table>
   </div>
+  <%= render "households", households: @households if @households.any? %>
 </main>
 <%= render "layouts/tabbar", section: nil %>
