@@ -6,3 +6,4 @@ Ruling: Gate A approved by the coordinator with one change, no forced index and 
 Phase: specify — complete — 2026-12-24
 Ruling: Baseline is bin/ci fast with two workers (5913 examples, 0 failures, 1 pending), not the full suite — the full run needs a coordinator slot and is taken before the push — a system spec already failing on the base would show only then
 Phase: execute — started — 2026-12-24
+Task AC-1..AC-3: complete — commits eba1d9d2..eba1d9d2 — tests: spec/models/prices and the two guard specs, 262 examples, 0 failures, 1 pending (11 new examples seen failing first)
