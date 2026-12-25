@@ -41,6 +41,47 @@ RSpec.describe CollectionGrid, type: :model do
     expect(described_class::PER_PAGE).to eq(120)
   end
 
+  describe "borrowed copies on a tile (spec 142 AC-4.1, AC-4.7)" do
+    let(:user) { create(:user, name: "Sam") }
+    let(:account) { user.membership.household.ensure_shared_account! }
+    let(:entry) { own("Sol Ring").tap { account.lots.destroy_all } }
+
+    def put(quantity, location) = create(:lot, account:, entry:, quantity:, location:)
+
+    def lend(quantity, to: user) = put(quantity, create(:loan, :unlinked, account:, member: to).location)
+
+    def place = described_class.new(account:, query: nil, page: nil).tiles.sole.place
+
+    it "names the borrower with no place and no deck in the collection", :aggregate_failures do
+      lend(1)
+      grid = described_class.new(account:, query: nil, page: nil)
+
+      expect([ grid.choices?, grid.borrowed?, grid.place_column?, grid.filter? ]).to eq([ false, true, true, true ])
+      expect(place).to have_attributes(name: "Borrowed by Sam", more: 0)
+    end
+
+    it "counts two loans of one borrower as one place" do
+      lend(2)
+      lend(1)
+      put(2, nil)
+
+      expect(place).to have_attributes(name: "Borrowed by Sam", more: 1)
+    end
+
+    it "counts each borrower's loans as a place of its own" do
+      lend(2)
+      lend(1, to: create(:user, name: "Ada"))
+
+      expect(place).to have_attributes(name: "Borrowed by Sam", more: 1)
+    end
+
+    it "asks nothing about loans for a collector's own collection", :aggregate_failures do
+      grid = described_class.new(account: create(:user).account, query: nil, page: nil)
+
+      expect(count_queries { expect(grid.borrowed?).to be(false) }).to eq(0)
+    end
+  end
+
   describe "#choices? and a tile's place (spec 033, spec 065 decision 3)" do
     let(:entry) { own("Lightning Bolt", quantity: 1).tap { account.lots.destroy_all } }
     let(:blue) { create(:location, account:, name: "Blue binder") }

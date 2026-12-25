@@ -205,6 +205,8 @@ App additions (spec 131, in `wyrms_hoard/additions.css`): no new component. `c-a
 
 App additions (spec 132, #367, in `wyrms_hoard/additions.css`): `PriceRefreshLog` (`c-runlog`, `c-runlog__list`, `__run`, `__gap`, `__head`, `__status`, `__reason`, `__counts`, `__size`, `__details`), the admin's price refresh log: a row per run in a `c-list`, its other figures in a disclosure, and a sunken row for days with no run.
 
+App additions (spec 142, #388, in `wyrms_hoard/additions.css`): `BorrowedCopies`, what the household collection shows of copies lent to members: "Borrowed by <name>" where a place is written, the card page's fourth stat (`c-stats--four`, `ItemPage`) and the location filter's "Borrowed" choice (`FilterSelect`).
+
 ## Logo
 
 - The mark is three fanned cards, the front one vault teal with a foil diamond: a collection, one piece of which is special. It is deliberately game-neutral so it grows past trading cards.

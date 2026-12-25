@@ -38,22 +38,35 @@ class CollectionGrid
 
   private
     # One statement for the page's printings, all of their lots (the name filter doesn't narrow it, spec 033 AC-1.8). Nil for
-    # every printing while the account has no place and no zone (spec 065 decision 3), and under a location filter, which
+    # every printing while the collection shows no place ({#place_column?}), and under a location filter, which
     # names the one place (spec 037 decision 3). The join reads every kind of location: a lot is followed to where it is, and a
-    # zone's parent is joined too, so its tile reads "Deck › Zone" from the one statement (spec 062 AC-5.4).
+    # zone's parent is joined too, so its tile reads "Deck › Zone" from the one statement (spec 062 AC-5.4). A borrower's
+    # loans are several locations and one place, "Borrowed by <name>", so their copies are counted together (spec 142).
     def places_of(entry_ids)
       return {} unless place_column? && location.empty?
 
       rows = @account.lots.where(catalog_entry_id: entry_ids).left_joins(:location)
         .joins("LEFT JOIN locations parents ON parents.id = locations.parent_id")
         .group(:catalog_entry_id, :location_id).pluck(:catalog_entry_id, Arel.sql("SUM(lots.quantity)"), "locations.name", "locations.name_key",
-          "parents.name", "parents.name_key")
+          "parents.name", "parents.name_key", "locations.kind")
       rows.group_by(&:first).transform_values do |places|
-        first, *others = places.sort_by { |_, quantity, name, key, _, parent_key| [ -quantity, name ? 0 : 1, parent_key || key.to_s, key.to_s, name.to_s ] }
-        Place.new(name: tile_label(first[2], first[4]), more: others.size)
+        first, *others = loans_together(places).sort_by { |_, quantity, name, key, _, parent_key| [ -quantity, name ? 0 : 1, parent_key || key.to_s, key.to_s, name.to_s ] }
+        Place.new(name: tile_label(first[2], first[4], first[6]), more: others.size)
       end
     end
 
-    # A place's name, or "Deck › Zone" when the row has a deck name (what `Lot#place_label` gives, for rows that are plucked).
-    def tile_label(name, deck_name) = deck_name ? Location::Placement.label(name, deck_name) : name
+    # One printing's rows with those of one borrower's loans as one row, its quantity their sum. Every other row, a place
+    # that happens to be called "Borrowed by <name>" too, stays its own.
+    def loans_together(rows)
+      loans, others = rows.partition { it[6] == "loan" }
+      others + loans.group_by { it[2] }.values.map { |same| same.first.dup.tap { it[1] = same.sum { |row| row[1] } } }
+    end
+
+    # A place's name, "Deck › Zone" when the row has a deck name, or "Borrowed by <name>" for a loan (what `Lot#place_label`
+    # gives, for rows that are plucked).
+    def tile_label(name, deck_name, kind)
+      return Location.borrowed_label(name) if kind == "loan"
+
+      deck_name ? Location::Placement.label(name, deck_name) : name
+    end
 end
