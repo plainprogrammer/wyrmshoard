@@ -1,8 +1,8 @@
 # Feature 142: Borrow Copies From the Household's Collection
 
 **Type:** architectural
-**Status:** Draft
-**Version:** 0.2.1
+**Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
+**Version:** 0.2.2
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (not merged when this was written: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
@@ -47,20 +47,22 @@ Ruled out of 1.0 by the maintainer, 2026-12-25:
 
 1. **A borrow is a loan location in the household collection** (ruled by the maintainer, 2026-12-25; [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)). Borrowed copies are household lots in a location of kind `loan`. A `loans` row for that location holds the borrower and a nullable key to their deck zone. The copies are not free to use because a loan location is neither a place nor a deck zone. "In decks" means in a deck zone, no longer "not free".
 2. **A loan location is for one borrower, deck zone and source place.** A borrow adds to the one that matches (the oldest, should a removed source place make two match); an unlinked loan never matches. It exists only while it holds copies: the write that takes its last copy removes it and its `loans` row.
-3. **Borrowed copies return to their source place,** or to no location when they had none or the place was removed (the spec's choice, so a return asks nothing but how many).
+3. **Borrowed copies return to their source place,** or to no location when they had none or the place was removed (coordinator ruling, 2026-12-25; the maintainer may veto before merge): a return asks nothing but how many.
 4. **No lot row moves.** A borrow or a return writes the destination's own lot row (a new one, or the lot of that identity) and shrinks or removes the source's. So no number-entry line, scanner entry, Got it record or bulk mark can ever point at a borrowed lot. As in spec 139, a new row takes the time of the write and a merged row keeps its own, so copies borrowed and returned as a whole lot read as added then.
 5. **A borrowed lot changes only by a return** or with its household. Edit, Remove, Move copies, the move between collections, Set condition and bulk actions never touch it. The one other change is a change of format joining one loan's copies to another's (decision 12). A return never judges the finish or condition, so a copy whose finish the catalog no longer offers still comes back.
 6. **In the borrower's deck** (ruled by the maintainer, 2026-12-25): its own Borrowed count beside Owned and Proxy. It counts in the deck's cards, in Check deck and in the shape panel, and never in Owned, anywhere.
-7. **In the household collection** it reads "Borrowed by <name>". No household page, file or message names the borrower's deck or zone. Accepted limit: one card borrowed into two zones shows as two rows that read alike.
+7. **In the household collection** it reads "Borrowed by <name>". No household page, file or message names the borrower's deck or zone. Accepted limit (coordinator ruling, 2026-12-25; the maintainer may veto before merge): one card borrowed into two zones shows as two rows that read alike.
 8. **In exports** (ruled by the maintainer, 2026-12-25): the household's file records each borrowed lot with the borrower's name, an exception to spec 123's ruling Q3 that the file names no member; the borrower's own file leaves borrowed copies out. Format version 5, which no release has written (v0.4.0 writes 4), is amended.
 9. **Departure** (ruled by the maintainer, 2026-12-25): when the borrower leaves, is removed or is deleted, the copies stay "Borrowed by <name>" and not free until any member marks them returned. The link to the borrower and their deck is cut, and rejoining does not restore it. The name kept is the one they had when the link was cut.
 10. **The name** is the user's own, up to 100 characters, not reshaped as a place's name is. While a loan is linked, the write that renames a user renames their loan locations with it; the admin who renames is shown nothing of them.
 11. **Who may:** borrowing and returning from a deck are the borrower's alone, from their own collection. Any member marks borrowed copies returned from the household collection. No approval (ruled by the maintainer, 2026-12-25).
 12. **Removing a deck returns its borrowed copies,** in the same write, and the confirmation says how many (ruled by the maintainer, 2026-12-25). A change of format that drops a zone re-points that zone's loans to Considering; where Considering already has a loan of the same borrower and source, the copies join its lot and the emptied loan goes.
-13. **An import never destroys a loan by the side** (the spec's choice). Applying a file to the household collection is refused while any copy is borrowed. Applying one to an own collection is refused when it would remove a deck or zone that holds borrowed copies.
-14. **A file with borrowed lots applies only to a household collection** (the spec's choice). In an own collection it is refused: a person's collection has no borrowed copies.
-15. **The household collection gains a "Borrowed" choice** in the location filter, shown while a copy is borrowed, so "what is out, and with whom" is one look (the spec's choice).
-16. **The cap:** the copies borrowed of one identity (printing, finish, condition, price paid), whoever has them and wherever they came from, don't pass 9,999. Lots that the export folds into one therefore always fit.
+13. **An import never destroys a loan by the side** (coordinator ruling, 2026-12-25; the maintainer may veto before merge). Applying a file to the household collection is refused while any copy is borrowed: a household cannot import while anything is borrowed. Applying one to an own collection is refused when it would remove a deck or zone that holds borrowed copies.
+14. **A file with borrowed lots applies only to a household collection** (coordinator ruling, 2026-12-25; the maintainer may veto before merge). In an own collection it is refused: a person's collection has no borrowed copies.
+15. **The household collection gains a "Borrowed" choice** in the location filter, shown while a copy is borrowed, so "what is out, and with whom" is one look (coordinator ruling, 2026-12-25; the maintainer may veto before merge).
+16. **The cap** (coordinator ruling, 2026-12-25; the maintainer may veto before merge): the copies borrowed of one identity (printing, finish, condition, price paid), whoever has them and wherever they came from, don't pass 9,999. Lots that the export folds into one therefore always fit.
+
+The pull request's body lists the choices ruled by the coordinator (decisions 3, 7's limit and 13 to 16), decision 13 first with its consequence in plain words.
 
 ## User Stories
 
@@ -254,7 +256,7 @@ Spec 139 0.3.1 (approved, not merged) and ADR 0038 as read on 2026-12-25. Re-che
 | `CollectionPagesHelpers` (`crossing_pages`, `crossing_write_routes`, the crawl that expects `household_stamp`) and `CollectionLanding` | this feature adds its pages, writes, result lines and sentences to them. The crawl covers forms that post to a crossing route, so a spec of this feature holds the stamp on the three mixed forms while households show |
 | "Nothing was changed. Reload the page and try again." | AC-8.6, AC-8.7 |
 
-**Asked of the specs built beside this one.** #386 (spec 140) takes its lots from the bulk selection, which leaves borrowed lots out here; if it reads lots another way it leaves them out too. #387 (spec 141) refuses to move a deck that holds borrowed copies ("Return the borrowed copies first."). Whichever merges second does it.
+**Asked of the specs built beside this one.** #386 (spec 140) takes its lots from the bulk selection, which leaves borrowed lots out here; if it reads lots another way it leaves them out too. #387 (spec 141) refuses to move a deck that holds borrowed copies ("Return the borrowed copies first."). This feature merges after both (the coordinator, 2026-12-25): for whichever of them has merged before it, its loan guards are this feature's to add; one that has not adds its own.
 
 ## Non-Functional Requirements
 
@@ -311,5 +313,6 @@ None. Spec 139 is not merged: its names above are re-checked before planning.
 | Version | Date | Change |
 |---------|------|--------|
 | 0.1.0 | 2026-12-25 | First draft from #388, ruling 47 and the maintainer's rulings on Q1 to Q4 |
+| 0.2.2 | 2026-12-25 | Approved at Gate A; the spec's choices recorded as coordinator rulings; who adds the loan guards of specs 140 and 141 |
 | 0.2.1 | 2026-12-25 | Review round 2 (no Blocking or Major): the room check, the folded name in a file, spec 139 0.3.1, the check's status word, the format change as the one other change of a borrowed lot |
 | 0.2.0 | 2026-12-25 | Review round 1: spec 139's draft 0.2.0 consumed (the household stamp, `direction`, `Lot::Crossing`); where the new kind is read; the name rules and the departure's write; format change and loans; the cap by identity; the migration claim corrected and re-measured; AC-4.7, AC-5.8, AC-8.6, AC-8.7 and Story 9 |

@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-25, with spec 142). The maintainer ruled for option A on 2026-12-25.
+Accepted (2026-12-25, with spec 142, at Gate A). The maintainer ruled for option A on 2026-12-25.
 
 **Date:** 2026-12-25
 **Feature:** 142-borrow-household-copies
