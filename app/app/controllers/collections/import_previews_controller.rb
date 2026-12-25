@@ -8,7 +8,7 @@ class Collections::ImportPreviewsController < ApplicationController
   def create
     no_store
     file = params[:export_file]
-    @import = CollectionImport.new(account: Current.account, file:)
+    @import = CollectionImport.new(account: Current.account, user: Current.user, file:)
     return render(:new, status: :unprocessable_content) if @import.refused?
 
     @unloaded_catalogs = @import.unloaded_catalog_titles

@@ -97,8 +97,13 @@ class CollectionImport
   attr_reader :refusal, :rows, :proxy_rows, :wish_rows
 
   # +file+ is the upload: anything that answers #read and #size. Anything else is no file.
-  def initialize(account:, file:)
+  #
+  # @param account [Account] the collection the file is read against, which may have no user (the household collection)
+  # @param user [User] who is reading it: a person's file is compared with their name and email address, and their view is
+  #   what the file may change, in an account of theirs. The account's own user unless given.
+  def initialize(account:, file:, user: account.user)
     @account = account
+    @user = user
     @entry_ids = {}
     @proxy_entry_ids = {}
     @wish_targets = {}
@@ -241,8 +246,11 @@ class CollectionImport
   def all_removed_lots = outcomes.fetch(:removed_lots)
   def lots_held_by_problem_rows = outcomes.fetch(:held_by_problem_rows)
 
-  # The view applying would choose, when it is one the instance knows and isn't the collector's (decision 4).
+  # The view applying would choose, when it is one the instance knows and isn't the collector's (decision 4). Never for an
+  # account with no user: applying to a household collection leaves each member's view alone (spec 123 decision 13).
   def view_change
+    return if @account.shared?
+
     view = @data.dig("profile", "collection_view")
     view if User::COLLECTION_VIEWS.include?(view) && view != user.collection_view
   end
@@ -258,7 +266,7 @@ class CollectionImport
   end
 
   private
-    def user = @account.user
+    attr_reader :user
 
     def differing(field)
       value = @data.dig("profile", field)

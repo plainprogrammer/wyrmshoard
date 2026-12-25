@@ -1,11 +1,15 @@
 require "rails_helper"
 
 # Spec 120 decision 13, AC-3.6 and AC-3.8 (superseding spec 090 AC-4.1 and AC-4.5 in part): outside its own pages the app says
-# "Household" only in the links to it, no request of these pages reads a household, and a household of several members
-# changes nothing about what a collector's pages offer.
+# "Household" only in the links to it, and a household of several members changes nothing about what a collector's pages
+# offer. A request of these pages reads no more of a household than whether households show (spec 123 decision 4), which
+# names memberships and accounts and never a household or a code.
 RSpec.describe "What other pages say and read of a household", type: :request do
   let!(:admin) { create(:admin, name: "Ann") }
   let(:collector_paths) { [ collection_path, collection_path(view: "table"), more_path, catalog_entries_path ] }
+
+  # What such a page may not run: whether households show is asked of memberships and accounts alone.
+  def beyond_whether_households_show(statements) = statements.grep(/\b(households|household_invitations)\b/i)
 
   def statements_naming_household_tables(&)
     seen = []
@@ -30,7 +34,7 @@ RSpec.describe "What other pages say and read of a household", type: :request do
         expect(without_household_links).not_to include("household"), "#{path} says household"
       end
     end
-    expect(seen).to be_empty
+    expect(beyond_whether_households_show(seen)).to be_empty
   end
 
   it "says household only in the links to it, to an admin (AC-3.6)", :aggregate_failures do

@@ -4,7 +4,7 @@ class Collections::ImportsController < ApplicationController
 
   def create
     no_store
-    result = CollectionImport::Apply.new(account: Current.account, fingerprint: params[:fingerprint], confirmed: params[:confirm_removal] == "1").call
+    result = CollectionImport::Apply.new(account: Current.account, user: Current.user, fingerprint: params[:fingerprint], confirmed: params[:confirm_removal] == "1").call
     respond_to_result(result)
   rescue StandardError => error
     # The class and the top of the backtrace, never the message: it can carry the file's content (FR-6).

@@ -42,6 +42,23 @@ class User < ApplicationRecord
 
   def end_sessions! = sessions.delete_all
 
+  # The household collection of the household the user is in now, with the household loaded for its name. Read through
+  # the membership's row and never the `membership` association, which may hold the household a join has since left.
+  # One query at each call.
+  #
+  # @return [Account, nil] nil when the household has none
+  def household_collection = household_collections.eager_load(:household).take
+
+  # Whether the household collection is something to tell apart from the user's own: it exists, and the household has two
+  # or more members or the collection holds something (spec 123 decision 4). One query at each call. Pages ask
+  # `Current.households_show?`, which also counts a session that works in it.
+  #
+  # @return [Boolean]
+  def household_collection_shows?
+    with_others = household_collections.where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) > 1")
+    with_others.or(household_collections.holding_something).exists?
+  end
+
   # Who would be left without a manager if this user were deleted: the other members, in the order the household page
   # lists them, when this user is the only manager of a household that has others (spec 090 decision 7, spec 120
   # decision 14); else no one. The one test of that: the delete's refusal and the admin's words both ask it. Writes
@@ -55,6 +72,11 @@ class User < ApplicationRecord
   end
 
   private
+    # The one path from a user to a household's shared account: the user's membership, on the user's id (spec 123 FR-1).
+    def household_collections
+      Account.shared.joins("INNER JOIN memberships ON memberships.household_id = accounts.household_id").where(memberships: { user_id: id })
+    end
+
     # A user is made with its account and its household of one, as the manager (spec 090 decision 8): one write, so a failed
     # save leaves none of the three.
     def build_account_and_household

@@ -30,6 +30,14 @@ class Session < ApplicationRecord
     deleted
   end
 
+  # The collection this session reads and writes: the household collection when it was chosen (`shared_collection`) and
+  # the user's household has one now, else the user's own (spec 123 decision 2). The choice is a yes or no, never an
+  # account, so a person who has left the household or moved is in their own with nothing to clear. Pages ask
+  # `Current.account`, which asks here once a request.
+  #
+  # @return [Account] one query when the household collection was chosen, none otherwise
+  def working_account = (shared_collection && user.household_collection) || user.account
+
   def expired?(now = Time.current) = last_used_at <= now - IDLE_LIMIT
 
   # Due for a new stamp: a day old, or later than now (the host's clock was set back, AC-2.8).
