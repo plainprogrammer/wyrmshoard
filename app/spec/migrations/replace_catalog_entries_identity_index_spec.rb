@@ -7,10 +7,15 @@ require Rails.root.join("db/migrate/20261225120000_replace_catalog_entries_ident
 RSpec.describe ReplaceCatalogEntriesIdentityIndex, :backup, :committed, type: :model do
   let(:old_index) { "index_catalog_entries_on_catalog_identity_id" }
   let(:new_index) { "index_catalog_entries_on_identity_retired_kind_type" }
+  # The indexes the migration leaves alone, each as its columns and whether it is unique.
   let(:others) do
-    %w[index_catalog_entries_on_catalog_set_id index_catalog_entries_on_collectible_type_and_external_key
-       index_catalog_entries_on_kind_and_retired_at index_catalog_entries_on_set_number_language]
+    { "index_catalog_entries_on_catalog_set_id" => [ %w[catalog_set_id], false ],
+      "index_catalog_entries_on_collectible_type_and_external_key" => [ %w[collectible_type external_key], true ],
+      "index_catalog_entries_on_kind_and_retired_at" => [ %w[kind retired_at], false ],
+      "index_catalog_entries_on_set_number_language" => [ %w[catalog_set_id number language], false ] }
   end
+  let(:after_up) { others.merge(new_index => [ %w[catalog_identity_id retired_at kind collectible_type], false ]) }
+  let(:after_down) { others.merge(old_index => [ %w[catalog_identity_id], false ]) }
 
   around do |example|
     ActiveRecord::Migration.verbose = false
@@ -32,14 +37,12 @@ RSpec.describe ReplaceCatalogEntriesIdentityIndex, :backup, :committed, type: :m
 
   def index_names = indexes.map(&:name)
 
+  def shapes = indexes.to_h { [ it.name, [ it.columns, it.unique ] ] }
+
   def rows = connection.select_rows("SELECT * FROM catalog_entries ORDER BY id")
 
-  it "leaves an index on the card, retirement, kind and type, none on the card alone and the others (AC-2.1)", :aggregate_failures do
-    index = indexes.find { it.name == new_index }
-
-    expect(index.columns).to eq(%w[catalog_identity_id retired_at kind collectible_type])
-    expect(index.unique).to be(false)
-    expect(index_names).to match_array(others + [ new_index ])
+  it "leaves an index on the card, retirement, kind and type, none on the card alone and the others (AC-2.1)" do
+    expect(shapes).to eq(after_up)
   end
 
   it "swaps the two indexes going down and up, and changes no row (AC-2.2)", :aggregate_failures do
@@ -48,11 +51,11 @@ RSpec.describe ReplaceCatalogEntriesIdentityIndex, :backup, :committed, type: :m
     before = rows
 
     down
-    expect(index_names).to match_array(others + [ old_index ])
+    expect(shapes).to eq(after_down)
     expect(rows).to eq(before)
 
     up
-    expect(index_names).to match_array(others + [ new_index ])
+    expect(shapes).to eq(after_up)
     expect(rows).to eq(before)
   end
 end

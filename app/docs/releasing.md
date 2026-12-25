@@ -71,7 +71,8 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
   `ReplaceCatalogEntriesIdentityIndex`, which swaps one index of the catalog for a wider one. No data changes and nothing
   is required of the operator. It took under half a second on a catalog of 108,000 printings and adds about 2 MB to the
   database file; with every language loaded the catalog is several times larger, which wasn't measured. It holds the
-  database's write lock while it runs, so during a Kamal deploy a write in the old container waits for it.
+  database's write lock while it runs, so during a Kamal deploy a write in the old container waits for it,
+  up to 5 seconds.
 - **A household shares one collection (spec 123, #384).** Four migrations run on boot: `AddSharedCollections` (an index
   on `accounts` and a column, `sessions.shared_collection`), `BackfillSharedAccounts` (an empty household collection for
   each household that already has two or more members, which only a development build can have),

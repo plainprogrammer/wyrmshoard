@@ -15,7 +15,7 @@ tags: [sqlite, performance]
 A lookup by a card's id reads by `index_catalog_entries_on_catalog_identity_id`. Through `Catalog::Entry.searchable`
 it reads by the `(kind, retired_at)` index instead, even for one card, so it reads every searchable printing of the
 catalog. Nothing in the call site names either column. The sweep was looking for the type filter's index and found this
-only because it ran the plan on the scoped relation (#570).
+only because it ran the plan on the scoped relation (#570, fixed by spec 137, which replaced the index on the card).
 
 ## What to do next time
 
