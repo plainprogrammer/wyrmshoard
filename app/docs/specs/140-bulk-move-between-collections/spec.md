@@ -1,8 +1,8 @@
 # Feature 140: Move Many Lots Between Collections from Bulk Mode
 
 **Type:** architectural
-**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable). Decisions 6, 8 and 9 are pending the maintainer and followed as recommended
-**Version:** 1.0.0
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable). Decisions 6, 8 and 9 were ruled by the maintainer, 2026-12-25
+**Version:** 1.0.1
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** spec 139 with ADR 0038 ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), moving one lot's copies between collections; built in parallel and not on `main`, read at its draft 0.2.0), [spec 006](../006-collection-list-view/spec.md) (bulk mode and its selection), [spec 041](../041-move-many-lots/spec.md) (bulk "Move to…"), [spec 113](../113-households-design-system/spec.md) (decisions 8, 9, 11: the action, the page and the words), [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the working collection, the drawn-for rule, what a session holds), [spec 127](../127-household-collection-wording/spec.md) (the words and the standing checks)
@@ -33,7 +33,8 @@ A collector whose "house" cards are a large part of their own collection can put
 - Moving a deck (#387), borrowing (#388), moving wishes or proxies.
 - A destination other than the reader's own collection and their household's.
 - Creating a place or a zone from the move page.
-- An Undo (decision 8, pending).
+- An Undo (decision 8).
+- More than 5,000 lots in one move (decision 9).
 - Any change to the schema, the export format or the import.
 
 ## Users and Context
@@ -45,24 +46,24 @@ A collector whose "house" cards are a large part of their own collection can put
 
 ## Decisions
 
-Decisions 6, 8 and 9 are product questions (Open Questions), followed as recommended until ruled.
+Decisions 6, 8 and 9 were product questions, each ruled by the maintainer, 2026-12-25.
 
 1. **The action is its own, beside "Move to…"** (spec 113 decision 11). Bulk mode's bar and its "More bulk actions" menu offer "Move to household…" from the own collection and "Move to my collection…" from the household collection, after "Move to…" where that shows and after "Set condition…" otherwise, and before "Remove". It shows when households show, whether or not either collection has a place.
 2. **The page** (spec 113 decisions 10, 11; `MoveBetweenCollections.md`) is titled "Move 12 items to the household collection" (or "… to your collection"; "1 item"), with the destination's grouped place picker labelled "Place in the household collection" (or "Place in your collection"), "No location" first and chosen, the hint "Everyone in the household can see, change and remove them there." (or "Only you can see them there."), no Copies field, the primary button "Move to household" (or "Move to my collection") and "Cancel". Its `main` carries `c-household`. A destination with no place still moves, to "No location".
 3. **Whole lots, all of them.** Every copy of each selected lot moves, lots in deck zones included, which leave the deck. The deck stays, as do its proxies. Nothing is "already there": the two collections share no lot.
 4. **What crosses, and what arrives,** are spec 139's and ADR 0038's: printing, finish, condition, price paid as the number it is, and the count. No place and no lot id crosses. Copies join the destination lot of their identity in the destination place, or make one new row per identity, so selected lots that differed in their source place alone arrive as one lot. A new row is added at the time of the move and a lot that gains copies keeps its added time (spec 139 decision 7); either way its changed time is the move's (this spec). The source rows are removed.
 5. **All or nothing, one crossing.** The whole move is one `Household::Crossing.write`. The membership check, the household stamp, the write lock and the order of reads are spec 139's, in `Household::Crossing` alone: this spec's mover runs inside its block and repeats none of them. In the block it reads the source's selected lots, then the destination's place and lots, and writes only after every check passes. Lots are not moved one at a time: the move is set-based (Measured).
-6. **[NEEDS CLARIFICATION, P3] What moves is what the page counted.** The move form carries a digest of the lots it counted and the copies of each. If the selection's lots or their quantities differ at the write (another member added a card under the filter, a scan arrived, a counted lot was removed or gained or lost copies), nothing moves: 422, "The selection changed since this page opened. Check the count and move again.", and the page shows the new count.
+6. **What moves is what the page counted** (ruled by the maintainer, 2026-12-25). The move form carries a digest of the lots it counted and the copies of each. If the selection's lots or their quantities differ at the write (another member added a card under the filter, a scan arrived, a counted lot was removed or gained or lost copies), nothing moves: 422, "The selection changed since this page opened. Check the count and move again.", and the page shows the new count.
 7. **A lot that can't be saved stops the move,** as spec 139 refuses it for one lot. If a selected lot's finish or condition is no longer offered, nothing moves: "Nothing moved. <name> (<SET> · <number>) has a finish or condition that isn't offered any more. Edit that copy first.", naming the first such lot in the bulk table's order. The same for the cap: if a destination lot would pass 9,999, "Nothing moved. <name> (<SET> · <number>) would have more than 9,999 copies in one lot.", naming the first selected lot of an over-cap identity in that order.
-8. **[NEEDS CLARIFICATION, P1] No Undo, and the bulk page says what is left behind.** As bulk "Move to…" (spec 041 decision 1) and as spec 139's single lot. No copy is destroyed and the reverse move is the same action, but it doesn't restore source places or deck zones, lots that merged can't be told apart, and Undos that pointed at the moved lots stay spent. So when a selected lot is in a place or a zone, the page adds, under the hint and above any price line, `<p class="c-field__hint">They leave their places and decks here.</p>`.
-9. **[NEEDS CLARIFICATION, P2] At most 20,000 lots in one move.** More is refused with "This selection has 24,310 lots. At most 20,000 can move at once. Filter the collection and move it in parts." (its own count): the move page shows it with no move button, and the write answers 422 with that same page. The crossing holds the database's one write lock, so every other write on the instance waits, and fails after 5 seconds (Measured). Accepted limit: the margin is for one move; two large moves in a row, or a slower machine, can still keep a third writer waiting past it.
+8. **No Undo, and the bulk page says what is left behind** (ruled by the maintainer, 2026-12-25). As bulk "Move to…" (spec 041 decision 1) and as spec 139's single lot. No copy is destroyed and the reverse move is the same action, but it doesn't restore source places or deck zones, lots that merged can't be told apart, and Undos that pointed at the moved lots stay spent. So when a selected lot is in a place or a zone, the page adds, under the hint and above any price line, `<p class="c-field__hint">They leave their places and decks here.</p>`.
+9. **At most 5,000 lots in one move** (ruled by the maintainer, 2026-12-25). More is refused with "This selection has 8,210 lots. At most 5,000 can move at once. Filter the collection and move it in parts." (its own count): the move page shows it with no move button, and the write answers 422 with that same page. The crossing holds the database's one write lock, so every other write on the instance waits, and fails after 5 seconds; 5,000 lots keeps a move inside spec 006's 2-second bar (Measured) and leaves room for a slower host. Accepted limit: two large moves in a row on a slow machine can still keep a third writer waiting.
 10. **After the move** the collector is back on the source's bulk table (303, same filters, sort and page, or the nearest real page) with nothing selected, as after Remove (spec 006 AC-7.3), and the line "Moved 12 items to the household collection, Shelf box." (or "… to your collection, Blue binder."; a zone reads "Atraxa › Main"; with "No location" the line ends at the collection's name; "1 item"). The count is of copies. The session stays in the source collection. Restarting the selection is a second write after the crossing commits; if it is lost, the old selection resolves to no lot.
 11. **Offered or not.** When households don't show, the bar is unchanged, a bulk submission that asks for this move is a bulk navigation (the ticks are recorded, nothing moved), and the move page and the move request are 404 (spec 139).
 12. **The order of answers,** after the drawn-for rule (spec 123 decision 7):
     1. households don't show: 404;
     2. on the write, a `direction` that is missing or isn't the destination's kind: 404;
     3. a GET with no selection, or one with no lot left: 303 to the bulk table with "Select at least one item.";
-    4. a GET of more than 20,000 lots: 200, the page with decision 9's sentence and no move button;
+    4. a GET of more than 5,000 lots: 200, the page with decision 9's sentence and no move button;
     5. on the write, the crossing refuses (the member left, or the household stamp is stale, missing or altered): nothing written, where the drawn-for rule would land, with "Nothing was changed. Reload the page and try again." (spec 139);
     6. inside the crossing, a selection of no lot: 422 on the move page, "None of the selected items are in your collection any more." (household: "… in the household collection any more.");
     7. a place that is neither blank ("No location") nor the id of a place or zone of the destination: 404;
@@ -106,7 +107,7 @@ As a member filing the shared box, I want every copy of the selected lots moved 
 - [ ] **AC-3.6** Given every matching lot selected under a name filter and a location filter, with exceptions When the move runs and the selection is what the page counted Then exactly those lots move.
 - [ ] **AC-3.7** Given the selection changed after the page opened (a lot added under the filter, or a counted lot removed or its quantity changed) When the move is submitted Then decision 6's refusal, nothing moved, the page showing the new count; submitted again unchanged, it moves.
 - [ ] **AC-3.8** Given a move that would leave a destination lot with more than 9,999 copies, or a selected lot whose finish or condition the lot's own validations refuse (a finish no longer offered; an unknown condition) When submitted Then 422 on the move page with decision 7's sentence, neither collection changed and the selection kept.
-- [ ] **AC-3.9** Given more selected lots than the cap (a named constant, 20,000, that an example lowers) When the page opens Then 200 with decision 9's sentence and no move button; When the move is submitted Then 422 and nothing moved; given exactly the cap it moves.
+- [ ] **AC-3.9** Given more selected lots than the cap (a named constant, 5,000, that an example lowers) When the page opens Then 200 with decision 9's sentence and no move button; When the move is submitted Then 422 and nothing moved; given exactly the cap it moves.
 - [ ] **AC-3.10** Given a selected lot in a deck zone of the source When it moves Then the deck stays without it, and the deck's proxies are unchanged.
 - [ ] **AC-3.11** Given a successful move Then the bulk table shows under the same filters and sort, nothing selected, the header unticked, and the nearest real page if this one is gone.
 - [ ] **AC-3.12** Given a household of one whose member moves the household collection's last things to their own When the move succeeds Then the line shows on the household collection's bulk table and the switch stays until they switch away (spec 113 decision 3).
@@ -207,13 +208,13 @@ Throwaway specs (not committed) on the development machine, 2026-12-25, moving l
 | Set-based, committed, as above | not run | 718 ms | 2,995 ms |
 | One lot at a time (`Lot.add!`, `destroy!`), in a rolled-back transaction, no marks or pointers | 409 ms | 5,103 ms | not run |
 
-Measured on an Apple M1. On those figures 5,000 lots meet spec 006's 2-second bar, the lock would outlast the 5,000 ms busy timeout at about 33,000 lots, and one lot at a time would pass it at 5,000. The plan's build records a timing through the request (NFR Performance), and the cap moves if it doesn't hold.
+Measured on an Apple M1. On those figures 5,000 lots meet spec 006's 2-second bar, the cap; 20,000 lots take 3.0 s there, the lock would outlast the 5,000 ms busy timeout at about 33,000, and one lot at a time would pass it at 5,000. The plan's build records a timing through the request (NFR Performance), and if the bar doesn't hold the cap goes back to the maintainer.
 
 ## Non-Functional Requirements
 
 ### Performance
 
-- Through the request, a committed move of 5,000 ticked lots from 300 places, a quarter merging, takes under 2 seconds of server time, and one of 20,000 lots under 4 seconds; the crossing alone (the time the write lock is held) is under 4 seconds at 20,000. All three are recorded in `verification.md` with the machine. The move may write one statement per destination lot that gains copies, and otherwise a fixed number per 1,000 lots.
+- Through the request, a committed move of 5,000 ticked lots from 300 places, a quarter merging, takes under 2 seconds of server time. The request's time and the crossing's own (the time the write lock is held) are recorded in `verification.md` with the machine. The move may write one statement per destination lot that gains copies, and otherwise a fixed number per 1,000 lots.
 - The move page and the bulk bar run a number of queries independent of the number of selected lots; a person whose households don't show pays no added query.
 
 ### Security
@@ -236,21 +237,23 @@ No new storage and no background work. A move's lock time is bounded by decision
 | The selection changed while the page was open | Decision 6 |
 | The destination place removed meanwhile | 404, nothing changed |
 | A destination lot would pass 9,999, or a lot can't be saved | 422, decision 7's sentence, selection kept |
-| More than 20,000 lots | Decision 9 |
+| More than 5,000 lots | Decision 9 |
 | The session switched in another tab | Nothing written, spec 123's alert |
 | Departed from the household, or moved to another | AC-5.7 |
 | Sent twice | The second finds no lot: 422, nothing moved |
 
 ## Open Questions
 
-- **P1 (decision 8).** Undo, and what the page says. A, recommended: no Undo; the bulk page adds "They leave their places and decks here." when a selected lot has a place (spec 139's one-lot page names the lot's place already). B: no Undo, no added line, as spec 113 drew it. C: a single-use Undo like bulk removal's, which needs a new session-held table with both collections' places and counts and refuses once anyone has changed what arrived.
-- **P2 (decision 9).** Batch size. A, recommended: at most 20,000 lots (3.0 s measured, under the 5 s timeout with a margin). B: at most 5,000 lots, inside the 2-second bar. C: no cap, as other bulk actions have none; past about 33,000 lots other writes on the instance would fail while it runs.
-- **P3 (decision 6).** A selection that changed after the page counted it. A, recommended: refuse and show the new count, so a card another member added, or a fresh scan, never crosses unseen. B: resolve at the write, as every other bulk action does, and accept it.
+None. Ruled by the maintainer, 2026-12-25:
+
+- **P1 (decision 8):** no Undo; the page adds "They leave their places and decks here." when a selected lot has a place. Turned down: no added line, and a single-use Undo.
+- **P2 (decision 9):** at most 5,000 lots in one move. Turned down: 20,000, since its 3.0 s is one machine's and a slower host could push other writers toward the 5 s timeout; and no cap.
+- **P3 (decision 6):** a selection that changed since the page counted it is refused and the new count shown. Turned down: resolving at the write.
 
 ## Supersedes
 
 - [Spec 006](../006-collection-list-view/spec.md) AC-4.4, [spec 041](../041-move-many-lots/spec.md) AC-1.1 and [spec 037](../037-filter-collection-by-location/spec.md)'s lists of bulk actions, in part: the bulk bar gains one action when households show.
-- [Spec 113](../113-households-design-system/spec.md) decision 11, in part, if P1 is A: the page gains one line.
+- [Spec 113](../113-households-design-system/spec.md) decision 11, in part: the page gains one line (P1).
 - [Spec 123](../123-household-shared-collection/spec.md) AC-8.2 and [spec 127](../127-household-collection-wording/spec.md) AC-4.1 and decision 4, in part: inside the household collection the bulk action and its page say "your collection" and "my collection", naming the reader's own as the destination (as spec 139 does for one lot).
 - [Spec 127](../127-household-collection-wording/spec.md) AC-2.3 and FR-2, and [spec 123](../123-household-shared-collection/spec.md) decision 14, in part: this write's line names the collection the copies went to (spec 113 decision 8), which from the household collection is "your collection".
 
@@ -270,3 +273,4 @@ No new storage and no background work. A move's lock time is bounded by decision
 | 0.2.0 | 2026-12-25 | Review round 1 (Fable, read-only; 3 blocking, 9 major, 8 minor, 5 questions): spec 139's draft and ADR 0038 taken as built on; the unsaveable lot; the three standing checks; the changed-selection refusal (P3); a committed measurement and a cap (P2); every kind of working state; departures; times; parity with the one-lot move; the order of answers; P1 reframed |
 | 0.3.0 | 2026-12-25 | Review round 2 (0 blocking, 2 major, 9 minor) and spec 139's draft 0.2.0: the GET over the cap; the counted digest defined; the household stamp closes the changed-household case; crawl and sweep through `crossing_pages`; testable forms of AC-3.5, 3.8, 3.9, 4.3 and 4.5; the lock's duration and stacking; the check and lock order stay in `Household::Crossing` (coordinator) |
 | 1.0.0 | 2026-12-25 | Gate A |
+| 1.0.1 | 2026-12-25 | The maintainer's rulings on P1 to P3: no Undo with the added line, at most 5,000 lots (was 20,000 as recommended), refuse a changed selection. No new review round |
