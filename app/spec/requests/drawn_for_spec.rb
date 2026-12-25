@@ -280,6 +280,11 @@ RSpec.describe "A write drawn for one collection", type: :request do
         catalog_identity_path(identity, set: "x") ].each { expect(landing_from(it)).to eq(it) }
     end
 
+    # A doubled slash after the host is a path here, and would be another host's address if it were sent back as it came.
+    it "builds its own path from an address, never echoing one that starts with two slashes" do
+      expect(landing_from("http://www.example.com//catalog/entries?q=a")).to eq(catalog_entries_path(q: "a"))
+    end
+
     it "sends a lot's forms and the adding forms to the card", :aggregate_failures do
       expect_landings(
         edit_lot_path(house_lot, from: "collection", return_to: collection_path) => catalog_entry_path(entry, from: "collection"),
@@ -315,7 +320,7 @@ RSpec.describe "A write drawn for one collection", type: :request do
 
     it "sends any other page, a foreign host, an unrecognised address and none at all to the collection", :aggregate_failures do
       [ household_path, household_membership_path, scanner_path, admin_users_path, "/nowhere/at/all", "https://evil.example/locations",
-        "//evil.example/decks", "http://[", "%", nil ].each do |from|
+        "//evil.example/decks", "http://[", "%", "/lots/%FF/edit", "/catalog/entries/%FF/lots/new", nil ].each do |from|
         expect(landing_from(from)).to eq(collection_path), "from #{from.inspect} landed on #{landing_from(from).inspect}"
       end
     end

@@ -45,19 +45,22 @@ module CollectionLanding
       end
     end
 
-    # The path, the query string and its text values of an address on this instance; nil for any other.
+    # The path, the query string and its text values of an address on this instance; nil for any other. The path starts with
+    # one slash: an address of this host with two would be sent back as another host's.
     def local_address(address)
       local = url_from(address) or return
       uri = URI.parse(local)
       values = Rack::Utils.parse_query(uri.query).select { |_key, value| value.is_a?(String) && value.valid_encoding? }
-      [ uri.path, uri.query, values ]
+      [ uri.path.sub(%r{\A/+}, "/"), uri.query, values ]
     rescue URI::InvalidURIError, Rack::QueryParser::QueryLimitError
       nil
     end
 
+    # The route of a path, or nil for none, and for one whose keys don't decode as text (they are recognised as bytes).
     def recognized_route(path)
       RECOGNIZED_METHODS.each do |method|
-        return Rails.application.routes.recognize_path(path, method:)
+        route = Rails.application.routes.recognize_path(path, method:)
+        return (route if route.values.all? { it.to_s.dup.force_encoding(Encoding::UTF_8).valid_encoding? })
       rescue ActionController::RoutingError
         next
       end

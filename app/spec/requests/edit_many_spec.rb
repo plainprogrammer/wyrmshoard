@@ -24,6 +24,6 @@ RSpec.describe "Edit many", type: :request do
     own
     get collection_path(view: "table", q: "bolt", sort: "price", dir: "desc")
     fields = page_html.css("form#edit-many input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
-    expect(fields.except("authenticity_token")).to eq("q" => "bolt", "sort" => "price", "dir" => "desc")
+    expect(fields.except("authenticity_token")).to eq("q" => "bolt", "sort" => "price", "dir" => "desc", "kind" => "personal")
   end
 end

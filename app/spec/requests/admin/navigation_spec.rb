@@ -12,7 +12,7 @@ RSpec.describe "Admin navigation", type: :request do
 
     get more_path
 
-    menu = [ [ "Export collection", collection_export_path ], [ "Import collection", new_collection_import_preview_path ] ]
+    menu = [ [ "Export collection", collection_export_path(kind: "personal") ], [ "Import collection", new_collection_import_preview_path ] ]
     currency = [ "Currency", edit_currency_path ]
     household = [ "Household", household_path ]
     admin = [ [ "Users and sign-up", admin_users_path ], [ "Catalog", admin_catalog_path ], [ "Jobs", admin_jobs_path ] ]
@@ -25,7 +25,7 @@ RSpec.describe "Admin navigation", type: :request do
 
     get more_path
 
-    menu = [ [ "Export collection", collection_export_path ], [ "Import collection", new_collection_import_preview_path ] ]
+    menu = [ [ "Export collection", collection_export_path(kind: "personal") ], [ "Import collection", new_collection_import_preview_path ] ]
     currency = [ "Currency", edit_currency_path ]
     household = [ "Household", household_path ]
     expect(links(".c-more")).to eq([ [ "Locations", locations_path ], [ "Wishlist", wishes_path ], household, currency, *menu, [ "Add by number", collection_number_entry_path ] ])

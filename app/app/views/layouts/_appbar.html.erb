@@ -25,7 +25,7 @@
           <div class="c-menu__list">
             <%# Spec 120 decision 13: first, for every collector. A static link: no page reads the household to draw it. %>
             <%= link_to "Household", household_path, class: "c-menu__item" %>
-            <%= link_to "Export collection", collection_export_path, class: "c-menu__item", data: { turbo: false, turbo_prefetch: false } %>
+            <%= link_to "Export collection", collection_export_link, class: "c-menu__item", data: { turbo: false, turbo_prefetch: false } %>
             <%= link_to "Import collection", new_collection_import_preview_path, class: "c-menu__item" %>
             <%= link_to "Currency", edit_currency_path, class: "c-menu__item" %>
             <div class="c-menu__sep"></div>

@@ -52,7 +52,7 @@ RSpec.describe "App shell", type: :request do
   it "links the account menu and More to the export, outside Turbo and never prefetched", :aggregate_failures do
     [ collection_path, more_path ].each do |path|
       get path
-      link = Nokogiri::HTML5(response.body).css("a[href='#{collection_export_path}']")
+      link = Nokogiri::HTML5(response.body).css("a[href='#{collection_export_path(kind: "personal")}']")
       expect(link.map(&:text)).to include("Export collection")
       expect(link.map { |a| [ a["data-turbo"], a["data-turbo-prefetch"], a["download"] ] }.uniq).to eq([ [ "false", "false", nil ] ])
     end
@@ -71,6 +71,6 @@ RSpec.describe "App shell", type: :request do
   it "puts the export in the account menu for a collector who isn't an admin" do
     get collection_path
 
-    expect(Nokogiri::HTML5(response.body).at_css(".c-appbar .c-menu__list a.c-menu__item[href='#{collection_export_path}']")&.text).to eq("Export collection")
+    expect(Nokogiri::HTML5(response.body).at_css(".c-appbar .c-menu__list a.c-menu__item[href='#{collection_export_path(kind: "personal")}']")&.text).to eq("Export collection")
   end
 end

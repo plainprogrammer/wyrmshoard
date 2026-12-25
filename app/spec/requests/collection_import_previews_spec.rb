@@ -469,7 +469,7 @@ RSpec.describe "Import preview", type: :request do
         expect(form.at_css("input[name=fingerprint]")["value"]).to eq(user.account.import_upload.fingerprint)
         expect(form.at_css("input[type=submit]")["value"]).to eq("Apply import")
         expect(form.at_css("input[name=confirm_removal]")).to be_present # a lot is removed
-        expect(form.at_css("a[href='#{collection_export_path}']")).to be_present
+        expect(form.at_css("a[href='#{collection_export_path(kind: "personal")}']")).to be_present
         expect(response.body).to include("removes 1 lot", "can't be undone", "kept for an hour")
       end
 
