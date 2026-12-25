@@ -21,6 +21,7 @@
 # Optional: WYRMS_HOARD_SMTP_TLS_VERIFY ("false" stops the certificate being checked; default "true")
 # Optional: WYRMS_HOARD_SMTP_DOMAIN (the name given in the SMTP greeting, default localhost.localdomain)
 # Optional: WYRMS_HOARD_MAILER_FROM_ADDRESS (the sender, a@b.example or Name <a@b.example>; needed with an SMTP address)
+# Optional: WYRMS_HOARD_URL (the address people use to reach this instance, e.g. https://hoard.example.org; password reset by email needs it and SMTP)
 services:
   web:
     image: ${WYRMS_HOARD_IMAGE:-ghcr.io/plainprogrammer/wyrmshoard:latest}
@@ -48,6 +49,7 @@ services:
       WYRMS_HOARD_SMTP_TLS_VERIFY: "${WYRMS_HOARD_SMTP_TLS_VERIFY:-}"
       WYRMS_HOARD_SMTP_DOMAIN: "${WYRMS_HOARD_SMTP_DOMAIN:-}"
       WYRMS_HOARD_MAILER_FROM_ADDRESS: "${WYRMS_HOARD_MAILER_FROM_ADDRESS:-}"
+      WYRMS_HOARD_URL: "${WYRMS_HOARD_URL:-}"
     volumes:
       - wyrms_hoard_storage:/rails/storage
     healthcheck:
