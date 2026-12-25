@@ -67,6 +67,10 @@ module WyrmsHoard
     # The open catalog (spec 023): off until config/initializers/public_catalog.rb reads the environment.
     config.x.public_catalog = false
 
+    # Password reset (spec 126): off until the environment files read the mail variables.
+    config.x.mail_delivery = false
+    config.x.instance_url = nil
+
     # The sender until an operator sets one (spec 112 decision 7). Here and not in ApplicationMailer, because a sender
     # written in the class would override the configured one.
     config.action_mailer.default_options = { from: "from@example.com" }
