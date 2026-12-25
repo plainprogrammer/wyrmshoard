@@ -4,7 +4,8 @@ class Admin::UsersController < ApplicationController
   before_action :set_user, only: %i[edit update destroy]
 
   def index
-    @users = User.includes(membership: :household).order(:name).to_a
+    # One joined read: read apart, a join or a delete that commits between them would leave a user with no household.
+    @users = User.eager_load(membership: :household).order(:name).to_a
     # Admin-only cross-account read (spec 004 AC-5.1, spec 131): copies per account, household collections included, in
     # one grouped query.
     @copies = Lot.group(:account_id).sum(:quantity)

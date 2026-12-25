@@ -126,6 +126,29 @@ RSpec.describe "Households on the admin users page", type: :request do
       end
     end
 
+    it "orders households by name without regard to case, letters outside ASCII included (decision 3)" do
+      [ "Émile", "Zed", "ada", "élan", "Bea" ].each do |name|
+        user = create(:user)
+        user.membership.household.update!(name:)
+        user.membership.household.ensure_shared_account!
+      end
+
+      get admin_users_path
+
+      expect(household_rows.map(&:first)).to eq([ "ada", "Bea", "Zed", "élan", "Émile" ])
+    end
+
+    # Read apart, a join or a delete that commits between the reads would leave a user with no household to name.
+    it "reads each user with their membership and household in one statement", :aggregate_failures do
+      household_of("Ada", "Sam")
+      statements = []
+      collect = ->(*, payload) { statements << payload[:sql] if payload[:sql].match?(/FROM "users"/) }
+
+      ActiveSupport::Notifications.subscribed(collect, "sql.active_record") { get admin_users_path }
+
+      expect(statements.grep(/JOIN "memberships".+JOIN "households"/).size).to eq(1)
+    end
+
     it "runs the same number of queries however many users and households there are (AC-1.8)", :aggregate_failures do
       create(:user, name: "Bo")
       household_of("Ada", "Sam")

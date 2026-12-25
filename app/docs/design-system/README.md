@@ -199,6 +199,8 @@ App additions (spec 113, in `wyrms_hoard/additions.css`): `CollectionSwitch` (`c
 
 App additions (spec 122, in `wyrms_hoard/additions.css`): no new component or class: one rule, `.c-status__message + .c-status__message`, sets `space-2` between a removed member's alert and the page's own line (`StatusMessage`).
 
+App additions (spec 131, in `wyrms_hoard/additions.css`): no new component. `c-admin__table` wraps the cells of the admin users page's two tables, `c-admin__users` keeps the narrow layout of the users table up to 899px of container, `c-admin__role` keeps a role on one line and `c-admin__households` spaces the Households section (`AdminUsers`).
+
 ## Logo
 
 - The mark is three fanned cards, the front one vault teal with a foil diamond: a collection, one piece of which is special. It is deliberately game-neutral so it grows past trading cards.

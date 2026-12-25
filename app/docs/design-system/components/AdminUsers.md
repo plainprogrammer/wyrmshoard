@@ -17,7 +17,7 @@ The admin's users list: the sign-up setting, an "Add a user" action, a table of 
 </section>
 
 <div class="c-collection">
-  <table class="c-table c-admin__table">
+  <table class="c-table c-admin__table c-admin__users">
     <thead><tr><th>Name</th><th class="is-opt">Email</th><th class="is-opt">Role</th><th class="is-opt">Household</th><th class="is-num">Copies</th><th><span class="c-sr">Actions</span></th></tr></thead>
     <tbody>
       <tr>
@@ -51,7 +51,7 @@ The admin's users list: the sign-up setting, an "Add a user" action, a table of 
 
 - The setting row says in one sentence what the current state means ("Sign-up is open: anyone who can reach this instance can create an account.") and offers the one button that changes it.
 - Below 640px the page head's actions are hidden by the export, so `c-admin__add` shows the same action under the head; it is hidden on wide screens, so the action appears once per width.
-- Email, role and household are `is-opt` columns, and members is one in the Households table; on phones they drop and reappear in the `c-table__sub` line under the name. The `c-admin__table` tables keep that layout up to 899px of container, where five columns would break a word in the middle.
+- Email, role and household are `is-opt` columns, and members is one in the Households table; on phones they drop and reappear in the `c-table__sub` line under the name. The users table (`c-admin__users`) keeps that layout up to 899px of container, where its five columns would break a word in the middle.
 - A cell of these tables wraps, so a 100-character name with no space doesn't widen the page; a count, the role and the "…" cell don't.
 - Copies are exact, right-aligned mono numbers.
 - The row menu offers "Edit" and, except on your own row, "Delete…", which leads to a `ConfirmPage`.
