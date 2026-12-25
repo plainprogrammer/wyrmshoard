@@ -33,3 +33,4 @@ Fix: M2 — the one-source guard wants one write by one literal key — its samp
 Fix: M4 — each Run details disclosure names its run's start — red, then green
 Fix: M7 — an assertion that the page queues no job — failed against a temporary enqueue, then green
 Ruling: M2, M4 and M7 fixed after the review on the coordinator's approval, with no second review round — three of the deferred Minors, each a few lines and test first — an unreviewed change to the guard, the summary's name or an assertion
+Handoff: review — done: built and reviewed — next: distillation, merge main, slot, push, draft PR — open: none
