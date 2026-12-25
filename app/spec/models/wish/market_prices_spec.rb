@@ -232,6 +232,37 @@ RSpec.describe Wish::MarketPrices, type: :model do
     end
   end
 
+  it "leaves no printing out when the type's first source declares no reference language (spec 124 decision 2)", :aggregate_failures do
+    stub_const("FirstCardPrices", FakePriceSource.with(key: "aaa_first", collectible_type: "mtg"))
+    Prices.sources["aaa_first"] = "FirstCardPrices"
+    seed_market_price(printing(number: "9"), 500)
+    seed_market_price(printing(number: "9", language: "ja"), 100)
+    finish_price_run(on: nov12, languages: "en,ja")
+
+    reading = shown(wish).reading
+
+    expect(reading.cents).to eq(100)
+    expect(reading.twin).to be_nil
+  ensure
+    Prices.sources.delete("aaa_first")
+  end
+
+  it "keeps each type's finishes when the wishes are of two collectibles (spec 124 decision 8)", :aggregate_failures, :other_collecting do
+    stub_const("OtherCardPrices", FakePriceSource.with(key: "zzz_other", collectible_type: "other"))
+    Prices.sources["zzz_other"] = "OtherCardPrices"
+    entry = printing
+    seed_market_price(entry, 142)
+    finish_price_run(on: nov12)
+    theirs = create(:catalog_entry, collectible_type: "other", identity: create(:catalog_identity, collectible_type: "other"),
+      set: create(:catalog_set, collectible_type: "other"))
+    wishes = [ wish(entry:), create(:wish, account:, identity: theirs.identity, entry: theirs) ]
+    prices = read(wishes)
+
+    expect(wishes.map { prices.for(it).reading&.cents }).to eq([ 142, nil ])
+  ensure
+    Prices.sources.delete("zzz_other")
+  end
+
   it "asks the reference printing for the left-out printing's finishes (AC-3.6)", :aggregate_failures do
     english = printing(number: "9", finishes: %w[nonfoil])
     printing(number: "9", language: "ja", finishes: %w[foil])

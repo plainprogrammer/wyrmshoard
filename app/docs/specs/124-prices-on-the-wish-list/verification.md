@@ -2,6 +2,17 @@
 
 Spec: [`spec.md`](spec.md) v1.0.0. Issue [#491](https://github.com/plainprogrammer/wyrmshoard/issues/491).
 
+## Implementation review
+
+SPEC-ALIGNED (read-only review on Opus, high effort, at `6e5745a3`, 2026-12-24): no blocking or major finding, two minor, one
+nit. All three are fixed in one pass, with no second review:
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 (minor) | `Wish::List#rows`' comment said the market price order always loads every kept wish | Comment: only up to `PRICE_SORT_LIMIT` |
+| 2 (minor) | No test reached a source with no reference language, two priced collectible types, or a price in another currency within the sort | One example each in `model` and `list`; each was seen to fail with its branch broken |
+| 3 (nit) | The `WishlistPage` previews showed the currency sentence under rows of a USD account | The sentence is left out of both previews (`MarketPrice`'s preview shows it) |
+
 ## Coordinator rulings
 
 Gate A (2026-12-24) ruled the three open questions, each open to the maintainer's veto before the merge. Each is kept in one
@@ -77,7 +88,8 @@ Run on this machine, 2026-12-24:
 - After merging `origin/main` (`1c92ca5b`, PR #562), at `2513c320`: `bin/ci checks` passed; the specs of the merged files
   with the wish model and request specs, 291 examples, 0 failures; `spec/system/wishlist_prices_spec.rb`,
   `wishlist_spec.rb`, `market_price_spec.rb` and `design_system_wish_list_spec.rb`, 61 examples, 0 failures.
-- The full `bin/ci` runs in the push hook and CI after the implementation review.
+- The full `bin/ci` runs in the pre-push hook on the pushed commit, and the image and upgrade checks run in CI; their
+  figures are recorded in the pull request body.
 
 ## Not done
 

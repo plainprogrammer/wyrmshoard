@@ -91,8 +91,8 @@ class Wish::List
   end
 
   # The requested page's rows in the chosen order, each with the wish's card, printing, set and market price. In the market
-  # price order this loads every wish the filter keeps and reads their prices; only the page's printings and owned counts are
-  # read.
+  # price order, while the filter keeps at most `PRICE_SORT_LIMIT` wishes, this loads every one of them and reads their
+  # prices; otherwise it loads and prices one page. Printings and owned counts are read for the page alone either way.
   #
   # @return [Array<Row>] at most `PER_PAGE`
   def rows

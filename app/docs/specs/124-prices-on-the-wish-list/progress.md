@@ -20,3 +20,6 @@ Task T5: complete — commits 20d10f26..20d10f26 — tests: 254 examples, 0 fail
 Task T6: complete — commits 5116c87f..5116c87f — tests: 35 examples, 0 failures (implementer run); 27 statements in each sort at both list sizes
 Task T7: complete — commits 28384370..28384370 — tests: 61 examples, 0 failures across the four system files (implementer run); 14 screenshots, three read by the controller
 Task T8: complete — commits 452756dc..452756dc — tests: bin/yard doc without warnings; bin/ci checks passed; bin/ci fast 5968 examples, 0 failures, 1 pending
+Phase: execute — complete — 2026-12-24
+Ruling: the implementation review is recorded in verification.md, with no coverage run, evidence.md or sign-off question — the repository declares no coverage command and the coordinator's brief names verification.md and gates the pull request — cost if wrong: an evidence file to add
+Fix: review-1 — the sort's comment, three tests and the preview sentence — 217 examples, 0 failures

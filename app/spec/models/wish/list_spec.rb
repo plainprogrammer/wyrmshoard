@@ -239,6 +239,22 @@ RSpec.describe Wish::List, type: :model do
       expect(names).to eq(%w[Alpha Gamma Beta Delta])
     end
 
+    it "puts a price in another currency after those in the account's, before the unpriced" do # decision 3
+      second = FakePriceSource.with(key: "zzz_second", collectible_type: "mtg",
+        series: [ Prices::Sources::Series.new(finish: "nonfoil", currency: "EUR", kind: "market") ])
+      stub_const("SecondCardPrices", second)
+      Prices.sources["zzz_second"] = "SecondCardPrices"
+      seed_market_price(printing(card("Alpha")).tap { wish(entry: it, finish: "nonfoil") }, 100, currency: "EUR", source: second)
+      priced("Beta", 500)
+      wish(card("Aaa"))
+      finished
+      finish_price_run(on: Date.new(2026, 11, 12), source: second)
+
+      expect(names).to eq(%w[Beta Alpha Aaa])
+    ensure
+      Prices.sources.delete("zzz_second")
+    end
+
     it "leaves a twin's price in the name order among equal amounts" do # AC-2.2
       twin = card("Alpha")
       seed_market_price(printing(twin, number: "7"), 100)
