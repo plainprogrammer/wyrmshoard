@@ -2,3 +2,5 @@
 Phase: specify — started — 2026-12-24
 Finding: spec review round 1 REVISE (1 blocking, 4 major, 13 minor, 2 nits) folded in, 2026-12-24 — noted
 Finding: spec review round 2 APPROVE WITH CHANGES (5 minor, 4 nits) folded in, Gate A asked 2026-12-24 — noted
+Ruling: coordinator, Gate A 2026-12-24: spec 124 approved; price sort with a 1,200 limit, cheapest first, note under the list; maintainer may veto before merge — binds FR-2 — settled 2026-12-24
+Phase: specify — complete — 2026-12-24
