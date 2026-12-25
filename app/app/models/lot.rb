@@ -52,6 +52,18 @@ class Lot < ApplicationRecord
   # @return [ActiveRecord::Relation<Lot>]
   scope :free, -> { where(location_id: nil).or(where(location_id: Location.places.select(:id))) }
 
+  # The lots lent to a member: in a loan location (spec 142 FR-2). Only a return changes one. Chain it on an account's lots,
+  # as {.free} is chained.
+  #
+  # @return [ActiveRecord::Relation<Lot>]
+  scope :borrowed, -> { where(location_id: Location.loans.select(:id)) }
+
+  # The lots that are not lent, the unplaced ones among them: written as {.free} is, because `NOT IN` over a NULL location is
+  # never true in SQL. Chain it on an account's lots.
+  #
+  # @return [ActiveRecord::Relation<Lot>]
+  scope :not_borrowed, -> { where(location_id: nil).or(where.not(location_id: Location.loans.select(:id))) }
+
   before_validation { self.lot_key = self.class.key_for(finish, condition, price_paid_cents, location_id) }
 
   # The lot's identity as text (ADR 0025): an unplaced lot's key is what it was before locations; a placed lot's ends in the
@@ -145,6 +157,11 @@ class Lot < ApplicationRecord
   #
   # @return [String, nil]
   def place_label = location&.label
+
+  # Whether the lot is lent to a member (spec 142). Reads the location; a list preloads it.
+  #
+  # @return [Boolean]
+  def borrowed? = location&.loan? || false
 
   def price_paid = price_paid_cents && format("%.2f", price_paid_cents / 100r)
 

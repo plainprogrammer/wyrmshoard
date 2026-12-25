@@ -228,4 +228,28 @@ RSpec.describe Lot, type: :model do
       expect(catalog.select { |table| connection.column_exists?(table, :account_id) }).to be_empty
     end
   end
+
+  describe "borrowed lots (spec 142)" do
+    let(:loan) { create(:loan) }
+    let(:household) { loan.account }
+
+    it "not_borrowed keeps an unplaced lot, and borrowed is the loan's", :aggregate_failures do
+      unplaced = create(:lot, account: household)
+      placed = create(:lot, account: household, location: create(:location, account: household))
+      zoned = create_lot_in_zone(create(:deck, account: household), "main")
+      borrowed = create(:lot, account: household, location: loan.location)
+
+      expect(household.lots.not_borrowed).to contain_exactly(unplaced, placed, zoned)
+      expect(household.lots.borrowed).to contain_exactly(borrowed)
+      expect(household.lots.free).to contain_exactly(unplaced, placed)
+      expect([ unplaced, placed, zoned, borrowed ].map(&:borrowed?)).to eq([ false, false, false, true ])
+    end
+
+    it "keeps the conditions of the relation it is chained on", :aggregate_failures do
+      mine = create(:lot, account: household)
+      create(:lot, account: household, quantity: 2)
+
+      expect(household.lots.where(quantity: 1).not_borrowed).to contain_exactly(mine)
+    end
+  end
 end

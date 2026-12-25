@@ -365,4 +365,73 @@ RSpec.describe Location, type: :model do
       end
     end
   end
+
+  describe "a loan location (spec 142, ADR 0039)" do
+    let(:household) { household_collection_of(household_of_two.last) }
+
+    def loan(name = "Sam", in_account: household) = in_account.locations.new(kind: "loan", loan_name: name)
+
+    def top_level(count)
+      Location.insert_all!(Array.new(count) { |index| { account_id: household.id, name: "Place #{index}", name_key: "place #{index}" } })
+    end
+
+    it "takes the borrower's name as given, up to 100 characters", :aggregate_failures do
+      long = loan("a" * 100)
+
+      expect(long.save).to be(true)
+      expect(long.reload.name).to eq("a" * 100)
+      expect(loan("a" * 101)).not_to be_valid
+      expect(loan("")).not_to be_valid
+      expect(loan("Sam  O'Neil").tap(&:save!).reload.name).to eq("Sam  O'Neil")
+      expect(household.locations.new(name: "a" * 61)).not_to be_valid
+    end
+
+    it "keeps a place at 60 characters in the database too", :aggregate_failures do
+      expect { described_class.insert!({ account_id: household.id, name: "a" * 61, name_key: "x" }) }
+        .to raise_error(ActiveRecord::StatementInvalid, /locations_name_length_by_kind/)
+      expect { described_class.insert!({ account_id: household.id, name: "a" * 101, name_key: "y", kind: "loan" }) }
+        .to raise_error(ActiveRecord::StatementInvalid, /locations_name_length_by_kind/)
+    end
+
+    it "reads \"Borrowed by <name>\" and keys where that text sorts, apart from any typed name", :aggregate_failures do
+      location = loan("Sam").tap(&:save!)
+
+      expect(described_class.borrowed_label("Sam")).to eq("Borrowed by Sam")
+      expect(location.label).to eq("Borrowed by Sam")
+      expect([ location.loan?, location.place?, location.deck?, location.zone? ]).to eq([ true, false, false, false ])
+      expect(location.name_key).to match(/\Aborrowed by sam\u0001\h{16}\z/)
+      expect(household.locations.new(name: "Borrowed by Sam").tap(&:save)).to be_persisted
+    end
+
+    it "lets two loan locations of one borrower name coexist", :aggregate_failures do
+      expect { 2.times { loan("Sam").save! } }.to change(household.locations.loans, :count).by(2)
+      expect(household.locations.loans.distinct.count(:name_key)).to eq(2)
+    end
+
+    it "is neither counted by the limit nor refused by it", :aggregate_failures do
+      top_level(Location::MAX_PER_ACCOUNT)
+
+      expect(loan.save).to be(true)
+      expect(household.locations.new(name: "One more").tap(&:save)).not_to be_persisted
+
+      household.locations.places.first.destroy!
+
+      expect(household.locations.new(name: "The 500th").tap(&:save)).to be_persisted
+    end
+
+    it "is in no list of places, pickers or top level", :aggregate_failures do
+      location = loan.tap(&:save!)
+      place = create(:location, account: household)
+      choices = Location::Choices.new(household)
+
+      expect(household.locations.loans).to contain_exactly(location)
+      expect(household.locations.places).to contain_exactly(place)
+      expect(household.locations.placeable).to contain_exactly(place)
+      expect(household.locations.top_level).to contain_exactly(place)
+      expect(choices.places).to contain_exactly(place)
+      expect(choices.decks).to be_empty
+      expect(choices.find(location.id)).to be_nil
+      expect { household.locations.find_placeable!(location.id) }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
 end
