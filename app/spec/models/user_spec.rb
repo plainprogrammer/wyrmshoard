@@ -127,6 +127,53 @@ RSpec.describe User, type: :model do
     end
   end
 
+  describe "the only member of a household whose collection holds something (spec 123 decision 11, AC-6.4, AC-9.3)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let!(:shared) { ada.membership.household.ensure_shared_account! }
+
+    def rows = [ described_class.count, Account.count, Membership.count, Household.count, Lot.count, Location.count, Wish.count ]
+
+    {
+      "a copy" => -> { create(:lot, account: shared) },
+      "a place" => -> { create(:location, account: shared) },
+      "a deck" => -> { create(:deck, account: shared) },
+      "a wish" => -> { create(:wish, account: shared) }
+    }.each do |what, hold|
+      it "can't be deleted while the household collection holds #{what}: destroy answers false and writes nothing", :aggregate_failures do
+        instance_exec(&hold)
+        user = described_class.find(ada.id)
+
+        expect(user.household_collection_stranded_by_delete?).to be(true)
+        expect { expect(user.destroy).to be(false) }.not_to change { rows }
+        expect(user.errors[:base]).to eq([ "is the only member of a household whose household collection isn't empty." ])
+      end
+    end
+
+    it "can be deleted while the household collection is empty, whatever their own collection holds", :aggregate_failures do
+      create(:lot, account: ada.account)
+      create(:lot, account: create(:user).membership.household.ensure_shared_account!) # another household's cards
+      user = described_class.find(ada.id)
+
+      expect(user.household_collection_stranded_by_delete?).to be(false)
+      expect(user.destroy).to be_truthy
+      expect(Account.exists?(shared.id)).to be(false)
+    end
+
+    it "is not stranded by a delete while the household has another member, who keeps the collection", :aggregate_failures do
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      create(:lot, account: shared)
+      user = described_class.find(sam.id)
+
+      expect(user.household_collection_stranded_by_delete?).to be(false)
+      expect { user.destroy! }.not_to change { [ Account.shared.count, Household.count, Lot.count ] }
+      expect(described_class.find(ada.id).household_collection_stranded_by_delete?).to be(true)
+    end
+
+    it "is false for someone whose household has no household collection" do
+      expect(create(:user).household_collection_stranded_by_delete?).to be(false)
+    end
+  end
+
   describe "#claim_household_removal (spec 122 decision 7)" do
     let(:user) { create(:user).tap { it.update!(removed_from_household: "Ada's household") } }
 

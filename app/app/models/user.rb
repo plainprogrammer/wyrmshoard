@@ -32,6 +32,9 @@ class User < ApplicationRecord
 
   before_validation :build_account_and_household, on: :create, unless: :account
   before_destroy :keep_a_manager_for_the_others, prepend: true
+  # Prepended for a second reason: it asks whether the user is their household's only member, which the membership's own
+  # dependent delete, registered above, would otherwise have answered "no" to before this ran.
+  before_destroy :keep_a_member_for_the_household_collection, prepend: true
   after_destroy :remove_an_empty_household # after the account's, which `belongs_to … dependent: :destroy` registers above
 
   validate :keeps_an_admin, on: :update, if: -> { admin_changed?(from: true, to: false) }
@@ -92,6 +95,17 @@ class User < ApplicationRecord
     membership.household.memberships.where.not(id: membership.id).includes(:user).order(:created_at, :id).map(&:user)
   end
 
+  # Whether deleting this user would leave a household collection that holds something with no member to reach it: they
+  # are their household's only member and its collection has a copy, a place, a deck or a wish (spec 123 decision 11).
+  # The one test of that: the delete's refusal and the admin's words both ask it. Writes nothing; one query at each call,
+  # through the membership's row and never the `membership` association, as {#household_collection} reads.
+  #
+  # @return [Boolean] false for a household with another member, with no household collection or with an empty one
+  def household_collection_stranded_by_delete?
+    household_collections.holding_something
+      .where("(SELECT COUNT(*) FROM memberships others WHERE others.household_id = accounts.household_id) = 1").exists?
+  end
+
   private
     # The one path from a user to a household's shared account: the user's membership, on the user's id (spec 123 FR-1).
     def household_collections
@@ -123,6 +137,16 @@ class User < ApplicationRecord
       return if members_stranded_by_delete.empty?
 
       errors.add(:base, "is the last manager of a household that has other members.")
+      throw :abort
+    end
+
+    # A household collection that holds something is never thrown away, so its household's only member isn't deleted (spec
+    # 123 decision 11; its Q5 is pending): refused here, beside the only manager, so no path deletes the user and leaves a
+    # household with no member.
+    def keep_a_member_for_the_household_collection
+      return unless household_collection_stranded_by_delete?
+
+      errors.add(:base, "is the only member of a household whose household collection isn't empty.")
       throw :abort
     end
 

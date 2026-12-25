@@ -225,6 +225,58 @@ RSpec.describe "User administration", type: :request do
     end
   end
 
+  context "with the only member of a household whose collection holds something (spec 123 AC-6.4, AC-9.3)" do
+    let(:ada) { create(:user, name: "Ada") }
+    let(:shared) { ada.membership.household.ensure_shared_account! }
+    let!(:held) { create(:lot, account: shared, quantity: 3) }
+    let(:words) { "Ada is the only member of a household whose household collection isn't empty." }
+
+    before { sign_in_as(admin) }
+
+    def rows = [ User.count, Account.count, Membership.count, Household.count, Lot.count ]
+    def main = Nokogiri::HTML5(response.body).at_css("main.c-main.c-page.c-household")
+
+    it "says on the removal page why they can't be deleted yet, with no delete button", :aggregate_failures do
+      get new_admin_user_deletion_path(ada)
+
+      expect(response).to have_http_status(:ok)
+      expect(main.at_css("h1").text).to eq("Ada can't be deleted yet")
+      expect(main.css("p").map { it.text.squish }).to eq([ words ])
+      expect(main.css("a.c-btn--secondary").map { [ it.text, it["href"] ] }).to eq([ [ "Back to users", admin_users_path ] ])
+      expect(main.css("button, form")).to be_empty
+      expect(main.text).not_to include("copies")
+    end
+
+    it "writes nothing and says the sentence when the delete is sent anyway", :aggregate_failures do
+      expect { delete admin_user_path(ada) }.not_to change { rows }
+
+      expect(response).to redirect_to(admin_users_path).and have_http_status(:see_other)
+      expect(flash[:alert]).to eq(words)
+    end
+
+    it "deletes the user, the household and the empty collection once the collection is emptied", :aggregate_failures do
+      held.destroy!
+
+      get new_admin_user_deletion_path(ada)
+      expect(response.body).to include("Delete Ada?")
+      delete admin_user_path(ada)
+
+      expect(flash[:alert]).to be_nil
+      expect([ User.exists?(ada.id), Household.exists?(shared.household_id), Account.exists?(shared.id) ]).to eq([ false, false, false ])
+      expect_household_invariants!
+    end
+
+    it "lists users only on the users page, with their own copies and nothing of the household collection (spec 123 AC-1.4)", :aggregate_failures do
+      create(:lot, account: ada.account, quantity: 2)
+
+      get admin_users_path
+
+      table = Nokogiri::HTML5(response.body).at_css("main table")
+      expect(table.css("tbody tr").size).to eq(2) # Ann and Ada: the household collection is no row
+      expect(table.css("td.is-num").map { it.text.strip }).to contain_exactly("0", "2")
+    end
+  end
+
   context "when signed in as a member" do
     before { sign_in_as(create(:user)) }
 

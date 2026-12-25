@@ -72,6 +72,15 @@ module HouseholdsHelper
     "#{user.name} is the only manager of a household with #{member_names(others)}, and a household needs a manager."
   end
 
+  # Why an admin can't delete the only member of a household whose household collection holds something (spec 123
+  # decision 11).
+  #
+  # @param user [User] the member
+  # @return [String]
+  def stranded_collection_sentence(user)
+    "#{user.name} is the only member of a household whose household collection isn't empty."
+  end
+
   private
     def counted(number, noun) = pluralize(number_with_delimiter(number), noun)
 

@@ -46,20 +46,26 @@ class Admin::UsersController < ApplicationController
     elsif @user.destroy
       redirect_to admin_users_path, notice: "Deleted #{@user.name}'s account.", status: :see_other
     else
-      refuse_to_strand_a_household
+      refuse_the_delete
     end
   end
 
   private
     def set_user = @user = User.find(params[:id])
 
-    # The removal page offers no button for a household's only manager, so this answers a delete that arrives anyway (spec
-    # 120 decision 14). Any other refusal of the model raises, as `destroy!` would.
-    def refuse_to_strand_a_household
+    # The removal page offers no button for a household's only manager (spec 120 decision 14) or for the only member of one
+    # whose collection holds something (spec 123 decision 11), so this answers a delete that arrives anyway. Any other
+    # refusal of the model raises, as `destroy!` would.
+    def refuse_the_delete
       others = @user.members_stranded_by_delete
-      raise ActiveRecord::RecordNotDestroyed.new("Failed to destroy the user", @user) if others.empty?
+      sentence = if others.any?
+        helpers.stranded_household_sentence(@user, others)
+      elsif @user.household_collection_stranded_by_delete?
+        helpers.stranded_collection_sentence(@user)
+      end
+      raise ActiveRecord::RecordNotDestroyed.new("Failed to destroy the user", @user) unless sentence
 
-      redirect_to admin_users_path, alert: helpers.stranded_household_sentence(@user, others), status: :see_other
+      redirect_to admin_users_path, alert: sentence, status: :see_other
     end
 
     def user_params = params.expect(user: %i[name email_address password])
