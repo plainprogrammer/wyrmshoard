@@ -16,3 +16,4 @@ Finding: a household's and a user's name trim only ASCII white space, and a name
 Phase: execute — complete — 2026-12-25
 Ruling: The review is recorded in verification.md, not in the skill's evidence.md, and no coverage figure is given — the brief and the documentation rule name verification.md, and the project has no coverage tool — a missing evidence file is a file to add
 Phase: review — complete — 2026-12-25 — evidence PASS
+Handoff: review — done: built, verified, reviewed and distilled — next: the slot after PR for #577 merges, merge main, one push, draft PR — open: #584, and P1 to P4 open to the maintainer's veto
