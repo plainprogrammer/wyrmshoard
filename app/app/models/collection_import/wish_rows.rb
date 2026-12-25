@@ -56,10 +56,12 @@ module CollectionImport::WishRows
     def changed_at = text(field("changed_at"))
 
     # What the file says the row is, for a list: `any_finish` and `any_printing` only when the file writes the finish or the
-    # entry as null, so a malformed or missing one doesn't read as any.
+    # entry as null, so a malformed or missing one doesn't read as any. Each text is cut to
+    # `ExportFormat::Rules::LONGEST_PATTERNED` characters: the list writes them with `humanize` and `presence`, whose regexps
+    # have the same timeout to fit in as a schema's pattern.
     def described
-      { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]), finish:,
-        any_finish: null?("finish"), any_printing: null?("entry") }
+      { set_code: listed(entry["set_code"]), collector_number: listed(entry["collector_number"]), language: listed(entry["language"]),
+        finish: listed(field("finish")), any_finish: null?("finish"), any_printing: null?("entry") }
     end
 
     private
@@ -72,6 +74,8 @@ module CollectionImport::WishRows
       def object(name) = field(name).is_a?(Hash) ? field(name) : {}
 
       def text(value) = (value if value.is_a?(String))
+
+      def listed(value) = text(value)&.slice(0, ExportFormat::Rules::LONGEST_PATTERNED)
   end
 
   private
