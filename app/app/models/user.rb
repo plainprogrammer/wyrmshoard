@@ -54,6 +54,21 @@ class User < ApplicationRecord
 
   def end_sessions! = sessions.delete_all
 
+  # Makes a session for this user, unless their password has changed or they have been deleted since this object read
+  # them: whoever knew only the old password must not keep a session through the change that ends them all (#561). One
+  # transaction, which SQLite opens IMMEDIATE, reads the stored digest again, past the query cache, and inserts, so no
+  # password change can commit between the two. A change that commits later ends this session with the others.
+  #
+  # Call it on the object whose password was checked or set; a reloaded one would pass with a password nobody checked.
+  #
+  # @return [Session, nil] nil when it made none
+  # @see file:tenancy-and-accounts.md
+  def start_session
+    transaction do
+      sessions.create! if User.uncached { User.where(id:).pick(:password_digest) } == password_digest
+    end
+  end
+
   # The household collection of the household the user is in now, with the household loaded for its name. Read through
   # the membership's row and never the `membership` association, which may hold the household a join has since left.
   # One query at each call.

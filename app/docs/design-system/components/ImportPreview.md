@@ -107,3 +107,5 @@ A version 5 file adds a Wishes section after the proxies': the same `c-section__
 
 - The apply form's removal wording and checkbox count wishes after any lots, locations, decks and proxies, and the checkbox appears when the plan removes any of them.
 - No new class is needed.
+
+**In the household collection** (spec 127). The upload page's hint ends "changes nothing in the household collection." and the preview's notice "Previewing changed nothing in the household collection." The download link reads "Download the household collection as it is now first"; an older file's notes say "the household collection's locations", "… decks", "… proxies" and "… wishes" would stay; nothing to change reads "the household collection already holds what it describes"; the link back is "Back to the household collection"; a failed apply says "The household collection is as it was" (AC-1.7). "Your preview has expired" stays: a preview is the member's own (decision 4).

@@ -9,10 +9,11 @@ class Collections::BulkRemovalsController < ApplicationController
   end
 
   def create
-    return refuse(BulkSelection::NONE_LEFT) unless selection?
+    return refuse(BulkSelection.none_left_message(Current.account)) unless selection?
 
     removal = BulkRemoval.remove!(@selection)
-    redirect_to @bulk_path, status: :see_other, notice: "Removed #{helpers.items_count(removal.copies)} from your collection.",
+    held = helpers.collection_words
+    redirect_to @bulk_path, status: :see_other, notice: "Removed #{helpers.items_count(removal.copies)} from #{held}.",
       flash: { undo: removal.id }
   end
 

@@ -388,16 +388,17 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
       expect(CurrentPrice.where(catalog_entry_id: [ absent.id, retired.id ])).to be_empty
     end
 
-    it "leaves a price whose printing is in a language the run did not read, or the primary lacks, and does not count it (AC-3.7)", :aggregate_failures do
+    it "leaves a price whose printing is in a language the run did not read or of another type, or the primary lacks, and does not count it (AC-3.7)", :aggregate_failures do
       seed_candidates(10)
       japanese = widget_entry("ja-1", language: "ja").tap { seed_price(it, 100) }
+      other_type = widget_entry("gizmo-1", collectible_type: "gizmos").tap { seed_price(it, 100) }
       CurrentPrice.insert_all!([ { catalog_entry_id: 9_999_999, price_source_id: price_source_row.id, price_series_id: series_row.id, cents: 5, reported_on: Date.new(2026, 11, 12), changed_on: Date.new(2026, 11, 12) } ])
       use_widget_sources(records: keep_quotes(10))
 
       run = refresh.call
 
-      expect(run).to have_attributes(removed: 0, removals_withheld: 0)
-      expect(CurrentPrice.where(catalog_entry_id: [ japanese.id, 9_999_999 ]).count).to eq(2)
+      expect(run).to have_attributes(removed: 0, removals_withheld: 0, removal_candidates: 10)
+      expect(CurrentPrice.where(catalog_entry_id: [ japanese.id, other_type.id, 9_999_999 ]).count).to eq(3)
     end
 
     it "leaves a price of a series the source no longer declares, and does not count it (AC-3.7)", :aggregate_failures do
@@ -552,6 +553,24 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
       progress.reject! { it.include?('"status"') } # the run's end is not a touch
       walks = progress.drop(progress.rindex { it.include?('"quotes_seen"') } + 1) # only the read's flushes write quotes_seen; what follows is the two walks
       expect(walks.size).to eq(12) # eleven candidates in slices of two: six slices in each of the two walks
+    end
+
+    # A full slice of ids: with a few, SQLite picks the primary key whatever the statement says (#551). The 999 other
+    # prices name printings the primary lacks, whose ids are in the lookup all the same.
+    it "reads the catalog by its primary key in the removal walk, so a slice doesn't read the whole catalog (#551)", :aggregate_failures, price_history: :off do
+      entry = widget_entry("w-1")
+      seed_price(entry, 100)
+      keys = { price_source_id: price_source_row.id, price_series_id: series_row.id, cents: 1, reported_on: PriceRefreshHelpers::DAY, changed_on: PriceRefreshHelpers::DAY }
+      CurrentPrice.insert_all!((1..999).map { keys.merge(catalog_entry_id: entry.id + it) })
+      use_widget_sources(records: [ widget_quote("w-1", 100) ])
+      walks = []
+      callback = ->(*, payload) { walks << payload.slice(:sql, :binds) if payload[:sql].start_with?('SELECT "catalog_entries"."id", "catalog_entries"."language" FROM') }
+
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { refresh.call }
+      plans = walks.map { Catalog::Entry.lease_connection.select_rows("EXPLAIN QUERY PLAN #{it[:sql]}", "plan", it[:binds]).map(&:last) }
+
+      expect(walks.size).to eq(1) # one slice of 1,000 printings, and nothing absent, so no second walk
+      expect(plans).to all(contain_exactly(start_with("SEARCH catalog_entries USING INTEGER PRIMARY KEY")))
     end
 
     it "leaves both or neither of a removal batch's current price and blank history row when the batch fails (AC-3.9)", :aggregate_failures do

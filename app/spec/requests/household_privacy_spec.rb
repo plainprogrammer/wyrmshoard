@@ -288,7 +288,7 @@ RSpec.describe "A household's privacy", type: :request do
 
         patch scanner_sitting_path, params: { sitting: { location_id: theirs.place.id }, **kind }, headers: stream
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("That location isn&#39;t one of yours any more.")
+        expect(response.body).to include("That location isn&#39;t one of #{household ? "the household collection&#39;s" : "yours"} any more.")
         expect(response.body).not_to include("Sam binder")
 
         number_line(mine.number, kind:, location: theirs.place.id.to_s)

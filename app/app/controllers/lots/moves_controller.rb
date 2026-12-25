@@ -14,7 +14,7 @@ class Lots::MovesController < ApplicationController
     @move = Lot::Move.new(lot: @lot, to:, copies: move_params[:copies])
     @move.call!
     redirect_to catalog_entry_path(@lot.entry, **card_params), status: :see_other,
-      notice: "Moved #{@move.count} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) to #{to ? to.label : "no location"}."
+      notice: "Moved #{@move.count} × #{@lot.entry.name} (#{helpers.set_number(@lot.entry)}) to #{to ? to.label : "no location"}#{helpers.in_household_collection}."
   rescue ActiveRecord::RecordInvalid
     render :new, status: :unprocessable_content
   end

@@ -67,3 +67,5 @@ A location name with no space stays inside the message at 313px (`c-wishes` reac
 **Widths.** The rows answer their container at 640px (`WishRow`). The head wraps, the bar follows `FilterBar`'s narrow layout below 640px of the collection, and nothing on the page scrolls sideways at 313px of container. A phone's tab bar is as on every page.
 
 Previews: `previews/WishlistPage.html` and `previews/WishlistPagePhone.html` (the same markup, the phone file opened in a 390px frame): the screen, then the empty list, the filter that matches nothing and the over-limit line as labelled parts. The add form is `AddToWishlist` and the Got it pages are `GotIt`; the row is `WishRow`.
+
+**In the household collection** (spec 127). The empty page says "The household wishlist lists the cards the household wants."; the lines afterwards are "The household now wants 3.", "Saved the household wish for Sol Ring.", "Removed Sol Ring from the household wishlist.", and Got it's and its Undo's as `GotIt` gives them (AC-1.3, AC-2.1).

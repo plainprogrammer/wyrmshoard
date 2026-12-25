@@ -3,7 +3,8 @@
 # `Catalog::Formats` registers, because a key is unique within a collectible type only.
 #
 # Needs no `Current.account`: the account is given. A refusal is `false` with `errors[:name]` (the sentences of
-# `Location::MESSAGES` and `Location::FULL`) and/or `errors[:format]`; the form shows `typed` and `format` again.
+# `Location::MESSAGES` and `Location.full_message(account)`) and/or `errors[:format]`; the form shows `typed` and `format`
+# again.
 # @see file:collection-and-lots.md
 class Deck::Creation
   include ActiveModel::Model

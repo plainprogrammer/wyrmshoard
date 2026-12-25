@@ -1,10 +1,10 @@
 <section id="copies">
   <div class="c-section__head">
-    <h2 class="c-section__title">Your copies</h2>
+    <h2 class="c-section__title"><%= by_collection("Your copies", "Household copies") %></h2>
     <% if overview.lots.any? %><span class="c-section__count"><%= overview.owned_count %> in <%= pluralize(overview.lots.size, "lot") %></span><% end %>
   </div>
   <% if overview.lots.empty? %>
-    <p class="c-empty">You don't have this card yet. <%= link_to "Add a copy", new_catalog_entry_lot_path(overview.entry, **card_params) %></p>
+    <p class="c-empty"><% if household_words? %>The household collection doesn't have this card yet.<% else %>You don't have this card yet.<% end %> <%= link_to "Add a copy", new_catalog_entry_lot_path(overview.entry, **card_params) %></p>
   <% else %>
     <div class="c-collection">
       <table class="c-table">

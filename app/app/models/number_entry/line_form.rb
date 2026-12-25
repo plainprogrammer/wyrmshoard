@@ -108,7 +108,8 @@ class NumberEntry::LineForm
     def entry_wishable
       return unless wishlist? && entry && !entry.wishable?
 
-      errors.add(:number, "#{entry.name} isn't a card, so it can't go on your wishlist.")
+      wishlist = account&.shared? ? "the household wishlist" : "your wishlist"
+      errors.add(:number, "#{entry.name} isn't a card, so it can't go on #{wishlist}.")
     end
 
     # A location other than none must be one of the account's (spec 034 decision 5), except on a wish line, which takes
@@ -116,6 +117,6 @@ class NumberEntry::LineForm
     def location_known
       return if wishlist? || location.blank? || location_record
 
-      errors.add(:location, "That location isn't one of yours any more. Choose again.")
+      errors.add(:location, Location.gone_message(account))
     end
 end
