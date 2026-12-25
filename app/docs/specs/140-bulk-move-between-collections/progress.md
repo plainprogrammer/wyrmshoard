@@ -9,3 +9,5 @@ Ruling: spec PATCH v1.0.1: the maintainer ruled P1 no Undo with the added line, 
 Handoff: specify — done: spec 1.0.1, P1 to P3 ruled — next: wait for the coordinator to say spec 139 has merged, then merge main, re-check "Consumed from spec 139", and plan (Gate B) — open: take the lots from BulkSelection#lots only and note in the spec that spec 142 adds the borrowed-lot guard; spec 139 is at 0.3.5: Lot#revise!(attributes, shown_quantity:, shown_location:) refuses a stale page and re-reads through the account, lot removal and bulk-removal Undo re-read too, and Household::Crossing takes the write lock as its first statement (relayed by the coordinator)
 Ruling: spec PATCH v1.0.2: re-checked against spec 139 as merged — AC-6.3 could not be met as written and the rest is naming — none beyond the spec text
 Phase: plan — started — 2026-12-25
+Ruling: Execution mode Native — the tasks are sequential (one mover, then its page, then its bar), run by Sonnet implementers two to four tasks each as the brief says — a slower build if a wave could have run apart
+Phase: plan — complete — 2026-12-25
