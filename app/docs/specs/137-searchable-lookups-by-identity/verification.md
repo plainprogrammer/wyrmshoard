@@ -67,6 +67,12 @@ forms and each of Got it's statements read by the card with the new index, in bo
 `app/models/prices/tracked_printings.rb` (comment), `docs/specs/README.md` (both directions with spec 125), and the
 lesson of #551 notes the fix.
 
+## Distilled
+
+2026-12-25: into `catalog-core.md` (the index a lookup by card reads and why it has four columns) and `prices.md` (the
+tracked set's wished read); Sources and distillation log rows in both; the specs index row frozen, with spec 125 in both
+directions; the frozen line in the spec. No ADR: the decision is one area's index, and the area doc carries it.
+
 ## Not measured
 
 - A catalog of every language: the build time, the size and the reads.
