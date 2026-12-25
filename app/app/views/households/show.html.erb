@@ -23,5 +23,8 @@
   <% if @can_join %>
     <%= render "households/join_form", code: @code, code_error: @code_error %>
   <% end %>
+  <% if @may_leave %>
+    <%= render "households/leave" %>
+  <% end %>
 </main>
 <%= render "layouts/tabbar", section: nil %>

@@ -37,13 +37,15 @@ Rails.application.routes.draw do
   end
   resource :more, only: :show
 
-  # The household (spec 120): its page, the manager's invitation code and the two steps of joining. No path names a
-  # household, a membership or a user (decision 11): all are the signed-in user's own.
+  # The household (specs 120, 122): its page, the manager's invitation code, the two steps of joining and the two of
+  # leaving. No path names a household, a membership or a user (spec 120 decision 11): all are the signed-in user's own.
   resource :household, only: :show do
     scope module: :households do
       resource :invitation, only: %i[create destroy]
       resource :join_confirmation, only: %i[create show] # show: Back and reload ask for the confirmation with a GET
-      resource :membership, only: :create
+      resource :membership, only: %i[create destroy] do
+        resource :removal, only: :new, module: :memberships # spec 122: the confirmation, or the only manager's refusal
+      end
     end
   end
 

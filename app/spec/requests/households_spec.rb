@@ -168,7 +168,7 @@ RSpec.describe "The household page", type: :request do
 
       get household_path
 
-      expect(main.css("h2").map(&:text)).to eq([ "Members" ])
+      expect(main.css("h2").map(&:text)).to eq([ "Members", "Leave" ])
       expect(main.css(".c-members li").map { it.text.squish })
         .to eq([ "Ada Manager joined 1 December 2026", "Sam (you) Member joined 2 December 2026" ])
       expect(buttons).to be_empty

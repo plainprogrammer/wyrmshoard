@@ -1,4 +1,4 @@
-# Spec 120 decision 11: the signed-in user's own household. No request names a household, a membership or a user.
+# Spec 120 decision 11: the signed-in user's own household. No request names a household or a membership.
 class HouseholdsController < ApplicationController
   include ShowsHousehold
 
