@@ -22,6 +22,8 @@ SPEC-ALIGNED. A read-only review on Opus at high effort, of `4e687120..8070ee7c`
 | `bin/ci checks` | `8070ee7c` | exit 0: RuboCop, YARD, the comment ratchet, Brakeman, the audits, the licence and old-name checks, the released-migrations guard |
 | `bin/rspec` on the eight system specs of households, roles, departures, the admin users households and the household's wording and scanner | `8070ee7c` | 69 examples, 0 failures |
 | `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` | `8070ee7c` | exit 0: 6,712 examples, 0 failures, 1 pending |
+| `bin/ci checks`, after merging `origin/main` (`673aeb83`, spec 144; no conflicts) | `4312b0cb` | exit 0 |
+| `bin/rspec` on the household model, request, helper and system specs, the admin request specs and the drawn-for specs, in one process | `4312b0cb` | 651 examples, 0 failures |
 
 `948c51a5` and this record change documents only. The full `bin/ci`, with every system spec, runs in the pre-push hook; the pull request's body has its result. No migration or job changed, so `bin/upgrade-smoke` is left to CI's image job.
 
