@@ -37,3 +37,5 @@ Fix: M4 — test gaps: batching past one slice (seen to fail with the slicing br
 Finding: number entry's 422 shows no sentence when the only location has gone, review minor 1 (the spec allows it, the same for a removed location; _line_form.html.erb:36), owed its own issue — deferred
 Finding: Add to deck as a proxy racing a move answers 422 with a wrong fragment, review minor 2 (deck/addition.rb; AC-4.8 allows it) — deferred
 Phase: review — complete — 2026-12-25 — evidence FAIL
+Ruling: Spec 141 merges first; the slot is granted at main 4d06908b (coordinator, 2026-12-25) — spec 140 is stopped — spec 140 merges main after this branch
+Handoff: execute — done: T0-T4, final review and fix pass, distill, wrap — next: merge-ready checks, one send to origin, draft PR, CI, ready, assign — open: two deferred review minors, to file as issues after the PR opens
