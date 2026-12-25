@@ -247,7 +247,7 @@ The line is `data-turbo-temporary`, so Back doesn't show it again. Leaving sets 
 
 ### The admin users page (`/admin/users`)
 
-Admin only; a member gets 404 for every page and action (spec 004 AC-5.6, FR-5; `AdminOnly`). The header's account menu and More show "Users and sign-up" (and "Catalog" and "Jobs") to admins and to no one else, and "Sign out" to every collector (spec 004 AC-2.4; spec 015 AC-7.3). The page lists every user ordered by name with email, "Admin" or "Member" and the number of copies, the sign-up setting and its button, and an "Add a user" action (spec 004 AC-5.1).
+Admin only; a member gets 404 for every page and action (spec 004 AC-5.6, FR-5; `AdminOnly`). The header's account menu and More show "Users and sign-up" (and "Catalog", "Price refreshes" and "Jobs", spec 132 AC-1.1, AC-1.2) to admins and to no one else, and "Sign out" to every collector (spec 004 AC-2.4; spec 015 AC-7.3). The page lists every user ordered by name with email, "Admin" or "Member" and the number of copies, the sign-up setting and its button, and an "Add a user" action (spec 004 AC-5.1).
 
 | Action | Result |
 |---|---|
