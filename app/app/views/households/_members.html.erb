@@ -1,6 +1,7 @@
 <%# locals: (memberships:, own:) %>
-<%# No email address and no count of anyone's copies (spec 120 decision 11). A row has a menu only when the reader may
-    remove its member (spec 122 decision 6, HouseholdPage.md). %>
+<%# No email address and no count of anyone's copies (spec 120 decision 11). A row has a menu only when it has an item: what
+    the reader may do about its member (spec 130 decision 5, HouseholdPage.md). `may_step_down?` judges the memberships
+    already loaded, so the rows add no query. %>
 <section class="c-section">
   <h2 class="c-section__title">Members</h2>
   <ul class="c-list c-members">
@@ -10,11 +11,17 @@
           <span class="c-members__name"><%= membership.user.name %><% if membership == own %> <span class="c-list__meta">(you)</span><% end %></span>
           <span class="c-members__meta"><span class="c-tag"><%= membership.role.capitalize %></span> <span class="c-list__meta"><%= member_joined_on(membership) %></span></span>
         </div>
-        <% if own.may_remove?(membership) %>
+        <% step_down = membership == own && own.may_step_down?(memberships) %>
+        <% promote = own.may_promote?(membership) %>
+        <% remove = own.may_remove?(membership) %>
+        <% if step_down || promote || remove %>
           <details class="c-menu" data-controller="menu">
             <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for <%= membership.user.name %>"><%= render "icons/more" %></summary>
             <div class="c-menu__list">
-              <%= link_to "Remove from household", new_household_member_removal_path(membership.user_id), class: "c-menu__item c-menu__item--danger" %>
+              <% if step_down %><%= link_to "Stop being a manager", new_household_membership_demotion_path, class: "c-menu__item" %><% end %>
+              <% if promote %><%= link_to "Make manager", new_household_member_promotion_path(membership.user_id), class: "c-menu__item" %><% end %>
+              <% if promote && remove %><div class="c-menu__sep"></div><% end %>
+              <% if remove %><%= link_to "Remove from household", new_household_member_removal_path(membership.user_id), class: "c-menu__item c-menu__item--danger" %><% end %>
             </div>
           </details>
         <% end %>

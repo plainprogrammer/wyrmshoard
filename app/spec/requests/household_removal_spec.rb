@@ -25,9 +25,16 @@ RSpec.describe "Removing a member from a household", type: :request do
     end
   end
 
+  # A plain member's row menu: spec 130 puts "Make manager" before the removal.
   def menu_of(user)
     [ "Actions for #{user.name}",
-      [ [ "Remove from household", new_household_member_removal_path(user.id), "c-menu__item c-menu__item--danger" ] ] ]
+      [ [ "Make manager", new_household_member_promotion_path(user.id), "c-menu__item" ],
+        [ "Remove from household", new_household_member_removal_path(user.id), "c-menu__item c-menu__item--danger" ] ] ]
+  end
+
+  # The reader's own row's, beside another manager (spec 130 decision 5).
+  def own_menu_of(user)
+    [ "Actions for #{user.name}", [ [ "Stop being a manager", new_household_membership_demotion_path, "c-menu__item" ] ] ]
   end
 
   def switch_to(user)
@@ -43,13 +50,14 @@ RSpec.describe "Removing a member from a household", type: :request do
     end
   end
 
-  it "gives a manager a menu on each plain member's row only (AC-2.1, AC-2.5)", :aggregate_failures do
+  # Spec 130 decision 5 supersedes spec 122 AC-2.1 in part: the reader's own row has a menu beside another manager.
+  it "gives a manager a menu on each plain member's row and their own, none on another manager's (AC-2.1, AC-2.5)", :aggregate_failures do
     noor = join_household(create(:user, name: "Noor"), of: ada)
     make_manager(join_household(create(:user, name: "Pim"), of: ada))
     sign_in_as(ada)
 
-    expect(row_menus).to eq([ menu_of(sam), menu_of(noor) ])
-    expect(main.css(".c-members li").first.at(".c-menu")).to be_nil
+    expect(row_menus).to eq([ own_menu_of(ada), menu_of(sam), menu_of(noor) ])
+    expect(main.css(".c-members li").last.at(".c-menu")).to be_nil
 
     switch_to(noor)
     expect(row_menus).to be_empty
