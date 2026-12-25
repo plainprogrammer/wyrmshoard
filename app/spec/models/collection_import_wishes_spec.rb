@@ -125,6 +125,59 @@ RSpec.describe CollectionImport, "#wishes", type: :model do
     expect(reasons(import)).to eq([ [ "max_price is too large to record" ] ])
   end
 
+  # A pattern's cost grows with the string and has the regexp timeout to fit in, so a slow machine raised on a long one
+  # (spec 116 FR-3). What the validator is handed is what its patterns read, so this doesn't depend on the machine's speed.
+  it "hands the schema no wish string longer than 1,000 characters", :aggregate_failures do
+    schemer = ExportFormat::Rules.wish_schemer(5)
+    handed = []
+    allow(schemer).to receive(:validate).and_wrap_original do |validate, wish|
+      handed << wish
+      validate.call(wish)
+    end
+    wish = import_wish(import_printing)
+    long = " " * 5_000
+    wish = wish.merge("identity" => wish["identity"].transform_values { long }, "entry" => wish["entry"].transform_values { long },
+      "finish" => long, "max_price" => "#{"9" * 5_000}.00", "note" => long, "added_at" => long, "changed_at" => long)
+
+    with(wish)
+
+    strings = handed.flat_map { |row| row.values.flat_map { |value| value.is_a?(Hash) ? value.values : value } }.grep(String)
+    expect(strings.size).to eq(14)
+    expect(strings.map(&:length).max).to be <= 1_000
+  end
+
+  # The rule and field of each problem of one wish with +value+ at +path+ of the file's wish.
+  def judged(entry, path, value)
+    wish = import_wish(entry)
+    wish = path.size == 1 ? wish.merge(path.first => value) : changed(wish, path.first, path.last.to_sym => value)
+    problems(with(wish)).first.map { |problem| problem.first(2) }
+  end
+
+  # A field of a wish, a long value for it and a short one of the same kind.
+  def long_and_short
+    nines = "9" * 5_000
+    [
+      [ %w[max_price], "#{nines}.00", "100000000.00" ], [ %w[max_price], nines, "100000000" ],
+      [ %w[max_price], "0#{nines}.00", "0100000000.00" ], [ %w[max_price], "#{nines}a#{nines}.00", "9a9.00" ],
+      [ %w[max_price], "#{nines}.00\n", "1.00\n" ], [ %w[finish], " " * 5_000, " " ], [ %w[finish], "\u3000" * 5_000, "\u3000" ],
+      [ %w[finish], "#{" " * 5_000}glossy", " glossy" ], [ %w[identity source_id], "\u00A0" * 5_000, "\u00A0" ],
+      [ %w[entry source_id], "\u2028" * 5_000, "\u2028" ], [ %w[entry name], " " * 5_000, " " ],
+      [ %w[added_at], "2026-10-01T10:00:00Z#{" " * 5_000}", "x" ]
+    ]
+  end
+
+  # Each long value is judged as its short twin is: by the same rule, at the same field.
+  it "judges a long wish string as it judges a short one of its kind", :aggregate_failures do
+    entry = import_printing
+
+    long_and_short.each do |path, long, short|
+      expected = judged(entry, path, short)
+
+      expect(expected).not_to be_empty, path.join(".")
+      expect(judged(entry, path, long)).to eq(expected), "#{path.join(".")} #{short.inspect}"
+    end
+  end
+
   it "lists a price too large beside the other reasons a wish can't be applied" do
     wish = changed(import_wish(create(:catalog_identity), max_price: "#{"9" * 30}.00"), "identity", source_id: "gone")
 

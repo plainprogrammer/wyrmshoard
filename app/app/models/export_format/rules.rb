@@ -26,6 +26,20 @@ module ExportFormat
     # U+0085 is not among them, so it is text.
     BLANK_NOTE = /\A[\t\n\v\f\r\uFEFF\u2028\u2029\p{Zs}]*\z/
     TIME = /\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z\z/
+    # The most characters of a row's string that a schema's pattern reads as written; a longer one with no maxLength is stood
+    # in for (`bounded`). A pattern's cost grows with the string and has the regexp timeout (1 s) to fit in: 30,000,000
+    # characters pass it on a slow machine. This is far under it, and far over what a card, a price or a time writes.
+    LONGEST_PATTERNED = 1_000
+    # The characters the schemas' `\S` counts as space, as `String#count` reads a set: json_schemer's reading of ECMA-262's (a
+    # spec keeps them equal). U+2028 is not among them there, so it is text here.
+    SPACES = "\t\n\v\f\r \u00A0\u1680\u2000-\u200A\u2029\u202F\u205F\u3000\uFEFF".freeze
+    # For each pattern of a row's field with no maxLength: a short string the pattern judges as it judges a long one, found
+    # without running a regexp. The keys are the schemas' `pattern`s; a time is 20 characters, so no long string is one.
+    STAND_INS = {
+      '\S' => ->(text) { text.count(SPACES) == text.length ? " " : "x" },
+      '^(0|[1-9][0-9]*)\.[0-9]{2}$' => ->(text) { price_form?(text) ? "1.00" : "x" },
+      "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" => ->(_text) { "x" }
+    }.freeze
     JSON_TYPES = %w[array boolean integer null number object string].freeze
     # The fields under a lot that make its identity (ADR 0019, ADR 0025, ADR 0028): a deck's zone has two more under its location.
     IDENTITY_FIELDS = %w[entry entry/collectible_type entry/source_id finish condition price_paid location location/deck location/zone].freeze
@@ -128,7 +142,7 @@ module ExportFormat
     # that isn't an object, or whose lots aren't an array, is checked whole: no lot is checked then, so its tree is small. A
     # `proxies` or `wishes` that isn't a list stays in the shell, where the schema names it.
     def self.schema_problems(data, version)
-      data = cut_long_wish_notes(data, version)
+      data = bounded_wishes(data, version)
       return problems_from(schemer(version).validate(data)) unless data.is_a?(Hash) && data["lots"].is_a?(Array)
 
       over = names_over_limit?(data, version)
@@ -145,18 +159,49 @@ module ExportFormat
       problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + lots + rows + wished + problems_from(root)
     end
 
-    # The file with each wish note over the schema's maxLength cut to one character more, for the schema alone (spec 116 FR-3).
-    # It still fails maxLength, and costs nothing to check against the note's pattern, which the validator runs whatever
-    # maxLength said and which backtracks: a note of millions of characters would raise `Regexp::TimeoutError`.
-    def self.cut_long_wish_notes(data, version)
+    # The file with the long strings of its wishes bounded, for the schema alone (spec 116 FR-3).
+    def self.bounded_wishes(data, version)
       return data unless version >= 5 && data.is_a?(Hash) && data["wishes"].is_a?(Array)
 
-      longest = schema(version).dig("$defs", "wish_note", "maxLength")
-      wishes = data["wishes"].map do |wish|
-        note = wish["note"] if wish.is_a?(Hash)
-        note.is_a?(String) && note.length > longest ? wish.merge("note" => note[0, longest + 1]) : wish
+      wish = schema(version).dig("$defs", "wish")
+      data.merge("wishes" => data["wishes"].map { |row| bounded(row, wish, version) })
+    end
+
+    # For the schema alone: +value+ with each string too long for a pattern replaced by a short one that +definition+ judges
+    # the same way, so the problems are those of the file as written. json_schemer runs a pattern whatever maxLength said, so
+    # a string over its maxLength is cut to one character more, which still fails it; one with no maxLength over
+    # LONGEST_PATTERNED gets its pattern's stand-in. The file's own values are untouched: whatever reads them afterwards
+    # (the rules a schema can't state, the reader) bounds what it reads itself.
+    #
+    # @param value [Object] a row of the file, or a value in one
+    # @param definition [Hash] the part of the version's schema that judges it
+    # @param version [Integer]
+    # @return [Object] +value+, or a copy of it with the long strings replaced
+    # @raise [KeyError] for a long string under a pattern that has neither a maxLength nor a stand-in
+    def self.bounded(value, definition, version)
+      definition = schema(version).dig(*definition["$ref"].delete_prefix("#/").split("/")) if definition["$ref"]
+      case value
+      when Hash
+        properties = definition.fetch("properties", {})
+        value.to_h { |key, item| [ key, properties.key?(key) ? bounded(item, properties[key], version) : item ] }
+      when String then short_enough(value, definition)
+      else value
       end
-      data.merge("wishes" => wishes)
+    end
+
+    # +text+ as `bounded` hands it to the schema.
+    def self.short_enough(text, definition)
+      pattern, longest = definition.values_at("pattern", "maxLength")
+      return text unless pattern
+      return text.length > longest ? text[0, longest + 1] : text if longest
+
+      text.length > LONGEST_PATTERNED ? STAND_INS.fetch(pattern).call(text) : text
+    end
+
+    # Whether +text+, longer than LONGEST_PATTERNED, has the form of a price: digits with no leading zero, a point and two
+    # digits. `String#count` reads it in one pass.
+    def self.price_form?(text)
+      text[-3] == "." && !text.start_with?("0") && [ text[0...-3], text[-2..] ].all? { |digits| digits.count("^0-9").zero? }
     end
 
     # Whether the file lists more names than it may, so that only the first MAX_LOCATIONS of each list are checked and what
@@ -386,7 +431,7 @@ module ExportFormat
       Date.valid_date?(year, month, day) && hour < 24 && minute < 60 && second < 60
     end
 
-    private_class_method :non_finite?, :schema_problems, :cut_long_wish_notes, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
+    private_class_method :non_finite?, :schema_problems, :bounded_wishes, :bounded, :short_enough, :price_form?, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
                          :listed_keys, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
                          :changed_before_added?, :moment?
   end
