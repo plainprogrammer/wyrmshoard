@@ -38,6 +38,27 @@ class User < ApplicationRecord
 
   def end_sessions! = sessions.delete_all
 
+  # Takes the notice a removal left, so that its page is the only one to say it (spec 122 decision 7): the name of the
+  # household this user was removed from, once. The stored name is cleared by one conditional `update_all`, which skips
+  # the model on purpose: of two requests (two tabs) that loaded the name, only the one whose statement changes the row is
+  # given it, and nothing else of the row changes, `updated_at` included, as a `save` would change it. Clears the attribute
+  # on this object without leaving it dirty. A user owed nothing costs no query; a busy database is logged, gives nil and
+  # leaves the notice owed, for the next page to claim.
+  #
+  # @return [String, nil]
+  def claim_household_removal
+    name = removed_from_household
+    return if name.blank?
+
+    claimed = User.where(id:, removed_from_household: name).update_all(removed_from_household: nil)
+    self.removed_from_household = nil
+    clear_attribute_changes(%w[removed_from_household])
+    name if claimed == 1
+  rescue ActiveRecord::StatementTimeout, SQLite3::BusyException => error
+    Rails.logger.warn "household removal notice not claimed: #{error.class}"
+    nil
+  end
+
   # Who would be left without a manager if this user were deleted: the other members, in the order the household page
   # lists them, when this user is the only manager of a household that has others (spec 090 decision 7, spec 120
   # decision 14); else no one. The one test of that: the delete's refusal and the admin's words both ask it. Writes

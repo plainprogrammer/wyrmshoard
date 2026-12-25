@@ -17,6 +17,12 @@ RSpec.describe HouseholdsHelper, type: :helper do
     end
   end
 
+  describe "#removed_from_household_sentence (spec 122 decision 7)" do
+    it "names the household the person was removed from" do
+      expect(helper.removed_from_household_sentence("Ada's household")).to eq("You're no longer in Ada's household.")
+    end
+  end
+
   describe "#stranded_household_sentence (spec 120 decision 14)" do
     def sentence(*names) = helper.stranded_household_sentence(User.new(name: "Ada"), names.map { User.new(name: it) })
 
