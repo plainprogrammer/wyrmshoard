@@ -101,7 +101,8 @@ RSpec.describe "Password resets", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(html.at_css("#status").text.strip).to eq(dead)
-      expect(html.at_css("main.c-auth a[href='#{new_password_reset_path}']").text).to eq("Ask for a new link")
+      again = html.at_css("main.c-auth > p > a[href='#{new_password_reset_path}']")
+      expect([ again.text, again["class"] ]).to eq([ "Ask for a new link", "c-btn c-btn--secondary" ])
       expect([ token_field, unchanged? ]).to eq([ "", true ])
     end
 

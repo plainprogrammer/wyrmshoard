@@ -1,18 +1,25 @@
 <% content_for :title, "Set a new password · Wyrm's Hoard" %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%# A refused submission is drawn anew, not morphed over the page: a morph would show the "Reset link" field again, since
+    the server never sends it hidden and `reset-link` would not connect a second time. %>
+<% content_for :turbo_refresh_method, "replace" %>
 <% content_for :appbar, render("layouts/brand_appbar") %>
 <main class="c-main c-auth">
   <h1 class="c-pagehead__title">Set a new password</h1>
   <p>This signs you out on every device.</p>
   <% if @dead_link %>
-    <p><%= link_to "Ask for a new link", new_password_reset_path %></p>
+    <p><%= link_to "Ask for a new link", new_password_reset_path, class: "c-btn c-btn--secondary" %></p>
   <% end %>
   <%= form_with url: password_reset_path, method: :patch, class: "c-form" do |form| %>
-    <%# Never `hidden` from the server: without scripting, the link from the email is pasted here (spec 126 decision 4). %>
-    <div class="c-field">
-      <%= form.label :token, "Reset link", class: "c-field__label" %>
-      <label class="c-input"><%= form.text_field :token, value: @token, autocomplete: "off", autocapitalize: "none", spellcheck: "false" %></label>
-      <p class="c-field__hint">Paste the whole link from the email.</p>
+    <%# Never `hidden` from the server: without scripting, the link from the email is pasted here. With it, `reset-link` takes
+        the token from the fragment and hides the wrapper, which has no class of its own since `.c-field`'s display would beat
+        `hidden` (spec 126 decision 4). %>
+    <div data-controller="reset-link" data-reset-link-target="field">
+      <div class="c-field">
+        <%= form.label :token, "Reset link", class: "c-field__label" %>
+        <label class="c-input"><%= form.text_field :token, value: @token, autocomplete: "off", autocapitalize: "none", spellcheck: "false", data: { reset_link_target: "input" } %></label>
+        <p class="c-field__hint">Paste the whole link from the email.</p>
+      </div>
     </div>
     <% [ [ :password, "Password" ], [ :password_confirmation, "Confirm password" ] ].each do |field, label| %>
       <% messages = @user ? @user.errors.full_messages_for(field) : [] %>

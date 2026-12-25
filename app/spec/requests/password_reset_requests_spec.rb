@@ -41,6 +41,7 @@ RSpec.describe "Password reset requests", type: :request do
       link = html.at_css("main.c-auth > p > a")
       expect(link.text).to eq("Forgot your password?")
       expect(link["href"]).to eq(new_password_reset_path)
+      expect(link["class"]).to eq("c-btn c-btn--secondary") # a bare link has no colour of the design system's here
     end
 
     it "shows one email field", :aggregate_failures do
