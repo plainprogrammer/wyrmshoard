@@ -1,6 +1,6 @@
 # CollectionSwitch
 
-The bar under the header that says which collection a page reads and writes, and changes it: "My collection" or "Household collection". Drawn by spec 113 before anything builds it: #384 builds the switch. Every name in this document is a sample (Ada's household; Magic: The Gathering cards), and the URLs in the markup and the preview are not contracts. The words are the README's Households section.
+The bar under the header that says which collection a page reads and writes, and changes it: "My collection" or "Household collection". Drawn by spec 113 and built by spec 123 (#384: `layouts/_collection_switch`, `WorkingCollectionsController`, `CollectionLanding`, `DrawnForCollection`). Every name in this document is a sample (Ada's household; Magic: The Gathering cards), and the URLs in the markup and the preview are not contracts. The words are the README's Households section.
 
 **Markup** — `div.c-scope`, after the app header and before the status line (`div#status`) and `main`, holding one form with a two-way control (`c-seg`), a `role="group"` named "Collection". The pressed button is the collection shown. The two submit buttons post the kind, `personal` or `shared`, never an account id, with a hidden `return_to`.
 
@@ -77,7 +77,7 @@ In your own collection the value reads, for example, "My collection · Blue bind
 Households show when the household has a household collection and either the household has two or more members or that collection holds something: a copy, a deck (with or without proxies), a place or a wish (decision 3).
 
 - They also keep showing while the session works in the household collection, so a write that empties it takes nothing from under the collector: its result line and its Undo work as usual, and the switch goes once they have switched to their own, or in a new session.
-- Otherwise nothing tells the two collections apart: no bar, no move action, no household name, no role and no changed wording. The household page is the exception: a household of two or more shows its name and roles there even before it has a household collection (`HouseholdPage`, Before #384).
+- Otherwise nothing tells the two collections apart: no bar, no move action, no household name, no role and no changed wording. The household page also names a household of two or more, whether or not households show (`HouseholdPage`).
 - A collector whose households don't show still has one "Household" item, first in the account menu (before "Export collection") and in More after Wishlist, before Currency. Its page offers only creating an invitation code and entering one (`HouseholdPage`).
 
 ## Switching
@@ -95,7 +95,7 @@ Where the switch lands (decision 4):
 | Locations and its forms | Locations | nothing |
 | The Wishlist and its forms | The Wishlist | the name filter and sort; drops `page` |
 | Search, a card page, printings | The same page | its own params; `from` kept |
-| A lot's edit, move and removal forms; Add a copy, Add to deck, Add to wishlist; the move page | That card's page | `from` |
+| A lot's edit, move and removal forms; Add a copy, Add to deck, Add to wishlist; the move page | That card's page, when the card can be found through the collection being left; else the collection (spec 123 decision 7) | `from` |
 | The bulk pages (Set condition, Move to…, Remove, the bulk move page) | The collection table | `q`, `sort`, `dir` |
 | Check deck, the deck move confirmation | Decks | nothing |
 | Number entry, Currency, import and its preview | Number entry, Currency, the import upload page, each empty | nothing |
@@ -115,6 +115,8 @@ If the session works in the other collection when the form is sent, nothing is w
 
 - "Nothing was changed. This page was for the household collection, and you're now in your collection."
 - "Nothing was changed. This page was for your collection, and you're now in the household collection."
+
+The export link and the scanner's reading of a card and its "All printings" requests carry the kind too. A request that names no kind is taken as your own collection's while households don't show; once they do, a write that names none is refused in either collection with "Nothing was changed. Reload the page and try again." (spec 123 decision 7).
 
 ```html
 <div id="status" class="c-status" role="status" aria-live="polite">
