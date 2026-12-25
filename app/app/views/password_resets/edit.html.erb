@@ -14,7 +14,7 @@
     <%# Never `hidden` from the server: without scripting, the link from the email is pasted here. With it, `reset-link` takes
         the token from the fragment and hides the wrapper, which has no class of its own since `.c-field`'s display would beat
         `hidden` (spec 126 decision 4). %>
-    <div data-controller="reset-link" data-reset-link-target="field">
+    <div data-controller="reset-link" data-reset-link-target="field" data-action="hashchange@window->reset-link#retake">
       <div class="c-field">
         <%= form.label :token, "Reset link", class: "c-field__label" %>
         <label class="c-input"><%= form.text_field :token, value: @token, autocomplete: "off", autocapitalize: "none", spellcheck: "false", data: { reset_link_target: "input" } %></label>

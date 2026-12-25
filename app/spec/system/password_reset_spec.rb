@@ -75,6 +75,18 @@ RSpec.describe "Password reset", :password_reset, type: :system do
     expect(page).to have_text(changed)
   end
 
+  # A link opened where this page already is changes only the fragment, which loads nothing.
+  it "takes a second link opened in the same tab", :aggregate_failures do
+    user # without one, every page is the sign-up page
+    visit link_path("the-first-token")
+    wait_for_the_script
+
+    visit link_path("the-second-token")
+
+    expect(page).to have_field("Reset link", with: "the-second-token", visible: :all)
+    expect(address_bar.fragment).to be_nil
+  end
+
   # A refused submission is the same page again: its field holds the token the server sent back, so it stays hidden.
   it "keeps the token through a refused password", :aggregate_failures do
     token = user.generate_token_for(:password_reset)
