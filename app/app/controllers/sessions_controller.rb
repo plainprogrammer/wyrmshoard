@@ -1,4 +1,5 @@
 class SessionsController < ApplicationController
+  acts_on_no_collection
   allow_unauthenticated_access only: %i[new create]
   before_action :redirect_signed_in_users, only: %i[new create]
   rate_limit to: 10, within: 3.minutes, only: :create,

@@ -1,6 +1,7 @@
 # Records that a manifest row's card wasn't to hand (spec 007 AC-5.5).
 class Scanner::Measurements::SkipsController < ApplicationController
   include MeasurementMode
+  acts_on_no_collection
 
   def create
     row = measurement_run.row(params.expect(:file))

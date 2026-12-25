@@ -1,4 +1,5 @@
 class RegistrationsController < ApplicationController
+  acts_on_no_collection
   allow_before_first_user
   allow_unauthenticated_access
   before_action :redirect_signed_in_users

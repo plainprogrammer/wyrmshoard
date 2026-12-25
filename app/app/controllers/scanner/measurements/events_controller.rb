@@ -2,6 +2,7 @@
 # an Undo, or opening a copy's details, against the manifest row whose capture carried the reading key. Development only.
 class Scanner::Measurements::EventsController < ApplicationController
   include MeasurementMode
+  acts_on_no_collection
 
   def create
     event = params.expect(event: %i[kind rank reading_key])

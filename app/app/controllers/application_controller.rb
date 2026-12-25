@@ -1,6 +1,7 @@
 class ApplicationController < ActionController::Base
   include FirstRun
   include Authentication
+  include DrawnForCollection # after Authentication: it asks who is signed in (spec 123 decision 7)
   include CardContext
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.

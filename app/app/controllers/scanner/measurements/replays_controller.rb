@@ -3,6 +3,7 @@
 class Scanner::Measurements::ReplaysController < ApplicationController
   include MeasurementMode
   include ScannerPage
+  acts_on_no_collection
   allow_unauthenticated_access
   before_action :require_local_request
 

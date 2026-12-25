@@ -165,8 +165,9 @@ RSpec.describe "Deck proxies", type: :request do
         stranger = create(:user).account
         entry = printing
 
-        post deck_zone_proxies_path(deck, "main"), params: { account_id: stranger.id, location_id: 1, kind: "place", user_id: 1,
-                                                              proxy: { entry: entry.external_key, finish: "foil", quantity: "1", account_id: stranger.id, location_id: 1 } }
+        # A top-level `kind` is the collection the page was drawn for (spec 123 decision 7), so a location's kind goes inside.
+        post deck_zone_proxies_path(deck, "main"), params: { account_id: stranger.id, location_id: 1, user_id: 1,
+          proxy: { entry: entry.external_key, finish: "foil", quantity: "1", account_id: stranger.id, location_id: 1, kind: "place" } }
 
         expect(Deck::Proxy.sole.account).to eq(account)
         expect(Deck::Proxy.sole.zone).to eq(deck.zone("main"))

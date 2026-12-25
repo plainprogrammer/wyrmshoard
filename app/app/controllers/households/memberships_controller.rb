@@ -3,6 +3,7 @@
 class Households::MembershipsController < ApplicationController
   include JoinAnswers
   include JoinAttemptLimit
+  acts_on_no_collection
 
   def create
     joining = Household::Joining.new(user: Current.user, code: entered_code)
