@@ -10,7 +10,8 @@
         <% row.lines.each do |line| %>
           <%= link_to proxy_item_label("Add", line, row), new_deck_proxy_copy_path(deck, line.id), class: "c-menu__item" %>
         <% end %>
-        <% if @page.household_free?(row.entry) %>
+        <%# Asked only where the item could show, so that a person alone pays no statement for it (spec 069 AC-6.1). %>
+        <% if Current.households_show? && !Current.account.shared? && @page.household_free?(row.entry) %>
           <% row.lines.each do |line| %>
             <%= link_to proxy_item_label("Borrow", line, row), new_deck_proxy_borrowing_path(deck, line.id), class: "c-menu__item" %>
           <% end %>
