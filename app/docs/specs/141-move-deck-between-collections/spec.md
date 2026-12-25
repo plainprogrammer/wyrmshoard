@@ -2,12 +2,12 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Branch:** `141-move-deck-between-collections`
 **Issue:** [#387](https://github.com/plainprogrammer/wyrmshoard/issues/387)
-**Depends on:** spec 139 (#385, move copies between collections) and its [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md), read on 2026-12-25 (spec v0.3.1, approved; ADR Proposed) on branch `139-move-copies-between-collections`, not yet on `main`; [spec 113](../113-households-design-system/spec.md) (the action, the pages and the words, ruled) and its [MoveBetweenCollections](../../design-system/components/MoveBetweenCollections.md) component; [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md); [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (a deck is a location whose zones are child locations).
+**Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) (#385, move copies between collections, v0.3.5, merged in #587) and its [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md) (Accepted); [spec 113](../113-households-design-system/spec.md) (the action, the pages and the words, ruled) and its [MoveBetweenCollections](../../design-system/components/MoveBetweenCollections.md) component; [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md); [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (a deck is a location whose zones are child locations).
 
 ---
 
@@ -194,17 +194,17 @@ The order of the answers is spec 139's: sign-in, the drawn-for rule, households 
 
 ### Consumed from spec 139
 
-Read from its approved v0.3.1 and ADR 0038 on 2026-12-25. Before planning, each row is checked against what was merged.
+Checked on 2026-12-25 against what spec 139 merged (v0.3.5, ADR 0038, `main` at `4d06908b`).
 
 | Id | From spec 139 | What this spec does with it |
 |---|---|---|
 | C1 | `Household::Crossing.write(user:, to:, stamp:) { \|source, destination\| … }`: one transaction that takes SQLite's write lock itself, so also inside a caller's, query cache off; reads the user's own account and their household's shared one; raises `Household::Crossing::Refused` having written nothing; rolls back when the block raises; a caller with its own transaction never rescues inside it | The deck's mover (`Deck::Crossing`, named as `Lot::Crossing` is) reads and writes only inside the block, by id through the two accounts |
 | C2 | `Household::Crossing.stamp(household_collection)`, sent as `household_stamp` | The confirmation form carries it (AC-1.3, AC-3.8a) |
 | C3 | The controller concern `CrossesCollections`: 404 unless households show; the other kind and collection for the page; 404 for a wrong `direction`; a `Refused` lands by the request's address (Decks, for an address under `decks/`) with the reload alert | The deck's crossing controller includes it |
-| C4 | Spec support: `crossing_pages(records)` and `crossing_write_routes` in `CollectionPagesHelpers`; the drawn-for crawl expects `household_stamp` on every form that posts to a crossing route | Adds its page there, its write to the table of result lines (the direction into the household, the other pinned beside it) and its sentences that say "your" or "my" to the sweep's list |
+| C4 | Spec support: `crossing_pages(records)`, `crossing_write_routes` (derived from the controllers that include `CrossesCollections`) and `crossings_show?` in `CollectionPagesHelpers`; the drawn-for crawl expects `household_stamp` on every form that posts to a crossing route | Adds its page to `crossing_pages`, its write to the table of result lines and its sentences that say "your" or "my" to the sweep's list. That table writes from inside the household collection, so its row is the move into the member's own, whose line names no household collection and is excepted there with that reason; the other direction's line is pinned in this move's own request spec |
 | C5 | Spec 139 decisions 6 and 7 and ADR 0038 decisions 4 and 5: what crosses, and no source record refers to a destination row afterwards | Decisions 1, 5 and 8 |
 | C6 | The address shape `/lots/:lot_id/crossing` | `/decks/:deck_id/crossing` |
-| C7 | Not in v0.3.1; passed to spec 139 by the coordinator on 2026-12-25: `Lot#revise!` reads the lot again under the write lock and answers 404 when it has gone | AC-4.8 relies on it for a lot edit; if spec 139 merges without it, the coordinator is asked |
+| C7 | Its decision 10: `Lot#revise!(attributes, shown_quantity:, shown_location:)` reads the lot again inside its write and answers 404 when it has gone; a lot's removal and a bulk removal's Undo read again too | AC-4.8 relies on it for a lot's edit and removal. A new write of a lot read before its transaction does the same |
 
 ## Non-Functional Requirements
 
@@ -232,7 +232,11 @@ Read from its approved v0.3.1 and ADR 0038 on 2026-12-25. Before planning, each 
 
 ## Open Questions
 
-None for the product. Spec 139 is approved and not merged: what its build changes, C7 included, is taken into "Consumed from spec 139" before planning.
+None.
+
+## What spec 142 adds
+
+Spec 142 (borrowing, ADR 0039) lets a member's own deck hold copies borrowed from the household. A deck that holds borrowed copies must not move, and spec 142 adds that refusal to this move. This spec has no borrowed copies to refuse.
 
 ## Out of Scope (Future Considerations)
 
@@ -251,10 +255,11 @@ As spec 139 does for a lot, for the deck's confirmation and result line:
 - Spec 123 AC-8.2, in part, and spec 127 AC-4.1 and decision 4, in part: inside the household collection they say "your collection", naming the member's own collection as the destination.
 - ADR 0036, in part, is ADR 0038's: a deck move is a crossing.
 
-The index's rows of specs 123 and 127 record the other direction with the build, after spec 139's rows are on `main`.
+The index's rows of specs 123 and 127 record the other direction with the build.
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-25 | Initial spec, approved by the coordinator under the maintainer's delegation; the lot edit's race is spec 139's (decision 9, C7) |
+| 1.0.1 | 2026-12-25 | Checked against spec 139 as merged (v0.3.5): C4 corrected (the result-lines table writes from inside the household), C7 met, and what spec 142 adds noted. No criterion changed |
