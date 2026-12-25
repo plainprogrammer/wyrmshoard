@@ -27,8 +27,10 @@ The reviewer also named what it couldn't judge: whether a row's menu draws over 
 | `bin/rspec spec/requests/admin spec/requests/households_reads_spec.rb spec/design_system_files_spec.rb`, and the four system specs that visit the admin users pages, after the review's fixes | the specs and code of `c408f698` | 223 examples, 0 failures |
 | `bin/ci checks` | `c408f698` | exit 0: RuboCop, YARD, the comment ratchet, Brakeman, the audits, the licence and old-name checks, the released-migrations guard |
 | `PARALLEL_TEST_PROCESSORS=2 bin/ci fast` | `c408f698` | exit 0: 6,440 examples, 0 failures, 1 pending |
+| `bin/ci checks`, after merging `origin/main` (`1d8693ea`: specs 127, 133 and 134); the conflicts were in the specs index, the tenancy area doc and the design system README, both sides kept | `adf2d59b` | exit 0 |
+| `bin/rspec` on the admin request specs, the household, sign-in and user specs the merge touches, spec 127's wording and drawn-for specs, the design system guard and two system specs, in one process | `adf2d59b` | 436 examples, 0 failures |
 
-The full `bin/ci`, the system specs beyond those above, and the merge of `main` come with the push; the pull request's body has their results. No migration, route, parameter or job changed, so `bin/upgrade-smoke` is left to CI's image job.
+The full `bin/ci`, with every system spec, runs in the pre-push hook; the pull request's body has its result. No migration, route, parameter or job changed, so `bin/upgrade-smoke` is left to CI's image job.
 
 The pages were also read by eye, in screenshots at 390px, 700px, 820px and 1280px, light and dark. That is how the mid-word breaks at 820px were found.
 
