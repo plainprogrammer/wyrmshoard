@@ -151,7 +151,7 @@ RSpec.describe "The household page", type: :request do
       expect(main.at("#invitation_code")).to be_nil
       expect(main.css(".c-menu").size).to eq(1)
       expect(main.css(".c-members li").last.at(".c-menu summary")["aria-label"]).to eq("Actions for Sam")
-      expect(main.text).not_to include("Rename", "Your collection is private", "Join a household")
+      expect(main.text).not_to include("Your collection is private", "Join a household")
     end
 
     # "Zed" sorts after "Ada" and was made after her, so only the membership's date puts them first.

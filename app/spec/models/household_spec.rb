@@ -92,4 +92,70 @@ RSpec.describe Household, type: :model do
       expect(session.reload.shared_collection).to be(true)
     end
   end
+
+  # Spec 143 decisions 3 and 4: a manager renames their own household, the role read at the time of the write.
+  describe ".rename_by" do
+    it "renames the household the user manages, the name trimmed", :aggregate_failures do
+      ada = create(:user, name: "Ada")
+
+      household = described_class.rename_by(ada, "  Ada's place  ")
+
+      expect([ household, household.errors.to_a ]).to eq([ ada.membership.household, [] ])
+      expect(described_class.find(household.id).name).to eq("Ada's place")
+    end
+
+    it "returns the household with the sentence for a refused name, and writes nothing", :aggregate_failures do
+      ada = create(:user, name: "Ada")
+
+      { "  " => "Enter a name.", "n" * 101 => "A name can be at most 100 characters." }.each do |name, sentence|
+        household = described_class.rename_by(ada, name)
+
+        expect(household.errors.messages_for(:name)).to eq([ sentence ])
+        expect([ household.name_was, described_class.find(household.id).name ]).to eq([ "Ada's household" ] * 2)
+      end
+    end
+
+    it "renames nothing for a plain member", :aggregate_failures do
+      ada = create(:user, name: "Ada")
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+
+      expect(described_class.rename_by(sam, "Sam's place")).to be_nil
+      expect(ada.membership.household.reload.name).to eq("Ada's household")
+    end
+
+    # A request has the query cache on, and has read the role before the write does (spec 143 AC-2.2).
+    it "renames nothing for a manager who stepped down since they were read", :aggregate_failures, :backup, :committed do
+      ada = create(:user, name: "Ada")
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      Membership.find_by!(user_id: sam.id).update!(role: "manager")
+
+      ActiveRecord::Base.cache do
+        expect(Membership.find_by(user_id: ada.id)).to be_manager
+        sqlite(instance_database) { it.execute("UPDATE memberships SET role = 'member' WHERE user_id = ?", [ ada.id ]) }
+
+        expect(described_class.rename_by(ada, "Ada's place")).to be_nil
+      end
+      expect(described_class.pluck(:name)).to eq([ "Ada's household" ])
+    end
+
+    it "renames nothing for a manager moved to another household as a member since they were read", :aggregate_failures, :backup, :committed do
+      ada = create(:user, name: "Ada")
+      olga = create(:user, name: "Olga")
+      theirs = Membership.find_by!(user_id: olga.id).household_id
+
+      ActiveRecord::Base.cache do
+        expect(Membership.find_by(user_id: ada.id)).to be_manager
+        sqlite(instance_database) do
+          it.execute("UPDATE memberships SET household_id = ?, role = 'member' WHERE user_id = ?", [ theirs, ada.id ])
+        end
+
+        expect(described_class.rename_by(ada, "Ada's place")).to be_nil
+      end
+      expect(described_class.order(:id).pluck(:name)).to eq([ "Ada's household", "Olga's household" ])
+    end
+  end
+
+  it "stores a name without the white space at its ends" do
+    expect(create(:household, name: "  The loft \t").name).to eq("The loft")
+  end
 end

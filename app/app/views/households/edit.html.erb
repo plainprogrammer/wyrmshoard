@@ -1,0 +1,26 @@
+<%# HouseholdPage.md, Rename (spec 143 decision 2). The line under the heading is the stored name, also when what was sent
+    is refused, which the field then holds. It acts on no collection, so there is no switch and no kind. %>
+<% content_for :title, "Rename · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: nil, detail: true, back_path: household_path %>
+<main class="c-main c-page c-household">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Rename</h1>
+      <p class="c-pagehead__stats"><%= @household.name_was %></p>
+    </div>
+  </div>
+  <% messages = @household.errors.messages_for(:name) %>
+  <%= form_with model: @household, url: household_path, method: :patch, class: "c-form" do |form| %>
+    <div class="c-field<%= " c-field--invalid" if messages.any? %>">
+      <%= form.label :name, "Name", class: "c-field__label" %>
+      <%# The value is given: the helper's own would be the text from before the model stripped it. %>
+      <label class="c-input"><%= form.text_field :name, value: @household.name, autocomplete: "off", "aria-describedby": field_error_describedby("household_name-error", messages) %></label>
+      <%= render "shared/field_errors", messages:, id: "household_name-error" %>
+    </div>
+    <div class="c-form__actions">
+      <%= form.submit "Save", class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>
+    </div>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: nil %>

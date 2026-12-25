@@ -29,8 +29,9 @@ RSpec.describe HouseholdsHelper, type: :helper do
     it "says what a manager can do, that only they can give it up, and since when" do
       membership = Membership.new(user: User.new(name: "Sam"), created_at: Time.utc(2026, 12, 12))
 
-      expect(helper.promotion_sentence(membership)).to eq("A manager can create invitation codes, remove members and " \
-        "make other members managers. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026.")
+      expect(helper.promotion_sentence(membership)).to eq("A manager can create invitation codes, remove members, " \
+        "make other members managers and rename the household. You stay a manager, and only Sam can give up the role. " \
+        "Sam joined 12 December 2026.")
     end
   end
 

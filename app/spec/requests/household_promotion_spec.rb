@@ -48,8 +48,8 @@ RSpec.describe "Making a household member a manager", type: :request do
 
     expect([ response.status, title ]).to eq([ 200, "Make Sam a manager · Wyrm's Hoard" ])
     expect(main.at("section.c-confirm h1.c-pagehead__title").text).to eq("Make Sam a manager?")
-    expect(main.css("p").map { it.text.squish }).to eq([ "A manager can create invitation codes, remove members and " \
-      "make other members managers. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026." ])
+    expect(main.css("p").map { it.text.squish }).to eq([ "A manager can create invitation codes, remove members, make other members " \
+      "managers and rename the household. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026." ])
     form = main.at("form[action='#{household_member_promotion_path(sam.id)}']")
     expect([ form["method"], form.at("input[name=_method]") ]).to eq([ "post", nil ])
     expect(form.at("button.c-btn.c-btn--primary").text).to eq("Make Sam a manager")
