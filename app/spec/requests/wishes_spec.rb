@@ -56,9 +56,9 @@ RSpec.describe "Wishes", type: :request do
         expect(html.css("select[name=sort] option").map { [ it.text, it["value"] ] }).to eq([ %w[Name name], %w[Newest newest] ])
         expect(html.at_css(".c-filterbar input[type=submit]")["value"]).to eq("Filter")
         expect(rows.map { lines(it) }).to eq([
-          [ "Lightning Bolt", "Any printing · Any finish", "Want 2 · You own 1" ],
-          [ "Sol Ring", "C21 · 263 · Foil", "Want 1 · You own 0", "Note: for the cube", "You'd pay $4.00" ] ])
-        expect(html.at_css(".c-wish__market, .c-badge")).to be_nil # spec 110 decision 10's interim row
+          [ "Lightning Bolt", "Any printing · Any finish", "Want 2 · You own 1", "No market price" ],
+          [ "Sol Ring", "C21 · 263 · Foil", "Want 1 · You own 0", "Note: for the cube", "No market price", "You'd pay $4.00" ] ])
+        expect(html.at_css(".c-badge")).to be_nil # nothing to compare: no refresh has finished
       end
 
       it "links each thumbnail and name to the shown printing, and names the menu for the row", :aggregate_failures do
@@ -205,6 +205,209 @@ RSpec.describe "Wishes", type: :request do
         follow_redirect!
         expect(response.body).not_to include("<b>Bold")
         expect(notice).to eq("Removed <b>Bold</b> & Co from your wishlist.")
+      end
+    end
+
+    describe "the market price (spec 124)" do
+      let(:sol) { printing(card("Sol Ring")) }
+
+      around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+      def nov12 = Date.new(2026, 11, 12)
+      def source_line = "TCGplayer market price via Scryfall · as of Nov 12"
+      def notes = html.css("p.c-price__note").map { it.text.squish }
+      def price_lines(row) = row.css(".c-wish__prices > *").map { it.text.squish }
+      # Signing in over a session keeps the first one, so another collector signs in only after this one signs out.
+      def switch_to(collector)
+        delete session_path
+        sign_in_as(collector)
+      end
+
+      def listed_prices = rows.to_h { [ it.at_css(".c-wish__name").text.squish, price_lines(it) ] }
+      def tagged = rows.select { it.at_css(".c-wish__prices .c-badge") }.map { it.at_css(".c-wish__name").text.squish }
+
+      def priced(name, cents, limit: nil, finish: "foil", currency: "USD", number: "263")
+        entry = printing(card(name), number:)
+        seed_market_price(entry, cents, finish:, currency:)
+        wish(entry:, finish:, max_price_cents: limit)
+      end
+
+      it "shows the price beside what you'd pay, tagged", :aggregate_failures do # AC-1.1, AC-1.2
+        priced("Sol Ring", 310, limit: 400)
+        priced("Shock", 310, limit: 200)
+        priced("Opt", 310, limit: 310)
+        finish_price_run(on: nov12)
+
+        get wishes_path
+
+        expect(listed_prices).to eq(
+          "Opt" => [ "Market $3.10", "You'd pay $3.10", "At or under your price" ],
+          "Shock" => [ "Market $3.10", "You'd pay $2.00" ],
+          "Sol Ring" => [ "Market $3.10", "You'd pay $4.00", "At or under your price" ])
+        row = rows.last
+        expect(row.at_css(".c-wish__prices .c-wish__market .is-data").text).to eq("$3.10")
+        expect(row.at_css(".c-wish__prices .c-wish__pay .is-data").text).to eq("$4.00")
+        expect(row.at_css("span.c-badge.c-badge--success svg[aria-hidden=true]")).to be_present
+      end
+
+      it "shows each account only its own tags", :aggregate_failures do # AC-1.13
+        entry = printing(card("Sol Ring"))
+        seed_market_price(entry, 310, finish: "foil")
+        finish_price_run(on: nov12)
+        other = create(:user)
+        wish(entry:, finish: "foil", max_price_cents: 400)
+        wish(entry:, finish: "foil", max_price_cents: 200, of: other.account)
+
+        get wishes_path
+        expect(listed_prices).to eq("Sol Ring" => [ "Market $3.10", "You'd pay $4.00", "At or under your price" ])
+
+        switch_to(other)
+        get wishes_path
+        expect(listed_prices).to eq("Sol Ring" => [ "Market $3.10", "You'd pay $2.00" ])
+      end
+
+      # Cards of three states: two searchable printings priced beside a retired, cheaper one; no price; and a price only for
+      # the English twin of a Japanese printing.
+      def wishes_of_each_state
+        bolt = card("Lightning Bolt")
+        { "1" => 200, "2" => 142 }.each { |number, cents| seed_market_price(printing(bolt, number:), cents) }
+        seed_market_price(printing(bolt, number: "3", retired_at: 1.day.ago), 10)
+        wish(identity: bolt)
+        unpriced_wishes
+        twin_wishes
+      end
+
+      def unpriced_wishes
+        unpriced = printing(card("Unpriced"), number: "4")
+        seed_market_price(unpriced, 0)
+        wish(entry: unpriced, finish: "nonfoil", max_price_cents: 100)
+        wish(identity: card("Nothing Printed"))
+      end
+
+      def twin_wishes
+        twin = card("Twin Card")
+        seed_market_price(printing(twin, number: "5"), 250)
+        wish(entry: printing(twin, number: "5", language: "ja"), finish: "nonfoil")
+        wish(identity: twin)
+      end
+
+      it "says from, No market price and English printing", :aggregate_failures do # AC-1.3, AC-1.6, AC-1.7
+        wishes_of_each_state
+        finish_price_run(on: nov12)
+
+        get wishes_path
+
+        by_line = rows.to_h { [ "#{it.at_css('.c-wish__name').text.squish}, #{it.at_css('.c-wish__printing').text.squish}", price_lines(it) ] }
+        expect(by_line).to eq(
+          "Lightning Bolt, Any printing · Any finish" => [ "Market from $1.42" ],
+          "Nothing Printed, Any printing · Any finish" => [ "No market price" ],
+          "Twin Card, Any printing · Any finish" => [ "Market from $2.50" ],
+          "Twin Card, C21 · 5 · Nonfoil" => [ "Market $2.50 English printing" ],
+          "Unpriced, C21 · 4 · Nonfoil" => [ "No market price", "You'd pay $1.00" ])
+        expect(html.css(".c-wish__market .c-price__tag").map(&:text)).to eq([ "English printing" ])
+        expect(html.css(".c-wish__market.is-muted").map(&:text)).to eq([ "No market price" ] * 2)
+        expect(html.at_css(".c-badge")).to be_nil
+      end
+
+      it "writes another currency with its code and no tag, and says so in the note", :aggregate_failures do # AC-1.8
+        priced("Sol Ring", 142, limit: 300)
+        finish_price_run(on: nov12)
+        account.update!(currency: "GBP")
+
+        get wishes_path
+
+        expect(listed_prices).to eq("Sol Ring" => [ "Market $1.42 USD", "You'd pay £3.00" ])
+        expect(notes).to eq([ source_line, "Shown in US dollars; not converted to GBP." ])
+      end
+
+      it "tags a euro price against a euro limit", :aggregate_failures do # AC-1.8
+        priced("Sol Ring", 130, limit: 200, currency: "EUR")
+        finish_price_run(on: nov12)
+        account.update!(currency: "EUR")
+
+        get wishes_path
+
+        expect(listed_prices).to eq("Sol Ring" => [ "Market €1.30", "You'd pay €2.00", "At or under your price" ])
+        expect(notes).to eq([ "Cardmarket price via Scryfall · as of Nov 12" ])
+      end
+
+      it "writes one note under the list", :aggregate_failures do # AC-1.9
+        priced("Sol Ring", 310)
+        priced("Shock", 100)
+        finish_price_run(on: nov12)
+
+        get wishes_path
+
+        expect(notes).to eq([ source_line ])
+        expect(html.at_css("ul.c-wishlist ~ p.c-price__note a[rel=noopener]").text).to eq("Scryfall")
+      end
+
+      it "says prices aren't loaded, or that no row has one", :aggregate_failures do # AC-1.10
+        wish(entry: sol, finish: "foil")
+
+        get wishes_path
+        expect(listed_prices).to eq("Sol Ring" => [ "No market price" ])
+        expect(notes).to eq([ "Market prices haven't been loaded yet." ])
+
+        finish_price_run(on: nov12)
+        get wishes_path
+        expect(listed_prices).to eq("Sol Ring" => [ "No market price" ])
+        expect(notes).to eq([ "No market price for the rows on this page." ])
+      end
+
+      it "shows no market line, tag or note for a type with no source", :aggregate_failures do # AC-1.11
+        priced("Sol Ring", 310, limit: 400)
+        wish(entry: printing(card("Shock"), number: "9"))
+        finish_price_run(on: nov12)
+        unregister_price_source
+
+        get wishes_path
+
+        expect(listed_prices).to eq("Shock" => [], "Sol Ring" => [ "You'd pay $4.00" ])
+        expect(rows.first.at_css(".c-wish__prices")).to be_nil
+        expect(html.at_css(".c-wish__market, .c-badge, p.c-price__note")).to be_nil
+      end
+
+      it "shows no note on an empty list or a filter that matches nothing", :aggregate_failures do # AC-1.12
+        finish_price_run(on: nov12)
+
+        get wishes_path
+        expect(notes).to be_empty
+
+        priced("Sol Ring", 310)
+        get wishes_path(q: "zzz")
+        expect(notes).to be_empty
+      end
+
+      in_both_hosted_modes do
+        it "shows the same prices and tags to each role", :aggregate_failures do # AC-1.14
+          entry = printing(card("Sol Ring"))
+          seed_market_price(entry, 310, finish: "foil")
+          finish_price_run(on: nov12)
+
+          [ create(:user), create(:admin) ].each do |collector|
+            wish(entry:, finish: "foil", max_price_cents: 400, of: collector.account)
+            switch_to(collector)
+
+            get wishes_path
+
+            expect(listed_prices).to eq("Sol Ring" => [ "Market $3.10", "You'd pay $4.00", "At or under your price" ])
+            expect(tagged).to eq([ "Sol Ring" ])
+          end
+        end
+      end
+
+      it "shows a retired printing's price beside Retired", :aggregate_failures do # AC-1.15
+        priced("Sol Ring", 310)
+        gone = printing(card("Shock"), number: "9")
+        wish(entry: gone, finish: "foil")
+        Catalog::Entry.where(identity: account.wishes.map(&:identity)).update_all(retired_at: 1.day.ago)
+        finish_price_run(on: nov12)
+
+        get wishes_path
+
+        expect(rows.map { it.at_css(".c-wish__printing .c-tag")&.text }).to eq(%w[Retired Retired])
+        expect(listed_prices).to eq("Shock" => [ "No market price" ], "Sol Ring" => [ "Market $3.10" ])
       end
     end
 

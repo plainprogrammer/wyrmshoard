@@ -147,7 +147,7 @@ RSpec.describe "The price display's guards", type: :request do
     def files
       %w[app/models/prices/reader.rb app/models/prices/reading.rb app/helpers/market_price_helper.rb app/views/catalog/entries/_price.html.erb
          app/views/collections/_price_note.html.erb app/views/collections/_table.html.erb app/views/collections/_lot_cells.html.erb
-         app/models/wish/market_prices.rb].map { Rails.root.join(it) }
+         app/models/wish/market_prices.rb app/views/wishes/_prices.html.erb].map { Rails.root.join(it) }
     end
 
     def code_of(file) = file.read.gsub(/<%#.*?%>/m, "").lines.grep_v(/\A\s*#/).join

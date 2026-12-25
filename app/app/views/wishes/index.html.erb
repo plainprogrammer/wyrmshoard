@@ -24,6 +24,8 @@
         <p class="c-empty">No cards match "<%= @listing.query %>". Check the spelling or try part of the name.</p>
       <% else %>
         <ul class="c-wishlist"><%= render partial: "wishes/row", collection: @listing.rows, as: :row, locals: { return_to: request.fullpath } %></ul>
+        <%# Where the prices come from, once for the page's rows (spec 124 decision 6). %>
+        <% if (summary = @listing.price_summary) %><%= render "collections/price_note", prices: summary %><% end %>
         <%= render "catalog/pagination", pagination: @listing.pagination, link_params: { q: @listing.query.presence, sort: (@listing.sort if @listing.sort == "newest") } %>
       <% end %>
     </div>
