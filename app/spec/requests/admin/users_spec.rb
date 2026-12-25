@@ -92,6 +92,21 @@ RSpec.describe "User administration", type: :request do
       expect(bo.sessions).to be_empty
     end
 
+    # One write (#571): a new password is never stored while the sessions it should end stay alive.
+    it "saves nothing when the sessions can't be ended after a new password", :aggregate_failures do
+      bo = create(:user)
+      session = bo.sessions.create!
+      allow(User).to receive(:find).and_wrap_original do |find, *args|
+        find.call(*args).tap { |user| allow(user).to receive(:end_sessions!).and_raise(ActiveRecord::StatementTimeout) }
+      end
+
+      expect { patch admin_user_path(bo), params: { user: { name: "Bo B", email_address: bo.email_address, password: "brand new password" } } }
+        .to raise_error(ActiveRecord::StatementTimeout)
+
+      expect(User.where(id: bo.id).pick(:name, :password_digest)).to eq([ bo.name, bo.password_digest ])
+      expect(Session.where(id: session.id)).to exist
+    end
+
     it "deletes another user with their lots and sessions after confirmation, leaving others alone", :aggregate_failures do
       bo = create(:user, name: "Bo")
       create(:lot, account: bo.account, quantity: 2)
