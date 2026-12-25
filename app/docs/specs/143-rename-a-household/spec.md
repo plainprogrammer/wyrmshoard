@@ -7,6 +7,7 @@
 **Branch:** `143-rename-a-household`
 **Issue:** [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555), households lane
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) (a household's stored name), [spec 113](../113-households-design-system/spec.md) (decisions 6 and 8: the Rename form and its words), [spec 120](../120-join-household-with-code/spec.md) (the household page; ruling P5 left Rename to #555), [spec 130](../130-manager-role-toggle/spec.md) (managers; a role read inside its write), [spec 123](../123-household-shared-collection/spec.md) (household pages act on no collection)
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
