@@ -46,7 +46,7 @@ The admin's page at `/admin/price_refreshes` (spec 132): the price refresh runs,
 - The other figures are in a closed native `<details>`, "Run details", holding a `Details` list, so it opens with no script. A figure the run doesn't have is left out, and a run with none has no disclosure.
 - A missed-days row is a sentence, not a run: `ink-muted` on `surface-sunken`, `space-2` of padding.
 - `c-list` supplies only the `line` divider; both kinds of row take block flow (`c-list`'s rows are flex). Every line breaks inside a word (`overflow-wrap:anywhere`), so a long file name or error never scrolls the page sideways at 360px. No value in the list is `is-data`: `c-list`'s `is-data` doesn't wrap.
-- The summary takes the `focus` ring on `:focus-visible`, and the 44px floor on a coarse pointer.
+- The summary takes the `focus` ring on `:focus-visible`. The summary and the link "Failed jobs", which stands alone on its line, take the 44px floor on a coarse pointer.
 - With no run yet the page shows an `EmptyState`, "No price refresh has run yet. Prices appear after the first daily refresh.", and no list and no pager.
 - The source's name comes from its stored row; the page's markup never names a source.
 

@@ -37,15 +37,16 @@ RSpec.describe "Admin price refresh log in a browser", type: :system do
     end
   end
 
-  it "gives the details summary 44px on a coarse pointer", :aggregate_failures do
-    run_on_day(1)
+  it "gives the details summary and the link to the failed jobs 44px on a coarse pointer", :aggregate_failures do
+    run_on_day(1, status: "failed", error: "interrupted")
     system_sign_in_as(create(:admin))
     visit admin_price_refreshes_path
-    height = -> { find(".c-runlog__details > summary").evaluate_script("this.getBoundingClientRect().height") }
+    height = ->(selector) { find(selector).evaluate_script("this.getBoundingClientRect().height") }
+    targets = [ ".c-runlog__details > summary", ".c-runlog__run p > a" ]
 
-    expect(height.call).to be < 44
-    inject_coarse(needs: [ ".c-runlog__details > summary" ])
-    expect(height.call).to be >= 44
+    targets.each { |target| expect(height.call(target)).to be < 44 }
+    inject_coarse(needs: targets)
+    targets.each { |target| expect(height.call(target)).to be >= 44, "#{target} is under 44px" }
   end
 
   context "with scripting off" do

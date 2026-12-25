@@ -1171,8 +1171,12 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-runlog__details > summary { cursor:pointer; overflow-wrap:anywhere; }
 .c-runlog__details > summary:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
 .c-runlog__details > .c-details { margin-top:var(--space-2); }
-/* The summary is the whole tap target of the disclosure, so it takes the floor on a touch screen. */
-@media (pointer: coarse) { .c-runlog__details > summary { min-height:var(--touch-floor); box-sizing:border-box; } }
+/* The summary is the whole tap target of the disclosure, and the link to the failed jobs stands alone on its line, so both
+   take the floor on a touch screen. */
+@media (pointer: coarse) {
+  .c-runlog__details > summary { min-height:var(--touch-floor); box-sizing:border-box; }
+  .c-runlog__run p > a { display:inline-flex; align-items:center; min-height:var(--touch-floor); }
+}
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
