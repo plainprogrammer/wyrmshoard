@@ -55,12 +55,18 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
+  # A placeholder for links in email: `WyrmsHoard::MailSettings#apply` below replaces it when `WYRMS_HOARD_URL` is set
+  # (spec 126).
   config.action_mailer.default_url_options = { host: "example.com" }
 
-  # The operator's SMTP server and sender, from the environment (spec 112); with none set, nothing changes. A mistake
-  # stops the boot here, naming the variable.
-  WyrmsHoard::MailSettings.from_env(ENV).apply(config.action_mailer)
+  # The operator's SMTP server and sender (spec 112) and the instance's address (spec 126), from the environment; with
+  # none set, nothing changes. A mistake stops the boot here, naming the variable.
+  mail = WyrmsHoard::MailSettings.from_env(ENV)
+  mail.apply(config.action_mailer)
+
+  # Password reset by email is offered only with both (spec 126 decision 1).
+  config.x.mail_delivery = mail.delivers?
+  config.x.instance_url = mail.url_options
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

@@ -1,10 +1,11 @@
+require "ipaddr"
 require "mail" # not loaded yet when an environment file runs, and its parser judges the sender
 
 module WyrmsHoard
-  # The outbound mail settings an operator gives in the environment (spec 112): the one parser of those variables,
-  # applied to Action Mailer by the production and development environment files. They require it by path, so it is
-  # never autoloaded. The rules (blank is unset, what each TLS value means, which mistakes stop the boot) are in the
-  # area doc.
+  # The outbound mail settings an operator gives in the environment (spec 112), and the instance's address for links
+  # in email (spec 126 decision 2): the one parser of those variables, applied to Action Mailer by the production and
+  # development environment files. They require it by path, so it is never autoloaded. The rules (blank is unset, what
+  # each TLS value means, which mistakes stop the boot) are in the area doc.
   #
   # A refusal's message names variables and never holds a value, so two swapped lines can't put the password in a log.
   #
@@ -14,7 +15,7 @@ module WyrmsHoard
     PREFIX = "WYRMS_HOARD_"
     # What every SMTP variable's name starts with: a set one that isn't in NAMES is a typo.
     SMTP_PREFIX = "#{PREFIX}SMTP_".freeze
-    # The nine variables read, by what each holds.
+    # The ten variables read, by what each holds.
     NAMES = {
       address: "#{SMTP_PREFIX}ADDRESS",
       port: "#{SMTP_PREFIX}PORT",
@@ -24,7 +25,8 @@ module WyrmsHoard
       tls: "#{SMTP_PREFIX}TLS",
       tls_verify: "#{SMTP_PREFIX}TLS_VERIFY",
       domain: "#{SMTP_PREFIX}DOMAIN",
-      from: "#{PREFIX}MAILER_FROM_ADDRESS"
+      from: "#{PREFIX}MAILER_FROM_ADDRESS",
+      url: "#{PREFIX}URL"
     }.transform_values(&:freeze).freeze
 
     # `cram_md5` is left out: the mail library's SMTP client calls it deprecated.
@@ -34,7 +36,19 @@ module WyrmsHoard
     DEFAULT_PORTS = { "tls" => 465, "none" => 25, "starttls" => 587 }.freeze
     VERIFY_VALUES = %w[1 true yes on].freeze
     NO_VERIFY_VALUES = %w[0 false no off].freeze
-    private_constant :AUTHENTICATIONS, :TLS_MODES, :DEFAULT_PORTS, :VERIFY_VALUES, :NO_VERIFY_VALUES
+    # Says the instance is served over HTTPS when it is exactly "true", as production reads it. Read only to refuse an
+    # http address; it is no mail setting, so it is not in NAMES.
+    HTTPS = "#{PREFIX}HTTPS".freeze
+    # The whole of an address (spec 126 decision 2): the scheme, a host name, IPv4 or bracketed IPv6 address, an
+    # optional port and an optional trailing slash, which leaves no room for a user name, a path, a query or a fragment.
+    # `/i` also matches some letters outside ASCII (`ſ` for s), so the text is checked to be ASCII beside it.
+    URL_SHAPE = %r{\A(https?)://(\[[0-9a-f:.]+\]|[a-z0-9_.-]+)(?::(\d+))?/?\z}i
+    # A host name: labels of letters, digits, "_" and inner hyphens, between single dots, with the root's dot allowed.
+    HOST_NAME = /\A(?:[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.)*[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?\.?\z/
+    # The port a link need not state.
+    SCHEME_PORTS = { "http" => 80, "https" => 443 }.freeze
+    private_constant :AUTHENTICATIONS, :TLS_MODES, :DEFAULT_PORTS, :VERIFY_VALUES, :NO_VERIFY_VALUES, :HTTPS, :URL_SHAPE,
+      :HOST_NAME, :SCHEME_PORTS
 
     # Reads the settings from an environment. Pure: it reads nothing but its argument, so it is safe to call again.
     #
@@ -52,6 +66,7 @@ module WyrmsHoard
       refuse_unknown_names
       @from = read_from
       @smtp = read_smtp
+      @url_options = read_url
       remove_instance_variable(:@env) # the whole environment, secrets and all, is wanted only while parsing
     end
     private_class_method :new
@@ -62,13 +77,25 @@ module WyrmsHoard
     #   writes its timeouts into the one it is given
     def smtp_settings = @smtp&.dup
 
+    # Whether SMTP is configured, so that mail leaves the instance.
+    #
+    # @return [Boolean]
+    def delivers? = !@smtp.nil?
+
+    # The instance's address, as URL helpers and Action Mailer take it (spec 126 decision 2).
+    #
+    # @return [Hash, nil] nil when no address is set; else a new Hash each call of `protocol`, `host` (lowercased, an
+    #   IPv6 address in its brackets) and, only when it isn't the scheme's own, `port`
+    def url_options = @url_options&.dup
+
     # Shows no value, because the settings hold the password.
     #
     # @return [String] the class's name alone
     def inspect = "#<#{self.class.name}>"
 
     # Puts what is configured on Action Mailer's configuration and touches nothing else: the SMTP delivery method and
-    # settings only when SMTP is configured, the default sender only when one is set (other default options are kept).
+    # settings only when SMTP is configured, the default sender only when one is set (other default options are kept),
+    # the default URL options only when there is an address (they are replaced, so no environment's placeholder stays).
     #
     # @param config [ActiveSupport::OrderedOptions] `config.action_mailer`
     # @return [void]
@@ -78,6 +105,7 @@ module WyrmsHoard
         config.smtp_settings = smtp_settings
       end
       config.default_options = config.default_options.to_h.merge(from:) if from
+      config.default_url_options = url_options if @url_options
     end
 
     private
@@ -128,7 +156,7 @@ module WyrmsHoard
     end
 
     def refuse_settings_without_address
-      orphan = NAMES.except(:address, :from).keys.find { value(it) }
+      orphan = NAMES.except(:address, :from, :url).keys.find { value(it) }
       refuse "#{NAMES[orphan]} is set, but #{NAMES[:address]} isn't" if orphan
     end
 
@@ -137,6 +165,47 @@ module WyrmsHoard
       return unless address.match?(%r{[\s/\[\]]}) || address.count(":") == 1
 
       refuse "#{NAMES[:address]} must be a host name or an IP address, with no scheme, port, space or brackets"
+    end
+
+    # The message describes the shape in words, so that no refused value (a bare scheme included) can be part of it.
+    def read_url
+      text = value(:url)
+      return unless text
+
+      scheme, host, port = url_parts(text)
+      unless scheme
+        refuse "#{NAMES[:url]} must be http or https, then a host name or an IP address (an IPv6 one in brackets) and an " \
+          "optional port from 1 to 65535, in ASCII, with no user name or password, path, query, fragment or space"
+      end
+      if scheme == "http" && @env[HTTPS].to_s == "true"
+        refuse "#{NAMES[:url]} must be an https address while #{HTTPS} is on: a link would open unprotected first"
+      end
+
+      { protocol: scheme, host:, port: (port unless port == SCHEME_PORTS[scheme]) }.compact
+    end
+
+    # The scheme, host and port of an address that can be used, or nil.
+    def url_parts(text)
+      match = text.ascii_only? && URL_SHAPE.match(text)
+      return unless match
+
+      scheme, host = match.captures.first(2).map(&:downcase)
+      port = match[3]&.to_i
+      return unless host?(host)
+      return if port && !port.between?(1, 65_535)
+
+      [ scheme, host, port ]
+    end
+
+    # Whether a host the address's shape let through is one: a bracketed one an IPv6 address, one of digits and dots an
+    # IPv4 address (so that "999.1.1.1" is a typo and no name), any other a host name.
+    def host?(host)
+      return IPAddr.new(host[1...-1]).ipv6? if host.start_with?("[")
+      return IPAddr.new(host).ipv4? if host.match?(/\A[\d.]+\z/)
+
+      HOST_NAME.match?(host)
+    rescue IPAddr::Error
+      false
     end
 
     def read_tls_and_port

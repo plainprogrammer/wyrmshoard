@@ -1,6 +1,6 @@
 # AuthPage
 
-The sign-in and sign-up page: the brand-only header, a heading and one `Form`, centred in a narrow column.
+The sign-in, sign-up and password reset pages: the brand-only header, a heading and one `Form`, centred in a narrow column.
 
 **Markup** — the page renders the brand-only `AppHeader` (logo, no navigation, no tab bar) and puts `c-auth` on `c-main`; the consumer provides the heading, an optional explanatory paragraph and the form.
 
@@ -41,3 +41,35 @@ The sign-in and sign-up page: the brand-only header, a heading and one `Form`, c
 - The first-run page is titled "Set up Wyrm's Hoard" and says in one sentence that this account becomes the instance's admin; its button says "Create admin account".
 - Use the right `autocomplete` values (`username`, `current-password`, `new-password`) so password managers work.
 - A failed sign-in says so in the status region without saying which of email or password was wrong.
+
+**Password reset** (spec 126) is two pages of this pattern, offered only where the instance can send mail and knows its address. The sign-in page then has one more direct child of `c-auth`, under the form:
+
+```html
+<p><a class="c-btn c-btn--secondary" href="/password_reset/new">Forgot your password?</a></p>
+```
+
+The request page has the heading "Reset your password", the paragraph "Enter the email address you sign in with. If an account uses it, a link to set a new password is sent there.", one "Email" field (`autocomplete="username"`) and "Send reset link".
+
+The set-password page has the heading "Set a new password", the paragraph "This signs you out on every device." and a form with the link field, "Password" with "At least 12 characters.", "Confirm password" and "Set new password". After a dead link it shows "Ask for a new link" above the form:
+
+```html
+<p><a class="c-btn c-btn--secondary" href="/password_reset/new">Ask for a new link</a></p>
+<form class="c-form" action="/password_reset" method="post">
+  <div data-controller="reset-link" data-reset-link-target="field" data-action="hashchange@window->reset-link#retake">
+    <div class="c-field">
+      <label class="c-field__label" for="token">Reset link</label>
+      <label class="c-input"><input type="text" autocomplete="off" autocapitalize="none" spellcheck="false" data-reset-link-target="input" id="token" name="token"></label>
+      <p class="c-field__hint">Paste the whole link from the email.</p>
+    </div>
+  </div>
+  …
+</form>
+```
+
+**The link field** is for the token a reset link carries after its `#`, which a browser never sends to a server. The `reset-link` controller moves it into the input, takes it out of the address bar and hides the field; a second link opened in the same tab replaces the token. The field shows whenever it is empty (no script, or no token in the address), so the person can paste the link.
+
+- The server never sends the field `hidden`: without scripting it is the way in.
+- `hidden` goes on the wrapper, which has no class of its own, because `.c-field`'s `display` would beat it.
+- The page asks Turbo to replace, not morph, on a refresh (`turbo-refresh-method`): a morphed 422 showed the field again, because `reset-link` doesn't connect a second time.
+- Both pages ask Turbo to keep no snapshot, and load nothing from another origin.
+- "Forgot your password?" and "Ask for a new link" are secondary buttons: a bare link showed in the browser's own blue.

@@ -43,12 +43,18 @@ Rails.application.configure do
   # Make template changes take effect immediately.
   config.action_mailer.perform_caching = false
 
-  # Set localhost to be used by links generated in mailer templates.
+  # Links in email point at localhost, unless `WYRMS_HOARD_URL` is set: `WyrmsHoard::MailSettings#apply` below then
+  # replaces this (spec 126).
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
-  # Mirror production: the SMTP server and sender from the environment (spec 112). A mistake exported in a developer's
-  # shell stops the boot, bin/setup's included, which is intended.
-  WyrmsHoard::MailSettings.from_env(ENV).apply(config.action_mailer)
+  # Mirror production: the SMTP server and sender (spec 112) and the instance's address (spec 126) from the
+  # environment. A mistake exported in a developer's shell stops the boot, bin/setup's included, which is intended.
+  mail = WyrmsHoard::MailSettings.from_env(ENV)
+  mail.apply(config.action_mailer)
+
+  # Password reset by email is offered only with both (spec 126 decision 1).
+  config.x.mail_delivery = mail.delivers?
+  config.x.instance_url = mail.url_options
 
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log

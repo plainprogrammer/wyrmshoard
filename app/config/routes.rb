@@ -12,6 +12,7 @@ Rails.application.routes.draw do
 
   resource :session, only: %i[new create destroy]
   resource :registration, only: %i[new create]
+  resource :password_reset, only: %i[new create edit update] # spec 126: ask for a link, set a new password
   resource :collection, only: :show do
     scope module: :collections do
       resource :selection, only: %i[create update]
