@@ -7,3 +7,4 @@ Ruling: Execution mode Native — the tasks run in sequence on one test database
 Phase: plan — complete — 2026-12-25
 Ruling: Baseline is the targeted specs of the areas the plan touches, not the whole suite — the branch is main at eb36d0e5 plus documents, sibling runs hold the load near 35, and the whole suite needs a slot — a failure elsewhere would show first in the integration wave
 Phase: execute — started — 2026-12-25
+Ruling: P1 to P3 ruled by the maintainer as recommended, 2026-12-25, relayed by the coordinator — nothing in the plan changes and the push waits only on a slot — none

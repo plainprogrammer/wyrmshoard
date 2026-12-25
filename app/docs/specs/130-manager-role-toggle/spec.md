@@ -1,8 +1,8 @@
 # Feature 130: Make a Member a Manager, or Stop Being One
 
 **Type:** architectural
-**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-25 (two review rounds, no third); P1 to P3 pending the maintainer
-**Version:** 0.3.0
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-25 (two review rounds, no third); P1 to P3 ruled by the maintainer, 2026-12-25, each as recommended
+**Version:** 0.3.1
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 090](../090-every-user-has-a-household/spec.md) (a household always has a manager), [spec 123](../123-household-shared-collection/spec.md) (household pages act on no collection), [spec 120](../120-join-household-with-code/spec.md) (joining, the household page), [spec 122](../122-leave-or-be-removed/spec.md) (leaving and removal), [spec 113](../113-households-design-system/spec.md) (the role actions, their confirmations and words), [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (roles; a household always has a manager)
@@ -44,7 +44,7 @@ This feature lets a manager make a plain member a manager, and lets a manager st
 
 ## Decisions
 
-Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 below, which are with the maintainer; each is built on the recommendation until ruled.
+Decisions 6, 4 (the Make manager sentence) and 7 rest on rulings P1 to P3 below, ruled by the maintainer, 2026-12-25.
 
 1. **Two writes, one rule each.** A *promotion* changes a plain member's role to `manager`; *stepping down* changes the actor's own role to `member`. No other role change exists in the app. Each changes that one membership's `role` and `updated_at` and nothing else: not its date ("joined …"), not an account, a user, a session, the household, its code or its collection.
 2. **Who may promote:** a manager, and only a plain member of their own household. The admin flag gives nothing here. The actor's role is decided first: whoever isn't a manager gets a 404. A manager's promotion that names another manager of their own household (a second send, or two managers promoting one person at once) answers 303 to the household page with no message and writes nothing: the actor already sees every role, and a 404 would follow a promotion that succeeded.
@@ -63,9 +63,11 @@ Decisions 6, 4 (the Make manager sentence) and 7 rest on questions P1 to P3 belo
 8. **The writes read their own preconditions.** Who is a manager, who is a member and whether another manager remains are read inside the write's transaction, past the query cache. Writes are serialized, so a household never loses its last manager: of two managers who step down at once, or one who steps down as the other leaves, one is refused. An admin's delete of a user is a writer of this rule too (spec 090 decision 7), and this feature is what makes a second manager to race it: it reads that user's membership and the other managers from the database, past the query cache, inside the delete's transaction, and never from an association read before it.
 9. **A stepped-down manager is a plain member at once,** on every session: no invitation code on their page, and a 404 for creating or withdrawing one, for removing a member and for promoting. Withdrawing reads the role inside its own write, as creating does, so a manager who has stepped down withdraws nothing. The household's live code is kept.
 
-## Questions for the maintainer
+## Rulings
 
-| # | Question | Recommendation (built on) | Other options |
+Ruled by the maintainer, 2026-12-25, each as recommended.
+
+| # | Question | Ruled | Not taken |
 |---|---|---|---|
 | P1 | What does the only manager of a household with others see? Spec 122 ruling P2 hid the Leave section and left this to #383 | The Leave section, leading to the refusal page (decision 6) | No Leave section, as today; the section with the refusal's sentence and no link |
 | P2 | The Make manager sentence (the joined date stands whichever is ruled) | As decision 4 | Spec 113's sentence without the rename clause; spec 113's sentence unchanged |
@@ -206,7 +208,7 @@ No shipped spec's text is edited; `docs/specs/README.md` records both directions
 
 ## Open Questions
 
-P1 to P3 above, with the maintainer. None blocks planning.
+None. P1 to P3 above were ruled by the maintainer, 2026-12-25.
 
 ## Out of Scope (Future Considerations)
 
@@ -220,3 +222,4 @@ P1 to P3 above, with the maintainer. None blocks planning.
 | 0.1.0 | 2026-12-25 | First draft from #383, specs 090, 113, 120, 122 and 123 and ADR 0030; routing (architectural, no ADR) confirmed by the coordinator; P1 to P3 on the recommendations |
 | 0.2.0 | 2026-12-25 | Review round 1 (Fable; approve with changes: 0 blocking, 1 major, 9 minor, 3 nits, 3 questions) fixed: the admin's delete reads past the query cache, with criteria; withdrawing a code reads the role in its write; the model object named; a promotion of a manager is sent to the page quietly; the joined date on the Make manager confirmation (P2); supersessions, documents and limits completed |
 | 0.3.0 | 2026-12-25 | Review round 2 (Fable; approve: 0 blocking, 0 major, 2 minor, 4 nits) fixed: the quiet answer to a promotion scoped to a manager's and moved to decision 2; a criterion for a withdrawal that reads its role in its write (AC-2.11); AC-4.1, AC-2.3, P2 and the limit sharpened. No third round |
+| 0.3.1 | 2026-12-25 | P1 to P3 ruled by the maintainer, each as recommended; no behaviour changed |
