@@ -18,6 +18,9 @@ module OtherCollecting
   # No card of this vocabulary's collectible comes in a finish.
   def self.finishes_across(_identity) = []
 
+  # Nor does any of many printings.
+  def self.finishes_by_entry(_entry_ids) = {}
+
   # Nor does the catalog list one for it.
   def self.known_finishes = []
 

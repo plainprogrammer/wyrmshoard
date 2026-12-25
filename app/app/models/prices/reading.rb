@@ -12,4 +12,10 @@ class Prices::Reading < Data.define(:cents, :currency, :asked_currency, :label, 
   #
   # @return [Boolean]
   def fallback? = currency != asked_currency
+
+  # The source line this price is under: what a page's note says about it, for a caller that builds its note from the
+  # readings it shows rather than from every one read (spec 124 decision 6).
+  #
+  # @return [Prices::Reader::Note] equal for readings of one series, source and day; runs no statement
+  def note = Prices::Reader::Note.new(**to_h.slice(*Prices::Reader::Note.members))
 end

@@ -20,6 +20,7 @@ The cards you want: the page head, a filter and a sort, one row per wish and the
         </div>
       </form>
       <ul class="c-wishlist">…one li.c-wish per wish (WishRow)…</ul>
+      <p class="c-price__note">TCGplayer market price via <a href="https://scryfall.com/docs/api" rel="noopener">Scryfall</a> · as of Nov 12</p>
       <nav class="c-pager" aria-label="Pagination">…Page 1 of 3…</nav>
     </div>
   </main>
@@ -28,8 +29,16 @@ The cards you want: the page head, a filter and a sort, one row per wish and the
 ```
 
 - **The head** (spec 105 decision 7): `c-pagehead` with the title "Wishlist" and a muted `c-pagehead__stats` line "128 cards". The number counts the wishes across all pages, not the rows shown; a wish for 4 is one card of the list. The page has no actions in its head at any width: adding is from a card's page.
-- **The bar** is `FilterBar` with the name filter, a GET form with a "Filter" submit as the collection's, and one sort select, "Sort": Name, Market price, Newest. It is a `FilterSelect` use, except that its name is visible: the label's text "Sort" is a `c-field__label` span, as number entry's Language is, not `c-sr`. The choice is a URL parameter, so a sorted, filtered page is a link. Name is the default.
+- **The bar** is `FilterBar` with the name filter, a GET form with a "Filter" submit as the collection's, and one sort select, "Sort": Name, Market price, Newest. It is a `FilterSelect` use, except that its name is visible: the label's text "Sort" is a `c-field__label` span, as number entry's Language is, not `c-sr`. The choice is a URL parameter (`sort=name`, `market` or `newest`), so a sorted, filtered page is a link. Name is the default, and what any other value reads as (spec 124 AC-2.1, AC-2.4).
 - **The rows** are `WishRow`, in order of the sort (the preview's eight samples follow decision 4's table, not a name order, because they show states). The page carries `c-wishes`, the class every wish page shares: a long card name in a page title or the Remove heading breaks inside a word, and so does the status line, a sibling before `main`, which `body:has(.c-wishes)` reaches. Since spec 113 the status line's wrap is global (`StatusMessage`), so that scoped rule is redundant; it stays.
+- **The over-limit line** (spec 124 decision 7, AC-2.6). The market price order works while the filter keeps at most 1,200 wishes. Above that the rows are in the Name order, the select still says "Market price", each row still shows its price, and one line sits above the list: a `MarketPrice` note paragraph, not a live region, at every width.
+
+  ```html
+  <p class="c-price__note">Sorting by market price works for up to 1,200 wishes. Filter by name to sort these.</p>
+  <ul class="c-wishlist">…</ul>
+  ```
+
+- **The note** (spec 124 decision 6, AC-1.8 to AC-1.12). One note under the list, above the pager, says where the prices of the rows shown come from, never once a row and not in the app's footer. It is `MarketPrice`'s note, shown at every width: the source line, then the currency sentence when a shown price is in another currency; or, when no row shows a price, "Market prices haven't been loaded yet." (a source with no finished refresh) or "No market price for the rows on this page.". A page with no rows, or none of a type with a price source, has no note.
 - **The pager** is `Pager` ("Page 1 of 3"). It renders nothing for one page. The preview draws a list of 128 cards with the first eight rows, so the screen shows the pager; a page holds more rows than the eight the preview draws.
 - **The navigation.** Wishlist is the current section of the wide header (`aria-current="page"`: a 2px `brand` underline and `ink` text), the sixth link after Locations (`AppHeader`). On a phone no tab is current while the page is open, because Wishlist starts in More and the tab bar keeps its five tabs (`TabBar`, `MorePage`; spec 057 decision 6, spec 094 decision 10), as for Locations. The add, Edit, Remove and Got it pages carry `c-wishes` and mark no section current, as the card page's own forms don't.
 
@@ -53,13 +62,8 @@ The cards you want: the page head, a filter and a sort, one row per wish and the
 
 A location name with no space stays inside the message at 313px (`c-wishes` reaches the status line).
 
-**The filter, the order and the pages (spec 110 decision 11).** The filter matches the card's name, or the wished printing's name or localized name, trimmed and cut as the collection's is. Name orders by the card name, Newest by when the wish was made; the full order is in [collection and lots](../../architecture/collection-and-lots.md). A page holds 120 wishes. The filter and sort are in the address, the pager keeps them, and Edit and Remove come back to the same filter, sort and page. Back fetches the page again (`turbo-cache-control: no-cache`), so it never shows a stale filter.
-
-**The page as built today (spec 105 decision 17; spec 110 decision 10; spec 117 decision 1).** It is built (#489), with Got it in each row's menu (#492), before prices (#491). Until prices land:
-
-- a row's prices block holds only "You'd pay $X" when there is one, with no "Market" line, no "No market price" and no tag (`WishRow`);
-- the sort select offers Name and Newest, Market price joining it with #491.
+**The filter, the order and the pages (spec 110 decision 11).** The filter matches the card's name, or the wished printing's name or localized name, trimmed and cut as the collection's is. Name orders by the card name, Market price by the price the row shows, cheapest first with unpriced wishes last (spec 124 decision 7), Newest by when the wish was made; the full order is in [collection and lots](../../architecture/collection-and-lots.md). A page holds 120 wishes. The filter and sort are in the address, the pager keeps them, and Got it, Edit and Remove come back to the same filter, sort and page (spec 124 FR-2, AC-2.3, AC-2.5). Back fetches the page again (`turbo-cache-control: no-cache`), so it never shows a stale filter.
 
 **Widths.** The rows answer their container at 640px (`WishRow`). The head wraps, the bar follows `FilterBar`'s narrow layout below 640px of the collection, and nothing on the page scrolls sideways at 313px of container. A phone's tab bar is as on every page.
 
-Previews: `previews/WishlistPage.html` and `previews/WishlistPagePhone.html` (the same markup, the phone file opened in a 390px frame): the screen, then the empty list and the filter that matches nothing as labelled parts. The add form is `AddToWishlist` and the Got it pages are `GotIt`; the row is `WishRow`.
+Previews: `previews/WishlistPage.html` and `previews/WishlistPagePhone.html` (the same markup, the phone file opened in a 390px frame): the screen, then the empty list, the filter that matches nothing and the over-limit line as labelled parts. The add form is `AddToWishlist` and the Got it pages are `GotIt`; the row is `WishRow`.
