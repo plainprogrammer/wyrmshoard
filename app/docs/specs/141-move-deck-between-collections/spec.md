@@ -1,7 +1,7 @@
 # Feature 141: Move a deck between my collection and the household's
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
@@ -54,7 +54,7 @@ A household keeps one collection together beside each member's own (spec 123), b
 6. **The words are spec 113's** (decisions 8, 9 and 11). This spec adds two first sentences it does not give: for a deck with proxies and no copies, "It moves whole, with 2 proxies in its zones.", and for an empty deck, "It moves whole. Its zones are empty."
 7. **A deck move is a crossing** (ADR 0038): the other collection is found from the member and never named by an id in a request, the move carries a direction, and its form pins the household it was drawn for with a signed stamp (spec 139 decision 4).
 8. **The rows are made again.** The destination gets a new deck location, `decks` row, zones, lots and proxies, and the source's are deleted in the same write. This is ADR 0038's rule for a lot's row, applied to every row of the deck. So the deck has a new address, its old one answers 404 everywhere, and everything that held the id of a moved row (a stale request, a stored filter, an Undo, a list line) finds nothing: the existing foreign keys and lookups do what they do when a row is removed. Keeping the ids was rejected: a request that had read a zone, a lot or a proxy before the move could then write across the two collections, and moving a deck back would revive filters and Undos that had ended.
-9. **Four writes would break in a race with a move, and each is fixed.** Editing a lot reads it again under the write lock and answers 404 when it has gone: today an edit that merges with a twin lot would add the moved copies to it, so they would be in both collections. Adding a proxy answers 404 when the zone has gone, and number entry's add and the scanner's Set answer as for a location that was already gone: today each of those three raises a server error.
+9. **Writes that would break in a race with a move are fixed, each by the spec whose move first exposes it** (the coordinator's ruling at Gate A). A move of one lot already exposes the lot edit, so spec 139 fixes it and this spec consumes the fix (C7): an edit that read the lot before the move and then merges with a twin lot adds the moved copies to the twin, leaving them in both collections. Only a deck move takes away a zone, so this spec fixes the other three, each of which raises a server error today when its location goes between its read and its write: adding a proxy then answers 404, and number entry's add and the scanner's Set answer as for a location that was already gone.
 
 ## User Stories
 
@@ -204,6 +204,7 @@ Read from its approved v0.3.1 and ADR 0038 on 2026-12-25. Before planning, each 
 | C4 | Spec support: `crossing_pages(records)` and `crossing_write_routes` in `CollectionPagesHelpers`; the drawn-for crawl expects `household_stamp` on every form that posts to a crossing route | Adds its page there, its write to the table of result lines (the direction into the household, the other pinned beside it) and its sentences that say "your" or "my" to the sweep's list |
 | C5 | Spec 139 decisions 6 and 7 and ADR 0038 decisions 4 and 5: what crosses, and no source record refers to a destination row afterwards | Decisions 1, 5 and 8 |
 | C6 | The address shape `/lots/:lot_id/crossing` | `/decks/:deck_id/crossing` |
+| C7 | Not in v0.3.1; passed to spec 139 by the coordinator on 2026-12-25: `Lot#revise!` reads the lot again under the write lock and answers 404 when it has gone | AC-4.8 relies on it for a lot edit; if spec 139 merges without it, the coordinator is asked |
 
 ## Non-Functional Requirements
 
@@ -231,7 +232,7 @@ Read from its approved v0.3.1 and ADR 0038 on 2026-12-25. Before planning, each 
 
 ## Open Questions
 
-None for the product. Spec 139 is approved and not merged: what its build changes is taken into "Consumed from spec 139" before planning.
+None for the product. Spec 139 is approved and not merged: what its build changes, C7 included, is taken into "Consumed from spec 139" before planning.
 
 ## Out of Scope (Future Considerations)
 
@@ -256,4 +257,4 @@ The index's rows of specs 123 and 127 record the other direction with the build,
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.0.0 | 2026-12-25 | Initial spec |
+| 1.0.0 | 2026-12-25 | Initial spec, approved by the coordinator under the maintainer's delegation; the lot edit's race is spec 139's (decision 9, C7) |
