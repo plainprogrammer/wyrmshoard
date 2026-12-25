@@ -9,6 +9,8 @@
 **Branch:** `130-manager-role-toggle`
 **Issue:** [#383](https://github.com/plainprogrammer/wyrmshoard/issues/383), households lane
 
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
+
 ---
 
 ## Problem Statement
