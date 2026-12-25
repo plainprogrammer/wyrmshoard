@@ -766,6 +766,53 @@ RSpec.describe ExportFormat::Rules, type: :model do
     end
   end
 
+  # A long string of a row is judged by a short stand-in, without running its pattern (spec 116 FR-3), so each stand-in has
+  # to be judged as the string it stands for.
+  describe "the stand-ins for long strings" do
+    # The regexp the validator runs for a schema's pattern.
+    def translated(source) = Regexp.new(JSONSchemer::EcmaRegexp.ruby_equivalent(source))
+
+    # Each subschema of +node+ that has a pattern, following `$ref`s within +schema+.
+    def patterned(schema, node)
+      return [] unless node.is_a?(Hash)
+      return patterned(schema, schema.dig(*node["$ref"].delete_prefix("#/").split("/"))) if node["$ref"]
+
+      own = node["pattern"] ? [ node ] : []
+      own + node.fetch("properties", {}).values.flat_map { |property| patterned(schema, property) }
+    end
+
+    it "has one for every pattern of a lot, a proxy or a wish that no maxLength bounds" do
+      missing = described_class::VERSIONS.flat_map do |version|
+        schema = described_class.schema(version)
+        rows = schema["$defs"].values_at("lot", "proxy", "wish").compact
+        rows.flat_map { |row| patterned(schema, row) }.reject { |node| node["maxLength"] }.map { |node| node["pattern"] }
+      end.uniq - described_class::STAND_INS.keys
+
+      expect(missing).to eq([])
+    end
+
+    it "judges each stand-in as its pattern judges the long string", :aggregate_failures do
+      long = [ "9" * 2_000, "#{"9" * 2_000}.00", "0#{"9" * 2_000}.00", "#{"9" * 2_000}.00\n", "#{"9" * 2_000}a.00", "#{"9" * 2_000}.a0",
+               "#{"9" * 2_000},00", "\u0663#{"9" * 2_000}.00", " " * 2_000, "\u3000" * 2_000, "\u2028" * 2_000, "\0" * 2_000, "#{" " * 2_000}a" ]
+
+      described_class::STAND_INS.each do |source, stand_in|
+        pattern = translated(source)
+        differing = long.reject { |text| pattern.match?(stand_in.(text)) == pattern.match?(text) }
+
+        expect(differing.map { |text| text[-8..] }).to eq([]), source
+      end
+    end
+
+    it "counts as space exactly what the schemas' \\S does" do
+      nonspace = translated('\S')
+      points = [ *0..0xD7FF, *0xE000..0xFFFF ].map { |point| point.chr(Encoding::UTF_8) }
+
+      differing = points.reject { |character| (character.count(described_class::SPACES) == 1) != nonspace.match?(character) }
+
+      expect(differing.map(&:ord)).to eq([])
+    end
+  end
+
   describe ".parse" do
     it "reads UTF-8 JSON and refuses anything else", :aggregate_failures do
       expect(described_class.parse('{"a":1}')).to eq([ { "a" => 1 }, nil ])
