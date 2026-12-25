@@ -1,7 +1,7 @@
 # Feature 126: Reset a Password by Email
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24; rulings P1 to P4 pending the maintainer)
 **Version:** 1.0.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
@@ -307,7 +307,7 @@ web fonts.
 - One address gets at most 3 reset emails in 15 minutes and 10 in a day, however many clients ask; the instance
   queues at most 500 askings an hour.
 - Accepted: a sign-in that checked the old password just before a reset committed can still create its session (the
-  admin's password change has the same window today); an issue for it is owed.
+  admin's password change has the same window today): [#561](https://github.com/plainprogrammer/wyrmshoard/issues/561).
 - Accepted: someone who keeps asking for an address can keep its owner from getting a link for up to a day.
 - Accepted: 25 client addresses working together can reach the instance's limit and keep reset off for everyone
   until the hour ends (ruling P4). In both cases an admin or the operator command still sets a password.
