@@ -1,7 +1,7 @@
 # Implementation Plan: Move a deck between my collection and the household's
 
 **Goal:** A member moves a whole deck, with its zones, copies and proxies, to the other collection from the deck's page.
-**Spec:** docs/specs/141-move-deck-between-collections/spec.md (v1.0.1)
+**Spec:** docs/specs/141-move-deck-between-collections/spec.md (v1.0.2)
 **Decisions:** docs/adr/0038-one-write-may-cross-between-two-collections.md, docs/adr/0028-decks-are-locations-with-zones.md
 **Created:** 2026-12-25
 
@@ -21,7 +21,7 @@
 
 ## Review Focus
 
-1. **A write that read the deck before the move.** A missed case is a 500 or a row across two collections. Pinned in T3: test cases "a proxy add racing a move answers 404", "a number entry add racing a move says the location is gone", "a scanner Set racing a move is refused".
+1. **A write that read the deck before the move.** A missed case is a 500 or a row across two collections. Pinned in T3: test cases "a proxy add racing a move answers 404", "a number entry add racing a move says the location is gone", "a scanner Set racing a move is refused", "ticking rows as their deck moves is no error".
 2. **A failure after the destination's rows are written.** The deck must not end up in both or neither. Pinned in T1: test case "rolls everything back when removing the source fails".
 3. **A request naming someone else's deck.** Pinned in T2: test case "404 for a deck that isn't the working collection's".
 4. **A deck no save would accept today.** Validations must not stop it (spec decision 1). Pinned in T1: test case "moves a deck no save would accept".
@@ -175,14 +175,14 @@ Beyond T0's two.
 - `keeps everything a deck is made of` — Given a Commander deck with lots in two zones (finishes, conditions, a price paid, none) and proxies in two zones, when moved, then the destination's deck has the same collectible type and format, zones by key and name in the same order, each lot's printing, finish, condition, price, quantity and each proxy's printing, finish, quantity in the same zone and order, every row added and changed at the frozen time of the move, and each lot's `lot_key` equals `Lot.key_for` with its new zone id. (AC-1.5, decision 1)
 - `gives every row a new id` — Given a moved deck, then no id of its old location, `decks` row, zones, lots or proxies is in the database. (decision 8)
 - `moves a deck to the member's own collection and back` — Given a household deck moved to own then to shared, then it has the name, format, zones, lots and proxies it had, and another member's own collection is unchanged. (AC-2.3, AC-2.4)
-- `moves a deck no save would accept` — Given in turn an unregistered format, a zone key the format no longer lists, a lot with a finish and a condition the printing no longer offers, a retired printing and a proxy of another collectible type (make each with `update_columns`), when moved, then each arrives unchanged. (AC-1.7)
+- `moves a deck no save would accept` — Given in turn an unregistered format, a zone key the format no longer lists, a lot with a finish and a condition the printing no longer offers, a proxy with a finish its printing no longer offers, a retired printing and a proxy of another collectible type (make each with `update_columns`), when moved, then each arrives unchanged. (AC-1.7)
 - `moves an empty deck` — Given a deck with no lot and no proxy, then its location, `decks` row and zones arrive.
 - `changes nothing else` — Given other decks, places and unplaced and placed lots in both collections, then none changes. (AC-1.8)
 - `refuses a full destination` — Given 500 top-level locations in the destination, then `Blocked(:full)`, nothing written; given 499 and zones beyond, then it moves; given a destination full and holding the name, then `:name_taken`. (AC-3.2 to AC-3.4)
 - `takes a name a zone has` — Given a destination zone named as the deck, then it moves. (decision 2)
 - `is 404 for what isn't the source's deck` — Given another account's deck id, a place's id, a zone's id, "12abc", a removed deck and a deck already moved, then `RecordNotFound`, nothing written. (AC-3.7, AC-3.10)
 - `is refused without the household's stamp` — Given no stamp, an altered one, or another household's, then `Household::Crossing::Refused` before any lookup of the deck (a stamp refusal with a missing deck id raises `Refused`), nothing written. (AC-3.8a)
-- `rolls everything back when removing the source fails` — Given a temp trigger made in the test (`CREATE TEMP TRIGGER fail_deck_removal BEFORE DELETE ON locations BEGIN SELECT RAISE(ABORT, 'fail_deck_removal'); END`, through `ActiveRecord::Base.lease_connection.execute`; dropped in an `ensure`) and a scanner sitting whose place is a zone of the deck, when `call!`, then `ActiveRecord::StatementInvalid`, and locations, decks, lots, proxies and the sitting are as before. (AC-3.11)
+- `rolls everything back when removing the source fails` — Given a temp trigger made in the test (`CREATE TEMP TRIGGER fail_deck_removal BEFORE DELETE ON locations BEGIN SELECT RAISE(ABORT, 'fail_deck_removal'); END`, through `ActiveRecord::Base.lease_connection.execute`; dropped in an `ensure`) and a scanner sitting whose place is a zone of the deck, when `call!`, then `ActiveRecord::StatementInvalid`, and locations, decks, lots, proxies and the sitting are as before. The trigger stops the location's delete before anything cascades, so also give one of the deck's lots a number-entry line, a sitting entry, a bulk mark and a Got it record, which the lot delete changes first, and assert each is as before. (AC-3.11)
 - `writes in statements that don't grow with the deck` — Given decks of 2 and of 20 lots and 2 and 20 proxies, when each is moved, then `count_queries` is the same. (Performance)
 
 **Implements:** FR-1, FR-2 | **Satisfies:** AC-1.5, AC-1.7, AC-1.8, AC-2.3, AC-2.4, AC-3.2, AC-3.3, AC-3.4, AC-3.10, AC-3.11
@@ -207,27 +207,28 @@ Beyond T0's two.
 - `refused`: `h1` "<name> can't move yet", `p` `deck_move_refusal`, one secondary link "Back to <name>" to `deck_path(blocked.deck_id)`.
 - `deck_move_refusal`: "<The household collection|Your collection> already has a place or a deck named “<name>”. Rename one of them, then move the deck." or "… already has 500 places and decks. Remove one, then move the deck." (the number from `Location::MAX_PER_ACCOUNT`). The holder is the destination: the household collection when the request works in the own one.
 - Menu: in `decks/show`, between "Change format" and the separator, when `Current.households_show?`: "Move to household collection…" / "Move to my collection…" to `new_deck_crossing_path(@deck)`.
-- Standing checks: `crossing_pages` gains `new_deck_crossing_path(records[:deck])`. The result-lines table gains `"decks/crossings#create"` in `writes` (direction "personal", the stamp of `shared`, the `deck` record) and in `lines` ("Moved Izzet Tempo to your collection."); add `def self.names(route)` returning `/to your collection\.\z/` for that route and `names_the_household` otherwise, with a comment saying why, and use it in the example. The wording sweep gains two patterns, each with its reason: `\AMove .+ to your collection\?\z` and `\AOnly you can see it there\.\z`. The privacy spec's `requests_naming` gains `[ :get, new_deck_crossing_path(deck) ]` and `[ :post, deck_crossing_path(deck), crossing_fields(kind) ]`.
+- Standing checks: `crossing_pages` gains `new_deck_crossing_path(records[:deck])`. The refusal page is drawn by a POST, so `pages_after_a_write`, inside its `crossings_show?` branch, also makes a place named "Empty deck" in the other collection unless it has a location of that name, posts `deck_crossing_path(records[:empty_deck])` with `kind`, `direction` and the stamp, and yields "a deck crossing's refusal" (use `empty_deck`: nothing moves, so no later page loses rows). The wording sweep also gains `\AYour collection already has (a place or a deck named “.+”|500 places and decks)\.\z` with its reason. The result-lines table gains `"decks/crossings#create"` in `writes` (direction "personal", the stamp of `shared`, the `deck` record) and in `lines` ("Moved Izzet Tempo to your collection."); add `def self.names(route)` returning `/to your collection\.\z/` for that route and `names_the_household` otherwise, with a comment saying why, and use it in the example. The wording sweep gains two patterns, each with its reason: `\AMove .+ to your collection\?\z` and `\AOnly you can see it there\.\z`. The privacy spec's `requests_naming` gains `[ :get, new_deck_crossing_path(deck) ]` and `[ :post, deck_crossing_path(deck), crossing_fields(kind) ]`.
 
 **Test cases:**
 
 In `spec/requests/deck_crossings_spec.rb`.
-- `offers the move in the deck's menu` — Given households show, then the menu links are "Change format", the move item for the working collection, "Remove deck", in that order; the Decks list has no move link. (AC-1.1, AC-2.1)
+- `offers the move in the deck's menu` — Given households show, then the menu links are "Change format", the move item for the working collection, "Remove deck", in that order, with the separator before "Remove deck"; the Decks list has no move link. (AC-1.1, AC-2.1)
 - `offers nothing where households don't show` — Given a member alone, then no move item, and both addresses (the POST with a `kind` the drawn-for rule accepts) answer 404, nothing changes. (AC-1.2, AC-3.8)
 - `draws the confirmation` — Given 74 copies and 2 proxies, then the heading, sentence, fields `kind`, `direction`, `household_stamp`, "Move deck" and "Cancel", and no write; from the household, "to your collection?" and "Only you can see it there." (AC-1.3, AC-2.2)
 - `words the contents` — Given 1 and 1; copies only; proxies only; neither; 1,200 copies, then the sentences of AC-1.4. (AC-1.4)
 - `names the currency when prices paid change meaning` — Given USD to GBP with a priced lot, then the sentence with GBP; with one currency, or no price, none. (AC-5.2)
 - `asks no more queries for a larger deck` — Given decks of 2 and 20 lots and proxies, then `count_queries` of the page is the same. (Performance)
-- `moves and says so` — Given each direction, when posted, then 303 to Decks with the line, the deck gone from the source's list and, after switching, listed in the destination's with the same counts; a member who is not a manager can. (AC-1.6, AC-2.3, AC-1.10)
+- `moves and says so` — Given each direction, when posted, then 303 to Decks with the line, the deck gone from the source's list and, after switching, listed in the destination's with the same counts; a member who is not a manager can. (AC-1.6, AC-2.1, AC-2.3)
+- `the other member uses the moved deck` — Given a deck moved to the household collection, when the other member, working there, opens Decks, renames it, moves copies of a zone lot to "No location" with Move copies and then removes the emptied deck, then each succeeds. (AC-1.10)
 - `shows the refusal` — Given the name taken, and 500, in each direction, also when added after the page was drawn, then 409 with the heading, sentence, one "Back to <name>" link, nothing changed. (AC-3.1, AC-3.2, AC-3.5)
 - `lands a stale page` — Given a session switched since the page was drawn, then the drawn-for alert; given a member who left and joined another household, or no stamp, then no change and the reload alert on Decks. (AC-3.6, AC-3.8a)
 - `404 for a wrong direction` — Given none, the source's kind, "other", then 404, nothing changes. (AC-3.9)
 - `404 for a deck that isn't the working collection's` — Given another account's deck, a place, a zone, "12abc", on both addresses, then 404; a second press after a move is 404. (AC-3.7, AC-3.10)
 - `sends a visitor to sign in` — both addresses. (AC-3.12)
 - `leaves the deck's old addresses answering 404` — Given a moved deck, when its show, edit, format, removal, check, new proxy, proxy edit, selection and crossing addresses are requested in either collection, then each 404. (AC-1.9)
-- `lets a household of one take its deck` — Given a household of one with a household collection, then the move to own works. (AC-2.5)
+- `lets a household of one take its deck` — Given a household of one with a household collection, then the move to own works; where that empties the household collection, the own collection's deck page then has no move item and `new_deck_crossing_path` is 404. (AC-2.5)
 
-Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_forms_spec.rb spec/requests/household_result_lines_spec.rb spec/requests/household_wording_spec.rb spec/requests/household_privacy_spec.rb spec/requests/households_reads_spec.rb spec/requests/decks_spec.rb spec/requests/deck_pages_spec.rb spec/deck_core_spec.rb`.
+Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_forms_spec.rb spec/requests/household_result_lines_spec.rb spec/requests/household_wording_spec.rb spec/requests/household_privacy_spec.rb spec/requests/households_reads_spec.rb spec/requests/household_wording_pages_spec.rb spec/requests/decks_spec.rb spec/requests/deck_pages_spec.rb spec/deck_core_spec.rb`.
 
 **Implements:** FR-2, FR-3 | **Satisfies:** AC-1.1 to AC-1.4, AC-1.6, AC-1.9, AC-1.10, AC-2.1, AC-2.2, AC-2.3, AC-2.5, AC-3.1, AC-3.2, AC-3.5 to AC-3.10, AC-3.12, AC-5.2
 **Depends on:** T1
@@ -235,10 +236,10 @@ Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_for
 
 ## Wave 3: What races a move, and what it leaves behind
 
-### Task T3: The three writes that lose their location mid-request
+### Task T3: The writes that lose what they read mid-request
 
 **Files:**
-- Modify: `app/controllers/decks/proxies_controller.rb`, `app/controllers/collections/number_entries/lines_controller.rb`, `app/controllers/scanner/sittings_controller.rb`
+- Modify: `app/controllers/decks/proxies_controller.rb`, `app/controllers/collections/number_entries/lines_controller.rb`, `app/controllers/scanner/sittings_controller.rb`, `app/models/bulk_selection.rb`
 - Create: `spec/requests/deck_crossing_racing_writes_spec.rb`
 
 **Interfaces:**
@@ -247,14 +248,17 @@ Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_for
 
 **How:** A spec makes the race with `allow(<collaborator>).to receive(<method>).and_wrap_original`, which runs the real move after the controller's read and before its write: `Deck::Proxy::Addition.new`, `NumberEntry.add!`, `Scanner::Sitting.choose!`. Move from the household collection into the own one or back with `Deck::Crossing`, not by deleting rows by hand.
 - Proxies: `rescue_from(ActiveRecord::InvalidForeignKey) { raise ActiveRecord::RecordNotFound }`, as `LotsController` does. If the add returns false instead because the zone's deck read found nothing, answer 404 there too.
-- Number entry: rescue `ActiveRecord::InvalidForeignKey` in `create`: build the `LineForm` again from the same params (extract a private method), call `valid?`, which puts `Location.gone_message` on the field, and `render_page(status: :unprocessable_content)`.
+- Number entry: rescue `ActiveRecord::InvalidForeignKey` in `create`: build the `LineForm` again from the same params (extract a private method), call `valid?`, which puts `Location.gone_message` on the field, and `render_page(status: :unprocessable_content)`; if the rebuilt form is valid, the foreign key failed for another reason, so re-raise.
 - Scanner Set: rescue `ActiveRecord::InvalidForeignKey` in `update` with `refuse(Location.gone_message(Current.account))`.
+- Bulk ticks: `record!` reads the shown lots before its transaction and `include!` runs after its caller's write, so `mark!` can insert a mark for a lot that has gone (a foreign key, a 500). Make `mark!` open a transaction and keep only `account.lots.where(id: lot_ids).ids` before inserting, with a comment saying why. This fixes `record!`, `include!` and `after_move!`; run `spec/requests/bulk_*_spec.rb` with the task. The case below is model-level: `allow(selection).to receive(:transaction).and_wrap_original` runs the move first, as `spec/models/collection_import/apply_spec.rb` does.
 
 **Test cases:**
 - `a proxy add racing a move answers 404` — Given a move between the zone's read and the add, then 404, no proxy added in either collection. (AC-4.8)
 - `a number entry add racing a move says the location is gone` — Given a move after the location is judged, then 422 with the gone message on Location, the select no longer offers the zone, no lot and no line. (AC-4.8)
 - `a scanner Set racing a move is refused` — Given a move after the zone is read, then 422 with the gone message, the picker doesn't offer the zone, the sitting keeps what it had. (AC-4.8)
 - `the other writes of a lot and a zone answer as for one that is gone` — Pins, a move made after the page was drawn and before the send: lot edit and removal (404), Move copies into a zone (404), bulk Move to… a zone (404), Add to deck (404), Got it into a zone (404), format change and Use my copy (404), a proxy count change (nothing changes, no 500). Each: no lot or proxy of one collection in a location of the other. (AC-4.7, AC-4.8)
+- `ticking rows as their deck moves is no error` — Given a selection ticking a lot of the deck, when the deck moves between the read of the shown rows and the write, then nothing raises and no mark names a moved lot. (AC-4.8)
+- `the addresses that name the zone behave as for a removed location` — Pins: the collection filter with `location=<zone id>` and `deck:<id>` shows all, a new lot naming the zone is 404, number entry naming it says the location is gone, and scanner Set naming it is refused. (AC-4.7)
 
 **Implements:** FR-1 | **Satisfies:** AC-4.7, AC-4.8
 **Depends on:** T1
@@ -273,7 +277,7 @@ Run: `bin/rspec spec/requests/deck_crossings_spec.rb spec/requests/drawn_for_for
 **Test cases:**
 
 The request cases are pins of what the foreign keys already do; a failure is a finding, to be fixed in the file at fault with the case as its test.
-- `another member's sitting, list and selection let go` — Given, for the mover and for another member working in the household collection, a sitting whose place is a zone and with entries in the deck, number-entry lines on its copies and a wish line, and a bulk selection ticked and one "Select all" under the deck's filter, when the deck moves, then the sitting has no place and keeps its condition and entries, entries and lines read as changed with no place and no Undo, wish lines are unchanged, and each bulk action changes no moved lot and answers as for lots that are gone. (AC-4.1, AC-4.2, AC-4.3, AC-4.5)
+- `another member's sitting, list and selection let go` — Given, for the mover and for another member working in the household collection, a sitting whose place is a zone and with entries in the deck, number-entry lines on its copies and a wish line, and a bulk selection ticked and one "Select all" under the deck's filter, when the deck moves, then the sitting has no place and keeps its condition and entries, its next card goes to no location, a sitting left with no entry, place or condition is dropped at the next scanner page, entries and lines read as changed with no place and no Undo, wish lines are unchanged, and each bulk action changes no moved lot and answers as for lots that are gone. (AC-4.1, AC-4.2, AC-4.3, AC-4.5)
 - `Got it's Undo is refused` — then neither wish nor lot changes. (AC-4.4)
 - `a bulk removal's Undo brings the copies back in no location` — with the message that counts them. (AC-4.6)
 - `an import preview made before the move is judged against the collection after it` — applying it writes nothing of the other collection. (AC-4.9)

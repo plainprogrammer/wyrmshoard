@@ -13,3 +13,4 @@ Ruling: Spec 141 v1.0.1 (PATCH): checked against spec 139 as merged (#587, main 
 Handoff: none — done: main merged, spec 141 v1.0.1, nothing pushed — next: sdd-plan, Fable plan review (at most 2 rounds), Gate B — open: none
 Phase: plan — started — 2026-12-25
 Ruling: Execution mode Native — the tasks run in order on shared specs and one test database; sonnet implementers take T0+T1, T2, T3+T4 — a slower build if wrong
+Ruling: Every subagent dispatch carries the brief's prompt-command list, and never a command with hooksPath in it, even a read (coordinator, 2026-12-25) — read the hooks with the Read tool — a subagent stalls at a prompt nobody sees

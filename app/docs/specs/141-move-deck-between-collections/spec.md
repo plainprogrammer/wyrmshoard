@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Branch:** `141-move-deck-between-collections`
@@ -54,7 +54,7 @@ A household keeps one collection together beside each member's own (spec 123), b
 6. **The words are spec 113's** (decisions 8, 9 and 11). This spec adds two first sentences it does not give: for a deck with proxies and no copies, "It moves whole, with 2 proxies in its zones.", and for an empty deck, "It moves whole. Its zones are empty."
 7. **A deck move is a crossing** (ADR 0038): the other collection is found from the member and never named by an id in a request, the move carries a direction, and its form pins the household it was drawn for with a signed stamp (spec 139 decision 4).
 8. **The rows are made again.** The destination gets a new deck location, `decks` row, zones, lots and proxies, and the source's are deleted in the same write. This is ADR 0038's rule for a lot's row, applied to every row of the deck. So the deck has a new address, its old one answers 404 everywhere, and everything that held the id of a moved row (a stale request, a stored filter, an Undo, a list line) finds nothing: the existing foreign keys and lookups do what they do when a row is removed. Keeping the ids was rejected: a request that had read a zone, a lot or a proxy before the move could then write across the two collections, and moving a deck back would revive filters and Undos that had ended.
-9. **Writes that would break in a race with a move are fixed, each by the spec whose move first exposes it** (the coordinator's ruling at Gate A). A move of one lot already exposes the lot edit, so spec 139 fixes it and this spec consumes the fix (C7): an edit that read the lot before the move and then merges with a twin lot adds the moved copies to the twin, leaving them in both collections. Only a deck move takes away a zone, so this spec fixes the other three, each of which raises a server error today when its location goes between its read and its write: adding a proxy then answers 404, and number entry's add and the scanner's Set answer as for a location that was already gone.
+9. **Writes that would break in a race with a move are fixed, each by the spec whose move first exposes it** (the coordinator's ruling at Gate A). A move of one lot already exposes the lot edit, so spec 139 fixes it and this spec consumes the fix (C7): an edit that read the lot before the move and then merges with a twin lot adds the moved copies to the twin, leaving them in both collections. Only a deck move takes away a zone, so this spec fixes the other three, each of which raises a server error today when its location goes between its read and its write: adding a proxy then answers 404, and number entry's add and the scanner's Set answer as for a location that was already gone. The plan review found a fourth that a removed lot raises today and no spec has fixed: bulk mode's ticks, saved for a lot that has gone. This spec fixes it too, since AC-4.8 allows no server error: the gone lot is not ticked.
 
 ## User Stories
 
@@ -263,3 +263,4 @@ The index's rows of specs 123 and 127 record the other direction with the build.
 |---------|------|--------|
 | 1.0.0 | 2026-12-25 | Initial spec, approved by the coordinator under the maintainer's delegation; the lot edit's race is spec 139's (decision 9, C7) |
 | 1.0.1 | 2026-12-25 | Checked against spec 139 as merged (v0.3.5): C4 corrected (the result-lines table writes from inside the household), C7 met, and what spec 142 adds noted. No criterion changed |
+| 1.0.2 | 2026-12-25 | Plan review: decision 9 names bulk mode's ticks as a fourth racing write. No criterion changed |
