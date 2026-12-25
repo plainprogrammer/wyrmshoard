@@ -10,8 +10,9 @@ RSpec.describe "The collection a page's forms carry", type: :request do
 
   def html = Nokogiri::HTML5(response.body)
 
-  # The forms of the page that write; a sheet's `method="dialog"` closes it and sends nothing.
-  def write_forms = html.css("form").select { it["method"].to_s.downcase == "post" }
+  # The forms of the page that write; a sheet's `method="dialog"` closes it and sends nothing. The switch's form is left
+  # out: its buttons post the kind to go to, so it carries none it was drawn for (spec/requests/collection_switch_spec.rb).
+  def write_forms = html.css("form:not(.c-scope__form)").select { it["method"].to_s.downcase == "post" }
 
   def verb_of(form) = (form.at_css("input[name=_method]")&.[]("value") || form["method"]).downcase.to_sym
 

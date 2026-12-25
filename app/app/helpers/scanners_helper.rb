@@ -57,14 +57,17 @@ module ScannersHelper
 
   # "Atraxa › Main · NM": the top bar's value, the sitting's place (a zone by its label) and its condition's short label, in spec
   # 082 decision 7's four forms ("Blue binder", "No location · NM", "No location"). The scale is the Hash the caller gives
-  # (condition key => [ long label, short label ]); nil sitting reads as nothing set.
+  # (condition key => [ long label, short label ]); nil sitting reads as nothing set. When households show it starts with
+  # the collection, "Household · " or "My collection · ", so that the ellipsis cuts the place and condition last (spec 123
+  # decision 6): the scanner is a focused page with no switch bar.
   #
   # @param sitting [Scanner::Sitting, nil]
   # @param conditions [Hash{String => Array(String, String)}]
   # @return [String]
   def scanner_destination(sitting, conditions)
     short = sitting&.condition && conditions.dig(sitting.condition, 1)
-    [ sitting&.location&.label || "No location", short ].compact.join(" · ")
+    collection = (Current.account.shared? ? "Household" : "My collection") if Current.households_show?
+    [ collection, sitting&.location&.label || "No location", short ].compact.join(" · ")
   end
 
   # "This sitting: 12 cards, Near mint, in Blue binder": the list sheet's title, today's heading (spec 009 AC-3.2), with no

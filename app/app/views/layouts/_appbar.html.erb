@@ -23,7 +23,9 @@
         <details class="c-menu" data-controller="menu">
           <summary class="c-avatar" aria-label="Account: <%= Current.user.name %>"><%= Current.user.initial %></summary>
           <div class="c-menu__list">
-            <%# Spec 120 decision 13: first, for every collector. A static link: no page reads the household to draw it. %>
+            <%# Spec 123 decision 6: the menu is on pages with no switch bar too. Text, not an item. %>
+            <% if Current.households_show? %><span class="c-menu__note">Working in: <%= collection_name %></span><% end %>
+            <%# Spec 120 decision 13: the first item, for every collector. %>
             <%= link_to "Household", household_path, class: "c-menu__item" %>
             <%= link_to "Export collection", collection_export_link, class: "c-menu__item", data: { turbo: false, turbo_prefetch: false } %>
             <%= link_to "Import collection", new_collection_import_preview_path, class: "c-menu__item" %>

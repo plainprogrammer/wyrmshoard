@@ -1,8 +1,8 @@
 require "rails_helper"
 
-# Spec 120 decision 13, AC-3.6 and AC-3.8 (superseding spec 090 AC-4.1 and AC-4.5 in part): outside its own pages the app says
-# "Household" only in the links to it, and a household of several members changes nothing about what a collector's pages
-# offer. A request of these pages reads no more of a household than whether households show (spec 123 decision 4), which
+# Spec 120 decision 13 and AC-3.6 (superseding spec 090 AC-4.1 and AC-4.5 in part): for a person whose households don't
+# show, the app says "Household" outside its own pages only in the links to it. Spec 123 supersedes spec 120 AC-3.8 for
+# households that show, which the pages then say. A request of these pages reads no more of a household than whether households show (spec 123 decision 4), which
 # names memberships and accounts and never a household or a code.
 RSpec.describe "What other pages say and read of a household", type: :request do
   let!(:admin) { create(:admin, name: "Ann") }
@@ -87,16 +87,31 @@ RSpec.describe "What other pages say and read of a household", type: :request do
     expect(Nokogiri::HTML5(response.body).css(".c-scope")).to be_empty, "#{path} has a collection switch"
   end
 
-  it "shows no switch or working line in a household of two (AC-3.8)", :aggregate_failures do
+  # Spec 123 replaces spec 120 AC-3.8 for households that show: the account menu has its "Working in:" line and every page of
+  # a collection the switch. The household's own page is no page of a collection. Moving between the two is still to come.
+  def expect_switch_and_working_line(path, bar:)
+    get path
+    expect(response).to have_http_status(:ok), "#{path} answered #{response.status}"
+    page = Nokogiri::HTML5(response.body)
+    expect(page.at_css(".c-appbar .c-menu__note")&.text).to eq("Working in: My collection"), "#{path} has no working line"
+    expect(page.css(".c-scope").size).to eq(bar ? 1 : 0), "#{path} has #{page.css(".c-scope").size} collection switches"
+    expect(response.body).not_to include("Move to household", "Move to my collection")
+  end
+
+  it "shows the switch and the working line in a household of two, and neither in a household of one (spec 123)", :aggregate_failures do
     sam = join_household(create(:user, name: "Sam"), of: admin)
 
     [ admin, sam ].each do |user|
       delete session_path # signing in while signed in only redirects
       sign_in_as(user)
-      pages_of(user).each { expect_no_switch_or_working_line(it) }
+      pages_of(user).each { expect_switch_and_working_line(it, bar: it != household_path) }
 
       get collection_path(view: "table", bulk: 1)
       expect(response.body).to include("Move to…") # between locations, which stays
     end
+
+    delete session_path
+    alone = sign_in_as(create(:user))
+    pages_of(alone).each { expect_no_switch_or_working_line(it) }
   end
 end

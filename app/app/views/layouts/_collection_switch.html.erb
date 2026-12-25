@@ -1,0 +1,15 @@
+<%# The collection switch (spec 123 decision 5; spec 113 decisions 1, 12 and 13; CollectionSwitch.md). The layout draws it
+    when households show, under the header of every page of a collection. Its buttons post the kind, never an account. The
+    form is written by hand: `form_with` would add the hidden `kind` every other form of the page carries. %>
+<% shared = Current.account.shared? %>
+<div class="c-scope<%= " c-scope--household" if shared %>">
+  <form class="c-scope__form" action="<%= working_collection_path %>" method="post">
+    <%= hidden_field_tag :authenticity_token, form_authenticity_token(form_options: { action: working_collection_path, method: "post" }), id: nil, autocomplete: "off" %>
+    <input type="hidden" name="return_to" value="<%= switch_return_to %>">
+    <div class="c-seg" role="group" aria-label="Collection">
+      <button type="submit" name="kind" value="personal" aria-pressed="<%= !shared %>">My collection</button>
+      <button type="submit" name="kind" value="shared" aria-pressed="<%= shared %>"><%= render "icons/house" %>Household collection</button>
+    </div>
+  </form>
+  <% if shared %><p class="c-scope__note"><%= Current.account.household.name %>. Changes here are seen by everyone in it.</p><% end %>
+</div>

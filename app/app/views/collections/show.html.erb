@@ -1,11 +1,11 @@
-<% content_for :title, "My collection · Wyrm's Hoard" %>
+<% content_for :title, "#{collection_name} · Wyrm's Hoard" %>
 <%# Back refetches this page instead of restoring a snapshot, so it never shows typed filter values or a stale busy state. %>
 <% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <%= render "layouts/appbar", section: :collection %>
 <main class="c-main">
   <div class="c-pagehead">
     <div>
-      <h1 class="c-pagehead__title">My collection</h1>
+      <h1 class="c-pagehead__title"><%= collection_name %></h1>
       <p class="c-pagehead__stats"><%= number_with_delimiter(@listing.total_quantity) %> <%= "item".pluralize(@listing.total_quantity) %> · <%= number_with_delimiter(@listing.unique_cards) %> unique</p>
     </div>
     <div class="c-pagehead__actions"><%= link_to "Add by number", collection_number_entry_path, class: "c-btn c-btn--secondary" %><%= link_to scanner_path, class: "c-btn c-btn--secondary", data: { turbo_prefetch: false } do %><%= render "icons/scan" %>Scan cards<% end %><%= link_to catalog_entries_path, class: "c-btn c-btn--primary" do %><%= render "icons/plus" %>Add items<% end %></div>

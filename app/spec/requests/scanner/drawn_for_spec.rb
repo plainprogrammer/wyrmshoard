@@ -88,7 +88,7 @@ RSpec.describe "A scanner request drawn for the other collection", type: :reques
 
     it "set the destination: 422 to the destination sheet's status, and nothing is redrawn", :aggregate_failures do
       expect_nothing_written do
-        patch scanner_sitting_path, params: { **drawn_for_own, sitting: { condition: "lp" } }, headers: turbo
+        patch scanner_sitting_path, params: { **drawn_for_own, sitting: { condition: "lightly_played" } }, headers: turbo
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(streams).to eq([ "scanner_destination_status" ])
