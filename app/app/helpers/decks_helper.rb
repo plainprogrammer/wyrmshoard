@@ -188,4 +188,29 @@ module DecksHelper
     what = proxies.positive? ? "its zones and its #{pluralize(number_with_delimiter(proxies), "proxy", "proxies")} are" : "its zones are"
     "This removes the deck, and #{what} removed with it. No copy in #{collection_words} is removed or changed."
   end
+
+  # The first sentence of a deck move's confirmation: a move destroys nothing, so it says what goes along (spec 141 decision
+  # 6). A kind the deck has none of is left out.
+  #
+  # @param copies [Integer] the copies in the deck's zones
+  # @param proxies [Integer] the quantities of proxies in them
+  # @return [String]
+  def deck_move_sentence(copies, proxies)
+    held = []
+    held << pluralize(number_with_delimiter(copies), "copy") if copies.positive?
+    held << pluralize(number_with_delimiter(proxies), "proxy", "proxies") if proxies.positive?
+    held.empty? ? "It moves whole. Its zones are empty." : "It moves whole, with #{held.join(" and ")} in its zones."
+  end
+
+  # Why a deck can't move, naming the destination that refused it and what to change there (spec 141 AC-3.1, AC-3.2). The
+  # destination is the other collection than the request's, so from inside the own collection it is the household's.
+  #
+  # @param blocked [Deck::Crossing::Blocked]
+  # @return [String]
+  def deck_move_refusal(blocked)
+    destination = by_collection("The household collection", "Your collection")
+    return "#{destination} already has a place or a deck named “#{blocked.name}”. Rename one of them, then move the deck." if blocked.reason == :name_taken
+
+    "#{destination} already has #{number_with_delimiter(Location::MAX_PER_ACCOUNT)} places and decks. Remove one, then move the deck."
+  end
 end
