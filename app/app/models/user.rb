@@ -110,13 +110,18 @@ class User < ApplicationRecord
   # Who would be left without a manager if this user were deleted: the other members, in the order the household page
   # lists them, when this user is the only manager of a household that has others (spec 090 decision 7, spec 120
   # decision 14); else no one. The one test of that: the delete's refusal and the admin's words both ask it. Writes
-  # nothing; queries the database at each call.
+  # nothing; queries the database at each call, past the query cache and never through the `membership` association: a
+  # second manager can give the role up at any moment, and a role the request read before then would let the last manager
+  # be deleted (spec 130 decision 8).
   #
   # @return [Array<User>]
   def members_stranded_by_delete
-    return [] unless membership&.last_manager?
+    self.class.uncached do
+      held = Membership.find_by(user_id: id)
+      next [] unless held&.last_manager?
 
-    membership.household.memberships.where.not(id: membership.id).includes(:user).order(:created_at, :id).map(&:user)
+      held.household.memberships.where.not(id: held.id).includes(:user).order(:created_at, :id).map(&:user)
+    end
   end
 
   # Whether deleting this user would leave a household collection that holds something with no member to reach it: they
@@ -190,7 +195,9 @@ class User < ApplicationRecord
     end
 
     # A household can't lose its last manager by deleting the user while others are in it (spec 090 decision 7); the admin's
-    # pages say why in their own words (spec 120 decision 14). Remembers the household for the delete's last step.
+    # pages say why in their own words (spec 120 decision 14). Remembers the household for the delete's last step, from the
+    # association, since a change of role moves no one between households; the role itself is read fresh by
+    # {#members_stranded_by_delete}.
     def keep_a_manager_for_the_others
       @leaving_household = membership&.household
       return if members_stranded_by_delete.empty?

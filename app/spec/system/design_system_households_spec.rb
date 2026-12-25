@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Spec 113: the households design, proved in headless Firefox on the app's own pages with the markup injected, since no
-# household view exists. Widths are viewports: the body keeps its 8px margins, so 345px leaves 297px of content (the 360px
+# Spec 113: the households design, proved in headless Firefox on the app's own pages with the markup injected, apart from
+# the household views that specs 120 and later build. Widths are viewports: the body keeps its 8px margins, so 345px leaves 297px of content (the 360px
 # phone less a classic scrollbar) and 361px leaves 313px. The stylesheets' `max-width:639px` answers the window with its
 # scrollbar, so a viewport from 625px to 639px is "wide" to them: no example uses one.
 RSpec.describe "Design system: households", type: :system do
@@ -191,7 +191,7 @@ RSpec.describe "Design system: households", type: :system do
     def menu_html
       %(<ul class="c-list c-members"><li><div class="c-members__who"><span class="c-members__name">Sam</span></div>) +
         %(<details class="c-menu" open><summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Sam">…</summary>) +
-        %(<div class="c-menu__list"><a class="c-menu__item" id="make" href="#">Make manager</a>) +
+        %(<div class="c-menu__list"><a class="c-menu__item" id="make" href="#">Make manager</a><div class="c-menu__sep"></div>) +
         %(<a class="c-menu__item c-menu__item--danger" id="remove" href="#">Remove from household</a></div></details></li></ul>)
     end
 

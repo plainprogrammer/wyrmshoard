@@ -48,6 +48,27 @@ RSpec.describe Membership, type: :model do
     expect([ second, manager, stranger ].map { manager.membership.may_remove?(it.membership) }).to eq([ false, false, false ])
   end
 
+  it "lets a manager promote a plain member of their household and nobody else (spec 130 decision 2, AC-1.5, AC-1.6)", :aggregate_failures do
+    second = join(create(:user), manager)
+    second.membership.update!(role: "manager")
+    stranger = join(create(:user), create(:user))
+
+    expect(manager.membership.may_promote?(member.membership)).to be(true)
+    expect([ second, manager, stranger ].map { manager.membership.may_promote?(it.membership) }).to eq([ false, false, false ])
+    expect([ manager, second, member ].map { member.membership.may_promote?(it.membership) }).to eq([ false, false, false ])
+  end
+
+  it "lets a manager step down only beside another manager (spec 130 decision 3)", :aggregate_failures do
+    household = member.membership.household
+    holders = -> { [ manager, member ].map { described_class.find_by!(user_id: it.id).may_step_down?(household.memberships.reload.to_a) } }
+
+    expect(holders.call).to eq([ false, false ])
+    second = join(create(:user), manager)
+    second.membership.update!(role: "manager")
+
+    expect(holders.call).to eq([ true, false ])
+  end
+
   it "keeps a user from being deleted when they are the last manager of a household with others (AC-2.3, decision 7)", :aggregate_failures do
     member
     expect { manager.destroy! }.to raise_error(ActiveRecord::RecordNotDestroyed)

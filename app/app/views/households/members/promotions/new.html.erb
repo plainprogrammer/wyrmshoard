@@ -1,0 +1,15 @@
+<%# Spec 130 decision 4 (HouseholdPage.md, Confirmations): the primary button, since nothing is destroyed. %>
+<% name = @member.user.name %>
+<% content_for :title, "Make #{name} a manager · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: nil, detail: true, back_path: household_path %>
+<main class="c-main c-page c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">Make <%= name %> a manager?</h1>
+    <p><%= promotion_sentence(@member) %></p>
+    <div class="c-form__actions">
+      <%= button_to "Make #{name} a manager", household_member_promotion_path(@member.user_id), class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>
+    </div>
+  </section>
+</main>
+<%= render "layouts/tabbar", section: nil %>

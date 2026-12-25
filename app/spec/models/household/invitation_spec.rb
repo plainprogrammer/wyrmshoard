@@ -131,4 +131,43 @@ RSpec.describe Household::Invitation, type: :model do
       expect(described_class.count).to eq(0)
     end
   end
+
+  # No `before`: the `:committed` example builds its rows in its own body.
+  describe ".withdraw_by!" do
+    it "withdraws the manager's household's code, and answers true with none to withdraw", :aggregate_failures do
+      user = create(:user)
+      create(:household_invitation, household: user.membership.household)
+      other = create(:household_invitation)
+
+      expect(described_class.withdraw_by!(user)).to be(true)
+      expect(described_class.all).to contain_exactly(other)
+      expect(described_class.withdraw_by!(user)).to be(true)
+      expect(described_class.all).to contain_exactly(other)
+    end
+
+    it "keeps the code for a plain member and answers false", :aggregate_failures do
+      host = create(:user)
+      member = join_household(create(:user), of: host)
+      code = invitation_code_for(host)
+
+      expect(described_class.withdraw_by!(member)).to be(false)
+      expect(described_class.pluck(:invitation_code)).to eq([ code ])
+    end
+
+    # A request has the query cache on, and has read the role before the write does (spec 130 AC-2.11).
+    it "keeps the code of a manager who stepped down since they were read", :aggregate_failures, :backup, :committed do
+      ada = create(:user, name: "Ada")
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      Membership.find_by!(user_id: sam.id).update!(role: "manager")
+      code = invitation_code_for(ada)
+
+      ActiveRecord::Base.cache do
+        expect(Membership.find_by(user_id: ada.id)).to be_manager
+        sqlite(instance_database) { it.execute("UPDATE memberships SET role = 'member' WHERE user_id = ?", [ ada.id ]) }
+
+        expect(described_class.withdraw_by!(ada)).to be(false)
+      end
+      expect(described_class.pluck(:invitation_code)).to eq([ code ])
+    end
+  end
 end

@@ -7,7 +7,8 @@ module ShowsHousehold
     # Reads what the page shows: a fixed number of queries, however many members or cards. The live invitation is read only
     # for a manager, so a plain member's page never holds the code (decision 6). A household is named, with its members and
     # what its collection holds, once it has two or more members or households show (spec 123 decision 10). Who is shown
-    # the Leave section is `Household::Leaving`'s to say, so the page offers what the write would do (spec 122 decision 6).
+    # the Leave section is `Household::Leaving`'s to say: everyone but a person alone, the only manager included, whose
+    # link leads to the refusal that says what to do first (spec 130 decision 6).
     def load_household_page
       @membership = Current.user.membership
       @household = @membership.household
@@ -15,7 +16,7 @@ module ShowsHousehold
       @named = !@memberships.one? || Current.households_show?
       @shared_copies = @household.shared_account&.copies_count if @named
       @can_join = Household::Joining.open_to?(Current.user)
-      @may_leave = Household::Leaving.new(user: Current.user).check == :ready
+      @leave_section = Household::Leaving.new(user: Current.user).check != :alone
       @invitation = Household::Invitation.live.find_by(household: @household) if @membership.manager?
     end
 

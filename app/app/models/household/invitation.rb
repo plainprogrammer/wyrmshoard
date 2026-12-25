@@ -56,7 +56,8 @@ class Household
     end
 
     # The same for the household +user+ manages, with the membership read in the transaction that makes the code: a person
-    # whose own join committed since the request began is no longer that household's manager, and it may be gone.
+    # who has stepped down (spec 130 decision 9), or whose own join committed, since the request began is no longer that
+    # household's manager, and after a join it may be gone.
     #
     # @param user [User]
     # @return [Household::Invitation, nil] nil, with nothing written, when the user manages no household
@@ -65,6 +66,25 @@ class Household
         transaction do
           membership = Membership.find_by(user_id: user.id)
           create_or_keep!(membership.household) if membership&.manager?
+        end
+      end
+    end
+
+    # Withdraws the code of the household +user+ manages, live or expired, with the membership read in the transaction
+    # that removes it and past the query cache: a person who has stepped down, or joined elsewhere, since the request read
+    # their role withdraws nothing (spec 130 decision 9). Safe to call twice.
+    #
+    # @param user [User]
+    # @return [Boolean] false, with nothing written, when the user manages no household; else true, whether or not there was
+    #   a code to withdraw
+    def self.withdraw_by!(user)
+      ActiveRecord::Base.uncached do
+        transaction do
+          membership = Membership.find_by(user_id: user.id)
+          next false unless membership&.manager?
+
+          membership.household.invitation&.destroy!
+          true
         end
       end
     end

@@ -25,6 +25,15 @@ RSpec.describe HouseholdsHelper, type: :helper do
     end
   end
 
+  describe "#promotion_sentence (spec 130 decision 4)" do
+    it "says what a manager can do, that only they can give it up, and since when" do
+      membership = Membership.new(user: User.new(name: "Sam"), created_at: Time.utc(2026, 12, 12))
+
+      expect(helper.promotion_sentence(membership)).to eq("A manager can create invitation codes, remove members and " \
+        "make other members managers. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026.")
+    end
+  end
+
   describe "#removed_from_household_sentence (spec 122 decision 7)" do
     it "names the household the person was removed from" do
       expect(helper.removed_from_household_sentence("Ada's household")).to eq("You're no longer in Ada's household.")

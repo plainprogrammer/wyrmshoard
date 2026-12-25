@@ -1,6 +1,6 @@
 # HouseholdPage
 
-The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113; the parts marked #381 below are live since spec 120, those marked #382 since spec 122 and those marked #384 since spec 123, and the rest are drawn only. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's and, for what specs 120 and 123 built, theirs; the names of things are the README's Households section.
+The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113; the parts marked #381 below are live since spec 120, those marked #382 since spec 122, those marked #383 since spec 130 and those marked #384 since spec 123, and the rest are drawn only. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's and, for what specs 120, 123 and 130 built, theirs; the names of things are the README's Households section.
 
 The page is reached from the account menu and from More as "Household", never from the main navigation, and it carries no collection bar (`CollectionSwitch`); its forms, Rename and its confirmations carry no drawn-for kind. Its `main` carries `c-household`, and so does the `main` of the Rename page and of the household's confirmations and refusals: their headings and sentences hold names of up to 100 characters. Its sections are `c-section` with `c-section__title`.
 
@@ -12,7 +12,7 @@ The page is reached from the account menu and from More as "Household", never fr
 | The invitation code (create, expiry, withdraw), joining, its confirmation, the two code errors | #381 |
 | State 2, the refusal over a household collection that isn't empty, and every count of the household collection | #384 (live, spec 123) |
 | Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 (live, spec 122) |
-| "Make manager", "Stop being a manager", their confirmations | #383 |
+| "Make manager", "Stop being a manager", their confirmations, the refusal to the only manager who would stop | #383 (live, spec 130) |
 | Rename | [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) (spec 120 ruling P5) |
 
 **Named or not** (spec 123 decision 10, AC-6.1). The page is named, with the household's name, the stats line and Members, when the household has two or more members or households show (`CollectionSwitch`, When households show); else it is state 1. The stats line counts the household collection's copies, "0 copies" included; a household with no collection, which only a household that has never had a second member can be, shows the count of members alone.
@@ -56,7 +56,7 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 
 **2. One member, households showing** (the household collection holds something, or the reader works in it; #384). The title is the household's name. The stats line, "1 member · 312 copies in the household collection", and, for a manager once #555 builds it, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
 
-**3. Two or more members, a manager.** The title is the household's name, which wraps.
+**3. Two or more members, a manager.** The title is the household's name, which wraps. The sample is drawn for Ada as the only manager: each plain member's row has a menu, her own has none, and the Leave section is there (spec 130 decisions 5 and 6). Beside another manager, her own row has the menu "Actions for Ada" with "Stop being a manager", and the other manager's row has none (spec 130 AC-1.1, AC-2.1).
 
 ```html
 <main class="c-main c-page c-household">
@@ -89,8 +89,12 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
       <li>
         <div class="c-members__who">
           <span class="c-members__name">Noor</span>
-          <span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span>
+          <span class="c-members__meta"><span class="c-tag">Member</span> <span class="c-list__meta">joined 12 December 2026</span></span>
         </div>
+        <details class="c-menu" data-controller="menu">
+          <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for Noor"><svg …three dots…></svg></summary>
+          <div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div>
+        </details>
       </li>
     </ul>
   </section>
@@ -108,23 +112,23 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 
 With a code, the Invitation code section holds the code, its expiry and "Withdraw code" (as in state 1) in place of "Create an invitation code".
 
-**Who sees the Leave section** (spec 122 decision 6, ruling P2). It is the page's last section, for every plain member, and for a manager only when the household has another manager. The only manager of a household with others sees none; the sample above, and its previews, draw it for Ada beside a second manager, Noor, whose row has no menu. A household of one has neither it nor a row menu.
+**Who sees the Leave section** (spec 130 decision 6, ruling P1, ruled by the maintainer, 2026-12-25). It is the page's last section in every household with others, for every member, the only manager included: their "Leave household" link leads to the leave page's refusal, "You're the only manager", which they act on by making a member a manager (spec 130 AC-3.1, AC-3.2). A household of one has neither it nor a row menu (AC-3.4). This replaces the page under spec 122's ruling P2, which hid the section from the only manager; that they can't leave stands.
 
 **4. Two or more members, a plain member.** State 3 without "Rename", the row menus and the Invitation code section.
 
-**Until the later issues build them,** states 2 to 4 have no "Rename" (spec 120 decision 11), and a manager's row menu holds "Remove from household" alone, on each plain member's row.
+**Until #555 builds it,** states 2 to 4 have no "Rename" (spec 120 decision 11).
 
 **Only a person who is alone can join** (spec 120 decision 8). A page of a household with other members has no code field. A code sent anyway, by someone who gained a member meanwhile, brings them back to the page with the alert "Nothing was changed. You're already in a household with other members.", and the code is not used up.
 
 ## Member rows and roles
 
-- A row is the name, "(you)" on your own, the role's `c-tag` ("Manager" or "Member"), a muted "joined 12 December 2026" and, for a manager, a menu. The join date tells apart two members with one name.
+- A row is the name, "(you)" on your own, the role's `c-tag` ("Manager" or "Member"), a muted "joined 12 December 2026" and, where the reader can do something about that member, a menu. The join date tells apart two members with one name.
 - No email address is on any household page.
-- A household may have several managers. A manager's menu on a plain member holds "Make manager" (#383) and "Remove from household"; another manager's row offers no removal, since a manager goes only by their own act (spec 122 decision 3, ruling P1), and a manager is never demoted by someone else; on their own row, "Stop being a manager" (#383) when another manager exists. A row with nothing to offer has no menu.
+- A household may have several managers. A manager's menu on a plain member holds "Make manager", a separator and "Remove from household" (spec 130 decision 5, AC-1.1). Another manager's row has no menu: a manager goes only by their own act (spec 122 decision 3, ruling P1) and is never demoted by someone else (spec 113 decision 7). The manager's own row has "Stop being a manager" when another manager exists (spec 130 AC-2.1) and no menu when they are the only one (AC-2.5). A plain member sees no menu.
 
 ```html
+<div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div>
 <div class="c-menu__list"><a class="c-menu__item" href="#">Stop being a manager</a></div>
-<div class="c-menu__list"><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div>
 ```
 
 ## Rename
@@ -174,11 +178,13 @@ Each is a `ConfirmPage` under `c-household`. Leave and Remove are destructive an
 |---|---|---|---|
 | Leave | Leave Ada's household? | You keep your own collection, 1,204 copies. You will no longer see or change the household collection, 312 copies, which stays with the household. | Leave household (danger), Cancel |
 | Remove | Remove Sam from Ada's household? | Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026. | Remove Sam (danger), Cancel |
-| Make manager | Make Sam a manager? | A manager can create invitation codes, remove members, make other members managers and rename the household. You stay a manager. | Make Sam a manager, Cancel |
+| Make manager | Make Sam a manager? | A manager can create invitation codes, remove members and make other members managers. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026. | Make Sam a manager, Cancel |
 | Stop being a manager | Stop being a manager? | You stay in the household as a member. The other managers can still manage it. | Stop being a manager, Cancel |
 | Join | Join Ada's household? | Your collection comes with you and stays private. You will see and change the household collection with its members. | Join household, Cancel |
 
 Leave and Remove are live (spec 122 decision 5; their household-collection sentences since spec 123 decision 15): each is a detail page whose back arrow goes to the household page, titled "Leave household · Wyrm's Hoard" and "Remove Sam · Wyrm's Hoard". Each count in the Leave sentence is left out at zero: "You keep your own collection. You will no longer see or change the household collection, which stays with the household."
+
+The role confirmations are live (spec 130 decision 4): each is a detail page whose back arrow and "Cancel" go to the household page, with a primary button that sends a `POST`, titled "Make Sam a manager · Wyrm's Hoard" and "Stop being a manager · Wyrm's Hoard". The Make manager sentence says nothing of renaming until #555 builds it, says who can give the role up, and ends with when the member joined, as the Remove sentence does, since two members with one name are told apart by it and a wrong promotion can't be taken back (spec 130 ruling P2, ruled by the maintainer, 2026-12-25).
 
 The Join confirmation shows the household's name and nothing else of it. No page shown to one person states a figure or a name from another member's own collection: counts are of the household collection or of the reader's own.
 
@@ -202,9 +208,10 @@ The admin's user removal page takes the same shape when a user is the only manag
 | Refusal | Heading | Sentence | Action |
 |---|---|---|---|
 | The only manager leaving | You're the only manager | Make another member a manager before you leave. | Back to the household |
+| The only manager stopping being one | You're the only manager | Make another member a manager before you stop being one. | Back to the household |
 | Joining while your household collection holds something | The household collection isn't empty | It still holds 312 copies, 2 decks, 1 place and 1 wish. Move or remove them before you join another household. | Show the household collection (a switch form), Back |
 
-**The only manager's refusal** is live (spec 122 decision 4, ruling P2). Nothing links to it: it answers the leave page's address, and a leave request from the only manager is sent to it. #383 owes two things: it decides whether and when the only manager is shown a way to it, and it proves through the app, with its own "Make manager", the leaving of a manager beside another manager, which spec 122 built.
+**The only manager's two refusals** are live. The leave one (spec 122 decision 4) answers the leave page's address, where the Leave section's link leads (spec 130 decision 6), and a leave request from the only manager is sent to it. The step-down one (spec 130 decision 7, ruling P3, ruled by the maintainer, 2026-12-25) has no link to it, since "Stop being a manager" is offered only beside another manager: it answers the step-down confirmation's address when two managers step down at once, one leaves as the other steps down, or an admin deletes the other manager, and the button's request is sent there with nothing written. Where there is nothing to give up (a plain member, or a person alone), that page and request go to the household page with no message.
 
 The second sentence lists only what the household collection holds. "Show the household collection" is a switch form (`CollectionSwitch`), so it posts the kind, and it lands on the collection. The join is refused before the code is read, so the code is not used (spec 123 decision 11):
 
@@ -232,16 +239,16 @@ Each is a `StatusMessage`.
 | Removed, roles | "Removed Sam from the household." / "Sam is now a manager." / "You're no longer a manager." |
 | A removed member's next page, wherever they were (an alert) | "You're no longer in Ada's household." and, if they were in the household collection, "You're now in your collection." |
 
-"You're now in your collection." follows only for a session that was working in the household collection (spec 123 decision 15): the leaver's own line carries it, and a removed member's session says it beside the alert, or alone on their other sessions, once a session. **The removed member's alert** (spec 122 decision 7) is said once, on the first page with a status line that the person is shown after the removal. A prefetched page neither shows it nor uses it up, and turns link prefetch off, so it can be the second page they open. It stands above the sentence and the page's own message and doesn't come back on Back (`StatusMessage`). Leaving sets no alert.
+"You're now in your collection." follows only for a session that was working in the household collection (spec 123 decision 15): the leaver's own line carries it, and a removed member's session says it beside the alert, or alone on their other sessions, once a session. A role change sent twice says nothing the second time (spec 130 decisions 2 and 7). **The removed member's alert** (spec 122 decision 7) is said once, on the first page with a status line that the person is shown after the removal. A prefetched page neither shows it nor uses it up, and turns link prefetch off, so it can be the second page they open. It stands above the sentence and the page's own message and doesn't come back on Back (`StatusMessage`). Leaving sets no alert.
 
 ## Titles and header
 
-The household page is titled "Household · Wyrm's Hoard" for a household of one and "Ada's household · Wyrm's Hoard" otherwise; Rename and each confirmation or refusal take their heading ("Leave household · Wyrm's Hoard" for a long one). None takes the " · Household" suffix, since none is in a collection. The header is the live header with no section current; Rename and the confirmations are detail pages whose back arrow goes to the household page.
+The household page is titled "Household · Wyrm's Hoard" for a household of one and "Ada's household · Wyrm's Hoard" otherwise; Rename and each confirmation or refusal take their heading ("Leave household · Wyrm's Hoard" for a long one); the two refusals to the only manager share a title, on purpose (spec 130 decision 7). None takes the " · Household" suffix, since none is in a collection. The header is the live header with no section current; Rename and the confirmations are detail pages whose back arrow goes to the household page.
 
 ## Contracts
 
-- A household action names a member by a user id looked up in the signed-in user's household, so another household's id is a 404. No request names a household or a membership (`.claude/rules/multi-tenancy.md`), and the removal's two requests are the only ones that name a user (spec 122).
+- A household action names a member by a user id looked up in the signed-in user's household, so another household's id is a 404. No request names a household or a membership (`.claude/rules/multi-tenancy.md`), and the requests of a removal and of a promotion are the only ones that name a user (spec 122; spec 130 decision 2).
 - Households and memberships are read through the user or the account, never through a collection's own records.
 - The sample URLs are not contracts.
 
-The previews are `previews/HouseholdPage.html` and `HouseholdPagePhone.html` (the same markup; open the phone file in a 390px frame): the page for a manager, then as captioned parts the menus, the other three states, Rename, the code errors, the five confirmations and the two refusals.
+The previews are `previews/HouseholdPage.html` and `HouseholdPagePhone.html` (the same markup; open the phone file in a 390px frame): the page for the only manager, then as captioned parts the menus, the other three states, Rename, the code errors, the five confirmations and the three refusals.

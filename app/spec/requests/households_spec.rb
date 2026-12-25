@@ -142,16 +142,16 @@ RSpec.describe "The household page", type: :request do
 
       expect([ title, main.at("h1").text ]).to eq([ "Ada's household · Wyrm's Hoard", "Ada's household" ])
       expect(main.at(".c-pagehead__stats").text).to eq("2 members · 0 copies in the household collection")
-      expect(main.css("h2").map(&:text)).to eq([ "Members", "Invitation code" ])
+      expect(main.css("h2").map(&:text)).to eq([ "Members", "Invitation code", "Leave" ])
       expect(main.css(".c-members li").map { it.text.squish })
-        .to eq([ "Ada (you) Manager joined 1 December 2026", "Sam Member joined 2 December 2026 Remove from household" ])
+        .to eq([ "Ada (you) Manager joined 1 December 2026", "Sam Member joined 2 December 2026 Make manager Remove from household" ])
       expect(main.css(".c-members .c-tag").map(&:text)).to eq(%w[Manager Member])
       expect(main.at(".c-code").text.delete("-")).to eq(code)
       expect(buttons).to eq([ "Withdraw code" ])
       expect(main.at("#invitation_code")).to be_nil
       expect(main.css(".c-menu").size).to eq(1)
       expect(main.css(".c-members li").last.at(".c-menu summary")["aria-label"]).to eq("Actions for Sam")
-      expect(main.text).not_to include("Leave", "Rename", "Your collection is private", "Join a household")
+      expect(main.text).not_to include("Rename", "Your collection is private", "Join a household")
     end
 
     # "Zed" sorts after "Ada" and was made after her, so only the membership's date puts them first.
@@ -194,6 +194,22 @@ RSpec.describe "The household page", type: :request do
         expect(response).to have_http_status(:not_found)
       end
       expect(invitation.invitation_code).to eq(code)
+    end
+
+    # The stepping down lands between the request's first read of the role and the withdrawal's write (spec 130 AC-2.11).
+    it "answers 404 and keeps the code when the manager stepped down after the request read their role", :aggregate_failures do
+      Membership.find_by!(user_id: sam.id).update!(role: "manager")
+      code = invitation_code_for(manager)
+      sign_in_as(manager)
+      allow(Household::Invitation).to receive(:withdraw_by!).and_wrap_original do |withdraw, user|
+        Membership.where(user_id: manager.id).update_all(role: "member")
+        withdraw.call(user)
+      end
+
+      delete household_invitation_path
+
+      expect(response).to have_http_status(:not_found)
+      expect(Household::Invitation.pluck(:invitation_code)).to eq([ code ])
     end
 
     it "shows no other household's members and no email address (AC-3.5)", :aggregate_failures do
