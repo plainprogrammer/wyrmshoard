@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.2.5
+**Version:** 0.2.6
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (merged as PR #587: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
@@ -131,6 +131,7 @@ The pull request's body lists the choices ruled by the coordinator (decisions 3,
 - [ ] **AC-6.3** Given borrowed copies When an admin deletes the borrower Then the household reads "Borrowed by <the name they had>" until a member marks the copies returned.
 - [ ] **AC-6.4** Given a linked borrower When an admin renames them Then the household shows the new name; and given an unlinked loan When its former borrower is renamed Then it keeps the old one.
 - [ ] **AC-6.5** Given loans cut by a departure When the person joins the household again Then the loans stay unlinked and any member can mark them returned.
+- [ ] **AC-6.6** Given a deck of my own that holds borrowed copies When I move it to the household collection (spec 141) Then it is refused with "Return the borrowed copies first." and nothing changes; and once they are returned it moves.
 
 ### Story 7: Export and import
 
@@ -258,7 +259,7 @@ Spec 139 as merged (PR #587, `main` at 4d06908b) and ADR 0038, checked against t
 | "Nothing was changed. Reload the page and try again." | AC-8.6, AC-8.7 |
 | `Lot#revise!(attributes, shown_quantity:, shown_location:)` and `Lot#remove!`, which read the lot again inside their writes, as `Lot::Move` and the bulk removal's Undo do | unchanged: no existing lot row becomes borrowed (decision 4), so a borrowed lot's edit, move and removal are refused where the lot is found |
 
-**Asked of the specs built beside this one.** #386 (spec 140) takes its lots from the bulk selection, which leaves borrowed lots out here; if it reads lots another way it leaves them out too. #387 (spec 141) refuses to move a deck that holds borrowed copies ("Return the borrowed copies first."). This feature merges after both (the coordinator, 2026-12-25): for whichever of them has merged before it, its loan guards are this feature's to add; one that has not adds its own.
+**Asked of the specs built beside this one.** #386 (spec 140) takes its lots from the bulk selection, which leaves borrowed lots out here; if it reads lots another way it leaves them out too. #387 (spec 141) refuses to move a deck that holds borrowed copies ("Return the borrowed copies first."). This feature merges after both (the coordinator, 2026-12-25): for whichever of them has merged before it, its loan guards are this feature's to add; one that has not adds its own. As built (2026-12-25): spec 141 had merged, and its guard is AC-6.6; spec 140 had not, so **the guard that keeps borrowed lots out of its bulk move is owed by spec 140**.
 
 ## Non-Functional Requirements
 
@@ -305,6 +306,7 @@ None.
 - [Spec 073](../073-card-page-deck-stats/spec.md), in part: "In decks" counts lots in deck zones, not every lot that isn't free.
 - [Spec 079](../079-deck-checks/spec.md), in part: the copies-and-proxies lines of a deck with borrowed copies.
 - [Spec 070](../070-replace-proxy-with-copy/spec.md) and [spec 071](../071-add-to-deck-from-card-page/spec.md), in part: each gains the household as a source.
+- [Spec 141](../141-move-deck-between-collections/spec.md), in part: a deck that holds borrowed copies is refused a move (AC-6.6), the refusal spec 141 left to this one.
 
 ## Area docs this changes
 
@@ -321,3 +323,4 @@ None.
 | 0.2.3 | 2026-12-25 | Spec 139 merged: the names it gives were checked against the code. Added: the move to the other collection has no borrowed guard of its own, the crawl's list of crossing pages goes by the collection's kind, and `Lot#revise!` and `Lot#remove!` stay as they are |
 | 0.2.4 | 2026-12-25 | Gate B: AC-8.7 refuses whenever the deck holds more borrowed copies than the page was drawn with; AC-4.5 gains the sentence of a "Borrowed" search that matches nothing |
 | 0.2.5 | 2026-12-25 | Built: AC-7.7 added, so that a hand-made household file cannot break decision 16's cap |
+| 0.2.6 | 2026-12-25 | Spec 141 merged: AC-6.6 refuses a move of a deck that borrows; the bulk move's guard is owed by spec 140 |

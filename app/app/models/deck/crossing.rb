@@ -9,9 +9,9 @@ class Deck::Crossing
   # {Lot::BulkMove}'s batch of ids, since an insert here carries whole rows; neither figure is measured.
   BATCH = 500
 
-  # The destination can't take the deck: its name or its limit. Nothing was written.
+  # The deck can't go: it borrows, or the destination has its name or is full. Nothing was written.
   class Blocked < StandardError
-    # @return [Symbol] `:name_taken` or `:full`
+    # @return [Symbol] `:borrows`, `:name_taken` or `:full`
     attr_reader :reason
     # @return [String] the deck's name, and its location id in the source, for the refusal page
     attr_reader :name, :deck_id
@@ -21,7 +21,7 @@ class Deck::Crossing
     # @param deck_id [String]
     def initialize(reason, name, deck_id)
       @reason, @name, @deck_id = reason, name, deck_id
-      super("the destination can't take the deck: #{reason}")
+      super("the deck can't move: #{reason}")
     end
   end
 
@@ -43,7 +43,8 @@ class Deck::Crossing
   #
   # @return [self]
   # @raise [ActiveRecord::RecordNotFound] when the id is no deck of the source
-  # @raise [Deck::Crossing::Blocked] when the destination has the name or is full
+  # @raise [Deck::Crossing::Blocked] when the deck holds borrowed copies (spec 142), or the destination has the name or is
+  #   full
   # @raise [Household::Crossing::Refused] when the user may not make this crossing
   def call!
     @name = Household::Crossing.write(user: @user, to: @to, stamp: @stamp) { |source, destination| move(source, destination) }
@@ -54,6 +55,7 @@ class Deck::Crossing
     # The moved deck's name.
     def move(source, destination)
       deck = find_in(source)
+      refuse_while_it_borrows(deck, source)
       refuse_unless_it_fits(deck.location, destination)
       lots = remake(deck, source, destination)
       remove(deck, lots, source)
@@ -65,6 +67,14 @@ class Deck::Crossing
       raise ActiveRecord::RecordNotFound, "not a deck id" unless @deck_id.match?(Location::ID_TEXT)
 
       source.decks.includes(:location).find_by!(location_id: @deck_id)
+    end
+
+    # A move deletes these zones and makes new ones in the other collection, which would cut the loans from them (spec 142,
+    # spec 141 "What spec 142 adds"). Only an own collection's deck borrows.
+    def refuse_while_it_borrows(deck, source)
+      return unless Loan.linked(owner: source, zones: deck.zones).exists?
+
+      raise Blocked.new(:borrows, deck.location.name, @deck_id)
     end
 
     # The name, then the limit (spec 141 decision 2). Zones are outside both.

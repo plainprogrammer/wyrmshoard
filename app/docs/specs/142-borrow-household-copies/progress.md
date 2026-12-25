@@ -22,3 +22,4 @@ Task T10: complete — commits 05f7ef2c..05f7ef2c — tests: same run; system sp
 Ruling: spec PATCH v0.2.5: AC-7.7 refuses a household file whose borrowed copies of one identity pass 9,999 — decision 16 is what Repoint and Returning rely on — a veto changes one sentence
 Task T11: complete — commits 3505e011..3505e011 — tests: batch 6's bin/ci fast, 7097 examples, 0 failures, 1 pending (implementer's run)
 Task T12: complete — commits 4dbc28eb..e7aae431 — tests: bin/ci fast at e7aae431, 7102 examples, 0 failures, 1 pending (implementer's run)
+Ruling: spec PATCH v0.2.6: AC-6.6 refuses moving a deck that holds borrowed copies, and the bulk move's guard is left to spec 140 — spec 141 merged first and 140 is not built (coordinator msg_4701dbedfb4d) — a missed guard would strand a loan across households

@@ -224,12 +224,15 @@ module DecksHelper
     held.empty? ? "It moves whole. Its zones are empty." : "It moves whole, with #{held.join(" and ")} in its zones."
   end
 
-  # Why a deck can't move, naming the destination that refused it and what to change there (spec 141 AC-3.1, AC-3.2). The
-  # destination is the other collection than the request's, so from inside the own collection it is the household's.
+  # Why a deck can't move: it holds borrowed copies (spec 142), or, naming the destination that refused it and what to change
+  # there (spec 141 AC-3.1, AC-3.2). The destination is the other collection than the request's, so from inside the own
+  # collection it is the household's.
   #
   # @param blocked [Deck::Crossing::Blocked]
   # @return [String]
   def deck_move_refusal(blocked)
+    return "Return the borrowed copies first." if blocked.reason == :borrows
+
     destination = by_collection("The household collection", "Your collection")
     return "#{destination} already has a place or a deck named “#{blocked.name}”. Rename one of them, then move the deck." if blocked.reason == :name_taken
 

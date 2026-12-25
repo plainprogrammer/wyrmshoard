@@ -27,6 +27,7 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "collections/imports#create" => "refused in a household collection while anything is borrowed",
     "decks/formats#update" => "re-points a dropped zone's loans and leaves their lots (borrowed_deck_removal_spec.rb)",
     "decks#destroy" => "returns the copies borrowed for the deck (borrowed_deck_removal_spec.rb)",
+    "decks/crossings#create" => "refuses a deck that holds borrowed copies (borrowed_deck_move_spec.rb)",
     # The routes that reach no existing lot of a loan: they add to a place, a zone or nowhere, or write no lot.
     "catalog/quick_adds#create" => "adds to no location, never a loan",
     "lots#create" => "adds to a place or a zone; a loan's id is a 404",
