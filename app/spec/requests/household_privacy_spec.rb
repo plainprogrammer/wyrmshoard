@@ -81,12 +81,25 @@ RSpec.describe "A household's privacy", type: :request do
       .map { |relation| relation.reorder(:id).map(&:attributes) }
   end
 
+  # Who is asking: {#as} starts a new session each time, so the newest is the browser's.
+  def signed_in = Session.order(:id).last.user
+
+  # What a move to the other collection sends beside its own fields, as the signed-in user's page would carry it: the
+  # direction away from the collection of +kind+ and the stamp of their own household collection (spec 139), so that the
+  # answer is the lookup's. A user with no household collection has no stamp to send; households don't show for them.
+  def crossing_fields(kind)
+    collection = signed_in.household_collection
+    { direction: kind[:kind] == "shared" ? "personal" : "shared",
+      household_stamp: collection ? Household::Crossing.stamp(collection) : "0" * 64 }
+  end
+
   # Every request that names one of +theirs+' records by its id or key in the path.
-  def requests_naming(theirs)
+  def requests_naming(theirs, kind:)
     lot, place, deck, proxy, wish = theirs.lot, theirs.place, theirs.deck, theirs.proxy, theirs.wish
     [
       [ :get, edit_lot_path(lot) ], [ :patch, lot_path(lot), { lot: { quantity: "1" } } ], [ :delete, lot_path(lot) ],
       [ :get, new_lot_removal_path(lot) ], [ :get, new_lot_move_path(lot) ], [ :post, lot_move_path(lot), { move: { copies: "1", location_id: "" } } ],
+      [ :get, new_lot_crossing_path(lot) ], [ :post, lot_crossing_path(lot), { move: { copies: "1", location_id: "" }, **crossing_fields(kind) } ],
       [ :get, edit_location_path(place) ], [ :patch, location_path(place), { location: { name: "Taken" } } ], [ :delete, location_path(place) ],
       [ :get, new_location_removal_path(place) ], [ :post, location_selection_path(place) ],
       [ :get, deck_path(deck) ], [ :get, edit_deck_path(deck) ], [ :patch, deck_path(deck), { location: { name: "Taken" } } ], [ :delete, deck_path(deck) ],
@@ -109,7 +122,7 @@ RSpec.describe "A household's privacy", type: :request do
 
   # The requests of {requests_naming} that were answered with anything but a 404.
   def answered(theirs, kind:)
-    requests_naming(theirs).filter_map do |verb, path, params|
+    requests_naming(theirs, kind:).filter_map do |verb, path, params|
       public_send(verb, path, params: (params || {}).merge(kind))
       "#{verb.upcase} #{path} => #{response.status}" unless response.status == 404
     end
@@ -243,6 +256,7 @@ RSpec.describe "A household's privacy", type: :request do
       # Writes on the requester's own records that name one of +theirs+ by id.
       def writes_naming(theirs, mine)
         [
+          [ :post, lot_crossing_path(mine.lot), { move: { copies: "1", location_id: theirs.place.id }, **crossing_fields(kind) } ],
           [ :patch, lot_path(mine.lot), { lot: { quantity: "1", location_id: theirs.place.id } } ],
           [ :patch, lot_path(mine.lot), { lot: { quantity: "1", location_id: theirs.zone.id } } ],
           [ :post, lot_move_path(mine.lot), { move: { copies: "1", location_id: theirs.place.id } } ],
@@ -278,7 +292,7 @@ RSpec.describe "A household's privacy", type: :request do
           response.status
         end
 
-        expect(statuses).to eq([ 404 ] * 8)
+        expect(statuses).to eq([ 404 ] * 9)
         expect([ snapshot(sam.account), snapshot(mine.account) ]).to eq(before)
       end
 
