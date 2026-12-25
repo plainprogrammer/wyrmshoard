@@ -388,4 +388,59 @@ RSpec.describe "Page query counts", type: :request do
       expect(refused.call).to eq(few)
     end
   end
+
+  # Spec 124 AC-3.1: the Wishlist's reads don't grow with the wishes, printings or finishes, in any sort. One wish of each kind
+  # of decision 1, then ten of each, every one on a card of its own with several printings. Every printing is in one set, as in
+  # the examples above, so the preloads of the wishes' sets and the shown printings' are the same cached read in both runs.
+  describe "the Wishlist with market prices (spec 124 AC-3.1)" do
+    let(:set) { create(:catalog_set) }
+
+    around { |example| travel_to(Time.utc(2026, 12, 23, 12)) { example.run } }
+
+    before { finish_price_run(on: Date.new(2026, 11, 12), languages: "en,ja") }
+
+    def priced(card, number, cents)
+      printing(identity: card, set:, number:, language: "en").tap do |entry|
+        seed_market_price(entry, cents, finish: "nonfoil")
+        seed_market_price(entry, cents * 2, finish: "foil")
+      end
+    end
+
+    # A card with two priced English printings and a Japanese one of the first's number. Returns the three.
+    def several_printings(n, kind)
+      card = create(:catalog_identity, name: "#{kind} #{n}")
+      [ priced(card, "#{kind}#{n}a", 100 + n), priced(card, "#{kind}#{n}b", 300 + n),
+        printing(identity: card, set:, number: "#{kind}#{n}a", language: "ja") ]
+    end
+
+    # One wish of each kind: a Japanese printing and a finish (priced through its twin), a printing with any finish, any
+    # printing in a finish, and any printing with any finish.
+    def wish_of_each_kind(n)
+      wish_for(several_printings(n, "Twin").last, finish: "foil")
+      wish_for(several_printings(n, "Loose").first, finish: nil)
+      wish_for_any(several_printings(n, "Foil").first, finish: "foil")
+      wish_for_any(several_printings(n, "Open").first, finish: nil)
+    end
+
+    def wish_for(entry, finish:) = create(:wish, account: user.account, entry:, finish:, max_price_cents: 500)
+
+    def wish_for_any(entry, finish:) = create(:wish, account: user.account, identity: entry.identity, finish:, max_price_cents: 500)
+
+    def market_lines = Nokogiri::HTML5(response.body).css(".c-wish__market").map { it.text.squish }
+
+    it "runs the same statements for one and for ten of each kind, in every sort", :aggregate_failures do
+      paths = %w[name market newest].index_with { wishes_path(sort: it) }
+      wish_of_each_kind(0)
+      paths.each_value { queries_for(it) } # warm
+      few = paths.transform_values { queries_for(it) }
+
+      (1..9).each { wish_of_each_kind(it) }
+      paths.each_value { queries_for(it) } # warm
+
+      expect(paths.transform_values { queries_for(it) }).to eq(few)
+      expect(market_lines.size).to eq(40) # every row was read and priced, so the counts are of the whole work
+      expect(market_lines).to all(match(/\AMarket (from )?\$\d/))
+      expect(market_lines.grep(/English printing\z/).size).to eq(10)
+    end
+  end
 end

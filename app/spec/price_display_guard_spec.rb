@@ -1,12 +1,12 @@
 require "rails_helper"
 
-# Spec 101 decision 1, FR-1, FR-2, AC-1.3, AC-3.6, AC-6.1 to AC-6.4, AC-6.7: the guards under the price display. The card page and the
-# collection table read prices from the prices file in a bounded number of statements; no statement reaches across the primary and the
-# prices files; a view runs no statement of the reader's; no network call is made; and nothing in the display reads who is asking beyond
-# the currency a controller passes in. Every example fixes the clock.
+# Spec 101 decision 1, FR-1, FR-2, AC-1.3, AC-3.6, AC-6.1 to AC-6.4, AC-6.7: the guards under the price display. The card page, the
+# collection table and the Wishlist in each sort (spec 124 AC-3.2) read prices from the prices file in a bounded number of statements;
+# no statement reaches across the primary and the prices files; a view runs no statement of the reader's; no network call is made; and
+# nothing in the display reads who is asking beyond the currency a controller passes in. Every example fixes the clock.
 RSpec.describe "The price display's guards", type: :request do
   def prices_only = %w[current_prices price_sources price_series price_refresh_runs price_changes]
-  def primary_only = %w[catalog_entries catalog_sets lots locations accounts users catalog_identities]
+  def primary_only = %w[catalog_entries catalog_sets lots locations accounts users catalog_identities wishes]
 
   let(:user) { create(:user) }
   let(:set) { create(:catalog_set, code: "mh3", name: "Modern Horizons 3") }
@@ -42,9 +42,18 @@ RSpec.describe "The price display's guards", type: :request do
     recorder.statements
   end
 
-  # Every price page the display has: the card page (Japanese, priced through its twin), the table, the bulk table, and the two
-  # refusals that re-render them.
+  # A wish for the Japanese printing (priced through its twin), one for an English printing with any finish and one for any
+  # printing, so the Wishlist reads every kind of price.
+  def wish_list(japanese)
+    create(:wish, account: user.account, entry: japanese, finish: "foil", max_price_cents: 500)
+    create(:wish, account: user.account, entry: identity.entries.where(language: "en", number: "214").sole)
+    create(:wish, account: user.account, identity:)
+  end
+
+  # Every price page the display has: the card page (Japanese, priced through its twin), the table, the bulk table, the two
+  # refusals that re-render them, and the Wishlist in each sort.
   def price_pages(japanese)
+    wish_list(japanese)
     post collection_selection_path
     create(:lot, account: user.account, entry: japanese, quantity: 9_999)
     {
@@ -52,7 +61,10 @@ RSpec.describe "The price display's guards", type: :request do
       "the table" => -> { get collection_path(view: "table") },
       "the bulk table" => -> { get collection_path(bulk: 1) },
       "the refused quick add" => -> { post catalog_entry_quick_add_path(japanese) },
-      "the refused bulk action" => -> { patch collection_selection_path, params: { go: "remove", shown_ids: user.account.lots.ids, ticked_ids: [] } }
+      "the refused bulk action" => -> { patch collection_selection_path, params: { go: "remove", shown_ids: user.account.lots.ids, ticked_ids: [] } },
+      "the wish list by name" => -> { get wishes_path(sort: "name") },
+      "the wish list by market price" => -> { get wishes_path(sort: "market") },
+      "the wish list, newest first" => -> { get wishes_path(sort: "newest") }
     }
   end
 
