@@ -140,7 +140,7 @@ A household lends copies of its collection to its members (spec 142). The copies
 { "borrowed_by": "Sam Porter", "from": "Blue binder" }
 ```
 
-Both fields are present, and the object has no others: it names no deck, so a file says who has a card and never what for. Wyrm's Hoard writes it in a household collection's file only. Lots that share the entry, finish, condition and price paid, the comparison key of `borrowed_by` and the source are one lot of the file, with the summed quantity, the earliest `added_at`, the latest `changed_at` and the name as the oldest of them spells it. A writer never writes it elsewhere; what a reader does with it in a collector's own collection is the reader's decision, and Wyrm's Hoard applies a file that holds one to a household collection only.
+Both fields are present, and the object has no others: it names no deck, so a file says who has a card and never what for. Wyrm's Hoard writes it in a household collection's file only. Lots that share the entry, finish, condition and price paid, the comparison key of `borrowed_by` and the source are one lot of the file, with the summed quantity, the earliest `added_at`, the latest `changed_at` and the name as the oldest of them spells it. A writer never writes it elsewhere; what a reader does with it in a collector's own collection is the reader's decision, and Wyrm's Hoard applies a file that holds one to a household collection only. It also refuses a household's file whose borrowed lots of one entry, finish, condition and price paid sum to more than 9,999 copies, over every borrower and source: a rule of its own, not one of the format's.
 
 ### Price paid
 

@@ -133,6 +133,52 @@ RSpec.describe "An import and borrowed copies", type: :model do
     end
   end
 
+  # Decision 16's cap holds over every borrower and source, and a return relies on it, so a hand-made file may not break it.
+  describe "a household file with more borrowed copies of one card than the cap (decision 16)" do
+    let(:message) { "This file has more than 9,999 borrowed copies of one card in the same finish, condition and price paid." }
+
+    def household_file(lots) = file(lots, locations: [ "Binder" ], profile: { "household_name" => "Number Nine" })
+
+    it "is refused when two borrowers are together past it, each within it", :aggregate_failures do
+      import = read(shared, household_file([ row(quantity: 5_000, location: borrowed("Sam")), row(quantity: 5_000, location: borrowed("Ada")) ]))
+
+      expect([ import.refused?, import.refusal&.reason ]).to eq([ true, message ])
+    end
+
+    it "is refused when one borrower's two sources are together past it" do
+      data = household_file([ row(quantity: 9_999, location: borrowed("Sam", "Binder")), row(location: borrowed("Sam")) ])
+
+      expect(read(shared, data).refusal&.reason).to eq(message)
+    end
+
+    it "is refused by an apply, which writes nothing and keeps no upload", :aggregate_failures do
+      data = household_file([ row(quantity: 9_999, location: borrowed("Sam")), row(location: borrowed("Ada")) ])
+      upload = store_import!(account: shared, data:, user: member, forced: true)
+      before = state
+
+      result = apply_upload(shared, upload)
+
+      expect([ result.outcome, result.import.refusal&.reason ]).to eq([ :refused, message ])
+      expect(state).to eq(before)
+      expect(ImportUpload.count).to eq(0)
+    end
+
+    it "applies at exactly the cap", :aggregate_failures do
+      data = household_file([ row(quantity: 5_000, location: borrowed("Sam")), row(quantity: 4_999, location: borrowed("Ada")) ])
+
+      expect(apply!(shared, data).outcome).to eq(:applied)
+      expect(shared.lots.borrowed.sum(:quantity)).to eq(9_999)
+    end
+
+    it "counts each finish, condition, price and card apart, and no copy that isn't borrowed" do
+      full = { quantity: 9_999, location: borrowed("Sam") }
+      data = household_file([ row(**full), row(**full, finish: "foil"), row(**full, condition: "near_mint"), row(**full, price_paid: "1.00"),
+        row(other_card, **full), row(quantity: 9_999, location: "Binder"), row(quantity: 9_999) ])
+
+      expect(read(shared, data).refused?).to be(false)
+    end
+  end
+
   describe "a household's file applied to an empty household collection (AC-7.3)" do
     let(:data) do
       file([ row(location: "Binder", quantity: 5), row(location: borrowed("Sam", "BINDER"), quantity: 2), row(other_card, location: borrowed("sam", "Binder")),

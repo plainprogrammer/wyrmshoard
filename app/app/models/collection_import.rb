@@ -8,9 +8,10 @@
 # The refusals of the whole file come in one order (spec 062 AC-7.4e): the header's (an export, its version, its well-formedness,
 # decks' names included), then `unsupported_currency`, then `unknown_format` (version 4), then, for a version 1 to 3 file that
 # meets the collector's decks, `deck_name_taken` and `too_many_with_decks`, and last those of borrowed copies (spec 142):
-# `borrowed_file`, a file with a borrowed lot in a collection of one's own, or `borrowed_copies`, any file while the household
-# collection lends. The apply judges them again ({#replan}), with `deck_borrows` for a deck or zone it would remove while it
-# borrows. Nothing an import does changes a loan (spec 142 decision 13).
+# `borrowed_file`, a file with a borrowed lot in a collection of one's own, or, in a household collection, `borrowed_copies`,
+# any file while it lends, and `borrowed_cap`, a file that lends more of one card than the cap. The apply judges them again
+# ({#replan}), with `deck_borrows` for a deck or zone it would remove while it borrows. Nothing an import does changes a loan
+# (spec 142 decision 13).
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
@@ -56,6 +57,7 @@ class CollectionImport
   BORROWED_COPY = "1 copy is borrowed. Mark it returned before applying a file.".freeze
   BORROWED_COPIES = "%s copies are borrowed. Mark them returned before applying a file.".freeze
   DECK_BORROWS = "The deck “%s” holds borrowed copies. Return them to the household before applying this file.".freeze
+  BORROWED_OVER_CAP = "This file has more than 9,999 borrowed copies of one card in the same finish, condition and price paid.".freeze
 
   # The refusal of an older file that names a place like a deck the account has, by whose collection it is.
   #
@@ -181,7 +183,7 @@ class CollectionImport
     @proxies = nil
     @wishes = nil
     # a file refused when it was read has no rows to replan (the apply never gets here for one)
-    @refusal = held_decks_refusal || household_lends_refusal || deck_borrows_refusal if @refusal.nil?
+    @refusal = held_decks_refusal || borrowed_refusal || deck_borrows_refusal if @refusal.nil?
     @outcomes = outcomes_for(held_lots)
     @plan = Plan.new(@outcomes, view_change, locations, decks, proxies, wishes, currency_change)
   end
@@ -320,8 +322,11 @@ class CollectionImport
       @data, problem = ExportFormat::Rules.parse(file.read)
       return refuse(problem.rule, "", NOT_JSON) if problem
 
-      header_refusal || currency_refusal || format_refusal || held_decks_refusal || borrowed_file_refusal || household_lends_refusal
+      header_refusal || currency_refusal || format_refusal || held_decks_refusal || borrowed_refusal
     end
+
+    # The refusals of borrowed copies that the preview and the apply both judge, in their order.
+    def borrowed_refusal = borrowed_file_refusal || household_lends_refusal || borrowed_cap_refusal
 
     # A person's collection has no borrowed copies, so a file that lists any is refused there whole (spec 142 decision 14).
     # Read from version 5, the one version that has the form.
@@ -342,6 +347,19 @@ class CollectionImport
 
       reason = copies == 1 ? BORROWED_COPY : format(BORROWED_COPIES, ActiveSupport::NumberHelper.number_to_delimited(copies))
       refuse("borrowed_copies", "", reason)
+    end
+
+    # The copies borrowed of one card in one finish, condition and price paid stay within a lot's cap over every borrower and
+    # source (spec 142 decision 16): a return and a re-point join loans' lots and rely on it, so a file may not break it. A lot
+    # whose entry or quantity can't be read adds nothing here; its row's problem stops the file.
+    def borrowed_cap_refusal
+      return unless @account.shared? && @version >= 5
+
+      lent = @data["lots"].select { |lot| lot.is_a?(Hash) && lot["entry"].is_a?(Hash) && Location::Placement.borrowed?(lot["location"]) }
+      same = lent.group_by { |lot| ExportFormat::Rules.identity(lot.except("location"), @version) } # the identity without the place
+      return unless same.any? { |_identity, lots| lots.sum { ExportFormat::Rules.whole_number(it["quantity"]).to_i } > Lot::MAX_QUANTITY }
+
+      refuse("borrowed_cap", "/lots", BORROWED_OVER_CAP)
     end
 
     # In a collection of one's own, the first deck the apply would remove, or whose zone its change of format would drop,
