@@ -23,6 +23,28 @@ RSpec.describe "Bulk mode", type: :request do
     patch collection_selection_path, params: params.compact
   end
 
+  # Spec 141 AC-4.8: the lot goes after the send has read which shown rows are still in the collection.
+  it "ticks no row removed as the ticks are saved", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- the race, then its answer
+    gone = own("Card A")
+    kept = own("Card B")
+    start_bulk
+    allow(BulkSelection).to receive(:for).and_wrap_original do |find, *args|
+      find.call(*args).tap do |selection|
+        writes = 0
+        allow(selection).to receive(:transaction).and_wrap_original do |original, *targs, **options, &block|
+          Lot.find(gone.id).remove! if (writes += 1) == 1
+          original.call(*targs, **options, &block)
+        end
+      end
+    end
+
+    submit_bulk(go: "filter", shown: [ gone, kept ], ticked: [ gone, kept ])
+
+    expect(response).to have_http_status(:see_other)
+    follow_redirect!
+    expect([ ticked, BulkSelection::Mark.pluck(:lot_id), count_text ]).to eq([ [ kept.id ], [ kept.id ], "1 of 1 selected" ])
+  end
+
   describe "entering" do
     it "opens the table in bulk mode with the same filter and sort and nothing selected", :aggregate_failures do
       bolt = own("Lightning Bolt", quantity: 3)

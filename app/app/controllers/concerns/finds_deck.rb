@@ -1,4 +1,5 @@
-# Finds the deck, and a proxy of it, for the proxy controllers (spec 068): by the deck's location id and the proxy's id through
+# Finds the deck, and a proxy of it, for the controllers under a deck (the proxy controllers of spec 068, the check of spec
+# 079, the move of spec 141): by the deck's location id and the proxy's id through
 # the signed-in account, so another account's deck, a place's id, a zone's id, an id that isn't digits only and another deck's
 # proxy are all 404 (AC-1.7, AC-3.6). Nothing in a request names an account.
 module FindsDeck

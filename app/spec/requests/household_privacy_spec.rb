@@ -105,6 +105,7 @@ RSpec.describe "A household's privacy", type: :request do
       [ :get, deck_path(deck) ], [ :get, edit_deck_path(deck) ], [ :patch, deck_path(deck), { location: { name: "Taken" } } ], [ :delete, deck_path(deck) ],
       [ :get, new_deck_removal_path(deck) ], [ :get, edit_deck_format_path(deck) ], [ :patch, deck_format_path(deck), { deck: { format: "mtg/commander" } } ],
       [ :post, deck_selection_path(deck) ], [ :get, deck_check_path(deck) ],
+      [ :get, new_deck_crossing_path(deck) ], [ :post, deck_crossing_path(deck), crossing_fields(kind) ],
       [ :get, new_deck_zone_proxy_path(deck, "main") ],
       [ :post, deck_zone_proxies_path(deck, "main"), { proxy: { entry: theirs.card.external_key, finish: "nonfoil", quantity: "1" } } ],
       [ :get, edit_deck_proxy_path(deck, proxy) ], [ :patch, deck_proxy_path(deck, proxy), { proxy: { quantity: "5" } } ], [ :delete, deck_proxy_path(deck, proxy) ],

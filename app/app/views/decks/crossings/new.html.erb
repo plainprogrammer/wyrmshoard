@@ -1,0 +1,16 @@
+<% content_for :title, "Move deck · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(@deck) %>
+<main class="c-main c-page c-decks c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title">Move <%= @deck.name %> to <%= by_collection("the household collection", "your collection") %>?</h1>
+    <p><%= deck_move_sentence(@copies, @proxies) %> <%= by_collection("Everyone in the household can see and change it there.", "Only you can see it there.") %></p>
+    <% if @prices_change_currency %>
+      <p>Prices paid stay as written and are read in <%= other_collection.currency %> there.</p>
+    <% end %>
+    <div class="c-form__actions">
+      <%= button_to "Move deck", deck_crossing_path(@deck), params: { direction: other_kind, household_stamp: household_stamp }, class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", deck_path(@deck), class: "c-btn c-btn--secondary" %>
+    </div>
+  </section>
+</main>
+<%= render "layouts/tabbar", section: :decks %>

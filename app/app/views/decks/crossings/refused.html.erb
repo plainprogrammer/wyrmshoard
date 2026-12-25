@@ -1,0 +1,12 @@
+<% content_for :title, "Move deck · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(@blocked.deck_id) %>
+<main class="c-main c-page c-decks c-household">
+  <section class="c-confirm">
+    <h1 class="c-pagehead__title"><%= @blocked.name %> can't move yet</h1>
+    <p><%= deck_move_refusal(@blocked) %></p>
+    <div class="c-form__actions">
+      <%= link_to "Back to #{@blocked.name}", deck_path(@blocked.deck_id), class: "c-btn c-btn--secondary" %>
+    </div>
+  </section>
+</main>
+<%= render "layouts/tabbar", section: :decks %>
