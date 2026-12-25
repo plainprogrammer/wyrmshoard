@@ -22,6 +22,7 @@ commit.
 | The three new spec files | `05a62d6d`'s tree | 22 examples, 0 failures |
 | `spec/models/{catalog,prices,mtg,scanner,wish,deck,lot}`, `wish_spec`, `spec/migrations`, `spec/requests/{catalog,scanner}`, `footer_core_spec`, `project_config_spec` | `53e624aa` | 2,068 examples, 0 failures, 1 pending (no process status file on macOS) |
 | `bin/ci checks` | `53e624aa` | passed |
+| `bin/ci checks`, after merging `origin/main` at `fe04360a` (specs 131 and 132) | `853d853e` | passed |
 
 The full suite has not run locally on the final tree; the pre-push hook runs it.
 
