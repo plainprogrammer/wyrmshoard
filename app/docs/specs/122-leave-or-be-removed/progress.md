@@ -6,3 +6,10 @@ Ruling: Execution mode Native — the tasks run in sequence on one test database
 Ruling: Plan reviewed twice and approved, its findings fixed, no third round — round 1 had 2 major and 12 minor, round 2 had 1 minor and 2 nits — a defect both rounds missed shows at execution
 Phase: plan — complete — 2026-12-24
 Phase: execute — started — 2026-12-24
+Ruling: Leaving asks for itself whether the actor is alone, not Household::Joining.open_to? — who may join is a separate rule that spec 122 O3 can tighten — one more line that asks about the same memberships
+Task T1: complete — commits c478cc86..965f91d3 — tests: targeted 346 examples, 0 failures (implementer, T1 and T2 together)
+Task T2: complete — commits 965f91d3..db0aa192 — tests: household models and joining requests 72 examples, 0 failures
+Task T3: complete — commits db0aa192..8d3052de — tests: targeted 87 request and helper examples, 40 system examples, 0 failures (implementer, T3 and T4 together)
+Task T4: complete — commits 8d3052de..78915599 — tests: in T3's line
+Ruling: T6 also adds the household page to spec/system/small_controls_touch_floor_spec.rb — the design system README asks it of a page with a new small control and the plan missed it — one more page measured in a system spec
+Ruling: One push only, no records-only second push; verification.md says the full bin/ci runs in the pre-push hook and the image and upgrade checks in CI, figures go in the PR body and worker_done — coordinator msg_6e77a05ba0bb — a figure missing from the repository's record

@@ -88,6 +88,12 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
           <div class="c-menu__list"><a class="c-menu__item" href="#">Make manager</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove from household</a></div>
         </details>
       </li>
+      <li>
+        <div class="c-members__who">
+          <span class="c-members__name">Noor</span>
+          <span class="c-members__meta"><span class="c-tag">Manager</span> <span class="c-list__meta">joined 12 December 2026</span></span>
+        </div>
+      </li>
     </ul>
   </section>
   <section class="c-section">
@@ -104,7 +110,7 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 
 With a code, the Invitation code section holds the code, its expiry and "Withdraw code" (as in state 1) in place of "Create an invitation code".
 
-**Who sees the Leave section** (spec 122 decision 6, ruling P2). It is the page's last section, for every plain member, and for a manager only when the household has another manager. The only manager of a household with others sees none; the sample above, and its preview, draw the section as a manager sees it beside another manager. A household of one has neither it nor a row menu.
+**Who sees the Leave section** (spec 122 decision 6, ruling P2). It is the page's last section, for every plain member, and for a manager only when the household has another manager. The only manager of a household with others sees none; the sample above, and its previews, draw it for Ada beside a second manager, Noor, whose row has no menu. A household of one has neither it nor a row menu.
 
 **4. Two or more members, a plain member.** State 3 without "Rename", the row menus and the Invitation code section.
 
