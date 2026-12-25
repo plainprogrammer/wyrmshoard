@@ -32,3 +32,7 @@ Finding: CollectionImport::Apply reads the upload twice with the same SQL, so th
 Task T11: complete — commits d9522277..23efb3fa — tests: 558 request, model and format examples, 0 failures; import and export system specs 7, 0 failures
 Task T12: complete — commits 23efb3fa..bf862b2c — tests: bin/ci fast 6291 examples, 0 failures, 1 pending; 21 privacy examples, each seen failing under a temporary mutation
 Finding: a household file previewed in one own collection says two sentences that both begin This file holds a household collection, and another person export says This file holds your collection; both are decision 13 words, to raise with the coordinator — deferred
+Task T14: complete — commits d787eb34..84360d92 — tests: bin/ci fast 6311 examples, 0 failures, 1 pending; household system specs 54, 0 failures
+Task T13: complete — commits 84360d92..df20d490 — tests: bin/ci checks exit 0; document-reading and household specs 347, 0 failures
+Finding: a write already being answered when a removal commits can finish into the household collection and leave a working-state row there; written as a limit in tenancy-and-accounts.md, read from code and not reproduced — noted
+Ruling: docs/releasing.md holds releases until spec 127 merges — spec 123 Delivery forbids a release between the two pull requests and spec 122 lifted the hold it relied on — a release held that the maintainer did not ask to hold
