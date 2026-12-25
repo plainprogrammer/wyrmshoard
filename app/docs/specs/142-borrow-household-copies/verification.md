@@ -74,3 +74,14 @@ The deck page, the card page, the two return pages, the proxy's borrow page, Add
 ## Not covered
 
 - The guard that keeps borrowed lots out of the bulk move between collections is spec 140's (AC note under "Consumed from spec 139"): 140 had not merged.
+
+## Implementation review
+
+SPEC-ALIGNED
+
+A read-only reviewer on `opus`, high effort, over `git diff 1a65fbee...HEAD` at `109feec2`, 2026-12-25. No Blocking and no Major finding. Two Minor ones, both fixed in `9499674c`:
+
+1. A borrower's name holding U+0000 passed the format and the preview, and the apply answered 500 (SQLite refuses U+0000 in a statement, and the loans' insert quotes its values). The schema now refuses it, both copies; the export leaves it out of `borrowed_by`. Version 5 is unreleased, so the version stays.
+2. AC-9.2 had one stopping point only. A second example stops after `loans` is made, before its indexes, with one old check gone.
+
+The reviewer traced, and found sound: the re-read inside each write; the writes against specs 139 and 141; that no existing lot can become borrowed; that `loans.zone_id` is read only from the borrower's side; that no departure strands a loan; the import's second judgement inside its write; the migration's order; and that the closed-lot list fails for an unlisted write route. It executed nothing and saw no page rendered. It did not trace an Undo of a number entry, a scan or a Got it after a borrow has taken from the lot it added to, and did not measure speed on a large collection.
