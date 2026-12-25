@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Draft
-**Version:** 0.2.0
+**Version:** 0.3.0
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the household collection, the working collection, the drawn-for rule), [spec 113](../113-households-design-system/spec.md) (the move action, its page and its words; its ruling Q3), [spec 127](../127-household-collection-wording/spec.md) (the words inside the household collection and the two standing checks), [spec 032](../032-lot-in-a-location/spec.md) (Move copies), [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md)
@@ -46,10 +46,10 @@ It is the first write that touches two accounts. A wrong one shows a private car
 1. **The action** is spec 113's: on a lot's row menu on the card page, after "Move copies", "Move to household collection…" in the own collection and "Move to my collection…" in the household's. It shows only when households show. It is a page of its own beside Move copies, in the design system's [`MoveBetweenCollections`](../../design-system/components/MoveBetweenCollections.md) shape.
 2. **The direction is the destination's kind**, `personal` or `shared`, sent with every crossing write beside the drawn-for `kind`. For a move the source is the working collection, so a direction that is not the other kind is a 404. The page's GET takes no direction. No request names an account.
 3. **Who may cross:** the member whose two collections these are, between their own account and the shared account of the household they are a member of when the write runs. Every request passes the signed-in user. Another member's collection is never a source or a destination.
-4. **The page pins the household.** The move form carries `household_stamp`, a signed value of the household collection the page was drawn for. It is only compared, inside the write, with the household collection the member has then; it is never used to find anything. A page drawn in one household and sent after the member moved to another moves nothing and says "Nothing was changed. Reload the page and try again." Without it a private card could land in a household the page never named, since "No location" names no record there.
+4. **The page pins the household.** The move form carries `household_stamp`, which stands for the household collection the page was drawn for. It is an opaque keyed digest of that collection's id (under a purpose of its own, from `secret_key_base`, never credentials, with no expiry), so the page names no account. It is only compared, inside the write, with the digest of the household collection the member has then; it is never used to find anything. A page drawn in one household and sent after the member moved to another moves nothing and says "Nothing was changed. Reload the page and try again." Without it a private card could land in a household the page never named, since "No location" names no record there.
 5. **One write** ([ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md)): it takes the database's write lock first, then reads the membership and the two accounts, the source lot, the destination place and the destination's lot of the same identity. Everything it judges, it reads itself, past the request's query cache.
 6. **What crosses** is the copies: the printing, finish, condition, price paid as the number it is, and the count. **What never crosses**, in this or any crossing, is anything that belongs to the source: its bulk selection, its number-entry lines, scanner sitting entries and Got it record (which lose their pointer to the lot as when it is removed), and its wishes. **What this move leaves behind** besides: places (the destination's is picked from its own) and proxies (the source's deck keeps them).
-7. **A moved lot's id never crosses.** The destination gains the copies in its lot of that identity, or in a new row; the source's lot shrinks, or is removed when none are left. A new row is added at the time of the move; a merged row keeps the time it was added; a source lot that keeps copies keeps its own.
+7. **A moved lot's id never crosses.** The destination gains the copies in its lot of that identity, or in a new row; the source's lot shrinks, or is removed when none are left. A new row is added at the time of the move; a merged row keeps the time it was added; a source lot that keeps copies keeps its own. Every lot a crossing writes, in either collection, has its changed time set to the move's.
 8. **The cap** is the destination's: a lot there would not pass 9,999, or nothing moves. Identity is the lot's usual one, so copies merge with a destination lot of the same printing, finish, condition, price paid and place.
 9. **A bulk removal's Undo stays**, as after Move copies: the copies moved were not removed, and the lots it holds restore into the collection they came from.
 
@@ -82,14 +82,15 @@ It is the first write that touches two accounts. A wrong one shows a private car
 
 **As a** member **I want** a refused move to leave both collections as they were **so that** no card is lost or shown by mistake.
 
-- [ ] **AC-3.1** Given a lot of 3 When the copies sent are 0, 4, blank, -1, 2.5 or "x" Then the page answers 422 with "Choose from 1 to 3 copies." under Copies, and both collections are unchanged.
+- [ ] **AC-3.1** Given a lot of 3 When the copies sent are 0, 4, blank, absent, -1, 2.5 or "x" Then the page answers 422 with "Choose from 1 to 3 copies." under Copies, and both collections are unchanged.
 - [ ] **AC-3.2** Given the destination lot of that identity holds 9,998 When 2 copies are sent to it Then 422 with "One lot can hold at most 9,999 copies." under Copies, and both collections are unchanged.
 - [ ] **AC-3.3** Given a place id of the source collection, of another account, of a deck's own row, a removed one or one that is not an id When a move names it Then 404 and nothing changes.
 - [ ] **AC-3.4** Given another account's lot, another member's own lot, a lot of the other collection of the pair, or a lot removed meanwhile When its move page or move is requested Then 404 and nothing changes.
 - [ ] **AC-3.5** Given a move page drawn in one collection When it is submitted after the session switched Then nothing changes, the member lands on the card's page and reads the drawn-for alert (spec 123 decision 7).
-- [ ] **AC-3.6** Given households don't show (a person alone with nothing in a household collection) When the move page is requested, or a move is sent, by hand Then 404 and nothing changes.
+- [ ] **AC-3.6** Given households don't show (a person alone with nothing in a household collection) When the move page is requested, or a move is sent with no `kind` or their own, by hand Then 404 and nothing changes; with `kind=shared` the drawn-for rule answers first (spec 123 decision 7) and nothing changes.
 - [ ] **AC-3.7** Given a direction that is missing, the source's own kind or a word that is neither When a move is sent Then 404 and nothing changes.
-- [ ] **AC-3.8** Given a move page drawn while the member was in one household When the member has left it and joined another, and the form is sent Then no collection changes, and the card's page says "Nothing was changed. Reload the page and try again." A form with no stamp, or an altered one, is answered the same way.
+- [ ] **AC-3.8** Given a move page drawn in the own collection while the member was in one household When the member has left it and joined another, and the form is sent Then no collection changes, and the card's page says "Nothing was changed. Reload the page and try again." A form with no stamp, or an altered one, is answered the same way, whatever page the browser says it came from.
+- [ ] **AC-3.8a** Given a move page drawn in one household's collection When the member has left it and joined another, and the form is sent Then no collection changes: in their own collection, where a join leaves them, the drawn-for alert answers (spec 123 decision 7); switched into the new household's collection, the reload alert is shown on the collection page, since the lot is not there.
 - [ ] **AC-3.9** Given `Household::Crossing.write` When it is called for a user with no household collection, or with the stamp of another household's collection Then it raises `Refused` and writes nothing; and given a block that writes the destination and then raises Then neither account has changed.
 - [ ] **AC-3.10** Given a source lot whose finish or condition the catalog no longer offers When it is moved Then 422 with the lot's own message under Copies ("Finish isn't available for this printing", "Condition isn't a known condition"), and nothing changes.
 
@@ -108,7 +109,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 - [ ] **AC-5.2** Given a Got it's Undo that points at a lot When the lot's copies are moved so that fewer remain than were added Then the Undo answers that the copies have changed, and no row of the destination is touched.
 - [ ] **AC-5.3** Given a wish for the card in either collection When copies are moved Then no wish changes.
 - [ ] **AC-5.4** Given a pending bulk removal's Undo in the source When copies are moved and the Undo is used Then it restores what was removed, into the source.
-- [ ] **AC-5.5** Given a lot added days ago When some copies move into a new destination lot Then that lot's added time is now and the source lot keeps its own; when they merge into a destination lot Then it keeps its added time.
+- [ ] **AC-5.5** Given lots added and changed days ago When some copies move into a new destination lot Then that lot's added time is now and the source lot keeps its own; when they merge into a destination lot Then it keeps its added time; and every lot the move writes has a changed time of now.
 
 ## Functional Requirements
 
@@ -119,7 +120,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 
 ### FR-2: The design system and the words
 
-**Must:** use spec 113's markup, words and `c-household`, with no new CSS. The pages and lines pass spec 127's two standing checks. Each sentence that says "your" or "my" inside the household collection names the member's own collection, the destination, and is listed in the sweep with that reason. The table of result lines holds a partial move, which names the household collection; the whole-lot line of AC-2.4 is pinned beside it, since a crossing's line names the collection the copies went to.
+**Must:** use spec 113's markup, words and `c-household`, with no new CSS. The pages and lines pass spec 127's two standing checks and spec 123's crawl of drawn-for forms (`drawn_for_forms_spec.rb`). Each sentence that says "your" or "my" inside the household collection names the member's own collection, the destination, and is listed in the sweep with that reason. The table of result lines holds a partial move, which names the household collection; the whole-lot line of AC-2.4 is pinned beside it, since a crossing's line names the collection the copies went to.
 **Must not:** offer the action where households don't show.
 
 ### FR-3: Core stays collectible-agnostic
@@ -130,11 +131,11 @@ It is the first write that touches two accounts. A wrong one shows a private car
 
 | Name | Contract |
 |---|---|
-| `Household::Crossing.stamp(household_collection)` | The signed text a crossing page's form carries as `household_stamp` |
+| `Household::Crossing.stamp(household_collection)` | The opaque digest a crossing page's form carries as `household_stamp` (decision 4). The same collection always gives the same text, so a spec builds one with it |
 | `Household::Crossing.write(user:, to:, stamp:) { \|source, destination\| … }` | Opens one transaction (SQLite takes the write lock at its start), or joins the caller's, and runs the whole block with the query cache off. Inside, it reads the user's own account and the shared account of the household they are now in. Raises `Household::Crossing::Refused`, having written nothing, unless both exist, `to` is `"personal"` or `"shared"` and `stamp` is that shared account's. Yields the source (the other of `to`) and the destination, returns the block's value, and rolls back if the block raises. The block reads every row it judges itself, by id, through the two accounts, and never takes a record read before the call. A caller that has its own transaction lets an error leave the outermost one: it never rescues inside it and never raises `ActiveRecord::Rollback`, since no savepoint is taken |
-| `Lot::Crossing.new(user:, to:, stamp:, lot_id:, location_id:, copies:).call!` | Moves one lot's copies. `location_id` is the destination's place or zone, nil for none; `copies` nil means all the lot holds when read inside the write. Returns itself, with the count moved, the copies left, the destination lot and its place. Raises `ActiveRecord::RecordInvalid` (itself, with the message under `copies`), `ActiveRecord::RecordNotFound` (a lot or place not of that collection) or `Refused`; writes nothing on any of them. Joins a caller's transaction under the rule above |
-| `CrossesCollections` (controller concern, for a move out of the working collection) | 404 unless households show; the other kind and collection, for the page's picker, currency and stamp; 404 for a `direction` that isn't the other kind; a `Refused` lands where the drawn-for rule would, with the reload alert, in a method a controller may override |
-| `CollectionPagesHelpers` (spec support) | `crossing_pages(records)` and the write routes of controllers that include `CrossesCollections`: crawled and swept only when households show, since they are 404 otherwise. A later crossing adds its page there, its write to the table of result lines, and its sentences to the sweep's list |
+| `Lot::Crossing.new(user:, to:, stamp:, lot_id:, location_id:, copies:).call!` | Moves one lot's copies. `location_id` is the destination's place or zone, nil for none; `copies` nil means all the lot holds when read inside the write, and is for callers in code: a controller passes its field as text, so an absent one is blank. Returns itself, with the count moved, the copies left, the destination lot and its place. Raises `ActiveRecord::RecordInvalid` (itself, with the message under `copies`), `ActiveRecord::RecordNotFound` (a lot or place not of that collection) or `Refused`; writes nothing on any of them. Joins a caller's transaction under the rule above |
+| `CrossesCollections` (controller concern, for a move out of the working collection) | 404 unless households show; the other kind and collection, for the page's picker, currency and stamp; 404 for a `direction` that isn't the other kind; a `Refused` lands by the request's own address (`collection_landing(request.fullpath, account: Current.account)`: the card's page when the card is found through the working collection, else the collection), with the reload alert, in a method a controller may override. The write reads no record before `Household::Crossing`, so `Refused` comes before any 404 of a record |
+| `CollectionPagesHelpers` (spec support) | `crossing_pages(records)` and `crossing_write_routes` (the routes of controllers that include `CrossesCollections`). `pages(records)` adds the crossing pages only when households show for the member of `records[:account]`, asked on each call, since they are 404 otherwise; `write_routes` still lists crossing routes, and `drawn_for_forms_spec.rb`'s crawl subtracts `crossing_write_routes` when households don't show; the wording spec's route guard adds `crossing_pages(records)` always. The drawn-for crawl also expects `household_stamp` on every form that posts to a crossing route. A later crossing adds its page to `crossing_pages`, its write to the table of result lines and its sentences to the sweep's list |
 | The rule of what crosses | Decisions 6 and 7 and ADR 0038's: after a crossing, no record of the source refers to a row of the destination |
 
 A feature that moves many rows writes its own mover inside `Household::Crossing.write` and need not loop `Lot::Crossing`: the membership check, the stamp and the write lock stay in that one place. A feature that moves a row in place rather than making a new one (a deck's locations) removes every source pointer to it itself. Borrowing (#388) keeps a lasting tie between the two collections, which this spec does not rule: it amends ADR 0038.
@@ -154,6 +155,7 @@ No schema change. No new collector-owned data, so no export change.
 | `GET /lots/:lot_id/crossing/new` | 200, the move page, titled "Move copies · Wyrm's Hoard"; 404 as AC-3.4 and AC-3.6 |
 | `POST /lots/:lot_id/crossing` with `kind`, `direction`, `household_stamp`, `move[copies]`, `move[location_id]` | 303 to the card page (with `from` as the other lot pages carry it) and the result line; 422 with the field error; 404 as AC-3.3, AC-3.4, AC-3.6 and AC-3.7; a stale stamp as AC-3.8; a `kind` that is not the working collection's as spec 123 decision 7 |
 
+- The order of the answers: sign-in, the drawn-for rule, households show (404), the direction (404), then the write (the stamp, the lot, the place).
 - A crossing's refused or switched request lands on the card's page (spec 113 decision 4): `CollectionLanding` learns the new route.
 
 ## Non-Functional Requirements
@@ -181,7 +183,7 @@ No new data, per-account state or admin view. Cost per account: none.
 | Copies out of range, or past 9,999 at the destination | 422, the field error; nothing moves |
 | Another member moved or removed the lot meanwhile | 404, or the range error on what is left |
 | The destination place was removed meanwhile | 404 |
-| The member left or was removed meanwhile | The drawn-for alert, the reload alert, or 404; nothing moves |
+| The member left or was removed meanwhile | The drawn-for alert, the reload alert, or 404 (AC-3.6, AC-3.8, AC-3.8a); nothing moves |
 | The destination's currency was changed after the page was drawn | The move goes through; the price is read in the currency the collection has then (accepted: the hint said what was true when drawn) |
 | The same form sent twice (Back, then submit) | The second is judged on what is left and may move more copies, as Move copies does (accepted) |
 
@@ -200,7 +202,7 @@ None.
 
 ## Area docs this changes
 
-[Tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the crossing, its order and who may cross; the page's read of the other collection among the reads outside `Current.account`; "What a departure does" says a running request may finish its write, and a crossing can't), [collection and lots](../../architecture/collection-and-lots.md) (the move), the [design system](../../design-system/README.md)'s `MoveBetweenCollections` and `ItemPage`, `.claude/rules/multi-tenancy.md`.
+[Tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the crossing and who may cross; the page's read of the other collection among the reads outside `Current.account`; "What a departure does" says a running request may finish its write, and a crossing can't), [collection and lots](../../architecture/collection-and-lots.md) (the move), the [design system](../../design-system/README.md)'s `MoveBetweenCollections` and `ItemPage`, `.claude/rules/multi-tenancy.md`.
 
 ## Changelog
 
@@ -208,3 +210,4 @@ None.
 |---------|------|--------|
 | 0.1.0 | 2026-12-25 | First draft from #385, specs 113, 123, 127 and 032 |
 | 0.2.0 | 2026-12-25 | Review round 1 and spec 140's notes: the household stamp; the block's reads past the query cache; `Lot::CollectionMove` renamed `Lot::Crossing` with its full contract; what never crosses split from what this move leaves behind; added times; criteria AC-1.7 to 1.9, 2.4, 3.8 to 3.10, 5.5; supersessions corrected |
+| 0.3.0 | 2026-12-25 | Review round 2 and spec 140's notes: the outcomes of a change of household by direction (AC-3.8, 3.8a); the order of the answers and AC-3.6 for `kind=shared`; the stamp's definition; an absent copies field; changed times; how the standing crawls learn crossing pages |

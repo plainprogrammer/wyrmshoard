@@ -9,7 +9,7 @@ Proposed (2026-12-25, with spec 139).
 
 ## Context
 
-[ADR 0017](0017-row-level-tenancy-one-user-per-account.md) and [ADR 0036](0036-a-session-works-in-one-collection.md) give a request one collection: everything is read and written through `Current.account`, and another account's record is a 404. Moving cards between a member's own collection and the household's ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385) to [#388](https://github.com/plainprogrammer/wyrmshoard/issues/388)) needs a write of two. A mistake there shows a private card to the family, or takes one from its owner. Four features need the same answer to who may cross, in what order the rows are read and what is carried.
+[ADR 0017](0017-row-level-tenancy-one-user-per-account.md) and [ADR 0036](0036-a-session-works-in-one-collection.md) give a request one collection: everything is read and written through `Current.account`, and another account's record is a 404. Moving cards between a member's own collection and the household's ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385) to [#388](https://github.com/plainprogrammer/wyrmshoard/issues/388)) needs a write of two. A mistake there shows a private card to the family, or takes one from its owner. Four features need the same answer to who may cross, how the write is held and what is carried.
 
 ## Options considered
 
@@ -26,7 +26,7 @@ Proposed (2026-12-25, with spec 139).
 
 **A page drawn for another household**
 
-- **A. The form carries a signed value of the household collection it was drawn for, compared inside the write (chosen).** A member who left one household and joined another can't send their cards into the new one from an old page.
+- **A. The form carries an opaque keyed digest of the household collection it was drawn for, compared inside the write (chosen).** A member who left one household and joined another can't send their cards into the new one from an old page.
 - **B. Accept it, as [ADR 0036](0036-a-session-works-in-one-collection.md) accepts a stale form for the household.** There it writes a household's own page's data into another household; here it carries private cards to people the page never named, and a move to "No location", or of a whole selection, names no record that would 404.
 
 **The lock**
@@ -37,7 +37,7 @@ SQLite has one write lock per database file ([ADR 0016](0016-sqlite-in-every-env
 
 1. **A crossing is only between a member's own account and the shared account of the household they are a member of.** Both are found from the user, and every request passes the signed-in user. No request names an account, a household or a user.
 2. **Every write of two accounts goes through `Household::Crossing`,** which begins the write, reads past the query cache the membership and both accounts, refuses anything else with nothing written, and runs the caller's block inside the same transaction, with the query cache off throughout.
-3. **A crossing page pins its household** with a signed value that is compared and never looked up; a crossing whose value doesn't match is refused.
+3. **A crossing page pins its household** with an opaque keyed digest of the household collection's id, compared and never looked up; a crossing whose value doesn't match is refused.
 4. **What crosses is the thing moved, and nothing that describes the source:** for copies, the printing, finish, condition, price paid as written and the count. A place never crosses; the destination's is chosen from its own. Working state, Undo records, selections and wishes never cross.
 5. **After a move across, no record of the source refers to a row of the destination.** A move of copies never carries a lot's id across: the destination writes its own row. A feature that moves a row in place removes every such pointer itself, inside the crossing. These rules govern moves; a lasting tie between the two collections, such as a borrowed copy, is for the feature that needs it to add here.
 
