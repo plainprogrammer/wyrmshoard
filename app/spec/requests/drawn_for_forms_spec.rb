@@ -5,7 +5,7 @@ require "rails_helper"
 # sends; its guard is that every write route of a checked controller is posted to by some form it found, so a new write
 # form is either crawled or fails here.
 RSpec.describe "The collection a page's forms carry", type: :request do
-  # Routes the page's script sends, not a form: its kind is the scanner's own (spec 123 T9).
+  # Routes the page's script sends, not a form: it takes its kind from the scanner's shell (spec/requests/scanner/drawn_for_spec.rb).
   def script_sent = %w[scanner/readings#create]
 
   def html = Nokogiri::HTML5(response.body)

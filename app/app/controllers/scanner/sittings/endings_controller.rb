@@ -13,4 +13,9 @@ class Scanner::Sittings::EndingsController < ApplicationController
     flash[:sitting_summary] = sitting.end! if sitting
     redirect_to scanner_path, status: :see_other
   end
+
+  private
+    # Back to the scanner, which shows the alert on its after-add line, not to the landing table's page (spec 123,
+    # "The scanner's refusals").
+    def refuse_drawn_for(message) = redirect_to(scanner_path, status: :see_other, alert: message)
 end

@@ -7,7 +7,8 @@ import { loadArtIndex, matchArtwork } from "scanner/art"
 
 // Turns a captured frame or a picked photo into what the card says (spec 007 Stories 2–4). A picked photo is first searched
 // for the card, which is straightened into the guide's box (spec 009 Story 7); live frames aren't (AC-7.6). It cuts the
-// strips, reads them on the device, sends only the text and a reading key, and shows the Turbo Stream answer. One reading at
+// strips, reads them on the device, sends only the text, a reading key and the kind of collection the page was drawn for
+// (spec 123 decision 7), and shows the Turbo Stream answer. One reading at
 // a time. With art matching on (spec 011 Story 5) it loads the art index once the scanner has started, and a live capture
 // also sends its 10 nearest artworks (ids and distances, never a fingerprint). Dispatches card-reader:read ({ nameText,
 // collectorText, ms, key, outline, detectMs, warpMs, artworks, artMs, art, readyMs, strips, frame }) for measurement mode,
@@ -32,7 +33,7 @@ const NO_EDGE = "No card edge was found, so the photo was read as if framed like
 export default class extends Controller {
   static targets = [ "status", "main", "picker", "result", "unavailable", "reason", "retry", "engineRetry", "engineFailed",
     "frozen", "paneStatus", "added", "addedText", "failure", "signIn", "resend", "artStatus", "strip", "capture", "readName", "readLine", "band" ]
-  static values = { readingsUrl: String, enginePath: String, artIndexUrl: String, artSettings: Object }
+  static values = { readingsUrl: String, kind: String, enginePath: String, artIndexUrl: String, artSettings: Object }
 
   connect() {
     this.cameraLive = false
@@ -240,6 +241,7 @@ export default class extends Controller {
   // would clear the strip's texts and close the pane under an answer that is about to reopen it (spec 088 decisions 9, 11).
   async send({ nameText, collectorText, key, artworks }) {
     const body = new FormData()
+    body.append("kind", this.kindValue) // a reading is refused once the session works in the other collection (spec 123)
     body.append("reading[name_text]", nameText)
     body.append("reading[collector_text]", collectorText)
     body.append("reading[key]", key)

@@ -24,6 +24,13 @@ module ScannersHelper
     "#{index + 1} of #{pluralize(selection.total, noun)}"
   end
 
+  # The address of a selection frame's request (`GET /scanner/printings`) from a page of the working collection: it
+  # carries that collection's kind, which the request is checked against (spec 123 decision 7). Needs a signed-in request.
+  #
+  # @param params [Hash] the card's query, from `Scanner::Selection#link_params` or `#printings_params`
+  # @return [String]
+  def selection_printings_path(params) = scanner_printings_path(params.merge(kind: Current.account.kind))
+
   # The URL path under which the page loads the OCR engine's files, versioned by the engine's version (`WyrmsHoard::OcrEngine::VERSION`).
   #
   # @return [String]

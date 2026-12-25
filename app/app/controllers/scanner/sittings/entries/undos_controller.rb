@@ -21,4 +21,11 @@ class Scanner::Sittings::Entries::UndosController < ApplicationController
     render turbo_stream: [ say_in("scanner_list_status", refusal, alert: true), *added_line(refusal), *sitting_redraw(focus: :heading) ],
       status: :unprocessable_content
   end
+
+  private
+    # Said in the list's region and on the after-add line, which loses its Undo; the list isn't redrawn, since that would
+    # read the working collection's sitting into a page of the other (spec 123 decision 7).
+    def refuse_drawn_for(message)
+      render turbo_stream: [ say_in("scanner_list_status", message, alert: true), *added_line(message) ], status: :unprocessable_content
+    end
 end

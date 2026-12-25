@@ -13,7 +13,7 @@
   <div class="c-scanpane__adds">
     <div class="c-scanpane__add">
       <%= link_to "Show 20 more",
-            scanner_printings_path(selection.link_params(limit: selection.limit + Scanner::Selection::STEP, current: last.entry.external_key)),
+            selection_printings_path(selection.link_params(limit: selection.limit + Scanner::Selection::STEP, current: last.entry.external_key)),
             class: "c-btn c-btn--secondary", data: { turbo_frame: "scanner_selection", failure_message: "More printings couldn't be loaded. Tap “Show 20 more” again.", action: "scanner-reading#remember" } %>
     </div>
   </div>

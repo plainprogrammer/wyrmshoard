@@ -23,6 +23,9 @@ class Scanner::ReadingsController < ApplicationController
   end
 
   private
+    # A page drawn in the other collection is refused as any refusal that opens the pane (spec 123 decision 7).
+    def refuse_drawn_for(message) = refuse(message)
+
     # The streams that answer a resolved reading. A refusal that opens the pane is a visible alert in its region and leaves
     # `#scanner_result` empty; nothing read or no match is the status line's sentence and opens no pane (spec 088 decision 11).
     def answer(reading, key)
