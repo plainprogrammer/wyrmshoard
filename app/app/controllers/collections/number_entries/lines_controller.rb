@@ -8,8 +8,7 @@ class Collections::NumberEntries::LinesController < ApplicationController
     set_choice
     return redirect_to(page_path, status: :see_other) unless @choice.chosen?
 
-    @line = NumberEntry::LineForm.new(**line_params, set: @choice.set, language: @choice.language, account: Current.account,
-      destination:)
+    @line = line_form
     return render_page(status: :unprocessable_content) if @line.blank_number? || @line.choice? || @line.invalid?
 
     added = NumberEntry.add!(account: Current.account, user: Current.user, **@line.add_attributes)
@@ -18,9 +17,21 @@ class Collections::NumberEntries::LinesController < ApplicationController
     # A wish's cap has its own sentence, with what is already wanted (spec 118 AC-2.8).
     flash.now[:alert] = error.record.is_a?(Wish) ? error.record.errors[:quantity].first : Lot::FULL_MESSAGE
     render_page(status: :unprocessable_content)
+  rescue ActiveRecord::InvalidForeignKey
+    # The location went after the line was judged, removed or moved away with its deck (spec 141 AC-4.8). A new form reads
+    # the locations again, so its Location field says what it says of one already gone. A line that still passes failed for
+    # another reason, which is not answered here.
+    @line = line_form
+    raise if @line.valid?
+
+    render_page(status: :unprocessable_content)
   end
 
   private
+    def line_form
+      NumberEntry::LineForm.new(**line_params, set: @choice.set, language: @choice.language, account: Current.account, destination:)
+    end
+
     # Said from the stored line, so a replayed request answers as the first did. A wish line adds what is now wanted when
     # that is more than the line itself (spec 118 AC-2.3). The household collection is named where the line went there
     # (spec 127 AC-2.1).

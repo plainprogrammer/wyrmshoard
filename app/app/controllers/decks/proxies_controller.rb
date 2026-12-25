@@ -8,6 +8,10 @@ class Decks::ProxiesController < ApplicationController
   before_action :set_zone, :require_vocabulary, only: %i[new create]
   before_action :set_proxy, only: %i[edit update destroy]
 
+  # The zone went after it was found, removed or moved away with its deck: the foreign key refused the write (spec 141
+  # AC-4.8).
+  rescue_from(ActiveRecord::InvalidForeignKey) { raise ActiveRecord::RecordNotFound }
+
   # The chooser (a search of the deck's collectible type), or with `entry` the form for that printing.
   def new
     return render_form(Deck::Proxy::Addition.new(account: Current.account, zone: @zone, entry: find_entry(params[:entry]))) if params[:entry].present?
