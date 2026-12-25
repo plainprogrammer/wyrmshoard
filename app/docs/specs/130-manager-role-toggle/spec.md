@@ -9,6 +9,7 @@
 **Branch:** `130-manager-role-toggle`
 **Issue:** [#383](https://github.com/plainprogrammer/wyrmshoard/issues/383), households lane
 
+**Plan:** retired in `54c05df4e6fcfd53bf41a52944a13e56201723cf`; read it with `git show 54c05df4e6fcfd53bf41a52944a13e56201723cf^:./docs/specs/130-manager-role-toggle/plan.md`
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---

@@ -8,6 +8,7 @@
 **Branch:** `132-admin-price-refresh-log`
 **Issue:** [#367](https://github.com/plainprogrammer/wyrmshoard/issues/367)
 **Builds on:** [`prices.md`](../../architecture/prices.md), [spec 089](../089-daily-price-refresh/spec.md) (the daily refresh and its run record), [spec 111](../111-price-refresh-run-record/spec.md) (what a run measures; it leaves this page and the wording of its figures to #367), [spec 119](../119-price-history-level/spec.md) (what a run records of history), [spec 015](../015-admin-catalog-and-jobs/spec.md) (the admin catalog and jobs pages)
+**Plan:** retired in `f15a2e2b34c51a1a1bf73868e28d85c4135c5341`; read it with `git show f15a2e2b34c51a1a1bf73868e28d85c4135c5341^:./docs/specs/132-admin-price-refresh-log/plan.md`
 **Frozen:** the current rules are in [`prices.md`](../../architecture/prices.md), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---
