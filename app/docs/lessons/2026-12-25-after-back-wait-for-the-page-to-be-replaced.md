@@ -19,8 +19,9 @@ reproduce the failure; only a Back that landed about 30 ms late did (10 ms and 6
 
 ## What to do next time
 
-Mark the page before going Back and wait for the mark to go: set `document.body.dataset.beforeBack`, call
-`page.go_back`, expect no `body[data-before-back]`, then assert the destination. To reproduce such a flake, replace
+Mark the page before going Back and wait for the mark to go: call `wait_for_turbo_idle` (so that a visit still on its
+way doesn't take the mark with it), set `document.body.dataset.beforeBack`, call `page.go_back`, expect no
+`body[data-before-back]`, call `wait_for_turbo_idle` again, then assert the destination. To reproduce such a flake, replace
 `page.go_back` in an uncommitted copy with `setTimeout(() => history.back(), N)` run in the page, and sweep N.
 
 ## Signals to watch for
