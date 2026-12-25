@@ -97,9 +97,9 @@ module HouseholdsHelper
   end
 
   # What an admin is told when a refused delete can no longer say why, because the household changed in between (#577).
-  # It names the household by its stored name.
+  # It names the household by its stored name, the one that refused: the user's refusal has read it into `membership`.
   #
-  # @param user [User] the user who wasn't deleted
+  # @param user [User] a user whose delete the model has just refused
   # @return [String]
   def changed_household_sentence(user)
     "#{user.membership.household.name} changed just now, so nothing was deleted. Try again."

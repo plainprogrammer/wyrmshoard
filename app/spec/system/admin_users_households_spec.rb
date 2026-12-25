@@ -61,7 +61,8 @@ RSpec.describe "Households on the admin users page, with long names", type: :sys
 
       expect(page).to have_css(".c-status__message--alert", text: "#{"H" * 100} changed just now, so nothing was deleted. Try again.")
     end
-    expect(narrow_frame_fits?).to be(true)  end
+    expect(narrow_frame_fits?).to be(true)
+  end
 
   it "shows each listed household's name, members and copies at 360px (AC-1.9)", :aggregate_failures do
     open_in_narrow_frame(admin_users_path, width: 360, ready: "main")

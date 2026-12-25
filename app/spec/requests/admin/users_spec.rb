@@ -313,8 +313,8 @@ RSpec.describe "User administration", type: :request do
       end
     end
 
-    # Each change leaves every row in place but the one the departure makes, so "nothing was deleted" is the user, their
-    # account and their membership still being there.
+    # A change may add or remove rows of its own, so "nothing was deleted" is the user, their account and their membership
+    # still being there.
     def expect_nothing_deleted
       expect(response).to redirect_to(admin_users_path).and have_http_status(:see_other)
       expect(flash[:alert]).to eq(words)
@@ -347,6 +347,34 @@ RSpec.describe "User administration", type: :request do
       delete admin_user_path(ada)
 
       expect_nothing_deleted
+    end
+
+    # A collection's refusal comes before anything has read the user's household, so it is read while the delete is refused.
+    it "names the household that refused, though another admin has deleted the user since", :aggregate_failures do
+      held = create(:lot, account: ada.membership.household.ensure_shared_account!)
+      after_refusal(lambda do
+        held.destroy!
+        User.find_by!(id: ada.id).destroy!
+      end)
+
+      delete admin_user_path(ada)
+
+      expect(response).to redirect_to(admin_users_path).and have_http_status(:see_other)
+      expect(flash[:alert]).to eq(words)
+    end
+
+    it "names the household that refused, though the user has joined another since", :aggregate_failures do
+      noor = create(:user, name: "Noor")
+      held = create(:lot, account: ada.membership.household.ensure_shared_account!)
+      after_refusal(lambda do
+        held.destroy!
+        join_household(User.find_by!(id: ada.id), of: noor)
+      end)
+
+      delete admin_user_path(ada)
+
+      expect(flash[:alert]).to eq(words)
+      expect(User.exists?(ada.id)).to be(true)
     end
 
     it "names the household by its stored name, which the users page shows as text", :aggregate_failures do
