@@ -522,7 +522,10 @@ bin/rails "catalog:status[mtg]"   # Kamal: bin/kamal catalog-status
   that stops making progress for 15 minutes; pressing **Refresh now** then starts it again.
 - **Jobs page:** `/admin/jobs` lists the app's background jobs that failed, are running, are
   queued or are scheduled. A failed job shows its error and backtrace, and can be retried or
-  discarded there. Both pages are for admins only.
+  discarded there.
+- **Price refreshes page:** `/admin/price_refreshes` lists the daily price refresh's runs, newest
+  first: what each one changed, why it failed or was skipped, the size of the prices database after
+  it and the days with no run. It only reads. All three pages are for admins only.
 
 - **Schedule:** in production the catalog refreshes weekly, on Mondays at 03:15 UTC
   (`config/recurring.yml`). A scheduled run is skipped when the same Scryfall file and

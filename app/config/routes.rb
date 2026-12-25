@@ -155,6 +155,7 @@ Rails.application.routes.draw do
       resource :deletion, only: :new, module: :users
     end
     resource :sign_up_setting, only: :update
+    resources :price_refreshes, only: :index # spec 132: the price refresh log, read only
 
     # Catalog operations and background jobs (spec 015).
     resource :catalog, only: :show do

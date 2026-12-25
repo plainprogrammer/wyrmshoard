@@ -1170,6 +1170,29 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-admin__households { margin-top:var(--space-6); }
 .c-admin__households .c-section__title { margin-bottom:var(--space-2); }
 
+/* ---------- Price refresh log (spec 132) ---------- */
+/* One row a run, in a c-list for its dividers. The export makes a c-list row a centred flex line with a floor and its own
+   padding, and a run is several blocks, so both kinds of row take block flow here. A row of missed days is not a run: it
+   sits on the sunken surface in muted ink. */
+.c-runlog__list > .c-runlog__run { display:block; min-height:0; padding:var(--space-3) 0; }
+.c-runlog__list > .c-runlog__gap { display:block; min-height:0; padding:var(--space-2); color:var(--ink-muted); background:var(--surface-sunken); overflow-wrap:anywhere; }
+/* A source name, a file name or a stored reason may be one long unbroken string, so each line breaks inside a word. */
+.c-runlog__head { display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-3); overflow-wrap:anywhere; }
+.c-runlog__status { font-weight:600; }
+/* Every paragraph of a row, the one holding the link to the failed jobs among them, sits the same step below the line above. */
+.c-runlog__run p { margin:var(--space-1) 0 0; }
+.c-runlog__reason, .c-runlog__counts, .c-runlog__size { overflow-wrap:anywhere; }
+.c-runlog__details { margin-top:var(--space-2); }
+.c-runlog__details > summary { cursor:pointer; overflow-wrap:anywhere; }
+.c-runlog__details > summary:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+.c-runlog__details > .c-details { margin-top:var(--space-2); }
+/* The summary is the whole tap target of the disclosure, and the link to the failed jobs stands alone on its line, so both
+   take the floor on a touch screen. */
+@media (pointer: coarse) {
+  .c-runlog__details > summary { min-height:var(--touch-floor); box-sizing:border-box; }
+  .c-runlog__run p > a { display:inline-flex; align-items:center; min-height:var(--touch-floor); }
+}
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

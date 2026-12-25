@@ -1,0 +1,32 @@
+<%# locals: (run:, collectible_type:) %>
+<%# One run of the log. It asks the run for no association: the source is the page's, and a read per row would cost one. %>
+<%= tag.li class: "c-runlog__run", id: dom_id(run) do %>
+  <div class="c-runlog__head">
+    <%= utc_time(run.started_at) %>
+    <span class="c-runlog__status"><%= price_run_status(run) %></span>
+  </div>
+  <% if (reason = price_run_reason(run, collectible_type)) %>
+    <p class="c-runlog__reason"><%= reason %></p>
+  <% end %>
+  <% if (counts = price_run_counts(run)).any? %>
+    <p class="c-runlog__counts"><%= counts.join(" · ") %></p>
+  <% end %>
+  <% if run.status == "failed" %>
+    <%# The list is of every failed job: the run's own may have been retried or discarded since (spec 132 AC-2.6). %>
+    <p><%= link_to "Failed jobs", admin_jobs_path(status: "failed") %></p>
+  <% end %>
+  <% if (size = price_run_database_size(run)) %>
+    <p class="c-runlog__size">Prices database <%= size %></p>
+  <% end %>
+  <% if (figures = price_run_figures(run)).any? %>
+    <details class="c-runlog__details">
+      <%# Hidden words name the run, so no two disclosures of a page share a name; the shown words still begin it. %>
+      <summary>Run details<span class="c-sr">, <%= price_run_moment(run) %></span></summary>
+      <dl class="c-details">
+        <% figures.each do |label, value| %>
+          <div><dt><%= label %></dt><dd><%= value %></dd></div>
+        <% end %>
+      </dl>
+    </details>
+  <% end %>
+<% end %>
