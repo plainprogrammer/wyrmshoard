@@ -16,3 +16,5 @@ Task T4: complete — commits 3c51550e..3c51550e — tests: promotion, helper an
 Task T5: complete — commits 0347acb4..0347acb4 — tests: demotion, promotion and drawn-for specs, 68 examples, 0 failures
 Task T6: complete — commits 835ca48e..835ca48e — tests: roles page, removal, households, reads and demotion specs, 56 examples, 0 failures
 Task T7: complete — commits a7fb838f..a7fb838f — tests: leaving, households, joining, roles page and reads specs, 77 examples, 0 failures
+Ruling: The review runs before the integration wave and is recorded in verification.md, not evidence.md — test runs are on hold, and the project's rule names verification.md; no coverage command is declared, so the reviewer lists changed branches by hand — a fix from the integration runs would go unreviewed
+Phase: review — started — 2026-12-25
