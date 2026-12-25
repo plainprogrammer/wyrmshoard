@@ -75,6 +75,11 @@ module WyrmsHoard
     # written in the class would override the configured one.
     config.action_mailer.default_options = { from: "from@example.com" }
 
+    # Action Mailer logs nothing, in any environment (spec 126 decision 9): a failed delivery's line quotes the server's
+    # reply, which can name the recipient, and its debug line is the whole message, a reset link included. A job that
+    # sends mail logs its own line.
+    config.action_mailer.logger = nil
+
     # Fields render unwrapped when a record has errors; the views draw them (spec 044, ADR 0026).
     config.action_view.field_error_proc = ->(html_tag, _instance) { html_tag }
   end
