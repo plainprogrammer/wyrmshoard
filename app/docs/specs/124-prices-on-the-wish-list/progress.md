@@ -23,3 +23,4 @@ Task T8: complete — commits 452756dc..452756dc — tests: bin/yard doc without
 Phase: execute — complete — 2026-12-24
 Ruling: the implementation review is recorded in verification.md, with no coverage run, evidence.md or sign-off question — the repository declares no coverage command and the coordinator's brief names verification.md and gates the pull request — cost if wrong: an evidence file to add
 Fix: review-1 — the sort's comment, three tests and the preview sentence — 217 examples, 0 failures
+Handoff: execute — done: tasks T0 to T8, review and fixes, distillation — next: one push, draft PR, CI, ready, worker_done — open: rulings 1a 2a 3a are the maintainer's to veto
