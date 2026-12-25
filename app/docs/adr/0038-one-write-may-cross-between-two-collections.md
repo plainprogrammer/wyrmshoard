@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-12-25, with spec 139).
+Accepted (2026-12-25, with spec 139).
 
 **Date:** 2026-12-25
 **Feature:** 139-move-copies-between-collections
@@ -31,7 +31,7 @@ Proposed (2026-12-25, with spec 139).
 
 **The lock**
 
-SQLite has one write lock per database file ([ADR 0016](0016-sqlite-in-every-environment.md)), and Rails 8.1 begins a transaction IMMEDIATE, so a crossing holds it from its first read: nothing can change a membership, an account or a lot between what it judged and what it wrote, and two crossings can't deadlock. No row lock is taken.
+SQLite has one write lock per database file ([ADR 0016](0016-sqlite-in-every-environment.md)), and Rails 8.1 begins a transaction IMMEDIATE, so a crossing holds it from its first read: nothing can change a membership, an account or a lot between what it judged and what it wrote, and two crossings can't deadlock. No row lock is taken. A transaction opened as not joinable is begun deferred, so a crossing does not rely on its caller: its first statement is a write that touches no row, which takes the lock, or fails when the caller's snapshot is stale.
 
 ## Decision
 
