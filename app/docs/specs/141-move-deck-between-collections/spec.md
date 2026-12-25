@@ -54,7 +54,7 @@ A household keeps one collection together beside each member's own (spec 123), b
 6. **The words are spec 113's** (decisions 8, 9 and 11). This spec adds two first sentences it does not give: for a deck with proxies and no copies, "It moves whole, with 2 proxies in its zones.", and for an empty deck, "It moves whole. Its zones are empty."
 7. **The other collection is found from the member**, never named by an id in a request (ADR 0036). A move carries a direction.
 8. **The rows are made again.** The destination gets a new deck location, `decks` row, zones, lots and proxies, and the source's are deleted in the same write. So the deck has a new address, its old one answers 404 everywhere, and everything that held the id of a moved row (a stale request, a stored filter, an Undo, a list line) finds nothing: the existing foreign keys and lookups do what they do when a row is removed. Keeping the ids was rejected: a request that had read a zone, a lot or a proxy before the move could then write across the two collections, and moving a deck back would revive filters and Undos that had ended.
-9. **A write that loses the race with a move is refused, not broken.** Number entry's add and the scanner's Set answer a location that vanished under them as they answer one that was already gone; today each raises, for a removed place too.
+9. **Three writes would break in a race with a move, and each is fixed.** Editing a lot reads it again under the write lock and answers 404 when it has gone: today an edit that merges with a twin lot would add the moved copies to it, so they would be in both collections. Adding a proxy answers 404 when the zone has gone, and number entry's add and the scanner's Set answer as for a location that was already gone: today each of the three raises a server error.
 
 ## User Stories
 
@@ -129,8 +129,8 @@ Every criterion here holds for the member who moved the deck and for another mem
 - [ ] **AC-4.5** Given a bulk selection with lots of the deck ticked, or "Select all" under a filter for the deck or one of its zones When the deck moves and a bulk action is then requested Then no moved lot is changed, moved or removed, and where nothing else is selected the request answers as it does for lots that are gone (an action's page asks to select an item; a submitted action says the selected items are no longer in the collection, spec 127 decision 6).
 - [ ] **AC-4.6** Given a bulk removal of copies that were in the deck's zones, not yet undone When the deck moves and Undo is pressed Then the copies come back in the source with no location and the message counts them, as after the deck's removal (spec 032 P5).
 - [ ] **AC-4.7** Given any address or form that names the deck or a zone of it (a collection filter, a bulk move, number entry, the lot form, Move copies, Add to deck, Got it, the scanner) When it is requested or sent after the move Then it behaves as for a removed location: nothing is written into the moved deck.
-- [ ] **AC-4.8** Given any request, in either collection, that read the deck, a zone, a lot or a proxy of it before the move and writes after it When it writes Then no lot or proxy of one collection is in a location of the other and no moved row is changed or deleted: the request writes nothing, answering 404 or the sentence it gives for a location that is gone, or what it writes is in no location. None answers with a server error.
-- [ ] **AC-4.9** Given an import preview made in either collection before the move When it is applied after it Then the apply is judged against its collection as that is after the move, by spec 028's rules: stale, with the new preview shown, where the move changed its plan; otherwise as it would be had there been no move. It writes nothing of the other collection.
+- [ ] **AC-4.8** Given any request, in either collection, that read the deck, a zone, a lot or a proxy of it before the move and writes after it When it writes Then no lot or proxy of one collection is in a location of the other, no copy or proxy the deck held is added to the source, and no moved row is changed or deleted: the request writes nothing of the deck, answering 404, the sentence it gives for a location that is gone, or as it answers today for a record removed under it, or what it writes is in no location. None answers with a server error.
+- [ ] **AC-4.9** Given an import preview made in either collection before the move When it is applied after it Then the apply is judged against its collection as that is after the move, by spec 028 decision 13 in its order (refused, nothing to change, stale with the new preview, applied). It writes nothing of the other collection.
 
 ### Story 5: The rest of each collection follows
 
@@ -179,7 +179,7 @@ Every criterion here holds for the member who moved the deck and for another mem
 No schema change is required by this spec. After a move (decision 8):
 
 - the destination holds a new top-level location with a new `decks` row, new zones as its child locations, and a new lot or proxy for each one the deck had, all of the destination account;
-- each new lot's `lot_key` is built by `Lot.key_for` with its new zone's id (ADR 0025);
+- each new lot's `lot_key` equals what `Lot.key_for` gives for its new zone's id (ADR 0025);
 - the source's deck location, `decks` row, zones, lots and proxies are deleted, so what referred to them is emptied or removed by the foreign keys that exist.
 
 ### Interface Contracts
@@ -201,7 +201,7 @@ Spec 139 has no draft on 2026-12-25, so each row is this spec's assumption. Befo
 | C2 | The cross-account write: ADR 0038's lock order, where the two accounts are locked and read again, and the class that holds the rule | One immediate transaction, both accounts and the member's membership read again inside it |
 | C3 | The answer to a direction that isn't the other collection, and to a destination the member doesn't have | 404, nothing written |
 | C4 | How the standing checks allow "your collection" named as a destination from inside the household collection, in pages and result lines | A listed exception with its reason in each check |
-| C5 | How source working state that points at departing lots is ended | A shared step this spec reuses if spec 139 has one, else this spec's own |
+| C5 | How spec 139 ends source working state that points at departing lots | Nothing of it is needed here: decision 8's foreign keys end it. Checked only so the two specs read alike on screen |
 | C6 | The address and controller naming of a move, and the currency paragraph's one home | The assumed addresses above, the controller under `decks/` so that a drawn-for refusal lands on Decks (`CollectionLanding`); one shared helper for the paragraph |
 | C7 | What a move between collections does to a lot's `changed_at` | It is unchanged, for copies and decks alike |
 | C8 | Any record spec 139 stores that names a lot or a location, such as an Undo of a move | It stores none; if it does, this spec's move ends it as Story 4 does |
@@ -211,7 +211,7 @@ Spec 139 has no draft on 2026-12-25, so each row is this spec's assumption. Befo
 
 ### Performance
 
-- The number of statements a move runs does not grow with the deck's lots, copies or proxies, and the confirmation page's does not either.
+- A move writes its lots and proxies in batches, so its statements never grow one per lot or proxy; none grows with a lot's quantity. The confirmation page's queries do not grow with the deck.
 
 ### Security
 
