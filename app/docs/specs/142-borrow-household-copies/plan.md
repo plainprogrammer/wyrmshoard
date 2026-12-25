@@ -149,6 +149,7 @@ Run it without the `pending` line and confirm it fails, then add the line (T2 re
 
 **Files:**
 - Modify: `app/models/loan/borrowing.rb`, `app/models/loan/returning.rb`
+- Modify also: `spec/deck_core_spec.rb` (1 more file)
 - Create: `app/models/loan/repoint.rb`, `spec/models/loan/borrowing_spec.rb`, `spec/models/loan/returning_spec.rb`, `spec/models/loan/repoint_spec.rb`
 
 **Interfaces:**
@@ -264,7 +265,7 @@ Run it without the `pending` line and confirm it fails, then add the line (T2 re
   - `Deck::Proxy::BorrowCopies < Deck::Proxy::UseCopies`, `.new(proxy:, user:, stamp:, typed: {}, shown: {})`: `source` is the household account the crossing yields (never read again through the user), `write` is the crossing, `reread` finds the proxy again through the own account, `move!` borrows into the proxy's zone.
   - `GET /decks/:deck_id/proxies/:proxy_id/borrowing/new`, `POST /decks/:deck_id/proxies/:proxy_id/borrowing`; the controller includes `CrossesCollections` and `FindsDeck` (whose reads before the action only decide the 404; the write trusts none of them and reads again inside the crossing), and is 404 in a household session.
   - `Deck::Page#household_free?(entry) -> Boolean`: whether the owner's household holds a free copy of the card; one statement for all rows of the page, asked only when the view asks.
-- `crossing_pages(records)` lists by the records' kind: the lot crossing for both, this page and T8's for one's own only.
+- The new page is an own-collection one: it joins `loan_pages` and the own kind's `pages` (Global Constraints); `crossing_pages` keeps the lot crossing alone.
 
 **Test cases:**
 - `"Use a household copy" follows spec 070's items`; absent with no free household copy, households not showing, or in a household session (AC-2.1).
