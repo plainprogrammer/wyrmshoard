@@ -5,7 +5,7 @@
 
 An export is one file that holds one collection: its profile, the currency its prices are in, the locations it is kept in, from version 4 its decks and the proxies in them, every lot in it, and from version 5 its wishes. The collection is one collector's own or, from version 5, the one a household keeps together.
 
-- **A collector's file is personal.** It contains your name and your email address. It never contains your password. A household collection's file names the household and none of its members.
+- **A collector's file is personal.** It contains your name and your email address. It never contains your password. A household collection's file names the household and none of its members, but for a member who has [borrowed copies](#borrowed-lots).
 - **It is complete.** The file contains everything needed to rebuild your collection on another Wyrm's Hoard instance.
 - **It is yours.** It is plain JSON, and it names every item so that a person can read it without Wyrm's Hoard.
 
@@ -94,9 +94,9 @@ The second, from version 5, is a household's collection:
 |---|---|---|
 | `household_name` | A string that isn't blank | The name of the household whose collection the file holds. |
 
-A profile with `household_name` has none of `name`, `email_address` and `collection_view`, and a profile without it has all three; a file with a `household_name` beside any of the three, or with neither form, is not well-formed. The file names no member of the household. Versions 1 to 4 define no `household_name`, so there it is a field a reader ignores.
+A profile with `household_name` has none of `name`, `email_address` and `collection_view`, and a profile without it has all three; a file with a `household_name` beside any of the three, or with neither form, is not well-formed. The profile names no member of the household; a [borrowed lot](#borrowed-lots) names the member who has it. Versions 1 to 4 define no `household_name`, so there it is a field a reader ignores.
 
-A file of either form holds the same kinds of data, and a reader may apply either to a collector's own collection or to a household's. Wyrm's Hoard applies neither a name nor a household's name, and says whose file it is before it applies one to the other kind of collection.
+A file of either form holds the same kinds of data, but for [borrowed lots](#borrowed-lots), which a household's alone holds, and a reader may apply either to a collector's own collection or to a household's. Wyrm's Hoard applies neither a name nor a household's name, says whose file it is before it applies one to the other kind of collection, and applies a file with a borrowed lot to a household collection only.
 
 A file never carries a password in any form, a role on the instance, sign-in sessions, or the dates an account or its user were created.
 
@@ -121,11 +121,26 @@ A collector owns lots, not single copies ([ADR 0019](../adr/0019-lot-as-the-unit
 | `finish` | A string that isn't blank, or `null` | The finish of the copies, as the collectible type names it. |
 | `condition` | A string that isn't blank, or `null` | The condition of the copies, as the collectible type names it. |
 | `price_paid` | A string in the form below, or `null` | What the collector paid for **one copy**, in the file's currency. |
-| `location` | `null`, a [name](#names) of one of the file's locations, or from version 4 an object `{ "deck": …, "zone": … }`; version 3 | Where the copies are kept, written as the instance stores the name (NFC): `null` for a lot in no place, the name of one of the file's locations for a lot in a place, and for a lot in a deck's zone an object whose `deck` is the name of one of the file's decks and whose `zone` is the key of one of that deck's zones. Never the empty string. |
+| `location` | `null`, a [name](#names) of one of the file's locations, from version 4 an object `{ "deck": …, "zone": … }`, or from version 5 an object `{ "borrowed_by": …, "from": … }`; version 3 | Where the copies are kept, written as the instance stores the name (NFC): `null` for a lot in no place, the name of one of the file's locations for a lot in a place, for a lot in a deck's zone an object whose `deck` is the name of one of the file's decks and whose `zone` is the key of one of that deck's zones, and for a household's [borrowed lot](#borrowed-lots) an object that says who has it and where it came from. Never the empty string. |
 | `added_at` | A [time](#times) | When the lot was added to the collection. |
 | `changed_at` | A [time](#times) | When the lot was last changed. Never earlier than `added_at`. |
 
 From version 3 all eight fields are always present, and a lot without `location` is not well-formed; a reader never reads a missing `location` as `null`. A lot of version 1 or 2 has the first seven and says nothing about its place: a reader reads it as in no location, because applying a file restores a collection, and a `location` on such a lot is a field the version doesn't define and is ignored. The format gives `finish` and `condition` no meaning of its own; the collectible type does ([Collectible types](#collectible-types)). A file says nothing about a single copy within a lot.
+
+### Borrowed lots
+
+A household lends copies of its collection to its members (spec 142). The copies stay the household's, so its file holds them; the member's own file doesn't. From version 5 a borrowed lot's `location` is an object:
+
+| Field | Value | Meaning |
+|---|---|---|
+| `borrowed_by` | A string that isn't blank, of at most 100 code points | The name of the member who has the copies, as it is stored. It is not reshaped as a location's [name](#names) is. |
+| `from` | A [name](#names) of one of the file's locations, or `null` | The place the copies were borrowed from, where they belong when they come back; `null` for copies borrowed from no place, or from a place since removed. |
+
+```json
+{ "borrowed_by": "Sam Porter", "from": "Blue binder" }
+```
+
+Both fields are present, and the object has no others: it names no deck, so a file says who has a card and never what for. Wyrm's Hoard writes it in a household collection's file only. Lots that share the entry, finish, condition and price paid, the comparison key of `borrowed_by` and the source are one lot of the file, with the summed quantity, the earliest `added_at`, the latest `changed_at` and the name as the oldest of them spells it. A writer never writes it elsewhere; what a reader does with it in a collector's own collection is the reader's decision, and Wyrm's Hoard applies a file that holds one to a household collection only.
 
 ### Price paid
 
@@ -166,11 +181,11 @@ A **location** is a named place the collector keeps part of their collection: a 
 |---|---|---|
 | `name` | A string of 1 to 60 Unicode code points, as [Names](#names) says | The location's name. |
 
-The list has at most 500 elements, and from version 4 at most 500 together with the file's [decks](#decks), which share its names. A file carries no id for a location. In version 2 a lot carries no reference to one; from version 3 a lot's `location` names one by its name, and the name must be one of the file's locations, compared by [comparison key](#location-identity). From version 4 `locations` lists places only, never a deck and never a deck's zone.
+The list has at most 500 elements, and from version 4 at most 500 together with the file's [decks](#decks), which share its names. A file carries no id for a location. In version 2 a lot carries no reference to one; from version 3 a lot's `location` names one by its name, and the name must be one of the file's locations, compared by [comparison key](#location-identity). From version 5 the `from` of a [borrowed lot](#borrowed-lots) does the same. From version 4 `locations` lists places only, never a deck and never a deck's zone.
 
 ### Names
 
-A well-formed name (a lot's `location`, when it is a string, a deck's `name` and the `deck` of a lot's `location` object follow the same rules):
+A well-formed name (a lot's `location`, when it is a string, a deck's `name`, and the `deck` and the `from` of a lot's `location` object follow the same rules):
 
 - is 1 to 60 Unicode code points long (a character made of several code points counts each);
 - has no character of general category Cc (control) or Cf (format): U+0000, U+0007, U+200B, U+200E, U+FEFF and the rest of those two categories;
@@ -211,7 +226,7 @@ A copy that is in a deck is in one of its zones. A lot's `location` says which w
 | `deck` | A [name](#names) | The name of one of the file's decks, matched by [comparison key](#location-identity). |
 | `zone` | A string that isn't blank | The key of one of the zones of that deck's format. A zone key is compared exactly, as written. |
 
-The object has these two fields and no others; a lot's `location` is never a deck alone. An example is in [Collectible types](#collectible-types).
+The object has these two fields and no others; a lot's `location` is never a deck alone. An object with `borrowed_by` is a [borrowed lot's](#borrowed-lots) instead. An example is in [Collectible types](#collectible-types).
 
 ## Proxies
 
@@ -262,9 +277,9 @@ A lot is identified by six values:
 3. its `finish`
 4. its `condition`
 5. its `price_paid`
-6. its place: its `location`, by [comparison key](#location-identity), or, for a lot in a deck's zone, its `location`'s `deck` by comparison key and its `zone`
+6. its place: its `location`, by [comparison key](#location-identity); for a lot in a deck's zone, its `location`'s `deck` by comparison key and its `zone`; or, for a borrowed lot, its `location`'s `borrowed_by` and `from`, each by comparison key, `from` being `null` for none
 
-Each of the first five is compared character for character; the sixth by its comparison key, so "Box" and "box" are one place. A zone is the pair of its deck's comparison key and its zone key, so a lot in the zone `{ "deck": "Izzet", "zone": "x" }` and one in `{ "deck": "izzet", "zone": "x" }` are in one place, one in zone `x` and one in zone `X` are not, and a location called "Izzet" is never the same place as a deck's zone. `null` is a value of its own: it matches only `null`. In versions 1 and 2 the sixth value is `null` for every lot, because those versions say nothing about a place.
+Each of the first five is compared character for character; the sixth by its comparison key, so "Box" and "box" are one place. A zone is the pair of its deck's comparison key and its zone key, so a lot in the zone `{ "deck": "Izzet", "zone": "x" }` and one in `{ "deck": "izzet", "zone": "x" }` are in one place, one in zone `x` and one in zone `X` are not, and a location called "Izzet" is never the same place as a deck's zone. A borrowed lot's place is a value of its own kind, which equals no location's and no zone's; the comparison key of `borrowed_by` is made as a name's is (NFC, White_Space removed at both ends and collapsed, case folded). `null` is a value of its own: it matches only `null`. In versions 1 and 2 the sixth value is `null` for every lot, because those versions say nothing about a place.
 
 The descriptive fields, the quantity and the two times are never part of a lot's identity.
 
@@ -286,11 +301,12 @@ A file can be wrong in two different ways, and the format keeps them apart.
 - from version 4, the locations and the decks together are at most 500 (`too_many_locations`)
 - from version 4, no deck's name is over 60 code points once normalised (`maxLength`)
 - from version 4, every lot's `location` that is a deck and zone names one of the file's decks, compared by comparison key (`unknown_location`)
+- from version 5, the `from` of every borrowed lot's `location` is `null` or one of the file's locations, compared by comparison key (`unknown_location`)
 - from version 4, no two proxies have the same [identity](#proxies) (`duplicate_proxy`)
 - from version 4, every proxy's `deck` is one of the file's decks, compared by comparison key (`unknown_location`)
 - from version 5, no two wishes have the same [identity](#wish-identity) (`duplicate_wish`)
 
-Each version has its own schema; the rules are the same for all five, with the rule about locations from version 2, the rule about a lot's location from version 3, the rules about decks from version 4, the rules about proxies from version 4 and the rule about wishes from version 5. A reader looks at `format_version` first: a file whose version is higher than it knows is refused as newer than it can read, not as malformed. A file whose version this document doesn't define (a version above the newest, or a version that is missing or isn't a whole number) is judged by the schema of version 1, which names the version as the problem.
+Each version has its own schema; the rules are the same for all five, with the rule about locations from version 2, the rule about a lot's location from version 3, the rule about a borrowed lot's source from version 5, the rules about decks from version 4, the rules about proxies from version 4 and the rule about wishes from version 5. A reader looks at `format_version` first: a file whose version is higher than it knows is refused as newer than it can read, not as malformed. A file whose version this document doesn't define (a version above the newest, or a version that is missing or isn't a whole number) is judged by the schema of version 1, which names the version as the problem.
 
 A field that this document doesn't define doesn't make a file malformed. A reader ignores it.
 
@@ -342,7 +358,7 @@ Two well-formed files of the same version hold the same collection when all of t
 
 - Their profiles are equal: `name`, `email_address` and `collection_view`, or `household_name`. A collector's file and a household's are never the same collection.
 - Their currencies are equal.
-- Their lots are equal as sets. Each lot in one file has exactly one lot in the other with the same [identity](#lot-identity), and those two have the same `quantity`, `added_at` and `changed_at`. From version 3 a lot's `location` is compared exactly, as the locations are: "box" and "Box" on a lot are different here, although a reader matches them as one place and the duplicate rule treats them as one lot. A zone is compared as the object the file wrote: by its deck's name as written and its zone key.
+- Their lots are equal as sets. Each lot in one file has exactly one lot in the other with the same [identity](#lot-identity), and those two have the same `quantity`, `added_at` and `changed_at`. From version 3 a lot's `location` is compared exactly, as the locations are: "box" and "Box" on a lot are different here, although a reader matches them as one place and the duplicate rule treats them as one lot. A zone is compared as the object the file wrote: by its deck's name as written and its zone key. A borrowed lot's location is compared so too, by `borrowed_by` and `from` as written.
 - From version 2, their locations are equal as sets of names, compared exactly, character for character, as written in the files, without normalising either. "box" and "Box" are different locations here, although a reader treats them as one when it matches locations (see [Location identity](#location-identity)); the order of the locations never counts.
 - From version 4, their decks are equal as sets of `name`, `collectible_type` and `format`, each compared exactly as written. A deck's name "izzet" and "Izzet" are different decks here, and so are two decks that differ only in their format; the order of the decks never counts.
 - From version 4, their proxies are equal as sets of deck name (as written), zone key, entry identity, finish and quantity, each compared exactly. The order of the proxies doesn't matter.
@@ -390,13 +406,13 @@ The meaning of a version never changes once it has been released.
 | 2 | 2026-10-21 | Locations: the required top-level list `locations`, with the rule `duplicate_location`. Lots are unchanged. |
 | 3 | 2026-10-23 | Lots in locations: each lot gains the required `location`, the rule `unknown_location`, and lot identity has six values. |
 | 4 | 2026-11-10 | Decks and proxies: the required top-level lists `decks` and `proxies`, and a lot's `location` may be an object `{ deck, zone }`. The rules `duplicate_location` and `unknown_location` cover decks (and `unknown_location` a proxy's deck), `duplicate_proxy` covers proxies, and `too_many_locations` counts places and decks together. |
-| 5 | 2026-12-24 | Wishes: the required top-level list `wishes`, with the rule `duplicate_wish`. Lots are unchanged. The `profile` has a second form, `household_name`, for a household's collection. |
+| 5 | 2026-12-24 | Wishes: the required top-level list `wishes`, with the rule `duplicate_wish`. The `profile` has a second form, `household_name`, for a household's collection, and a household's lot may be borrowed, its `location` an object `{ borrowed_by, from }`. |
 
 Version 5 adds the wishes and changes nothing of versions 1 to 4, whose files are read as before. A reader that knows no version above 4 refuses a version 5 file as newer than it can read.
 
 Version 4 gained `proxies` before any release wrote a version 4 file, so it is one version (the maintainer's ruling of 2026-11-11); a version 4 file written by a development build before that has no `proxies` and isn't a well-formed version 4 file.
 
-Version 5 gained the second form of `profile` before any release wrote a version 5 file, so it is one version (spec 123 decision 12); a development build of before that reads a household collection's file as not well-formed. A household itself, one per user from spec 090 and shared by several once they join with a code (spec 120), raised no version: a collector's own file says nothing of it, a household collection's file says its name only, and no file holds an invitation code. A currency for each account (issue #64, spec 038) moved where the code the file carries comes from, from the instance to the account, without a version, because the field's meaning didn't change.
+Version 5 gained the second form of `profile` before any release wrote a version 5 file, so it is one version (spec 123 decision 12), and gained borrowed lots the same way (spec 142 decision 8); a development build of before either reads such a household collection's file as not well-formed. A household itself, one per user from spec 090 and shared by several once they join with a code (spec 120), raised no version: a collector's own file says nothing of it, a household collection's file says its name only, and no file holds an invitation code. A currency for each account (issue #64, spec 038) moved where the code the file carries comes from, from the instance to the account, without a version, because the field's meaning didn't change.
 
 ## Extending the format
 
@@ -522,13 +538,13 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `lots` | Exported | The collection. |
 | `locations` | Exported | The collector's named places. |
 | `decks` | Exported | The collector's decks, as `decks`; a deck's name is its location's. |
+| `loans` | Exported | Who has a borrowed copy and where it came from, as a borrowed lot's `location`; which of their decks it is in is left out. |
 | `deck_proxies` | Exported | The proxies a collector's decks need, as `proxies`. |
 | `users` | Exported | The collector's profile. |
 | `bulk_removals` | Left out | A short-lived way to undo a bulk removal. The lots it would restore aren't in the collection. |
 | `bulk_selection_marks` | Left out | Working state that lasts for one bulk edit. |
 | `bulk_selections` | Left out | Working state that lasts for one bulk edit. |
 | `import_uploads` | Left out | Transient working state: the previewed file, kept for an hour so it can be applied. The file is the collector's own export, already restored into the lots by applying it. |
-| `loans` | Left out | Who has a borrowed copy, in which of their decks and where it came from, on one instance. |
 | `memberships` | Left out | A household's membership of a user: a fact about a group, not about the collection. A household of one is made with every user, so a person who imports their file is given one by the same rule (spec 090 decision 4). |
 | `number_entries` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots or on the wish list. |
 | `number_entry_lines` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots or on the wish list. |
@@ -553,17 +569,17 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `lots.finish` | `finish` | |
 | `lots.condition` | `condition` | |
 | `lots.price_paid_cents` | `price_paid` | |
-| `lots.location_id` | `location` | By the location's name; `null` for a lot in none. |
+| `lots.location_id` | `location` | By the location's name; `null` for a lot in none. A borrowed lot's says the borrower and the source. |
 | `lots.lot_key` | Left out | Derived from the finish, the condition, the price paid and the location. |
 | `lots.created_at` | `added_at` | |
 | `lots.updated_at` | `changed_at` | |
 | `locations.id` | Left out | An internal id. |
 | `locations.account_id` | Left out | An internal id. A file is one account's collection. |
-| `locations.name` | `name` | |
+| `locations.name` | `name` | For a location that holds borrowed copies, the borrower's name, written as `borrowed_by`. |
 | `locations.name_key` | Left out | Derived from the name. |
 | `locations.created_at` | Left out | A fact about the instance, not about the collection. |
 | `locations.updated_at` | Left out | A fact about the instance, not about the collection. |
-| `locations.kind` | Left out | Places are `locations` and decks are `decks`, so the file's list says the kind. |
+| `locations.kind` | Left out | Places are `locations` and decks are `decks`, so the file's list says the kind, and a lot's `location` says whether it is borrowed. |
 | `locations.parent_id` | Left out | An internal id. A zone is derived from its deck's format, and the file doesn't list zones. |
 | `locations.zone` | `zone` | A lot's or a proxy's place in a deck: the key of the deck's zone. |
 | `decks.id` | Left out | An internal id. |
@@ -581,6 +597,14 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `deck_proxies.quantity` | `quantity` | |
 | `deck_proxies.created_at` | Left out | A fact about the instance, not about the collection. |
 | `deck_proxies.updated_at` | Left out | A fact about the instance, not about the collection. |
+| `loans.id` | Left out | An internal id. |
+| `loans.account_id` | Left out | An internal id. A file is one account's collection. |
+| `loans.location_id` | Left out | An internal id. The location's name is the borrower's, written as `borrowed_by`. |
+| `loans.borrower_id` | Left out | An internal id of a user. The name is carried; the link to the person isn't. |
+| `loans.zone_id` | Left out | An internal id of a zone of the borrower's own deck, which no household page or file names. |
+| `loans.from_location_id` | `from` | By the place's name; `null` for none. |
+| `loans.created_at` | Left out | A fact about the instance, not about the collection. |
+| `loans.updated_at` | Left out | A fact about the instance, not about the collection. |
 | `wishes.id` | Left out | An internal id. |
 | `wishes.account_id` | Left out | An internal id. A file is one account's collection. |
 | `wishes.catalog_identity_id` | `identity` | |
@@ -606,13 +630,13 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 
 `currency` is `accounts.currency`.
 
-`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it. A household collection's file carries the household's name, as `household_name`, and nothing else of the household; a collector's own file carries nothing of it, so one made after joining another household differs from one made before only in its timestamp. `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household.
+`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it. A household collection's file carries the household's name, as `household_name`, and of its members only the names of those who have borrowed copies; a collector's own file carries nothing of it, so one made after joining another household differs from one made before only in its timestamp. `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household.
 
 ## Examples
 
 | Folder | Holds |
 |---|---|
-| [`examples/valid/`](examples/valid/) | Well-formed files: a collection that shows every shape a lot can take, and an empty one, for each version; version 3's shows a printing in two locations, a lot in none and an empty location; version 4's adds decks of several formats, a printing in a place and in zones, and proxies of two finishes, of none and in two zones; version 5's adds wishes of both kinds, with and without a finish and a note, and a household collection's file. |
+| [`examples/valid/`](examples/valid/) | Well-formed files: a collection that shows every shape a lot can take, and an empty one, for each version; version 3's shows a printing in two locations, a lot in none and an empty location; version 4's adds decks of several formats, a printing in a place and in zones, and proxies of two finishes, of none and in two zones; version 5's adds wishes of both kinds, with and without a finish and a note, and a household collection's files, one with borrowed lots. |
 | [`examples/invalid/`](examples/invalid/) | Files that aren't well-formed, each with one thing wrong. |
 | [`examples/comparison/`](examples/comparison/) | A base file, a file that holds the same collection, and files that each differ from the base in one thing that counts. |
 
@@ -622,7 +646,7 @@ Version 4 adds `valid/decks-all-formats.json` (one deck of each format of the co
 
 Version 4's proxies add `valid/proxies-v4.json` (proxies of two finishes of one printing, one with no finish and one in a second zone), `invalid/proxies-*.json` (a list that is missing or isn't a list) and `invalid/proxy-*.json` (the forms a proxy can break: not an object, a quantity of 0 or over 9,999, another key, a blank finish, no entry, a deck the file doesn't list, and the same identity twice, once with the deck in another case), and `comparison/v4-different-proxy-added.json`. Every other version 4 file carries `"proxies": []`.
 
-Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, a time that isn't real, a change before the addition, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price, note or time of change, or leave one wish out. A household collection's file is in `valid/household.json`; `invalid/profile-both-forms.json` has a profile that is both forms, and `comparison/household-base.json` and `comparison/household-different-name.json` differ in the household's name only.
+Version 5 adds `valid/wishes-v5.json` and `valid/empty-v5.json`, `invalid/wishes-*.json` (a list that is missing or isn't a list), `invalid/wish-*.json` (the forms a wish can break: not an object, a quantity of 0, a malformed price, a blank note, a time that isn't real, a change before the addition, and one identity twice under two cards) and `comparison/v5-*.json`, which differ in a wish's quantity, finish, price, note or time of change, or leave one wish out. A household collection's file is in `valid/household.json`; `invalid/profile-both-forms.json` has a profile that is both forms, and `comparison/household-base.json` and `comparison/household-different-name.json` differ in the household's name only. Borrowed lots add `valid/household-borrowed.json` (two borrowers of one card, a lot with no source and a card of the same printing in its place), `invalid/lot-location-borrower-*.json` and `invalid/lot-location-borrowed-*.json` (the forms the object can break, and a source the file doesn't list) and `invalid/duplicate-lot-borrower-case.json`, two lots that differ only in the case of the borrower and the source.
 
 [`examples/problems.json`](examples/problems.json) names, for each invalid file, why it isn't well-formed (`why`), the rule it breaks (`rule`) and where (`at`, a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the file, empty for the whole file).
 
@@ -638,6 +662,6 @@ A `rule` is the schema keyword that fails (`required`, `const`, `pattern`, `mini
 | `duplicate_location` | A location, or from version 4 a deck, has the same comparison key as an earlier location or deck in the file; the locations are judged before the decks. |
 | `duplicate_proxy` | A proxy (version 4) has the same identity as an earlier proxy in the file: the same deck by comparison key, zone, entry and finish. |
 | `duplicate_wish` | A wish (version 5) has the same [identity](#wish-identity) as an earlier wish in the file. |
-| `unknown_location` | A lot's `location` is a name whose comparison key no location in the file has, or (version 4) a deck and zone whose deck's comparison key no deck in the file has; or a proxy's `deck` is a name whose comparison key no deck in the file has, at the proxy's `deck`. |
+| `unknown_location` | A lot's `location` is a name whose comparison key no location in the file has, or (version 4) a deck and zone whose deck's comparison key no deck in the file has, or (version 5) a borrowed lot's `from` whose comparison key no location in the file has; or a proxy's `deck` is a name whose comparison key no deck in the file has, at the proxy's `deck`. |
 | `too_many_locations` | The locations and the decks together are more than 500 (version 4), at the pointer `/decks`. |
-| `schema` | A key that the schema doesn't allow: a lot's `location` object or a proxy has a key besides the ones this document defines for it, or (version 5) a `profile` with `household_name` has a field of the other form, at that key. |
+| `schema` | A key that the schema doesn't allow: a lot's `location` object (of either form) or a proxy has a key besides the ones this document defines for it, or (version 5) a `profile` with `household_name` has a field of the other form, at that key. |

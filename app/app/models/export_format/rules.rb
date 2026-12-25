@@ -41,8 +41,10 @@ module ExportFormat
       "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" => ->(_text) { "x" }
     }.freeze
     JSON_TYPES = %w[array boolean integer null number object string].freeze
-    # The fields under a lot that make its identity (ADR 0019, ADR 0025, ADR 0028): a deck's zone has two more under its location.
-    IDENTITY_FIELDS = %w[entry entry/collectible_type entry/source_id finish condition price_paid location location/deck location/zone].freeze
+    # The fields under a lot that make its identity (ADR 0019, ADR 0025, ADR 0028): a deck's zone has two more under its
+    # location, and a borrowed lot's two others (spec 142).
+    IDENTITY_FIELDS = %w[entry entry/collectible_type entry/source_id finish condition price_paid location location/deck location/zone
+                         location/borrowed_by location/from].freeze
     # The fields under a proxy that make its identity (spec 068): the deck, the zone, the entry's type and source id, the finish.
     PROXY_IDENTITY_FIELDS = %w[deck zone entry entry/collectible_type entry/source_id finish].freeze
     # The fields under a wish that make its identity (spec 116 decision 3): a printing wish is judged by its entry alone, and
@@ -115,14 +117,15 @@ module ExportFormat
     # What identifies a lot (ADR 0019, ADR 0025, ADR 0028): its entry's type and source id, finish, condition, price paid and,
     # from version 3, where it is. Six values for every version; the sixth is nil for versions 1 and 2, which say nothing
     # about a place (spec 032 decision 7), and for a lot in no location; otherwise it is `Location::Placement.file_key`: a
-    # place's comparison key or, from version 4, the pair of a deck's comparison key and a zone key (spec 062 AC-6.12).
+    # place's comparison key, from version 4 the pair of a deck's comparison key and a zone key (spec 062 AC-6.12), or a
+    # borrowed lot's `Location::Placement::Borrowed` (spec 142), which only version 5 has a form for.
     def self.identity(lot, version = VERSION)
       lot.fetch("entry").values_at("collectible_type", "source_id") + lot.values_at("finish", "condition", "price_paid") +
         [ place_key(lot["location"], version) ]
     end
 
-    # The sixth identity value, or nil where the version has none or the location is none of a name and (from version 4) a
-    # deck and zone object. Never raises for a value the schema would have refused: those aren't compared (identity_readable?).
+    # The sixth identity value, or nil where the version has none or the location is none of a name and (from version 4) an
+    # object. Never raises for a value the schema would have refused: those aren't compared (identity_readable?).
     def self.place_key(location, version)
       Location::Placement.file_key(location) if version >= 3 && (location.is_a?(String) || (version >= 4 && location.is_a?(Hash)))
     end
@@ -278,22 +281,31 @@ module ExportFormat
     end
 
     # The lots whose location names a place or a deck the file doesn't list, compared by comparison key: a string against the
-    # file's locations (version 3), an object's deck against the file's decks (version 4, spec 062 AC-6.10). Whether the zone
+    # file's locations (version 3), an object's deck against the file's decks (version 4, spec 062 AC-6.10), and a borrowed
+    # lot's source, when it has one, against the file's locations (spec 142). Whether the zone
     # key is one of the deck's format is the reader's (it depends on this instance's registrations). A lot whose location
     # failed the schema has nothing to compare, as a lot whose identity can't be read isn't compared, and neither has any
     # lot against a list that failed (an over-long list is refused at the header; none of it is folded here, spec 029 review M1).
     def self.unlisted_places(data, lots, failed, version)
       return [] unless version >= 3
 
-      listed = { String => listed_keys(data, "locations", failed, version), Hash => version >= 4 ? listed_keys(data, "decks", failed, version) : nil }
+      places = listed_keys(data, "locations", failed, version)
+      decks = listed_keys(data, "decks", failed, version) if version >= 4
       lots.filter_map do |lot, index|
         location = lot["location"]
         at = "/lots/#{index}/location"
-        keys = listed[location.class]
-        next unless keys && !location_failed?(location, at, failed)
+        name, keys = named_by(location, places, decks)
+        next unless name && keys && !location_failed?(location, at, failed)
 
-        name = location.is_a?(Hash) ? location["deck"] : location
         Problem.new("unknown_location", at) unless keys.include?(Location::Name.key(Location::Name.normalise(name)))
+      end
+    end
+
+    # The name a lot's location refers to, and the keys of the list it has to be in; nil when it refers to none.
+    def self.named_by(location, places, decks)
+      case location
+      when String then [ location, places ]
+      when Hash then Location::Placement.borrowed?(location) ? [ location["from"], places ] : [ location["deck"], decks ]
       end
     end
 
@@ -436,7 +448,7 @@ module ExportFormat
     end
 
     private_class_method :non_finite?, :schema_problems, :bounded_wishes, :bounded, :short_enough, :price_form?, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
-                         :listed_keys, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
+                         :listed_keys, :named_by, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
                          :changed_before_added?, :moment?
   end
 end

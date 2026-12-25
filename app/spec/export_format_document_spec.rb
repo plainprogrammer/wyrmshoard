@@ -61,6 +61,13 @@ RSpec.describe "The export format's document" do
   end
 
   describe "coverage" do
+    it "maps a loan's source place to `from`, and carries the borrower as the lot's place (spec 142)", :aggregate_failures do
+      mapped = covered_columns.select { |row| row["Column"].start_with?("loans.") && row["In the file"] != "Left out" }
+
+      expect(mapped.to_h { |row| [ row["Column"], row["In the file"] ] }).to eq("loans.from_location_id" => "from")
+      expect(fields).to include("borrowed_by", "from")
+    end
+
     it "maps each column of a wish to its field of the format (spec 116 AC-4.1)" do
       mapped = covered_columns.select { |row| row["Column"].start_with?("wishes.") && row["In the file"] != "Left out" }
 
@@ -83,9 +90,9 @@ RSpec.describe "The export format's document" do
     it "marks each table as the spec rules (AC-3.5)", :aggregate_failures do
       status = covered_tables.to_h { |row| [ row["Table"], row["In the export"] ] }
 
-      expect(status).to include("lots" => "Exported", "users" => "Exported", "locations" => "Exported", "accounts" => "Exported", "deck_proxies" => "Exported", "wishes" => "Exported")
+      expect(status).to include("lots" => "Exported", "users" => "Exported", "locations" => "Exported", "accounts" => "Exported", "deck_proxies" => "Exported", "wishes" => "Exported", "loans" => "Exported")
       expect(status.select { |_table, mark| mark == "Left out" }.keys)
-        .to match_array(%w[bulk_removals bulk_selection_marks bulk_selections import_uploads loans memberships number_entries number_entry_lines scanner_sitting_entries scanner_sittings sessions wish_acquisitions])
+        .to match_array(%w[bulk_removals bulk_selection_marks bulk_selections import_uploads memberships number_entries number_entry_lines scanner_sitting_entries scanner_sittings sessions wish_acquisitions])
       expect(covered_tables.map { |row| row["Why"] }).to all(match(/\S/))
     end
 
@@ -102,6 +109,7 @@ RSpec.describe "The export format's document" do
         lots.id lots.account_id lots.lot_key
         users.id users.account_id users.password_digest users.admin users.created_at users.updated_at users.removed_from_household
         wishes.id wishes.account_id
+        loans.id loans.account_id loans.location_id loans.borrower_id loans.zone_id loans.created_at loans.updated_at
       ])
     end
   end

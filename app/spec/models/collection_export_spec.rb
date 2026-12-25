@@ -716,4 +716,101 @@ RSpec.describe CollectionExport, type: :model do
       expect(many.grep(/FROM "wishes"/).size).to eq(1)
     end
   end
+
+  # Spec 142 Story 7: the household's file says who has each borrowed lot, and which place it came from.
+  # rubocop:disable RSpec/MultipleMemoizedHelpers -- the member, their household, its card and its place, beside the file's own
+  describe "borrowed copies (spec 142 AC-7.1, AC-7.2)" do
+    let(:member) { create(:user, name: "Sam Porter") }
+    let(:shared) { member.membership.household.ensure_shared_account! }
+    let(:card) { printing(name: "Sol Ring", external_key: "00000000-0000-4000-8000-000000000009") }
+    let(:binder) { create(:location, account: shared, name: "Binder") }
+
+    def household_file(at: self.at) = JSON.parse(described_class.new(account: Account.find(shared.id), at:).to_json)
+    def lent_rows = household_file["lots"].map { [ it["location"], it["quantity"] ] }
+
+    # A loan of +name+'s, unlinked as a departure or an import leaves one, holding one lot of +card+.
+    def lend(name, quantity = 1, from: nil, added: Time.utc(2026, 10, 1, 10), changed: added, **attributes)
+      location = shared.locations.create!(kind: "loan", loan_name: name)
+      create(:loan, :unlinked, account: shared, location:, from_location: from)
+      create(:lot, account: shared, entry: card, location:, quantity:, created_at: added, updated_at: changed, **attributes)
+    end
+
+    it "writes each borrowed lot with the borrower's name and the source, or null", :aggregate_failures do
+      loan = create(:loan, member:, from_location: binder)
+      create(:lot, account: shared, entry: card, location: loan.location, quantity: 2)
+      lend("Ada", 3, finish: "foil")
+
+      file = household_file
+
+      expect(file["lots"].map { [ it["location"], it["quantity"] ] }).to contain_exactly(
+        [ { "borrowed_by" => "Sam Porter", "from" => "Binder" }, 2 ], [ { "borrowed_by" => "Ada", "from" => nil }, 3 ])
+      expect(file["locations"]).to eq([ { "name" => "Binder" } ])
+      expect(ExportFormatRules.problems(JSON.generate(file))).to eq([])
+      expect(JSONSchemer.schema(ExportFormatRules.schema(5), regexp_resolver: "ecma").valid?(file)).to be(true)
+    end
+
+    it "folds the lots of one identity, one comparison key of the name and one source into the oldest's", :aggregate_failures do
+      lend("SAM", 2, from: binder, added: Time.utc(2026, 10, 3), changed: Time.utc(2026, 10, 9))
+      lend("sam", 3, from: binder, added: Time.utc(2026, 10, 2), changed: Time.utc(2026, 10, 4))
+      lend("Sam", 4, from: binder, added: Time.utc(2026, 10, 5), changed: Time.utc(2026, 10, 6))
+
+      file = household_file
+
+      expect(file["lots"].size).to eq(1)
+      expect(file["lots"].first).to include("quantity" => 9, "location" => { "borrowed_by" => "sam", "from" => "Binder" },
+        "added_at" => "2026-10-02T00:00:00Z", "changed_at" => "2026-10-09T00:00:00Z")
+      expect(ExportFormatRules.problems(JSON.generate(file))).to eq([])
+    end
+
+    it "keeps apart another source, another name, another identity and the household's own copies", :aggregate_failures do
+      shelf = create(:location, account: shared, name: "Shelf")
+      lend("Sam", 1, from: binder)
+      lend("Sam", 2, from: shelf)
+      lend("Sam", 3)
+      lend("Alex", 4, from: binder)
+      lend("Sam", 5, from: binder, finish: "foil")
+      create(:lot, account: shared, entry: card, location: binder, quantity: 6)
+
+      expect(lent_rows).to contain_exactly(
+        [ { "borrowed_by" => "Sam", "from" => "Binder" }, 1 ], [ { "borrowed_by" => "Sam", "from" => "Shelf" }, 2 ],
+        [ { "borrowed_by" => "Sam", "from" => nil }, 3 ], [ { "borrowed_by" => "Alex", "from" => "Binder" }, 4 ],
+        [ { "borrowed_by" => "Sam", "from" => "Binder" }, 5 ], [ "Binder", 6 ])
+    end
+
+    it "writes the same file twice for an unchanged collection, apart from exported_at" do
+      lend("Sam", 1, from: binder)
+      lend("sam", 2, from: binder)
+      create(:lot, account: shared, entry: card, quantity: 6)
+
+      expect(household_file(at: at + 1.hour).except("exported_at")).to eq(household_file.except("exported_at"))
+    end
+
+    it "reads again when the source place was renamed after the lots were read", :aggregate_failures do
+      lend("Sam", 1, from: binder)
+      reads = 0
+      renaming = lambda do |*, payload|
+        next unless payload[:sql].start_with?("SELECT") && payload[:sql].include?('FROM "lots"')
+
+        binder.update!(name: "Box") if (reads += 1) == 1
+      end
+
+      file = ActiveSupport::Notifications.subscribed(renaming, "sql.active_record") { household_file }
+
+      expect(reads).to eq(2)
+      expect(file["lots"].map { it["location"] }).to eq([ { "borrowed_by" => "Sam", "from" => "Box" } ])
+      expect(file["locations"]).to eq([ { "name" => "Box" } ])
+    end
+
+    it "holds none in the borrower's own file (AC-7.2)", :aggregate_failures do
+      create(:lot, account: member.account, entry: card, quantity: 1)
+      loan = create(:loan, member:, from_location: binder)
+      create(:lot, account: shared, entry: card, location: loan.location, quantity: 2)
+
+      file = JSON.parse(described_class.new(account: member.account, at:).to_json)
+
+      expect(file["lots"].map { [ it["location"], it["quantity"] ] }).to eq([ [ nil, 1 ] ])
+      expect(JSON.generate(file)).not_to include("borrowed_by")
+    end
+  end
+  # rubocop:enable RSpec/MultipleMemoizedHelpers
 end

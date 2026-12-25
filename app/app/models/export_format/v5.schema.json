@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:collector:export-format:v5",
   "title": "Wyrm's Hoard export, format version 5",
-  "description": "The part of a well-formed Wyrm's Hoard export that a schema can state. README.md beside this file defines the format and lists the rules a schema can't state: the file is UTF-8 JSON with no repeated key, every time is a real moment, no lot was changed before it was added, no two lots have the same identity (entry, finish, condition, price paid and place, once the names are normalised and case folded), no two proxies have the same identity (deck, zone, entry and finish, the deck name normalised and case folded), no two wishes have the same identity (the entry and finish of a printing wish, the card and finish of an any-printing one), no two locations or decks have the same name once the names are normalised (NFC) and case folded, locations and decks together are at most 500, no deck name is over 60 code points once normalised, a lot's location is one of the file's locations or a zone of one of the file's decks, and every proxy's deck is one of the file's decks.",
+  "description": "The part of a well-formed Wyrm's Hoard export that a schema can state. README.md beside this file defines the format and lists the rules a schema can't state: the file is UTF-8 JSON with no repeated key, every time is a real moment, no lot was changed before it was added, no two lots have the same identity (entry, finish, condition, price paid and place, once the names are normalised and case folded), no two proxies have the same identity (deck, zone, entry and finish, the deck name normalised and case folded), no two wishes have the same identity (the entry and finish of a printing wish, the card and finish of an any-printing one), no two locations or decks have the same name once the names are normalised (NFC) and case folded, locations and decks together are at most 500, no deck name is over 60 code points once normalised, a lot's location is one of the file's locations, a zone of one of the file's decks or a borrower with a source that is one of the file's locations or null, and every proxy's deck is one of the file's decks.",
   "type": "object",
   "required": ["format", "format_version", "exported_at", "profile", "currency", "locations", "decks", "proxies", "lots", "wishes"],
   "properties": {
@@ -91,17 +91,41 @@
       "maxLength": 60,
       "pattern": "^([^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+( [^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+)*)?$"
     },
+    "borrower_name": {
+      "description": "The name of the member who has borrowed copies, as it is stored: not blank, at most 100 code points.",
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "source_name": {
+      "description": "The name of the location a borrowed lot came from, written as a location's name is, or null for none. The empty string passes the pattern so that minLength alone fails it.",
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 60,
+      "pattern": "^([^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+( [^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+)*)?$"
+    },
     "lot_location": {
-      "description": "null when the lot is in no place; a place's name; or an object naming a deck and one of its zones. A string is 1 to 60 code points: words with no Cc or Cf character and no White_Space other than U+0020, separated by single U+0020 and not padded; the empty string passes the pattern so that minLength alone fails it. The string keywords apply to a string only, and required, additionalProperties and properties to an object only.",
+      "description": "null when the lot is in no place; a place's name; an object naming a deck and one of its zones; or, for copies a household lent, an object naming the borrower and the source place. A string is 1 to 60 code points: words with no Cc or Cf character and no White_Space other than U+0020, separated by single U+0020 and not padded; the empty string passes the pattern so that minLength alone fails it. The string keywords apply to a string only, and the object keywords to an object only; an object with borrowed_by is the borrowed form, any other the deck and zone form.",
       "type": ["string", "null", "object"],
       "minLength": 1,
       "maxLength": 60,
       "pattern": "^([^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+( [^\\p{Cc}\\p{Cf}\\t-\\r\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000 ]+)*)?$",
-      "required": ["deck", "zone"],
-      "additionalProperties": false,
       "properties": {
         "deck": { "$ref": "#/$defs/location_name" },
-        "zone": { "$ref": "#/$defs/text" }
+        "zone": { "$ref": "#/$defs/text" },
+        "borrowed_by": { "$ref": "#/$defs/borrower_name" },
+        "from": { "$ref": "#/$defs/source_name" }
+      },
+      "if": { "required": ["borrowed_by"] },
+      "then": {
+        "required": ["borrowed_by", "from"],
+        "additionalProperties": false,
+        "properties": { "borrowed_by": true, "from": true }
+      },
+      "else": {
+        "required": ["deck", "zone"],
+        "additionalProperties": false,
+        "properties": { "deck": true, "zone": true }
       }
     },
     "lot": {

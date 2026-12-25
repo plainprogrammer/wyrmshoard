@@ -6,7 +6,9 @@
 # the wish list: the card, the printing or null, a finish, a quantity, the price the collector would pay, a note and when it
 # was added and changed.
 # The household collection has no user, so its file's `profile` is the household's name, `{ "household_name" => … }`, and
-# names no member (spec 123 decision 12, Q3 and Q4). Everything about that form is here, the version 5
+# names no member (spec 123 decision 12, Q3 and Q4) but a borrower, by name: a borrowed lot's `location` says who has it and
+# which place it came from, `{ "borrowed_by" => name, "from" => name or null }` (spec 142 decision 8). A member's own file
+# holds no borrowed lot: the copies stay the household's. Everything about those forms is here, the version 5
 # schema and the format's document.
 # Collectible-agnostic: every field comes from a core column, and the registry is never asked about a type or a format, so a
 # lot or a deck of a type the instance no longer has still exports. The lots are read in one statement, one consistent
@@ -88,19 +90,20 @@ class CollectionExport
         return [ names.map { |name| { "name" => name } },
                  decks.map { |name, type, format| { "name" => name, "collectible_type" => type, "format" => format } },
                  proxies.map { |row| proxy_hash(row) },
-                 rows.map { |row| lot_hash(row) } ]
+                 lot_hashes(rows) ]
       end
       raise Unsettled, "the account's locations and decks kept changing while its collection was read"
     end
 
     # Whether every lot's place is one the lists name: a place by its name, a zone by its deck's name and the deck's type and
-    # format as the lot's own statement saw them, which must be the listed deck's.
+    # format as the lot's own statement saw them, which must be the listed deck's, a loan by its source, a listed place or none.
     def settled?(rows, places, decks)
       rows.all? do |row|
-        kind, name, _key, _zone, deck_name, _deck_key, type, format = row.last(Lot::PLACE_COLUMNS.size)
+        kind, name, _key, _zone, deck_name, _deck_key, type, format, source = row.last(Lot::PLACE_COLUMNS.size)
         case kind
         when nil then true
         when "place" then places.include?(name)
+        when "loan" then source.nil? || places.include?(source)
         else decks[deck_name] == [ type, format ]
         end
       end
@@ -152,13 +155,26 @@ class CollectionExport
 
     def lot_rows = @account.lots.joins(entry: :set).with_place.order(:id).pluck(*LOT_COLUMNS, *Lot::PLACE_COLUMNS)
 
+    # The file's lots. Borrowed lots of one identity, one comparison key of the borrower's name and one source place are one
+    # lot (spec 142 AC-7.1): a household holds them apart by deck zone and by spelling, neither of which tells them apart in
+    # a file. It takes the oldest's `added_at` and spelling, the latest `changed_at` and the summed quantity, which the cap
+    # on borrowed copies of one identity keeps to what one lot holds (spec 142 decision 16).
+    def lot_hashes(rows)
+      lent, kept = rows.partition { |row| row.last(Lot::PLACE_COLUMNS.size).first == "loan" }
+      oldest_first = lent.each_with_index.sort_by { |row, index| [ row[LOT_COLUMNS.index("lots.created_at")], index ] }.map { |row, _index| lot_hash(row) }
+      folded = oldest_first.group_by { |lot| ExportFormat::Rules.identity(lot, FORMAT_VERSION) }.values.map do |group|
+        group.first.merge("quantity" => group.sum { it["quantity"] }, "changed_at" => group.map { it["changed_at"] }.max)
+      end
+      kept.map { |row| lot_hash(row) } + folded
+    end
+
     def lot_hash(row)
       type, source_id, name, set_code, number, language, quantity, finish, condition, cents, added, changed = row.first(LOT_COLUMNS.size)
-      kind, place, _key, zone, deck_name = row.last(Lot::PLACE_COLUMNS.size).first(5)
+      kind, place, _key, zone, deck_name, _deck_key, _type, _format, source = row.last(Lot::PLACE_COLUMNS.size)
       { "entry" => { "collectible_type" => type, "source_id" => source_id, "name" => name, "set_code" => set_code,
                      "collector_number" => number, "language" => language },
         "quantity" => quantity, "finish" => finish, "condition" => condition, "price_paid" => price(cents),
-        "location" => Location::Placement.written(kind:, name: place, zone:, deck_name:),
+        "location" => Location::Placement.written(kind:, name: place, zone:, deck_name:, from: source),
         "added_at" => time(added), "changed_at" => time(changed) }
     end
 
