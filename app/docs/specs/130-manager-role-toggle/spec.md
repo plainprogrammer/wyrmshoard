@@ -1,7 +1,7 @@
 # Feature 130: Make a Member a Manager, or Stop Being One
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-25 (two review rounds, no third); P1 to P3 pending the maintainer
 **Version:** 0.3.0
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
