@@ -111,7 +111,15 @@ class BulkSelection < ApplicationRecord
   end
 
   private
+    # A caller chose these ids before this write, so a lot can have gone since: removed, or moved to the other collection
+    # with its deck (spec 141 AC-4.8). A mark for it fails on the foreign key, so only the lots still in the collection are
+    # marked, read in the same write transaction as the insert.
     def mark!(lot_ids)
-      marks.insert_all(lot_ids.map { |lot_id| { lot_id:, account_id: } }) if lot_ids.any?
+      return if lot_ids.empty?
+
+      transaction do
+        present = account.lots.where(id: lot_ids).ids
+        marks.insert_all(present.map { |lot_id| { lot_id:, account_id: } }) if present.any?
+      end
     end
 end

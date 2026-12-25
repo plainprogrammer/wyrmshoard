@@ -164,6 +164,33 @@ RSpec.describe BulkSelection, type: :model do
     expect(selection.marks).to be_empty
   end
 
+  # Spec 141 AC-4.8: a lot can go, removed or moved away, between the read that chose it and the write of its mark.
+  describe "a lot that goes before its mark is written" do
+    it "is not ticked when it goes between the read of the shown rows and the write", :aggregate_failures do
+      gone = own("Card A")
+      kept = own("Card B")
+      writes = 0
+      allow(selection).to receive(:transaction).and_wrap_original do |original, *args, **options, &block|
+        Lot.find(gone.id).remove! if (writes += 1) == 1 # record!'s own transaction, after it read the shown rows
+        original.call(*args, **options, &block)
+      end
+
+      tick([ gone, kept ], [ gone, kept ])
+
+      expect(selection.marks.pluck(:lot_id)).to eq([ kept.id ])
+    end
+
+    it "is not ticked by include!, which runs after its caller's write", :aggregate_failures do
+      gone = own("Card A")
+      kept = own("Card B")
+      gone.remove!
+
+      selection.include!([ gone.id, kept.id ])
+
+      expect(selection.marks.pluck(:lot_id)).to eq([ kept.id ])
+    end
+  end
+
   it "goes with its session however the session ends", :aggregate_failures do
     lot = own
     tick([ lot ], [ lot ])

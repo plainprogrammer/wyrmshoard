@@ -12,6 +12,11 @@ RSpec.describe "The household collection's result lines", type: :request do
   def self.names_the_household = Regexp.union("household collection", "household wishlist", "the household wish for",
     /\AThe household now wants [\d,]+\.\z/)
 
+  # What the line of +route+ must name. The deck crossing's row moves into the member's own collection, since the table
+  # writes from inside the household's, so its line names that one and no household collection (spec 141, C4); the other
+  # direction's line is pinned in spec/requests/deck_crossings_spec.rb.
+  def self.names(route) = route == "decks/crossings#create" ? /to your collection\.\z/ : names_the_household
+
   # The writes, each performing one in the household collection and returning the line it answers with.
   def self.writes = {
     "catalog/quick_adds#create" => -> {
@@ -106,6 +111,10 @@ RSpec.describe "The household collection's result lines", type: :request do
     },
     "decks#destroy" => -> {
       delete deck_path(deck), params: drawn_for_household
+      flash[:notice]
+    },
+    "decks/crossings#create" => -> {
+      post deck_crossing_path(deck), params: { direction: "personal", household_stamp: Household::Crossing.stamp(shared), **drawn_for_household }
       flash[:notice]
     },
     "decks/formats#update" => -> {
@@ -210,6 +219,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "decks#create" => -> { "Added “Burn” in the household collection." },
     "decks#update" => -> { "Renamed “Izzet Tempo” to “Burn” in the household collection." },
     "decks#destroy" => -> { "Removed “Izzet Tempo” in the household collection." },
+    "decks/crossings#create" => -> { "Moved Izzet Tempo to your collection." },
     "decks/formats#update" => -> { "Changed “Izzet Tempo” to Standard in the household collection." },
     "decks/proxies#create" => -> { "Added 1 proxy of #{shown_in("Nonfoil")} to Izzet Tempo › Main in the household collection." },
     "decks/proxies#update" => -> { "Changed the proxies of #{shown_in("Nonfoil")} in Izzet Tempo › Main to 2 in the household collection." },
@@ -271,7 +281,7 @@ RSpec.describe "The household collection's result lines", type: :request do
         line = instance_exec(&write)
 
         expect(flash[:alert]).to be_nil
-        expect(line).to match(self.class.names_the_household)
+        expect(line).to match(self.class.names(route))
         expect(line).to eq(instance_exec(&self.class.lines.fetch(route)))
       end
     end

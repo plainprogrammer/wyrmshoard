@@ -87,6 +87,8 @@ Rails.application.routes.draw do
     resource :format, only: %i[edit update], module: :decks # spec 064: change a deck's format
     resource :selection, only: :create, module: :decks # spec 067: the refusal page's shortcut into bulk mode
     resource :check, only: :show, module: :decks # spec 079: Check deck, the deck page with its checks
+    # Spec 141: a whole deck moved between the member's own collection and the household's; `direction` names the kind.
+    resource :crossing, only: %i[new create], module: :decks
     # Spec 068: a proxy is named by its own id under its deck (the deck's location id is :deck_id).
     scope module: :decks do
       resources :proxies, only: %i[edit update destroy] do

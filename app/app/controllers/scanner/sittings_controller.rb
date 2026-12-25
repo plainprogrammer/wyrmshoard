@@ -30,6 +30,10 @@ class Scanner::SittingsController < ApplicationController
 
     message = chosen_message(Scanner::Sitting.choose!(account: Current.account, user: Current.user, **choices))
     render turbo_stream: [ say_in("scanner_destination_status", message), picker_redraw, *sitting_redraw ]
+  rescue ActiveRecord::InvalidForeignKey
+    # The location went after it was found, removed or moved away with its deck (spec 141 AC-4.8): refused as one already
+    # gone is, with the picker redrawn without it.
+    refuse(Location.gone_message(Current.account))
   end
 
   private

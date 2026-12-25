@@ -21,7 +21,7 @@ module CollectionPagesHelpers
   #
   # @param records [Hash] what {#fill} returned
   # @return [Array<String>]
-  def crossing_pages(records) = [ new_lot_crossing_path(records[:lot]) ]
+  def crossing_pages(records) = [ new_lot_crossing_path(records[:lot]), new_deck_crossing_path(records[:deck]) ]
 
   # The routes of {#write_routes} whose controller moves something across.
   #
@@ -209,8 +209,8 @@ module CollectionPagesHelpers
   end
 
   # Pages only a write leads to: a removal's and a Got it's Undo in the status line, a number-entry line with two matches,
-  # an import's preview and, while households show, a crossing's line. Yields once on each, with its name, the page as
-  # `response`.
+  # an import's preview and, while households show, a crossing's line and a deck crossing's refusal. Yields once on each,
+  # with its name, the page as `response`.
   #
   # @param user [User] signed in, and working in the collection of +records+
   # @param records [Hash] what {#fill} returned
@@ -236,6 +236,24 @@ module CollectionPagesHelpers
 
     cross_one_copy(user, records)
     yield "a crossing's line"
+    refuse_a_deck_crossing(user, records) { yield "a deck crossing's refusal" }
+  end
+
+  # Sends the move of the empty deck of +records+ to a collection that has its name, so that the answer is the refusal
+  # page, and yields on it. Nothing moves, so no later page loses rows. A place it made for the refusal is removed after
+  # the yield: a later pass fills that collection with a deck of the name.
+  #
+  # @param user [User] signed in, working in that collection, and one households show for
+  # @param records [Hash] what {#fill} returned
+  # @return [void]
+  def refuse_a_deck_crossing(user, records)
+    other = records[:account].shared? ? user.account : user.household_collection
+    name = records[:empty_deck].name
+    place = create(:location, account: other, name:) unless other.locations.top_level.exists?(name_key: Location::Name.key(name))
+    post deck_crossing_path(records[:empty_deck]), params: { kind: records[:account].kind,
+      direction: records[:account].shared? ? "personal" : "shared", household_stamp: Household::Crossing.stamp(user.household_collection) }
+    yield
+    place&.destroy!
   end
 
   # Moves one of two copies of a new lot of the collection of +records+ to the other one, and follows to its line.

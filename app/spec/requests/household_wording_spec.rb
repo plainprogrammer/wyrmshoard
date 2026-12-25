@@ -44,7 +44,13 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     # The member's own collection, the destination, seen from the household's (spec 139): the card page's row menu item.
     /\AMove to my collection…\z/,
     # The member's own collection, the destination, seen from the household's (spec 139).
-    /\AMoved .+ to your collection.*\z/
+    /\AMoved .+ to your collection.*\z/,
+    # The member's own collection, the destination, seen from the household's (spec 141): a deck move's heading.
+    /\AMove .+ to your collection\?\z/,
+    # The member's own collection, the destination, seen from the household's (spec 141).
+    /\AOnly you can see it there\.\z/,
+    # The member's own collection, the destination that refused a deck, seen from the household's (spec 141).
+    /\AYour collection already has (a place or a deck named “.+”|500 places and decks)\.\z/
   ]
 
   # Elements that carry on a sentence; any other one ends it, as does a link styled as a control of its own and each item
