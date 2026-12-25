@@ -52,6 +52,37 @@ class Loan < ApplicationRecord
   # @return [Integer]
   def self.copies_of(loans) = Lot.where(location_id: loans.select(:location_id)).sum(:quantity)
 
+  # The copies lent to +user+ and still marked as theirs: what the confirmation of a departure says (spec 142 AC-6.1). Their
+  # linked loans are all of the household they are in, since a departure unlinks them. One statement.
+  #
+  # @param user [User]
+  # @return [Integer]
+  def self.copies_borrowed_by(user) = copies_of(where(borrower_id: user.id))
+
+  # Cuts +user+'s loans in a household collection from them and their deck (spec 142 decision 9, AC-6.2): what a departure
+  # does, since neither the user nor the zone is deleted and no foreign key would. The copies stay in their loan locations,
+  # which keep the name they have, and nothing links them again. It writes without loading a record, and joins the caller's
+  # transaction. Safe to call twice.
+  #
+  # @param household [Account] the household collection +user+ is departing
+  # @param user [User]
+  # @return [void]
+  def self.unlink!(household:, user:)
+    # update_all: two columns of rows found by account and borrower, with nothing for a validation to judge.
+    where(account_id: household.id, borrower_id: user.id).update_all(borrower_id: nil, zone_id: nil, updated_at: Time.current)
+  end
+
+  # Gives every loan location linked to +user+ their name as it is now (spec 142 decision 10, AC-6.4): the write that renames
+  # a user calls it, inside its transaction. An unlinked loan keeps the name it had when it was cut. It writes the household
+  # collection, whichever account the caller works in, and reads two rows and writes one for each loan.
+  #
+  # @param user [User]
+  # @return [void]
+  def self.relabel!(user)
+    # Across accounts on purpose: found by the borrower, for the one write that renames them.
+    where(borrower_id: user.id).includes(:location).find_each { it.location.update!(loan_name: user.name) }
+  end
+
   # The account's lot of +like+'s identity in +location+ with +count+ more copies, built and not saved: the lot already
   # there, or a new one. It is how the household's lots gain copies when a loan is made, returned or joined, since no lot's
   # row moves (spec 142 decision 4). Its key is set here, so a caller may save it without validating (a return or a

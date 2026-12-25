@@ -16,7 +16,7 @@
   <main class="c-main c-page c-household">
     <section class="c-confirm">
       <h1 class="c-pagehead__title">Leave <%= @household_name %>?</h1>
-      <p><%= leave_sentence(@copies, @household_copies) %></p>
+      <p><%= [ leave_sentence(@copies, @household_copies), borrowed_on_leave_sentence(@borrowed) ].compact.join(" ") %></p>
       <div class="c-form__actions">
         <%= button_to "Leave household", household_membership_path, method: :delete, class: "c-btn c-btn--danger" %>
         <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>

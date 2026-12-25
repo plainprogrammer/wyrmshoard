@@ -115,12 +115,16 @@ class Household
       # What a departure does about the household collection, called inside every departure's write before the membership
       # moves, and the one place for it (spec 122 O1 to O3, spec 123 decisions 9 and 15). The departed person's reach ends
       # with the membership: each of their sessions resolves its working collection from it on its next request, so none is
-      # written here, and what a session holds of the household collection is found only through both. What goes is their
-      # working state there, through its models, so that a stored file goes too; the departure's transaction holds it, and
-      # the file is released only when that commits. The collection stays: someone remains.
+      # written here, and what a session holds of the household collection is found only through both. The copies they
+      # borrowed stay marked as theirs, cut from them and their deck (spec 142 decision 9). What goes is their working state
+      # there, through its models, so that a stored file goes too; the departure's transaction holds it, and the file is
+      # released only when that commits. The collection stays: someone remains.
       def leave_household_collection(user:, household:)
         collection = household.shared_account
-        user.discard_working_state_in(collection) if collection
+        return unless collection
+
+        Loan.unlink!(household: collection, user:)
+        user.discard_working_state_in(collection)
       end
   end
 end

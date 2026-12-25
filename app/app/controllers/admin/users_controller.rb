@@ -36,10 +36,16 @@ class Admin::UsersController < ApplicationController
     attributes = attributes.except(:password) if attributes[:password].blank?
     @user.assign_attributes(attributes)
     assign_admin
-    # One write, so a new password is never stored while the sessions it should end stay alive (#571). Assigning it above
-    # made its hash, so none of that time is spent holding the database's write lock.
+    # One write, so a new password is never stored while the sessions it should end stay alive (#571), and the loans a
+    # renamed user holds are renamed with them (spec 142 decision 10). Assigning it above made its hash, so none of that time
+    # is spent holding the database's write lock.
     saved = User.transaction do
-      @user.save.tap { |valid| @user.end_sessions! if valid && attributes.key?(:password) }
+      @user.save.tap do |valid|
+        next unless valid
+
+        @user.end_sessions! if attributes.key?(:password)
+        Loan.relabel!(@user) if @user.saved_change_to_name?
+      end
     end
 
     if saved

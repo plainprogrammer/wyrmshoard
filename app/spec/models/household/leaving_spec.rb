@@ -154,6 +154,45 @@ RSpec.describe Household::Leaving, type: :model do
     end
   end
 
+  # Spec 142 decision 9, AC-6.2: what a departure does about the copies the person has borrowed.
+  describe "the departed person's loans" do
+    let(:shared) { household_collection_of(ada) }
+
+    def lend(to) = lend_to_zone(to, create(:deck, account: to.account), "main", quantity: 2)
+    def links = shared.loans.order(:id).map { [ it.borrower_id, it.zone_id.present? ] }
+
+    before do
+      join_household(sam, of: ada)
+      lend(sam)
+      lend(ada)
+    end
+
+    it "are cut from them and their deck when they leave, the copies and every name kept", :aggregate_failures do
+      names = -> { shared.locations.loans.order(:id).pluck(:name) }
+      before = [ names.call, shared.lots.order(:id).pluck(:location_id, :quantity) ]
+
+      expect(leaving(sam).leave!).to eq(:left)
+
+      expect(links).to eq([ [ nil, false ], [ ada.id, true ] ])
+      expect([ names.call, shared.lots.order(:id).pluck(:location_id, :quantity) ]).to eq(before)
+    end
+
+    it "are cut when a manager removes them" do
+      leaving(ada).remove!(sam.id)
+
+      expect(links).to eq([ [ nil, false ], [ ada.id, true ] ])
+    end
+
+    it "stay linked when the departure fails", :aggregate_failures do
+      sam.update_column(:name, "") # after the loans are cut and the account moved: the notice can't be saved
+      before = links
+
+      expect { leaving(ada).remove!(sam.id) }.to raise_error(ActiveRecord::RecordInvalid)
+
+      expect(links).to eq(before)
+    end
+  end
+
   describe "#remove!" do
     # A removal of a member with a collection, an hour after the rows and their export were read: the leaving, what it
     # answered, and the rows and export from before.

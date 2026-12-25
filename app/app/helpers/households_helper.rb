@@ -61,6 +61,31 @@ module HouseholdsHelper
       "#{name} #{member_joined_on(membership)}."
   end
 
+  # What a leaver is also told when they have borrowed copies (spec 142 AC-6.1): the copies stay the household's, marked as
+  # theirs.
+  #
+  # @param copies [Integer] the copies the reader has borrowed
+  # @return [String, nil] nil for none
+  def borrowed_on_leave_sentence(copies)
+    return if copies.zero?
+
+    "You've borrowed #{counted(copies, "copy")} from the household collection. " \
+      "#{copies == 1 ? "It stays" : "They stay"} marked as borrowed by you until someone marks #{them(copies)} returned."
+  end
+
+  # What a manager is also told before they remove a member who has borrowed copies (spec 142 AC-6.1): a figure of the
+  # household collection, and nothing of the member's own.
+  #
+  # @param name [String] the member's
+  # @param copies [Integer] the copies they have borrowed
+  # @return [String, nil] nil for none
+  def borrowed_on_removal_sentence(name, copies)
+    return if copies.zero?
+
+    "#{name} has borrowed #{counted(copies, "copy")}. " \
+      "#{copies == 1 ? "It stays" : "They stay"} marked as borrowed until someone marks #{them(copies)} returned."
+  end
+
   # What a manager is told before they make a member a manager (spec 130 decision 4, ruling P2): what a manager can do,
   # that the reader can't take the role back, and since when the member was in, which tells two members with one name apart.
   #
@@ -125,6 +150,8 @@ module HouseholdsHelper
 
   private
     def counted(number, noun) = pluralize(number_with_delimiter(number), noun)
+
+    def them(number) = number == 1 ? "it" : "them"
 
     # ", 1,204 copies" after the name of a collection, or nothing for an empty one.
     def counted_aside(copies) = (", #{counted(copies, "copy")}" if copies.positive?)

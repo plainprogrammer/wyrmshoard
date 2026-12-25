@@ -56,6 +56,42 @@ RSpec.describe Loan, type: :model do
     end
   end
 
+  describe ".copies_borrowed_by" do
+    it "is the copies in the loans of that borrower, and no other's or an unlinked one's", :aggregate_failures do
+      loan = create(:loan, member:)
+      lend(loan, 3)
+      lend(create(:loan, :unlinked, member:), 10)
+
+      expect(described_class.copies_borrowed_by(member)).to eq(3)
+      expect(described_class.copies_borrowed_by(create(:user))).to eq(0)
+    end
+  end
+
+  describe ".unlink!" do
+    it "nulls the borrower and the zone of that user's loans in that collection, and no other's", :aggregate_failures do
+      mine = create(:loan, member:)
+      theirs = create(:loan, member: household_of_two.last)
+
+      described_class.unlink!(household: mine.account, user: member)
+
+      expect(mine.reload).to have_attributes(borrower_id: nil, zone_id: nil)
+      expect(theirs.reload.borrower_id).to be_present
+    end
+  end
+
+  describe ".relabel!" do
+    it "names the loan locations linked to the user for their name, as stored", :aggregate_failures do
+      loan = create(:loan, member:)
+      unlinked = create(:loan, :unlinked, member:)
+      member.update!(name: "  Sam  Two ")
+
+      described_class.relabel!(member)
+
+      expect(loan.location.reload.name).to eq(member.name)
+      expect(unlinked.location.reload.name).to eq("Sam")
+    end
+  end
+
   describe ".copies_of" do
     it "is the copies in those loans' locations, in one statement", :aggregate_failures do
       one = create(:loan, member:)
