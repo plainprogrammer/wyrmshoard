@@ -19,3 +19,4 @@ Fix: M3 — area map's Tenancy row and the timing example named — docs only
 Fix: M4 — AC-1.1 and AC-1.8 tested with two price series — 318 examples, 0 failures, 1 pending
 Fix: M5 — upgrade note rewrapped — docs only
 Phase: review — complete — 2026-12-24 — evidence PASS
+Handoff: review — done: spec 125 built, Opus review SPEC-ALIGNED — next: merge main once the spec 116 fix is there, take a slot, push, draft PR — open: none
