@@ -11,3 +11,5 @@ Ruling: spec PATCH v1.0.2: re-checked against spec 139 as merged — AC-6.3 coul
 Phase: plan — started — 2026-12-25
 Ruling: Execution mode Native — the tasks are sequential (one mover, then its page, then its bar), run by Sonnet implementers two to four tasks each as the brief says — a slower build if a wave could have run apart
 Phase: plan — complete — 2026-12-25
+Ruling: baseline taken from main — the branch differs from origin/main in docs only and a full suite run needs a slot — a pre-existing failure would surface at the integration runs
+Phase: execute — started — 2026-12-25
