@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.3.3
+**Version:** 0.3.4
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the household collection, the working collection, the drawn-for rule), [spec 113](../113-households-design-system/spec.md) (the move action, its page and its words; its ruling Q3), [spec 127](../127-household-collection-wording/spec.md) (the words inside the household collection and the two standing checks), [spec 032](../032-lot-in-a-location/spec.md) (Move copies), [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md)
@@ -52,7 +52,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 7. **A moved lot's id never crosses.** The destination gains the copies in its lot of that identity, or in a new row; the source's lot shrinks, or is removed when none are left. A new row is added at the time of the move; a merged row keeps the time it was added; a source lot that keeps copies keeps its own. Every lot a crossing writes, in either collection, has its changed time set to the move's.
 8. **The cap** is the destination's: a lot there would not pass 9,999, or nothing moves. Identity is the lot's usual one, so copies merge with a destination lot of the same printing, finish, condition, price paid and place.
 9. **A bulk removal's Undo stays**, as after Move copies: the copies moved were not removed, and the lots it holds restore into the collection they came from.
-10. **No write puts moved copies back** (from spec 141's review). A write that acts on a lot read before it began reads it again inside its own transaction, through the account, and a lot that is gone is a 404. The edit of a copy also states a quantity its page showed, so it is refused when the lot's quantity is no longer the one shown: "This lot changed. Check the quantity and try again.", with the current quantity in the field. The same race exists today against Move copies; both are closed. A send with no shown quantity (a hand-made request, or a page drawn before the upgrade) is not checked (accepted: no crossing could precede it on such a page). A bulk removal's Undo reads its record again inside its write, so two requests restore once.
+10. **No write puts moved copies back** (from spec 141's review). A write that acts on a lot read before it began reads it again inside its own transaction, through the account, and a lot that is gone is a 404. The edit of a copy also states a quantity its page showed, so it is refused when the lot's quantity is no longer the one shown: "This lot changed. Check the quantity and try again.", with the current quantity in the field. The same race exists today against Move copies; both are closed. A send with no shown quantity (a hand-made request, or a page drawn before the upgrade) is not checked (accepted: an edit may set any quantity anyway; confirmed by the coordinator at Gate B, 2026-12-25). A bulk removal's Undo reads its record again inside its write, so two requests restore once.
 
 ## User Stories
 
@@ -226,3 +226,4 @@ None.
 | 0.3.1 | 2026-12-25 | Approved. The coordinator's note at approval: the crossing takes the write lock itself, so a joined transaction can't be without it |
 | 0.3.2 | 2026-12-25 | From spec 141's review and the coordinator's audit request: decision 10 and Story 6, the writes a move races. No new review round, by the coordinator's instruction |
 | 0.3.3 | 2026-12-25 | From the plan review: a send with no shown quantity is accepted unchecked |
+| 0.3.4 | 2026-12-25 | Gate B: both calls of decision 10 confirmed; the reason an unchecked send is accepted restated |
