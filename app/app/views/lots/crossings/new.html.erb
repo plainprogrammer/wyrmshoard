@@ -1,0 +1,33 @@
+<% content_for :title, "Move copies · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: card_context, detail: true, back_path: catalog_entry_path(@lot.entry, **card_params) %>
+<main class="c-main c-page c-household">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Move copies of <%= @lot.entry.name %> (<%= set_number(@lot.entry) %>) to <%= by_collection("the household collection", "your collection") %></h1>
+      <p class="c-pagehead__stats"><%= lot_line(@lot) %> · <%= lot_place(@lot) %> · ×<%= number_with_delimiter(@lot.quantity) %> · <%= by_collection("in your collection", "in the household collection") %></p>
+    </div>
+  </div>
+  <% copies_errors = @move.errors[:copies] %>
+  <%= form_with model: @move, scope: :move, url: lot_crossing_path(@lot, **card_params), method: :post, class: "c-form" do |form| %>
+    <%= hidden_field_tag :direction, other_kind, id: nil %>
+    <%= hidden_field_tag :household_stamp, household_stamp, id: nil %>
+    <div class="c-field<%= " c-field--invalid" if copies_errors.any? %>">
+      <%= form.label :copies, "Copies", class: "c-field__label" %>
+      <label class="c-input"><%= form.number_field :copies, min: 1, max: @lot.quantity, step: 1, inputmode: "numeric", required: true, "aria-describedby": field_error_describedby("move_copies-error", copies_errors) %></label>
+      <%= render "shared/field_errors", messages: copies_errors, id: "move_copies-error" %>
+    </div>
+    <div class="c-field">
+      <%= form.label :location_id, by_collection("Place in the household collection", "Place in your collection"), class: "c-field__label" %>
+      <%= form.select :location_id, location_options(@choices, selected: @move.location_id, leading: [ [ "No location", "" ] ]) %>
+      <p class="c-field__hint"><%= by_collection("Everyone in the household can see, change and remove them there.", "Only you can see them there.") %></p>
+    </div>
+    <% if @lot.price_paid_cents && Current.account.currency != other_collection.currency %>
+      <p class="c-field__hint">Price paid stays <%= @lot.price_paid %> and is read in <%= other_collection.currency %> there.</p>
+    <% end %>
+    <div class="c-form__actions">
+      <%= form.submit by_collection("Move to household", "Move to my collection"), class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", catalog_entry_path(@lot.entry, **card_params), class: "c-btn c-btn--secondary" %>
+    </div>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: card_context %>

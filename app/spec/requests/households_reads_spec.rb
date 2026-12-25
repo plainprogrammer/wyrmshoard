@@ -78,14 +78,16 @@ RSpec.describe "What other pages say and read of a household", type: :request do
   end
 
   # Spec 123 replaces spec 120 AC-3.8 for households that show: the account menu has its "Working in:" line and every page of
-  # a collection the switch. The household's own page is no page of a collection. Moving between the two is still to come.
+  # a collection the switch. The household's own page is no page of a collection. Of moving between the two, a card's page
+  # offers one lot's (spec 139 AC-1.1), from its row menu.
   def expect_switch_and_working_line(path, bar:)
     get path
     expect(response).to have_http_status(:ok), "#{path} answered #{response.status}"
     page = Nokogiri::HTML5(response.body)
     expect(page.at_css(".c-appbar .c-menu__note")&.text).to eq("Working in: My collection"), "#{path} has no working line"
     expect(page.css(".c-scope").size).to eq(bar ? 1 : 0), "#{path} has #{page.css(".c-scope").size} collection switches"
-    expect(response.body).not_to include("Move to household", "Move to my collection")
+    moves = page.css("a").map(&:text).grep(/\AMove to (household|my) collection/)
+    expect(moves).to eq(path.start_with?("/catalog/entries/") ? [ "Move to household collection…" ] : []), "#{path} offers #{moves}"
   end
 
   it "shows the switch and the working line in a household of two, and neither in a household of one (spec 123)", :aggregate_failures do

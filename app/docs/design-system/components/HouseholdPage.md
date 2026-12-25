@@ -1,6 +1,6 @@
 # HouseholdPage
 
-The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113; the parts marked #381 below are live since spec 120, those marked #382 since spec 122, those marked #383 since spec 130 and those marked #384 since spec 123, and the rest are drawn only. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's and, for what specs 120, 123 and 130 built, theirs; the names of things are the README's Households section.
+The household page: who is in the household, the invitation code, joining and leaving, with its confirmations, refusals and result lines. Drawn by spec 113; the parts marked #381 below are live since spec 120, those marked #382 since spec 122, those marked #383 since spec 130, those marked #384 since spec 123 and the part marked #555 since spec 143, which is every part of the page. Every name, date and code in this document is a sample (Ada, Sam, Noor; 31 December 2026), and the URLs in the markup and the previews are not contracts. The words are spec 113's and, for what specs 120, 123 and 130 built, theirs; the names of things are the README's Households section.
 
 The page is reached from the account menu and from More as "Household", never from the main navigation, and it carries no collection bar (`CollectionSwitch`); its forms, Rename and its confirmations carry no drawn-for kind. Its `main` carries `c-household`, and so does the `main` of the Rename page and of the household's confirmations and refusals: their headings and sentences hold names of up to 100 characters. Its sections are `c-section` with `c-section__title`.
 
@@ -13,7 +13,7 @@ The page is reached from the account menu and from More as "Household", never fr
 | State 2, the refusal over a household collection that isn't empty, and every count of the household collection | #384 (live, spec 123) |
 | Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 (live, spec 122) |
 | "Make manager", "Stop being a manager", their confirmations, the refusal to the only manager who would stop | #383 (live, spec 130) |
-| Rename | [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) (spec 120 ruling P5) |
+| Rename | [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) (live, spec 143; spec 120 ruling P5 left it to that issue) |
 
 **Named or not** (spec 123 decision 10, AC-6.1). The page is named, with the household's name, the stats line and Members, when the household has two or more members or households show (`CollectionSwitch`, When households show); else it is state 1. The stats line counts the household collection's copies, "0 copies" included; a household with no collection, which only a household that has never had a second member can be, shows the count of members alone.
 
@@ -54,7 +54,7 @@ Once a code exists, "Invite someone" shows the code in `c-code`, its expiry and 
 </section>
 ```
 
-**2. One member, households showing** (the household collection holds something, or the reader works in it; #384). The title is the household's name. The stats line, "1 member · 312 copies in the household collection", and, for a manager once #555 builds it, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
+**2. One member, households showing** (the household collection holds something, or the reader works in it; #384). The title is the household's name. The stats line, "1 member · 312 copies in the household collection", and, for a manager, "Rename"; Members with its one row and no menu; Invitation code; "Join a household", which leads to the refusal below. There is no Leave section.
 
 **3. Two or more members, a manager.** The title is the household's name, which wraps. The sample is drawn for Ada as the only manager: each plain member's row has a menu, her own has none, and the Leave section is there (spec 130 decisions 5 and 6). Beside another manager, her own row has the menu "Actions for Ada" with "Stop being a manager", and the other manager's row has none (spec 130 AC-1.1, AC-2.1).
 
@@ -116,7 +116,7 @@ With a code, the Invitation code section holds the code, its expiry and "Withdra
 
 **4. Two or more members, a plain member.** State 3 without "Rename", the row menus and the Invitation code section.
 
-**Until #555 builds it,** states 2 to 4 have no "Rename" (spec 120 decision 11).
+**Who sees "Rename"** (spec 143 decision 1): a manager, on a page that shows the household's name (states 2 and 3). A plain member sees the name and no link, and state 1 shows neither.
 
 **Only a person who is alone can join** (spec 120 decision 8). A page of a household with other members has no code field. A code sent anyway, by someone who gained a member meanwhile, brings them back to the page with the alert "Nothing was changed. You're already in a household with other members.", and the code is not used up.
 
@@ -133,7 +133,7 @@ With a code, the Invitation code section holds the code, its expiry and "Withdra
 
 ## Rename
 
-A one-field `Form` in the lot form's shape. The spec gives the link's word, "Rename", and the two errors, "Enter a name." and "A name can be at most 100 characters.". The heading, label and buttons below are a sample after the deck's Rename page; the issue that builds it settles them.
+Live since spec 143: a one-field `Form` in the lot form's shape at `/household/edit`, a detail page whose back arrow and "Cancel" go to the household page, titled "Rename · Wyrm's Hoard" and headed "Rename" with the household's stored name under it. The field "Name" holds that name, or what was sent when it is refused. White space at either end is removed, and the errors, under the field with a 422, are "Enter a name." and "A name can be at most 100 characters." (spec 113 decision 8; spec 143 decisions 2, 4).
 
 ```html
 <main class="c-main c-page c-household">
@@ -178,13 +178,13 @@ Each is a `ConfirmPage` under `c-household`. Leave and Remove are destructive an
 |---|---|---|---|
 | Leave | Leave Ada's household? | You keep your own collection, 1,204 copies. You will no longer see or change the household collection, 312 copies, which stays with the household. | Leave household (danger), Cancel |
 | Remove | Remove Sam from Ada's household? | Sam keeps their own collection. Sam will no longer see or change the household collection, and nothing in it changes. Sam joined 12 December 2026. | Remove Sam (danger), Cancel |
-| Make manager | Make Sam a manager? | A manager can create invitation codes, remove members and make other members managers. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026. | Make Sam a manager, Cancel |
+| Make manager | Make Sam a manager? | A manager can create invitation codes, remove members, make other members managers and rename the household. You stay a manager, and only Sam can give up the role. Sam joined 12 December 2026. | Make Sam a manager, Cancel |
 | Stop being a manager | Stop being a manager? | You stay in the household as a member. The other managers can still manage it. | Stop being a manager, Cancel |
 | Join | Join Ada's household? | Your collection comes with you and stays private. You will see and change the household collection with its members. | Join household, Cancel |
 
 Leave and Remove are live (spec 122 decision 5; their household-collection sentences since spec 123 decision 15): each is a detail page whose back arrow goes to the household page, titled "Leave household · Wyrm's Hoard" and "Remove Sam · Wyrm's Hoard". Each count in the Leave sentence is left out at zero: "You keep your own collection. You will no longer see or change the household collection, which stays with the household."
 
-The role confirmations are live (spec 130 decision 4): each is a detail page whose back arrow and "Cancel" go to the household page, with a primary button that sends a `POST`, titled "Make Sam a manager · Wyrm's Hoard" and "Stop being a manager · Wyrm's Hoard". The Make manager sentence says nothing of renaming until #555 builds it, says who can give the role up, and ends with when the member joined, as the Remove sentence does, since two members with one name are told apart by it and a wrong promotion can't be taken back (spec 130 ruling P2, ruled by the maintainer, 2026-12-25).
+The role confirmations are live (spec 130 decision 4): each is a detail page whose back arrow and "Cancel" go to the household page, with a primary button that sends a `POST`, titled "Make Sam a manager · Wyrm's Hoard" and "Stop being a manager · Wyrm's Hoard". The Make manager sentence says that a manager can rename the household (spec 143 decision 7), says who can give the role up, and ends with when the member joined, as the Remove sentence does, since two members with one name are told apart by it and a wrong promotion can't be taken back (spec 130 ruling P2, ruled by the maintainer, 2026-12-25).
 
 The Join confirmation shows the household's name and nothing else of it. No page shown to one person states a figure or a name from another member's own collection: counts are of the household collection or of the reader's own.
 

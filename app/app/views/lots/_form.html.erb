@@ -1,8 +1,8 @@
-<%# locals: (form_model:, url:, method:, submit:, choices:, fixed_place: nil, cancel_path: nil, quantity_max: Lot::MAX_QUANTITY, shown_quantity: nil, printing_line: nil, finish_value: nil, finish_required: false, shown: nil) %>
+<%# locals: (form_model:, url:, method:, submit:, choices:, fixed_place: nil, cancel_path: nil, quantity_max: Lot::MAX_QUANTITY, shown_quantity: nil, shown_location: nil, printing_line: nil, finish_value: nil, finish_required: false, shown: nil) %>
 <% entry = form_model.entry %>
 <% vocab = form_model.vocabulary %>
 <% finishes = vocab.finishes_for(entry) %>
-<% errors = %i[quantity finish condition price_paid].index_with { |field| lot_error_messages(form_model, field) } %>
+<% errors = %i[quantity finish condition price_paid location_id].index_with { |field| lot_error_messages(form_model, field) } %>
 <% describedby = errors.to_h { |field, messages| [ field, field_error_describedby("lot_#{field}-error", messages) ] } %>
 <%# Got it's additions (spec 117 decision 4): a settled printing and finish are values with no control, a finish the collector
     must pick starts at "Choose…", and `shown` is posted back as it was read. %>
@@ -56,14 +56,16 @@
       <p class="c-field__value"><%= fixed_place %></p>
     </div>
   <% elsif choices.any? %>
-    <div class="c-field">
+    <div class="c-field<%= " c-field--invalid" if errors[:location_id].any? %>">
       <%= form.label :location_id, "Location", class: "c-field__label" %>
-      <%= form.select :location_id, location_options(choices, selected: form_model.location_id.to_s, leading: [ [ "No location", "" ] ]) %>
+      <%= form.select :location_id, location_options(choices, selected: form_model.location_id.to_s, leading: [ [ "No location", "" ] ]), {}, { "aria-describedby": describedby[:location_id] } %>
+      <%= render "shared/field_errors", messages: errors[:location_id], id: "lot_location_id-error" %>
     </div>
   <% else %>
     <p class="c-field__hint"><%= link_to "Add a location", locations_path %> to keep copies in one.</p>
   <% end %>
   <%= hidden_field_tag :shown_quantity, shown_quantity, id: nil unless shown_quantity.nil? %>
+  <%= hidden_field_tag :shown_location, shown_location, id: nil unless shown_location.nil? %>
   <% shown&.each do |name, value| %><%= hidden_field_tag "shown[#{name}]", value, id: nil %><% end %>
   <div class="c-form__actions">
     <%= form.submit submit, class: "c-btn c-btn--primary" %>
