@@ -14,3 +14,5 @@ Handoff: none — done: main merged, spec 141 v1.0.1, nothing pushed — next: s
 Phase: plan — started — 2026-12-25
 Ruling: Execution mode Native — the tasks run in order on shared specs and one test database; sonnet implementers take T0+T1, T2, T3+T4 — a slower build if wrong
 Ruling: Every subagent dispatch carries the brief's prompt-command list, and never a command with hooksPath in it, even a read (coordinator, 2026-12-25) — read the hooks with the Read tool — a subagent stalls at a prompt nobody sees
+Ruling: Plan review, two Fable rounds (round 1: 3 major, 7 minor; round 2: 1 blocking, 1 minor), all taken; the round-two fixes are unreviewed — the two-round cap — a mistake there surfaces in T2's crawl specs
+Handoff: none — done: plan committed and reviewed, nothing pushed — next: wait for Gate B, then T0+T1, T2, T3+T4 on sonnet implementers — open: Gate B
