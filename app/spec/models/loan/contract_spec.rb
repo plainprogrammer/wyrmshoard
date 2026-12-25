@@ -2,7 +2,6 @@ require "rails_helper"
 
 RSpec.describe "The loan contract", type: :model do
   it "leaves the household as it was after a borrow and a return", :aggregate_failures do
-    pending "built by plan task T2"
     member = household_of_two.last
     household = household_collection_of(member)
     deck = create(:deck, account: member.account)

@@ -31,4 +31,24 @@ class Loan < ApplicationRecord
   # @param loans [ActiveRecord::Relation<Loan>] loans the caller may read; the sum names no account of its own
   # @return [Integer]
   def self.copies_of(loans) = Lot.where(location_id: loans.select(:location_id)).sum(:quantity)
+
+  # The account's lot of +like+'s identity in +location+ with +count+ more copies, built and not saved: the lot already
+  # there, or a new one. It is how the household's lots gain copies when a loan is made, returned or joined, since no lot's
+  # row moves (spec 142 decision 4). Its key is set here, so a caller may save it without validating (a return or a
+  # re-point must not judge a finish or condition the catalog no longer offers, decision 5); the cap is then the caller's to
+  # judge. Reads one row, so call it inside the write's transaction.
+  #
+  # @param account [Account] the household collection
+  # @param like [Lot] the lot whose printing, finish, condition and price paid the copies have, its `entry` loaded or loadable
+  # @param location [Location, nil] where the copies go, nil for no location
+  # @param count [Integer] the copies gained
+  # @return [Lot]
+  # @api private
+  def self.lot_gaining(account:, like:, location:, count:)
+    lot_key = Lot.key_for(like.finish, like.condition, like.price_paid_cents, location&.id)
+    account.lots.find_or_initialize_by(catalog_entry_id: like.catalog_entry_id, lot_key:).tap do |lot|
+      lot.assign_attributes(entry: like.entry, finish: like.finish, condition: like.condition,
+        price_paid_cents: like.price_paid_cents, location:, quantity: lot.quantity.to_i + count)
+    end
+  end
 end
