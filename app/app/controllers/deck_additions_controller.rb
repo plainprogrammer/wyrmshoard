@@ -41,9 +41,10 @@ class DeckAdditionsController < ApplicationController
     def notice_for(addition)
       if addition.proxy
         added = helpers.pluralize(helpers.number_with_delimiter(addition.count), "proxy", "proxies")
-        "Added #{added} of #{helpers.proxy_name(addition.proxy)} to #{addition.zone.label}."
+        "Added #{added} of #{helpers.proxy_name(addition.proxy)} to #{addition.zone.label}#{helpers.in_household_collection}."
       else
-        "Moved #{helpers.pluralize(helpers.number_with_delimiter(addition.count), "copy", "copies")} of #{@entry.name} to #{addition.zone.label}."
+        copies = helpers.pluralize(helpers.number_with_delimiter(addition.count), "copy", "copies")
+        "Moved #{copies} of #{@entry.name} to #{addition.zone.label}#{helpers.in_household_collection}."
       end
     end
 end

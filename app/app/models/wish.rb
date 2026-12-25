@@ -149,7 +149,8 @@ class Wish < ApplicationRecord
       total = quantity + more
       return total if total <= MAX_QUANTITY
 
-      errors.add(:quantity, "A wish can hold at most 9,999. You already want #{quantity.to_fs(:delimited)}.")
+      wants = account&.shared? ? "The household already wants" : "You already want"
+      errors.add(:quantity, "A wish can hold at most 9,999. #{wants} #{quantity.to_fs(:delimited)}.")
       raise ActiveRecord::RecordInvalid, self
     end
 end

@@ -34,7 +34,8 @@ class Lot::BulkMove
 
   # The selection selects no lot any more (removed in another tab): not "already there" (spec 041 decision 6 (3)).
   class NoLotsLeft < StandardError
-    def initialize = super(BulkSelection::NONE_LEFT)
+    # @param account [Account, nil] whose selection it was, which chooses the sentence (spec 127 decision 6)
+    def initialize(account) = super(BulkSelection.none_left_message(account))
   end
 
   # The sentence for an account that has no location or deck to move copies to, by whose collection it is (spec 127
@@ -55,10 +56,16 @@ class Lot::BulkMove
     @account, @lots, @to, @sort = account, lots, to, sort
   end
 
+  # Moves the copies in one write transaction, so that every check is of the lots as they are written.
+  #
+  # @return [Result]
+  # @raise [NoLotsLeft] when the relation selects no lot of the account any more
+  # @raise [NothingToMove] when every selected lot is already in the destination
+  # @raise [Lot::CapExceeded] when a merge would pass 9,999; in each case nothing is written
   def apply!
     Lot.transaction do
       lots = @sort.apply(@lots.where(account_id: @account.id).joins(entry: :set)).to_a # the account's lots only, in the bulk table's order, read under the write lock
-      raise NoLotsLeft if lots.empty?
+      raise NoLotsLeft.new(@account) if lots.empty?
 
       movers, stayers = lots.partition { |lot| lot.location_id != @to&.id }
       raise NothingToMove, @to if movers.empty?

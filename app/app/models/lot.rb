@@ -120,7 +120,9 @@ class Lot < ApplicationRecord
     end
 
     def location_is_the_accounts
-      errors.add(:location, "isn't one of your locations") if location && (location.account_id != account_id || location.deck?)
+      return unless location && (location.account_id != account_id || location.deck?)
+
+      errors.add(:location, account&.shared? ? "isn't one of the household collection's locations" : "isn't one of your locations")
     end
 
     def condition_known

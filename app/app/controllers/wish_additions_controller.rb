@@ -56,8 +56,8 @@ class WishAdditionsController < ApplicationController
     def wish_params = params.permit(wish: %i[printing finish quantity price note])[:wish].to_h.symbolize_keys
 
     def notice_for(wish)
-      return "Added #{wish.card_name} to your wishlist." if wish.previously_new_record?
+      return helpers.now_wants(wish.quantity) unless wish.previously_new_record?
 
-      "You now want #{wish.quantity.to_fs(:delimited)}."
+      "Added #{wish.card_name} to #{helpers.by_collection("your wishlist", "the household wishlist")}."
     end
 end

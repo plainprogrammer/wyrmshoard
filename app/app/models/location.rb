@@ -19,6 +19,7 @@ class Location < ApplicationRecord
   }.freeze
   # The one refusal of the limit, for a place and for a deck: it says decks count, wherever it shows (spec 062 AC-1.7a).
   FULL = "You can have at most #{MAX_PER_ACCOUNT} places and decks together.".freeze
+  HOUSEHOLD_FULL = "The household collection can have at most #{MAX_PER_ACCOUNT} places and decks together.".freeze
   # The field error of a form whose chosen location went, or was never the collection's, in the own collection's words and
   # the household collection's (spec 127 decision 1).
   GONE = "That location isn't one of yours any more. Choose again.".freeze
@@ -58,12 +59,29 @@ class Location < ApplicationRecord
 
     placeable.includes(:parent).find(id)
   end
+
   # The sentence for a location that isn't the account's any more, by whose collection it is (spec 127 decision 6): number
   # entry's field error and the scanner's "Set".
   #
   # @param account [Account, nil] nil reads as an own collection
   # @return [String]
   def self.gone_message(account) = account&.shared? ? HOUSEHOLD_GONE : GONE
+
+  # The refusal of the limit on places and decks, by whose collection is full (spec 127 decision 6).
+  #
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.full_message(account) = account&.shared? ? HOUSEHOLD_FULL : FULL
+
+  # The refusal of a name another location of the account already has, by whose collection it is (spec 127 decision 6).
+  #
+  # @param name [String] the name as it would be stored
+  # @param account [Account, nil] nil reads as an own collection
+  # @return [String]
+  def self.taken_message(name, account)
+    holder = account&.shared? ? "The household collection already has" : "You already have"
+    "#{holder} a location called “#{name}”."
+  end
 
   # What the collector names and what the 500 limit counts: places and decks, never a zone.
   scope :top_level, -> { where(parent_id: nil) }
@@ -157,8 +175,8 @@ class Location < ApplicationRecord
     def account_has_room
       return if errors.any? || !parent_id.nil?
 
-      errors.add(:name, FULL) if self.class.where(account_id:, parent_id: nil).count >= MAX_PER_ACCOUNT
+      errors.add(:name, self.class.full_message(account)) if self.class.where(account_id:, parent_id: nil).count >= MAX_PER_ACCOUNT
     end
 
-    def taken = "You already have a location called “#{name}”."
+    def taken = self.class.taken_message(name, account)
 end

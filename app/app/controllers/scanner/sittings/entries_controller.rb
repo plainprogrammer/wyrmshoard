@@ -19,7 +19,7 @@ class Scanner::Sittings::EntriesController < ApplicationController
   rescue Scanner::Sitting::Refused
     refuse NOT_ADDED
   rescue ActiveRecord::RecordInvalid
-    refuse Catalog::QuickAddsController::FULL_LOT
+    refuse helpers.full_lot_message
   end
 
   private

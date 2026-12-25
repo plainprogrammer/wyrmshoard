@@ -25,8 +25,7 @@ class WishesController < ApplicationController
     return render(:edit, status: :unprocessable_content) unless @form.valid?
 
     saved = @wish.revise!(**@form.wish_attributes)
-    redirect_to @back_path, status: :see_other,
-      notice: saved == @wish ? "Saved your wish for #{saved.card_name}." : "You now want #{saved.quantity.to_fs(:delimited)}."
+    redirect_to @back_path, status: :see_other, notice: saved == @wish ? saved_notice(saved) : helpers.now_wants(saved.quantity)
   rescue ActiveRecord::RecordInvalid
     @form.absorb(@wish)
     @wish.reload # the page shows the stored wish's name and finishes, not the refused ones
@@ -35,10 +34,12 @@ class WishesController < ApplicationController
 
   def destroy
     @wish.destroy!
-    redirect_to @back_path, status: :see_other, notice: "Removed #{@wish.card_name} from your wishlist."
+    redirect_to @back_path, status: :see_other, notice: "Removed #{@wish.card_name} from #{helpers.by_collection("your wishlist", "the household wishlist")}."
   end
 
   private
+    def saved_notice(wish) = helpers.by_collection("Saved your wish for #{wish.card_name}.", "Saved the household wish for #{wish.card_name}.")
+
     # The card is the printing's present one for a printing wish: a source may have moved it since the wish was written.
     def set_wish
       @wish = Current.account.wishes.includes(:identity, entry: %i[set identity]).find(params[:id])

@@ -15,7 +15,7 @@ class Collections::MovesController < ApplicationController
 
   def create
     @to = params[:to].to_s
-    return refuse(alert: BulkSelection::NONE_LEFT, copies: 0) unless selection?
+    return refuse(alert: BulkSelection.none_left_message(Current.account), copies: 0) unless selection?
 
     @copies = @selection.copies
     return refuse(to_errors: [ Lot::BulkMove::CHOOSE ]) if @to.blank?

@@ -23,6 +23,20 @@ module CollectionWordsHelper
   # @return [String] " in the household collection", or ""
   def in_household_collection = by_collection("", " in the household collection")
 
+  # Where a line says the copies it added went: the location, with the household collection named after it there, or the
+  # collection itself for copies in no location.
+  #
+  # @param location [Location, nil] a place, or a zone with its parent loaded
+  # @return [String] the words that follow "to"
+  def added_to(location)
+    location ? "#{location.label}#{in_household_collection}" : by_collection("your collection", "the household collection")
+  end
+
+  # The refusal of an add past the lot cap: the card search's quick add and the scanner's.
+  #
+  # @return [String]
+  def full_lot_message = by_collection(Catalog::QuickAddsController::FULL_LOT, Catalog::QuickAddsController::HOUSEHOLD_FULL_LOT)
+
   # What a wish is now said to want, after a line that added to it or took from it.
   #
   # @param quantity [Integer] what the wish wants now

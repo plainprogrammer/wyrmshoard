@@ -86,9 +86,14 @@ class Wishes::AcquisitionsController < ApplicationController
 
     def done_notice(write)
       entry = write.entry
-      place = write.location ? write.location.label : "your collection"
-      left = write.remaining.zero? ? "the wish is done" : "you still want #{write.remaining.to_fs(:delimited)}"
-      "Added #{write.added.to_fs(:delimited)} × #{entry.display_name} (#{helpers.set_number(entry)}) to #{place}, and #{left}."
+      added = "Added #{write.added.to_fs(:delimited)} × #{entry.display_name} (#{helpers.set_number(entry)})"
+      "#{added} to #{helpers.added_to(write.location)}, and #{still_wanted(write.remaining)}."
+    end
+
+    def still_wanted(remaining)
+      return "the wish is done" if remaining.zero?
+
+      "#{helpers.by_collection("you still want", "the household still wants")} #{remaining.to_fs(:delimited)}"
     end
 
     # A deck's own row, another account's location, a missing one and text that isn't an id are 404 (spec 117 AC-4.4).

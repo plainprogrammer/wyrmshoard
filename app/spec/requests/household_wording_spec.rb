@@ -29,12 +29,6 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     /\ACheck your connection and load it again\.\z/
   ]
 
-  # Sentences a later task of the plan words, by that task; each goes as its task words it.
-  def not_yet_sentences = {
-    /\ARemoved [\d,]+ items? from your collection\.\z/ => "T5",
-    /\AAdded .+ to your collection, and you still want [\d,]+\.\z/ => "T5"
-  }
-
   # Elements that carry on a sentence; any other one ends it, as does a link styled as a control of its own.
   def inline_elements = %w[a abbr b bdi code em i kbd mark q s small span strong sub sup time u wbr]
 
@@ -82,13 +76,9 @@ RSpec.describe "The words of the household collection's pages", type: :request d
   end
 
   def expect_only_listed(found)
-    patterns = allowed_sentences + not_yet_sentences.keys
-    unlisted = found.reject { |sentence, _page| patterns.any? { it.match?(sentence) } }
+    unlisted = found.reject { |sentence, _page| allowed_sentences.any? { it.match?(sentence) } }
     expect(unlisted).to be_empty, "these sentences speak to the reader of the household's cards:\n" +
       unlisted.map { |sentence, page| "  #{page}: #{sentence}" }.join("\n")
-
-    stale = not_yet_sentences.keys.reject { |pattern| found.keys.any? { pattern.match?(it) } }
-    expect(stale).to be_empty, "take these out of not_yet_sentences, no page says them: #{stale.map(&:source).join(", ")}"
   end
 
   describe "says you or my nowhere in the household collection but in a listed sentence (AC-4.1)" do
@@ -106,6 +96,20 @@ RSpec.describe "The words of the household collection's pages", type: :request d
 
       expect_the_households_words(owner)
     end
+  end
+
+  # Only a controller of a collection words its lines by it (decision 7): the admin's say what they say in either.
+  it "leaves the admin's lines as they are in a household collection session (AC-3.3)", :aggregate_failures do
+    owner, _member = household_of_two
+    admin = join_household(create(:admin), of: owner)
+    sign_in_as(admin)
+    use_household_collection(admin)
+
+    post admin_users_path, params: { user: { name: "Ada", email_address: "ada@example.test", password: "correct horse battery" } }
+    expect(flash[:notice]).to eq("Added Ada.")
+
+    patch admin_user_path(User.find_by!(name: "Ada")), params: { user: { name: "Ada", email_address: "ada@example.test", password: "" } }
+    expect(flash[:notice]).to eq("Saved.")
   end
 
   # A page the sweep doesn't open would say what it likes (AC-4.1's "a new page fails this").

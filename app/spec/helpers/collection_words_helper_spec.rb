@@ -70,6 +70,32 @@ RSpec.describe CollectionWordsHelper, type: :helper do
     end
   end
 
+  describe "#full_lot_message" do
+    it "names the collection whose lot is full", :aggregate_failures do
+      work_in_own_collection
+
+      expect(helper.full_lot_message).to eq("You already have the most copies one lot can hold (9,999).")
+
+      work_in_household_collection
+
+      expect(helper.full_lot_message).to eq("The household collection already holds the most copies one lot can hold (9,999).")
+    end
+  end
+
+  describe "#added_to" do
+    let(:binder) { create(:location, name: "Binder") }
+
+    it "names the collection, or the location and then the household's", :aggregate_failures do
+      work_in_own_collection
+
+      expect([ helper.added_to(nil), helper.added_to(binder) ]).to eq([ "your collection", "Binder" ])
+
+      work_in_household_collection
+
+      expect([ helper.added_to(nil), helper.added_to(binder) ]).to eq([ "the household collection", "Binder in the household collection" ])
+    end
+  end
+
   describe "#in_household_collection" do
     it "names the household collection in a household collection session" do
       work_in_household_collection

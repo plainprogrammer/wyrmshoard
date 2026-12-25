@@ -165,7 +165,7 @@ module DecksHelper
   def format_changed_message(deck, change)
     return "“#{deck.name}” is already #{deck.format_name}." unless change.changed?
 
-    parts = [ "Changed “#{deck.name}” to #{deck.format_name}." ]
+    parts = [ "Changed “#{deck.name}” to #{deck.format_name}#{in_household_collection}." ]
     parts << "#{pluralize(number_with_delimiter(change.moved), "card")} moved to #{change.considering_name}." if change.moved.positive?
     parts << "#{number_with_delimiter(change.proxies_moved)} #{change.proxies_moved == 1 ? "proxy" : "proxies"} moved to #{change.considering_name}." if change.proxies_moved.positive?
     parts.join(" ")
