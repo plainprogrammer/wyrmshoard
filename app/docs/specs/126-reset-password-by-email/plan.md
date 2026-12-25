@@ -354,7 +354,8 @@ is `request.remote_ip` through `IPAddr#native` (so `::ffff:203.0.113.9` is that 
 would make every IPv4 visitor one client), masked to /64 only when it is still IPv6, and the raw string when it doesn't
 parse (`IPAddr::Error`; `remote_ip` can be ""), in one private method all the client limits use. `create` queues with a block and raises `job.enqueue_error` unless `successfully_enqueued?`: a failed queue
 insert returns false and would otherwise answer as if sent. The success answer and the address limits' answer are one
-private method. `allow_unauthenticated_access`; `before_action` in this order: `head :not_found` unless available; on
+private method. The controller's first `before_action` sets `response.headers["x-runtime"] = "0"` (Rack::Runtime
+keeps a header already set), so no answer states how long it took. `allow_unauthenticated_access`; then, in order: `head :not_found` unless available; on
 `new`/`create` redirect signed-in users; then the concern's `rate_limit`s (so declare the gates before including it),
 each with a distinct `name:`, store `config.x.sign_in_rate_limit_store || Rails.cache`: client 10 in 3 minutes, client
 20 in 1 hour, instance 500 in 1 hour (`by:` a constant), address 3 in 15 minutes, address 10 in 24 hours. The first
@@ -382,7 +383,8 @@ sign-in page's "Forgot your password?" is a `<p>` child of `c-auth` shown only w
 - `counts an IPv6 /64 as one client`; `::ffff:203.0.113.9` and `::ffff:203.0.113.10` are two clients, and the first is
   the same client as `203.0.113.9`; an unparseable address is answered, not a 500 (AC-4.9).
 - `answers an address over its limit with the same headers as an accepted one` — the same header names and the same
-  values except `x-request-id`, `x-runtime` and the cookie's encrypted value; the cookie's name and attributes match.
+  values except `x-request-id` and the cookie's encrypted value; the cookie's name and attributes match.
+- `states no run time` — `x-runtime` is `0` on the form, an accepted and a refused request (AC-4.10).
 - `refuses a submission without the forgery token` — with `allow_forgery_protection` on, as
   `spec/requests/locations_spec.rb` does.
 - `reads a parameter that is no string as blank` — `email_address[]=`.
@@ -392,7 +394,7 @@ sign-in page's "Forgot your password?" is a `<p>` child of `c-auth` shown only w
 - `answers 404 with the feature off and shows no link` — `GET new`, `POST`, sign-in page, without the tag (AC-3.1).
 - `is not stored, keeps no snapshot and loads nothing from elsewhere` (AC-4.6); `goes to sign-up on an empty instance`.
 
-**Implements:** FR-1 | **Satisfies:** AC-1.1, AC-1.2, AC-1.3, AC-1.6, AC-3.1, AC-3.4, AC-4.2, AC-4.3, AC-4.4, AC-4.6, AC-4.9
+**Implements:** FR-1 | **Satisfies:** AC-1.1, AC-1.2, AC-1.3, AC-1.6, AC-3.1, AC-3.4, AC-4.2, AC-4.3, AC-4.4, AC-4.6, AC-4.9, AC-4.10
 **Depends on:** T3
 **Wave:** 3
 

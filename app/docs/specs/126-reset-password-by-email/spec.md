@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-24; rulings P1 to P4 pending the maintainer)
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Created:** 2026-12-24
 **Last Updated:** 2026-12-24
 **Branch:** `126-reset-password-by-email`
@@ -218,6 +218,7 @@ token in the fragment, decision 4), **P4** (the instance-wide limit, decision 6)
 - [ ] **AC-4.5** Given 10 submissions of a new password with one token from one client within 3 minutes When an
   eleventh arrives Then it is 429 with the same words, the form still carries the token, and nothing is changed; the
   same client with another token is not refused
+- [ ] **AC-4.10** Given any answer of a reset page, over a limit or not Then its `X-Runtime` header says `0`
 - [ ] **AC-4.9** Given IPv6 addresses in one /64 When they ask or set a password Then they are counted as one client
 - [ ] **AC-4.6** Given the request and new-password pages When they are answered Then they are sent `no-store`, ask
   Turbo to keep no snapshot, and load nothing from another origin
@@ -319,8 +320,11 @@ web fonts.
 - Accepted: 25 clients (25 IPv4 addresses, or 25 IPv6 /64s, which one network with a shorter prefix holds) can reach the instance's limit each hour
   and keep reset off for everyone for as long as they keep it up (ruling P4). In both cases an admin or the operator
   command still sets a password.
-- Accepted: the time an answer takes, which the `X-Runtime` header states, can show that an address is over its
-  limit. It says nothing about whether it has an account.
+- Rails states each request's run time in the `X-Runtime` header, and an over-limit request does less work (no
+  lookup, no queued job). Removing the statement is cheap, so it is done: every reset page sends the header with a
+  constant `0`, which the middleware that adds it keeps (one line in the reset controller, nothing app-wide).
+- Accepted: a client can still time answers itself, so enough samples can show that an address is over its limit. It
+  says nothing about whether the address has an account, which does the same work either way.
 - Accepted, as for sign-in: behind a proxy the app doesn't trust, every person is one client.
 
 ### Reliability
@@ -381,5 +385,6 @@ P1 to P4 under Rulings.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 1.2.0 | 2026-12-24 | The coordinator's ruling: the reset pages state no run time (`X-Runtime` is `0`); AC-4.10 |
 | 1.1.0 | 2026-12-24 | From the plan's read-only Fable review: an IPv6 client is its /64; the set-password limit counts by client and token; the accepted limits say that both lockouts renew and that timing shows an address over its limit; AC-4.9 |
 | 1.0.0 | 2026-12-24 | Written from issue #395, with the read-only Fable review's round 1 applied: Action Mailer's log lines and error messages, the token's digest, the instance-wide limit, the order of the write, `http` under HTTPS, the named contracts and the accepted limits; then round 2's one major (a per-client hourly limit, ruling P4) and its minors |
