@@ -8,6 +8,7 @@
 **Issue:** [#493](https://github.com/plainprogrammer/wyrmshoard/issues/493)
 **Builds on:** [`prices.md`](../../architecture/prices.md), [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [spec 119](../119-price-history-level/spec.md) (the history levels, the tracked set, decisions 5, 6 and 8), [spec 110](../110-keep-a-wish-list/spec.md) (`Wish`), [spec 094](../094-wish-list/spec.md) (decision 9, Story 5)
 **Supersedes:** spec 119 decision 6 ("One part exists") and FR-3 ("Must not: read a wish") in part: the tracked set has a second part, for wishes. Spec 119 decision 8 is joined by a second read of the same kind.
+**Frozen:** the current rules are in [`prices.md`](../../architecture/prices.md) and [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
