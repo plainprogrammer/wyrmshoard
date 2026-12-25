@@ -15,3 +15,5 @@ Ruling: the grid draws its place line under the Borrowed filter too — spec 142
 Ruling: before the push, merge origin/main and add the deck-move guard test first (a deck holding borrowed copies is refused with 'Return the borrowed copies first.') — spec 141 merged first as PR #588, main 1a65fbee (coordinator msg_d9829d7e959b) — a missed guard would strand a loan across households
 Task T5: complete — commits 411cc8da..411cc8da — tests: batch 3's bin/ci fast, 6943 examples, 0 failures, 1 pending (implementer's run)
 Task T6: complete — commits d280bcf9..c0cb38ee — tests: same run; the grid line under Borrowed is 5edb13d2; bulk_mode, card_page_decks and design_system_deck_rules system specs passed against T4, 45 examples
+Task T7: complete — commits f1ab7ee5..f1ab7ee5 — tests: batch 4's bin/ci fast at c8484a2e, 7002 examples, 0 failures, 1 pending (implementer's run)
+Task T8: complete — commits c8484a2e..c8484a2e — tests: same run; system specs of the changed pages, 182 examples, 0 failures
