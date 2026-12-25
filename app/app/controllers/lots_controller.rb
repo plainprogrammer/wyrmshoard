@@ -34,13 +34,18 @@ class LotsController < ApplicationController
     @form = Lot::Form.new(**{ location_id: @lot.location_id&.to_s }.merge(lot_params.to_h.symbolize_keys), entry: @lot.entry)
     return render(:edit, status: :unprocessable_content) unless @form.valid?
 
-    @lot.revise!(@form.lot_attributes.merge(place), shown_quantity: params[:shown_quantity])
+    @lot.revise!(@form.lot_attributes.merge(place), shown_quantity: params[:shown_quantity], shown_location: params[:shown_location])
     redirect_to lot_return_path(@lot.entry), status: :see_other, notice: "Saved#{helpers.in_household_collection}."
   rescue ActiveRecord::RecordInvalid
     if @lot.errors.of_kind?(:quantity, :stale)
       # The page is redrawn with what the lot holds now, and the next send is judged against that (spec 139 AC-6.1).
       @form.quantity = @lot.quantity.to_s
       @shown_quantity = @lot.quantity
+    end
+    if @lot.errors.of_kind?(:location, :stale)
+      # Likewise the place: the field goes to where the lot is now, so the next send moves nothing back (spec 139 AC-6.5).
+      @form.location_id = @shown_location = @lot.location_id.to_s
+      @form.errors.add(:location_id, Lot::MOVED)
     end
     @form.absorb(@lot)
     render :edit, status: :unprocessable_content

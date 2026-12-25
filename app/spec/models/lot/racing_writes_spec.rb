@@ -72,6 +72,62 @@ RSpec.describe "A write of a lot that copies have moved from", type: :model do
     end
   end
 
+  def move_all_with_move_copies(to) = Lot::Move.new(lot: read, to:).call!
+
+  def move_all_with_move_to(to)
+    Lot::BulkMove.new(account:, lots: account.lots.where(id: lot.id), to:, sort: CollectionTable::Sort.parse(nil, nil)).apply!
+  end
+
+  # A move of every copy to a place with no lot of that identity keeps the row, with its id and quantity: only the place says
+  # it moved (AC-6.5).
+  [ [ "Move copies", :move_all_with_move_copies ], [ "Move to…", :move_all_with_move_to ] ].each do |way, mover|
+    context "when every copy was moved in place with #{way}" do
+      let(:shelf) { create(:location, account:) }
+
+      it "refuses an edit that shows the old place, and puts nothing back", :aggregate_failures do
+        lot.update!(location: box)
+        stale = read
+        send(mover, shelf)
+        before = state
+
+        expect(lot.reload).to have_attributes(location: shelf, quantity: 3)
+        expect { stale.revise!({ location: box, price_paid_cents: 100 }, shown_quantity: "3", shown_location: box.id.to_s) }
+          .to raise_error(ActiveRecord::RecordInvalid) { |error| expect(error.record).to equal(stale) }
+        expect(stale.errors[:location]).to eq([ Lot::MOVED ])
+        expect(stale.location).to eq(shelf)
+        expect(state).to eq(before)
+      end
+
+      it "refuses an edit that showed no place", :aggregate_failures do
+        stale = read
+        send(mover, shelf)
+
+        expect { stale.revise!({ location: nil }, shown_quantity: "3", shown_location: "") }.to raise_error(ActiveRecord::RecordInvalid)
+        expect(lot.reload.location).to eq(shelf)
+      end
+
+      it "does not check a place that is not shown" do
+        lot.update!(location: box)
+        stale = read
+        send(mover, shelf)
+
+        stale.revise!({ location: box }, shown_quantity: "3")
+
+        expect(lot.reload.location).to eq(box)
+      end
+    end
+  end
+
+  it "says both when neither the quantity nor the place is the one shown", :aggregate_failures do
+    lot.update!(location: box)
+    stale = read
+    Lot::Move.new(lot: read, to: nil, copies: "2").call!
+    Lot::Move.new(lot: read, to: create(:location, account:)).call!
+
+    expect { stale.revise!({ location: box }, shown_quantity: "3", shown_location: box.id.to_s) }.to raise_error(ActiveRecord::RecordInvalid)
+    expect([ stale.errors[:quantity], stale.errors[:location] ]).to eq([ [ Lot::CHANGED ], [ Lot::MOVED ] ])
+  end
+
   it "finds no lot whose row left the account", :aggregate_failures do
     edited, removed = read, read
     read.update_columns(account_id: create(:user).account.id)

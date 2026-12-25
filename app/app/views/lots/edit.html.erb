@@ -7,9 +7,10 @@
       <p class="c-pagehead__stats"><%= @lot.entry.name %> · <%= set_number(@lot.entry) %> · <%= @lot.entry.language.upcase %></p>
     </div>
   </div>
-  <%# The quantity the page showed goes with the save, so copies moved meanwhile are not put back (spec 139 decision 10). A
-      redraw keeps what was sent, unless it was refused as stale. %>
+  <%# The quantity and the place the page showed go with the save, so copies moved meanwhile are not put back (spec 139
+      decision 10). A redraw keeps what was sent, unless it was refused as stale. %>
   <%= render "lots/form", form_model: @form, url: lot_path(@lot, **card_params, **lot_return_params), method: :patch, submit: "Save", choices: @choices,
-        shown_quantity: @shown_quantity || params[:shown_quantity].presence || @lot.quantity_in_database %>
+        shown_quantity: @shown_quantity || params[:shown_quantity].presence || @lot.quantity_in_database,
+        shown_location: @shown_location || params[:shown_location] || @lot.location_id_in_database.to_s %>
 </main>
 <%= render "layouts/tabbar", section: card_context %>

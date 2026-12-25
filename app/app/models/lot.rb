@@ -10,6 +10,8 @@ class Lot < ApplicationRecord
   FULL_MESSAGE = "One lot can hold at most 9,999 copies.".freeze
   # Said when the quantity an edit's page showed is no longer the lot's (spec 139 decision 10).
   CHANGED = "This lot changed. Check the quantity and try again.".freeze
+  # Said when the place an edit's page showed is no longer the lot's (spec 139 decision 10).
+  MOVED = "This lot was moved. Check its location and try again.".freeze
 
   belongs_to :account
   belongs_to :entry, class_name: "Catalog::Entry", foreign_key: :catalog_entry_id
@@ -87,24 +89,27 @@ class Lot < ApplicationRecord
   # the other survives with the summed quantity (spec 004 AC-10.2). Errors always end up on self.
   #
   # Before assigning anything it reads the lot again inside its write, so copies moved away since the caller read it are
-  # not put back (spec 139 decision 10). Call it on a record with no unsaved change.
+  # not put back, and a lot moved meanwhile is not moved back (spec 139 decision 10). Call it on a record with no unsaved
+  # change.
   #
   # @param attributes [Hash] what to change; the same may be given as keywords
   # @param shown_quantity [String, Integer, nil] the quantity the caller's page showed; blank is not checked
+  # @param shown_location [String, Integer, nil] the id of the place the caller's page showed the lot in, `""` for none;
+  #   nil is not checked. A move of every copy can keep the row and its quantity, so only the place says it moved
   # @return [Lot] the lot that now holds the copies: this one, or the one it merged into
-  # @raise [ActiveRecord::RecordInvalid] with this lot: a value is refused, the merge would pass the cap, or the quantity
-  #   is no longer the one shown ({CHANGED} under `quantity`, of type `:stale`)
+  # @raise [ActiveRecord::RecordInvalid] with this lot: a value is refused, the merge would pass the cap, or what was shown
+  #   no longer holds ({CHANGED} under `quantity`, {MOVED} under `location`, both of type `:stale`)
   # @raise [ActiveRecord::RecordNotFound] when the lot is gone or is no longer the account's
-  def revise!(attributes = {}, shown_quantity: nil, **more)
+  def revise!(attributes = {}, shown_quantity: nil, shown_location: nil, **more)
     transaction do
       owner = account_id
       lock!
       raise ActiveRecord::RecordNotFound unless account_id == owner
 
-      if shown_quantity.present? && shown_quantity.to_s != quantity.to_s
-        errors.add(:quantity, :stale, message: CHANGED)
-        raise ActiveRecord::RecordInvalid, self
-      end
+      errors.clear
+      errors.add(:quantity, :stale, message: CHANGED) if shown_quantity.present? && shown_quantity.to_s != quantity.to_s
+      errors.add(:location, :stale, message: MOVED) if !shown_location.nil? && shown_location.to_s != location_id.to_s
+      raise ActiveRecord::RecordInvalid, self if errors.any?
 
       assign_attributes(attributes.merge(more))
       validate!

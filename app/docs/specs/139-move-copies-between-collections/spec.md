@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (the coordinator, under the maintainer's delegation, 2026-12-25)
-**Version:** 0.3.4
+**Version:** 0.3.5
 **Created:** 2026-12-25
 **Last Updated:** 2026-12-25
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the household collection, the working collection, the drawn-for rule), [spec 113](../113-households-design-system/spec.md) (the move action, its page and its words; its ruling Q3), [spec 127](../127-household-collection-wording/spec.md) (the words inside the household collection and the two standing checks), [spec 032](../032-lot-in-a-location/spec.md) (Move copies), [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md)
@@ -52,7 +52,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 7. **A moved lot's id never crosses.** The destination gains the copies in its lot of that identity, or in a new row; the source's lot shrinks, or is removed when none are left. A new row is added at the time of the move; a merged row keeps the time it was added; a source lot that keeps copies keeps its own. Every lot a crossing writes, in either collection, has its changed time set to the move's.
 8. **The cap** is the destination's: a lot there would not pass 9,999, or nothing moves. Identity is the lot's usual one, so copies merge with a destination lot of the same printing, finish, condition, price paid and place.
 9. **A bulk removal's Undo stays**, as after Move copies: the copies moved were not removed, and the lots it holds restore into the collection they came from.
-10. **No write puts moved copies back** (from spec 141's review). A write that acts on a lot read before it began reads it again inside its own transaction, through the account, and a lot that is gone is a 404. The edit of a copy also states a quantity its page showed, so it is refused when the lot's quantity is no longer the one shown: "This lot changed. Check the quantity and try again.", with the current quantity in the field. The same race exists today against Move copies; both are closed. A send with no shown quantity (a hand-made request, or a page drawn before the upgrade) is not checked (accepted: an edit may set any quantity anyway; confirmed by the coordinator at Gate B, 2026-12-25). A bulk removal's Undo reads its record again inside its write, so two requests restore once.
+10. **No write puts moved copies back** (from spec 141's review). A write that acts on a lot read before it began reads it again inside its own transaction, through the account, and a lot that is gone is a 404. The edit of a copy also states a quantity its page showed, so it is refused when the lot's quantity is no longer the one shown: "This lot changed. Check the quantity and try again.", with the current quantity in the field. The same race exists today against Move copies; both are closed. A send with no shown quantity (a hand-made request, or a page drawn before the upgrade) is not checked (accepted: an edit may set any quantity anyway; confirmed by the coordinator at Gate B, 2026-12-25). A bulk removal's Undo reads its record again inside its write, so two requests restore once. The edit also states the place its page showed, so it is refused when the lot is no longer in it, as after a move of every copy that keeps the row (Move copies or Move to…): "This lot was moved. Check its location and try again.", with the current place in the field; a send with no shown place is not checked, as for the quantity.
 
 ## User Stories
 
@@ -120,6 +120,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 - [ ] **AC-6.2** Given an edit or a removal that read a lot before all its copies moved away When it writes Then 404, nothing changes, and no line says it was saved or removed.
 - [ ] **AC-6.3** Given a removal page of a lot of 3 When 2 copies are moved and the removal is then sent Then the copy left is removed and the line says 1.
 - [ ] **AC-6.4** Given two requests that both read one bulk removal before either restored it When both Undo Then the lots are restored once and the second is told it can no longer be undone.
+- [ ] **AC-6.5** Given an edit page of a lot of 3 in a location When all 3 are moved to another location and the page is then saved with another price Then 422 with "This lot was moved. Check its location and try again.", the field shows the new location, and the lot stays there.
 
 ## Functional Requirements
 
@@ -148,7 +149,7 @@ It is the first write that touches two accounts. A wrong one shows a private car
 | `CollectionPagesHelpers` (spec support) | `crossing_pages(records)` and `crossing_write_routes` (the routes of controllers that include `CrossesCollections`). `pages(records)` adds the crossing pages only when households show for the member of `records[:account]`, asked on each call, since they are 404 otherwise; `write_routes` still lists crossing routes, and `drawn_for_forms_spec.rb`'s crawl subtracts `crossing_write_routes` when households don't show; the wording spec's route guard adds `crossing_pages(records)` always. The drawn-for crawl also expects `household_stamp` on every form that posts to a crossing route. A later crossing adds its page to `crossing_pages`, its write to the table of result lines and its sentences to the sweep's list |
 | The rule of what crosses | Decisions 6 and 7 and ADR 0038's: after a crossing, no record of the source refers to a row of the destination |
 
-**The lot writes that a move races are closed here** (decision 10), and specs 140 to 142 rely on it: `Lot#revise!(attributes, shown_quantity:)` reads the lot again inside its write and refuses a stale quantity, the removal of a lot reads it again inside its write, and `BulkRemoval#undo!` reads its record again. A new write of a lot read before its transaction does the same.
+**The lot writes that a move races are closed here** (decision 10), and specs 140 to 142 rely on it: `Lot#revise!(attributes, shown_quantity:, shown_location:)` reads the lot again inside its write and refuses a stale quantity or place, the removal of a lot reads it again inside its write, and `BulkRemoval#undo!` reads its record again. A new write of a lot read before its transaction does the same.
 
 A feature that moves many rows writes its own mover inside `Household::Crossing.write` and need not loop `Lot::Crossing`: the membership check, the stamp and the write lock stay in that one place. A feature that moves a row in place rather than making a new one (a deck's locations) removes every source pointer to it itself. Borrowing (#388) keeps a lasting tie between the two collections, which this spec does not rule: it amends ADR 0038.
 
@@ -227,3 +228,4 @@ None.
 | 0.3.2 | 2026-12-25 | From spec 141's review and the coordinator's audit request: decision 10 and Story 6, the writes a move races. No new review round, by the coordinator's instruction |
 | 0.3.3 | 2026-12-25 | From the plan review: a send with no shown quantity is accepted unchecked |
 | 0.3.4 | 2026-12-25 | Gate B: both calls of decision 10 confirmed; the reason an unchecked send is accepted restated |
+| 0.3.5 | 2026-12-25 | From the final review: the edit also refuses a shown place that is no longer the lot's |
