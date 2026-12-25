@@ -46,8 +46,10 @@ RSpec.describe "Households in the browser", type: :system do
 
     # Goes Back and returns once the page Back asked for has replaced this one. This page can look just like that one (the
     # same h1, no confirmation), so only the mark on its body tells them apart: without the wait the example carries on in a
-    # page that is about to be replaced (#573).
+    # page that is about to be replaced (#573). The first wait lets a visit still on its way (Cancel's) draw its page and
+    # enter the history, or that render would take the mark with it.
     def go_back_to_the_household_page(heading: "Household")
+      wait_for_turbo_idle
       page.execute_script("document.body.dataset.beforeBack = 'true'")
       page.go_back
       expect(page).to have_no_css("body[data-before-back]")
