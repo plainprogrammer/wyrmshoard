@@ -262,5 +262,185 @@ RSpec.describe "Sending a move or return twice", type: :request do
       expect([ held(own), held(shared) ]).to eq([ [ [ nil, 3 ] ], [ [ nil, 2 ] ] ])
     end
   end
+
+  describe "Returning borrowed copies" do
+    let(:members) { household_of_two }
+    let(:member) { members.last }
+    let(:shared) { household_collection_of(member) }
+    let(:binder) { create(:location, account: shared, name: "Binder") }
+    let(:deck) { create(:deck, account: member.account, name: "Izzet Tempo") }
+
+    before { sign_in_as(member) }
+
+    # Lends every one of +count+ household copies kept in Binder to the member's deck, and gives the borrowed lot.
+    def borrowed(count = 5, finish: "nonfoil")
+      source = create(:lot, account: shared, entry:, location: binder, finish:, quantity: count)
+      before = shared.lots.borrowed.ids
+      Loan::Borrowing.new(household: shared, borrower: member, zone: deck.zone("main"), picks: [ [ source, count ] ]).call!
+      shared.lots.borrowed.where.not(id: before).sole
+    end
+
+    def still_borrowed = shared.lots.borrowed.reload.order(:id).pluck(:quantity)
+    def returned = shared.lots.not_borrowed.reload.sum(:quantity)
+
+    describe "Mark returned" do
+      let(:lot) { borrowed }
+
+      before { use_household_collection(member) }
+
+      def page(copies:) = opened(new_lot_marked_return_path(lot), "return[copies]" => copies)
+
+      it "returns once, refuses the second send, and its page returns once more (AC-3.1, AC-3.3)", :aggregate_failures do
+        form = page(copies: "2")
+
+        send_form(form)
+        expect(response).to have_http_status(:see_other)
+        send_form(form)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(errors).to eq([ "This lot changed. Check the quantity and try again." ])
+        expect(stats).to include("×3")
+        expect([ still_borrowed, returned ]).to eq([ [ 3 ], 2 ])
+        again = drawn_form
+        expect(again.last.values_at("return[copies]", "shown_quantity")).to eq([ "2", "3" ])
+
+        send_form(again)
+
+        expect(response).to have_http_status(:see_other)
+        expect([ still_borrowed, returned ]).to eq([ [ 1 ], 4 ])
+      end
+
+      it "answers 404 when every copy was returned by the first send (AC-3.2)", :aggregate_failures do
+        form = page(copies: "5")
+
+        2.times { send_form(form) }
+
+        expect(response).to have_http_status(:not_found)
+        expect([ still_borrowed, returned ]).to eq([ [], 5 ])
+      end
+
+      it "says only that the lot changed when the number is out of range for it now (AC-3.4)", :aggregate_failures do
+        form = page(copies: "3")
+
+        2.times { send_form(form) }
+
+        expect(errors).to eq([ Lot::CHANGED ])
+        expect([ still_borrowed, returned ]).to eq([ [ 2 ], 3 ])
+      end
+
+      it "does not check a send that shows nothing (AC-3.4)", :aggregate_failures do
+        2.times { post lot_marked_return_path(lot), params: { return: { copies: "2" }, **drawn_for_household } }
+
+        expect(response).to have_http_status(:see_other)
+        expect([ still_borrowed, returned ]).to eq([ [ 1 ], 4 ])
+      end
+
+      it "judges a send against the lot as the write reads it (AC-1.8)", :aggregate_failures do
+        form = page(copies: "2")
+        between_read_and_write(Lot::Return) { Lot::Return.new(account: shared, lot_id: lot.id, copies: "2").call! }
+
+        send_form(form)
+
+        expect(errors).to eq([ Lot::CHANGED ])
+        expect([ still_borrowed, returned ]).to eq([ [ 3 ], 2 ])
+      end
+    end
+
+    describe "Return to the household" do
+      let!(:lot) { borrowed }
+
+      def page(typed) = opened(new_deck_zone_return_path(deck, "main", entry: entry.external_key), typed.transform_keys { "lots[#{it.id}]" })
+
+      it "returns once, refuses the second send, and its page returns once more (AC-4.1)", :aggregate_failures do
+        form = page(lot => "2")
+
+        send_form(form)
+        expect(response).to have_http_status(:see_other)
+        send_form(form)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(errors).to eq([ "Those copies changed. Check the numbers and try again." ])
+        expect([ still_borrowed, returned ]).to eq([ [ 3 ], 2 ])
+        again = drawn_form
+        expect(again.last.values_at("lots[#{lot.id}]", "shown[#{lot.id}]")).to eq([ "2", "3" ])
+
+        send_form(again)
+
+        expect(response).to have_http_status(:see_other)
+        expect([ still_borrowed, returned ]).to eq([ [ 1 ], 4 ])
+      end
+
+      it "returns nothing from any lot when one of the chosen changed (AC-4.2)", :aggregate_failures do
+        other = borrowed(3, finish: "foil")
+        form = page(lot => "1", other => "1")
+        Lot::Return.new(account: shared, lot_id: other.id, copies: "1").call!
+
+        send_form(form)
+
+        expect(errors).to eq([ Deck::Proxy::UseCopies::CHANGED ])
+        expect(still_borrowed).to eq([ 5, 2 ])
+      end
+
+      it "returns when the lot that changed was left at 0 (AC-4.3)", :aggregate_failures do
+        other = borrowed(3, finish: "foil")
+        form = page(lot => "1", other => "0")
+        Lot::Return.new(account: shared, lot_id: other.id, copies: "1").call!
+
+        send_form(form)
+
+        expect(response).to have_http_status(:see_other)
+        expect(still_borrowed).to eq([ 4, 2 ])
+      end
+
+      it "does not check a lot the send shows nothing for (AC-4.4)", :aggregate_failures do
+        fields = { entry: entry.external_key, lots: { lot.id => "2" }, direction: "shared",
+                   household_stamp: Household::Crossing.stamp(shared), **drawn_for_own }
+
+        2.times { post deck_zone_returns_path(deck, "main"), params: fields }
+
+        expect(response).to have_http_status(:see_other)
+        expect(still_borrowed).to eq([ 1 ])
+      end
+
+      it "also says what the lot holds when the number no longer fits it (AC-4.5)", :aggregate_failures do
+        form = page(lot => "4")
+
+        2.times { send_form(form) }
+
+        expect(errors).to eq([ "Choose from 1 to 1 copies.", Deck::Proxy::UseCopies::CHANGED ])
+        expect([ still_borrowed, returned ]).to eq([ [ 1 ], 4 ])
+      end
+
+      it "does not judge a number that is not a whole number above 0 (AC-4.5)", :aggregate_failures do
+        action, fields = page(lot => "x")
+        Lot::Return.new(account: shared, lot_id: lot.id, copies: "1").call!
+
+        send_form([ action, fields ])
+
+        expect(errors).to eq([ "Choose from 1 to 4 copies." ])
+      end
+
+      it "answers 404 and returns nothing when a chosen lot has gone whole (AC-4.6)", :aggregate_failures do
+        other = borrowed(3, finish: "foil")
+        form = page(lot => "1", other => "3")
+        Lot::Return.new(account: shared, lot_id: other.id, copies: "3").call!
+
+        send_form(form)
+
+        expect(response).to have_http_status(:not_found)
+        expect(still_borrowed).to eq([ 5 ])
+      end
+
+      it "judges a send against the lots as the write reads them (AC-1.8)", :aggregate_failures do
+        form = page(lot => "2")
+        between_read_and_write(Deck::Return) { Lot::Return.new(account: shared, lot_id: lot.id, copies: "2").call! }
+
+        send_form(form)
+
+        expect(errors).to eq([ Deck::Proxy::UseCopies::CHANGED ])
+        expect([ still_borrowed, returned ]).to eq([ [ 3 ], 2 ])
+      end
+    end
+  end
 end
 # rubocop:enable RSpec/MultipleMemoizedHelpers

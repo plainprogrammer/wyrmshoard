@@ -3,8 +3,10 @@
 # accounts inside itself, finds the deck and zone through the member's own one and the lots through their linked loans
 # (`Loan.linked`), judges what was typed against them and returns them ({Loan::Returning}), or changes neither collection.
 #
-# What the form posts: `lots[<lot id>]`, the number typed, blank is 0. A positive number for a lot that isn't borrowed there
-# is a 404, as a lot id of another collection is (spec 142 AC-8.1). Collectible-agnostic.
+# What the form posts: `lots[<lot id>]`, the number typed, blank is 0, and `shown[<lot id>]`, the lot's quantity as the page
+# drew it. A positive number for a lot that isn't borrowed there is a 404, as a lot id of another collection is (spec 142
+# AC-8.1). A positive number for a lot that no longer holds the shown quantity returns nothing from any lot, so that one form
+# sent twice returns once (spec 154); a lot with nothing shown is not judged on it. Collectible-agnostic.
 # @see file:collection-and-lots.md
 class Deck::Return
   # One borrowed lot as the page draws it: the lot, the household place it goes back to (nil for none), what was typed for it
@@ -24,9 +26,11 @@ class Deck::Return
   # @param zone [String] the zone's key
   # @param entry_key [String, nil] the printing's external key
   # @param typed [Hash, nil] `lots` as posted: lot id => text
-  def initialize(user:, stamp:, deck_id:, zone:, entry_key:, typed: {})
+  # @param shown [Hash, nil] `shown` as posted: lot id => the quantity the page showed, as text
+  def initialize(user:, stamp:, deck_id:, zone:, entry_key:, typed: {}, shown: {})
     @user, @stamp, @deck_id, @zone_key, @entry_key = user, stamp, deck_id.to_s, zone.to_s, entry_key.to_s
     @typed = typed.to_h.transform_keys(&:to_s)
+    @shown = shown.to_h.transform_keys(&:to_s)
     reset
   end
 
@@ -100,8 +104,8 @@ class Deck::Return
 
     def invalid? = @fieldset_errors.any? || @field_errors.values.any?(&:any?)
 
-    # Parses what was typed and checks each number against its lot and their sum against 1. Returns the `[lot, count]` pairs to
-    # return; the sentences are on the form.
+    # Parses what was typed and checks each number against its lot, the lot against what was shown and the numbers' sum
+    # against 1. Returns the `[lot, count]` pairs to return; the sentences are on the form.
     def judge
       by_id = @lots.index_by { it.id.to_s }
       picks = []
@@ -112,7 +116,10 @@ class Deck::Return
         lot = by_id[key]
         if lot.nil?
           raise ActiveRecord::RecordNotFound, "not a borrowed lot there" unless count == 0
-        elsif count.nil? || count > lot.quantity
+          next
+        end
+        changed if count&.positive? && lot.shows_other_quantity?(@shown[key])
+        if count.nil? || count > lot.quantity
           @field_errors[lot.id] << choose(lot.quantity)
         elsif count.positive?
           picks << [ lot, count ]
@@ -131,6 +138,9 @@ class Deck::Return
     end
 
     def choose(most) = format(Lot::Move::CHOOSE, most)
+
+    # Said once, however many lots changed.
+    def changed = @fieldset_errors |= [ Lot::StaleSend::SEVERAL_CHANGED ]
 
     # `Loan::Returning`'s reasons as this page says them: the cap, the one reason left once the picks are judged under the lock.
     def absorb(refused)
