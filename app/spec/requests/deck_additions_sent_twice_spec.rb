@@ -129,6 +129,15 @@ RSpec.describe "Sending Add to deck twice", type: :request do
       expect(under(:quantity)).to eq([ copies_changed ])
     end
 
+    it "sends plain digits, so a count in the thousands still matches (decision 1)", :aggregate_failures do
+      lot.update!(quantity: 1_000)
+      action, fields = opened(use: "copies")
+
+      expect(fields["shown_copies"]).to eq("1000")
+      send_form([ action, fields ])
+      expect(response).to have_http_status(:see_other)
+    end
+
     it "answers 404 for a zone that is gone, and judges nothing before a zone and a choice are there (AC-1.7)", :aggregate_failures do
       action, fields = opened(use: "copies")
       stale = fields.merge("shown_copies" => "9")
@@ -306,6 +315,21 @@ RSpec.describe "Sending Add to deck twice", type: :request do
     def proxies(zone = main) = account.deck_proxies.where(location_id: zone.id).sum(:quantity)
     def record(finish: "nonfoil", quantity: 1, zone: main, entry: card, to: account)
       Deck::Proxy.add!(account: to, zone:, entry:, finish:, quantity:)
+    end
+
+    it "sends a count of 0, and no count for a choice that is not offered (decision 1)" do
+      _action, fields = opened(use: "proxy:nonfoil")
+
+      expect(fields.slice("shown_copies", "shown_household", "shown_proxies")).to eq("shown_proxies" => "0")
+    end
+
+    it "keeps the cap's sentence for a count that still holds", :aggregate_failures do
+      record(quantity: Deck::Proxy::MAX_QUANTITY)
+
+      send_form(opened(use: "proxy:nonfoil", quantity: "1"))
+
+      expect(under(:quantity)).to eq([ Deck::Proxy::FULL_MESSAGE ])
+      expect(proxies).to eq(Deck::Proxy::MAX_QUANTITY)
     end
 
     it "records once and refuses the second send (AC-3.1)", :aggregate_failures do

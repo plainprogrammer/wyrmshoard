@@ -162,7 +162,7 @@ The fields hold plain digits, compared as text, and only the chosen use's is jud
 
 Accepted limits (spec 159): a count back at the shown one before the second send is acted on again; a count that changed for any other reason refuses once, and for a proxy that is a change to the card's proxies anywhere, a refusal of a send that would have doubled nothing (ruled by the maintainer, 2026-12-26); after a double click without scripting the browser shows the refusal although the first send wrote, and for a proxy only the card page's "In decks" says so; when the first send took every free copy, the redrawn page keeps the number and checks a proxy radio that is the only one left (spec 071 decision 9), so one more press records proxies; only the free count is judged, not where the copies are.
 
-The other adds act again when sent again: Add a copy, quick add, number entry and the scanner create copies and show nothing they use up, and the deck page's own Add proxy records again (#613). "Add a new copy" for a proxy refuses (spec 070 decision 10).
+Add a copy and quick add create copies and show nothing they use up, so they add again when sent again, and so does the deck page's own Add proxy (#613). Number entry and the scanner add once for each line key or reading key ("Add by number", below; [scanner](scanner.md)), and "Add a new copy" for a proxy refuses (spec 070 decision 10).
 
 ### A location
 

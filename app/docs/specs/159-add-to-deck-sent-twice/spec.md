@@ -2,7 +2,7 @@
 
 **Type:** bounded
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-26 (one review round)
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-26
 **Branch:** `159-add-to-deck-sent-twice`
 **Issue:** [#604](https://github.com/plainprogrammer/wyrmshoard/issues/604)
@@ -114,7 +114,7 @@ Spec 154 left Add to deck out of its scope; this takes it on.
 
 ## Out of Scope
 
-- **Add a copy** (the card page, quick add, number entry, the scanner): an add creates copies and shows nothing it uses up, so a second send is a second add (ruling R1). "Add a new copy" for a proxy already refuses a second send (spec 070 decision 10).
+- **Add a copy** (the card page, quick add): an add creates copies and shows nothing it uses up, so a second send is a second add (ruling R1). Number entry and the scanner already add once for each line key or reading key, and "Add a new copy" for a proxy already refuses a second send (spec 070 decision 10).
 - The deck page's own "add a proxy" page: an add, not named by #604.
 - Use my copy and Use a household copy, which already send what they showed.
 - Disabling a button after a press, or any scripting.
@@ -127,3 +127,7 @@ Test-first, one commit a task.
 2. Borrow (Story 2).
 3. Proxies (Story 3).
 4. The documents.
+
+## Changelog
+
+- 1.0.1 (2026-12-26): Out of Scope said number entry and the scanner add again when sent again; they don't (implementation review). No criterion changed.

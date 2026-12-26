@@ -10,3 +10,10 @@ Phase: execute — started — 2026-12-26
 Task 1: complete — commits 698fa705..b237eee6 — tests: the new request spec, Add to deck and borrow specs, 86 examples, 0 failures
 Task 2: complete — commits b237eee6..12701a3b — tests: sent-twice, Add to deck, borrow and borrowed-lot specs, 116 examples, 0 failures
 Task 3: complete — commits 12701a3b..992793d4 — tests: sent-twice, Add to deck, deck models, household and catalog specs, 580 examples, 2 failures from the #590 race hook, moved and mutation-checked, then 40 examples of the two files, 0 failures
+Task 4: complete — commits 992793d4..57ded088 — tests: documents, verified by reading; spec/system deck_additions and card_page_decks, 35 examples, 0 failures
+Ruling: The implementation review is recorded in verification.md, the project's convention and the run's brief, in place of the skill's evidence.md; no coverage tool is configured, so the reviewer maps branches to tests by hand — spec 154 did the same — no percentage is on record
+Phase: review — started — 2026-12-26
+Fix: important-1 — the area doc and the spec's Out of Scope no longer say number entry and the scanner add again (spec 1.0.1) — read against NumberEntry.add! and Scanner::Sitting.add!
+Fix: minor-1 — the index row names the section written — a document, read
+Fix: minor-2 — plain digits, an absent field and the proxy cap have examples — 288 related examples green; a delimited field fails two of them
+Fix: minor-3 — both shared sentences say Add to deck uses them — comments, RuboCop clean

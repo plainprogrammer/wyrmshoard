@@ -9,6 +9,7 @@
 # one shown).
 # @see file:collection-and-lots.md
 class Deck::Proxy::AddCopy
+  # Add to deck says it too, for a proxy send whose page is out of date ({Deck::Addition}, spec 159 ruling R3).
   CHANGED = "This proxy changed. Check the quantity and try again.".freeze
 
   # @return [Deck::Proxy] the proxy being replaced, read again by {#save}

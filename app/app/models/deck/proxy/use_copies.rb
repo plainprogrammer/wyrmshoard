@@ -14,6 +14,7 @@
 # it (`reread`) and what happens to the picks (`move!`).
 # @see file:collection-and-lots.md
 class Deck::Proxy::UseCopies
+  # Add to deck says it too, for a copies or a borrow send whose page is out of date ({Deck::Addition}, spec 159 ruling R3).
   CHANGED = "Those copies changed. Check the numbers and try again.".freeze
   NOT_OFFERED = "Edit this copy first: its finish or condition isn't offered any more.".freeze
 
