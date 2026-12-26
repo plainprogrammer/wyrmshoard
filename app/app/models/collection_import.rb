@@ -11,7 +11,8 @@
 # `borrowed_file`, a file with a borrowed lot in a collection of one's own, or, in a household collection, `borrowed_copies`,
 # any file while it lends, and `borrowed_cap`, a file that lends more of one card than the cap. The apply judges them again
 # ({#replan}), with `deck_borrows` for a deck or zone it would remove while it borrows. Nothing an import does changes a loan
-# (spec 142 decision 13).
+# (spec 142 decision 13). Before any of those, the reader's own limits: the file's size, then its objects and arrays, then
+# the rows the schema refuses (spec 147 AC-1.16, AC-1.17).
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
@@ -35,6 +36,10 @@ class CollectionImport
   NO_FILE = "Choose an export file to preview.".freeze
   TOO_LARGE = "This file is larger than 32 MB, so it can't be an export Wyrm's Hoard reads.".freeze
   NOT_JSON = "This file isn't a Wyrm's Hoard export: it isn't readable JSON.".freeze
+  # This reader's limits beside MAX_BYTES, not rules of the format (spec 147 AC-1.16, AC-1.17): the numbers are
+  # `ExportFormat::Rules::MOST_CONTAINERS` and `MOST_BAD_ROWS`.
+  TOO_MANY_VALUES = "This file holds more than 1,000,000 objects and lists, so it can't be an export Wyrm's Hoard reads.".freeze
+  TOO_MANY_BAD_ROWS = "This file isn't a well-formed export: more than 1,000 of its rows have problems.".freeze
   NOT_AN_EXPORT = "This file isn't a Wyrm's Hoard export.".freeze
   NO_VERSION = "This file doesn't say which version of the export format it follows.".freeze
   DUPLICATE_OF = "Same card, finish, condition and price as row %d".freeze
@@ -322,7 +327,7 @@ class CollectionImport
       return refuse("too_large", "", TOO_LARGE) if file.size > MAX_BYTES
 
       @data, problem = ExportFormat::Rules.parse(file.read)
-      return refuse(problem.rule, "", NOT_JSON) if problem
+      return refuse(problem.rule, "", problem.rule == "too_many_values" ? TOO_MANY_VALUES : NOT_JSON) if problem
 
       header_refusal || currency_refusal || format_refusal || held_decks_refusal || borrowed_refusal
     end
@@ -394,7 +399,9 @@ class CollectionImport
       return refuse("const", "/format_version", NO_VERSION) unless @version&.positive?
       return refuse("newer_version", "/format_version", newer(@version)) if @version > ExportFormat::Rules::VERSION
 
-      @problems = ExportFormat::Rules.problems_in(@data)
+      @problems = ExportFormat::Rules.problems_in(@data, most_bad_rows: ExportFormat::Rules::MOST_BAD_ROWS)
+      return refuse("too_many_bad_rows", "", TOO_MANY_BAD_ROWS) if @problems.first&.rule == "too_many_bad_rows"
+
       row_patterns = [ ROW, ProxyRows::PROXY_ROW, WishRows::WISH_ROW ]
       outside = @problems.reject { |problem| row_patterns.any? { |pattern| pattern.match?(problem.at) } }
       first = first_of(outside)

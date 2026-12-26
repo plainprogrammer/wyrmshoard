@@ -374,5 +374,63 @@ RSpec.describe "Import bounds", type: :model do
       expect(import.refusal.at).to eq("/currency")
     end
   end
+
+  describe "very many rows the schema refuses (AC-1.16)" do
+    def bad_lots(count) = Array.new(count) { lot(quantity: 0) }
+
+    # Every row handed to a row's schema while the block runs.
+    def rows_checked
+      checked = []
+      %i[lot_schemer proxy_schemer wish_schemer].each do |name|
+        schemer = ExportFormat::Rules.public_send(name, 5)
+        allow(schemer).to receive(:validate).and_wrap_original do |validate, row|
+          checked << row
+          validate.call(row)
+        end
+      end
+      yield
+      checked.size
+    end
+
+    it "refuses the file whole past 1,000, counting every list, and checks no row after that", :aggregate_failures do
+      data = file(bad_lots(999), decks: [ "Izzet" ], proxies: [ proxy(quantity: 0) ], wishes: Array.new(10) { {} })
+      allow(Location::Name).to receive(:normalise).and_call_original
+      import = nil
+
+      expect(rows_checked { import = read(data) }).to eq(1_001)
+      expect([ import.refused?, import.refusal.rule, import.rows ]).to eq([ true, "too_many_bad_rows", [] ])
+      expect(import.refusal.reason).to eq("This file isn't a well-formed export: more than 1,000 of its rows have problems.")
+      expect(Location::Name).not_to have_received(:normalise)
+    end
+
+    it "lists the rows at 1,000, not counting those only this instance can't resolve", :aggregate_failures do
+      unknown = Array.new(1_000) { |index| lot(source: { source_id: "gone-#{index}" }) }
+
+      import = read(file(bad_lots(1_000) + unknown))
+
+      expect([ import.refused?, import.problem_rows.size ]).to eq([ false, 2_000 ])
+    end
+  end
+
+  describe "very many objects and arrays (AC-1.17)" do
+    before { stub_const("ExportFormat::Rules::MOST_CONTAINERS", 20) }
+
+    # An object holding an array of empty objects: +count+ objects and arrays in all.
+    def holding(count) = %({"a": [#{Array.new(count - 2, "{}").join(",")}]})
+
+    it "refuses a file over the limit before it is parsed", :aggregate_failures do
+      allow(JSON).to receive(:parse).and_call_original
+
+      expect(ExportFormat::Rules.parse(holding(21))).to eq([ nil, ExportFormat::Rules::Problem.new("too_many_values", "") ])
+      expect(JSON).not_to have_received(:parse)
+      expect(read(holding(21)).refusal.reason)
+        .to eq("This file holds more than 1,000,000 objects and lists, so it can't be an export Wyrm's Hoard reads.")
+    end
+
+    it "reads a file at the limit, and counts no brace or bracket inside a string or a key", :aggregate_failures do
+      expect(ExportFormat::Rules.parse(holding(20)).last).to be_nil
+      expect(ExportFormat::Rules.parse(JSON.generate("{[" * 50 => "[{\"\\" * 50)).last).to be_nil
+    end
+  end
 end
 # rubocop:enable RSpec/DescribeClass, RSpec/MultipleMemoizedHelpers
