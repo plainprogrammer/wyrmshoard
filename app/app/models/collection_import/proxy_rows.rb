@@ -1,7 +1,7 @@
 # Reads a version 4 file's proxies, one row at a time, as `CollectionImport` reads its lots (spec 068 decision 18): a problem under
 # `/proxies/N` is a problem row of that proxy, not a refusal of the file (past `ExportFormat::Rules::MOST_BAD_ROWS` rows the
 # schema refuses, the file is refused whole, spec 147); a `proxies` that isn't a list is refused with the header's problems. Included by `CollectionImport`, whose private helpers it shares (`entries_for`, `registered?`, `problem`,
-# `field_reason`, `file_deck_formats`, `deck_place_label`); its constants are named in full (`CollectionImport::Problem`) because the
+# `field_reason`, `row_field`, `file_deck_formats`, `deck_place_label`); its constants are named in full (`CollectionImport::Problem`) because the
 # compact module name leaves `CollectionImport` out of the lexical scope.
 #
 # The rules, each with its home: the schema's keywords, `duplicate_proxy` and `unknown_location` are the format's
@@ -10,7 +10,7 @@
 # never compares a proxy's collectible type with its deck's (decision 19).
 # @see file:data-portability.md
 module CollectionImport::ProxyRows
-  PROXY_ROW = %r{\A/proxies/(\d+)(?:/(.+))?\z}m
+  PROXY_ROW = %r{\A/proxies/(\d+)(?:/(.*))?\z}m
   DUPLICATE_PROXY_OF = "Same deck, zone, card and finish as proxy %d".freeze
   DUPLICATE_PROXY = "Same deck, zone, card and finish as an earlier proxy".freeze
 
@@ -71,7 +71,7 @@ module CollectionImport::ProxyRows
       when "unknown_location"
         CollectionImport::Problem.new(rule: item.rule, at: item.at, reason: "Its deck “#{proxy["deck"]}” isn't one of the file's decks.", summary: "Its deck isn't one of the file's decks.")
       else
-        field = PROXY_ROW.match(item.at)[2]&.tr("/", ".")
+        field = row_field(PROXY_ROW.match(item.at)[2])
         reason = field ? field_reason(item.rule, field) : "This row isn't a proxy"
         CollectionImport::Problem.new(rule: item.rule, at: item.at, reason:, summary: reason)
       end
