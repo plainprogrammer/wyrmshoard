@@ -10,3 +10,11 @@ Phase: execute — started — 2026-12-26
 Task 1: complete — commits 043b4934..61a85112 — tests: model, request and neighbouring household specs, 0 failures
 Task 2: complete — commits 61a85112..3a8a2fcc — tests: 96 name examples, 0 failures
 Task 3: complete — commits 3a8a2fcc..2e65cebd — tests: 163 name and neighbouring examples, 0 failures
+Phase: execute — complete — 2026-12-26
+Phase: review — started — 2026-12-26
+Ruling: Fix the review's three minors and four nits although the fix-pass rules defer minors — each is a gap in this branch's own tests or comments — a test-and-comment commit to revert
+Fix: minor-1 — the command's refusal proves rollback and exit status — 489 related examples green
+Fix: minor-2 — the as-typed criteria write through the forms — green, and red against a second cleaner
+Fix: minor-3 — the sweep of saves exports the household collection — green
+Ruling: The review is recorded in verification.md, not evidence.md, with no coverage figure — the brief and the documentation rule name verification.md and the project has no coverage tool — a missing evidence file is a file to add
+Phase: review — complete — 2026-12-26 — evidence PASS
