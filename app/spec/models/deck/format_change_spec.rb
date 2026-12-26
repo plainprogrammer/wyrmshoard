@@ -330,6 +330,69 @@ RSpec.describe Deck::FormatChange, type: :model do
     end
   end
 
+  describe "borrowed copies (spec 142 decision 12, AC-5.6, AC-8.7)" do
+    let(:members) { household_of_two }
+    let(:member) { members.last }
+    let(:shared) { household_collection_of(member) }
+    let(:deck) { create(:deck, account: member.account, format: "commander") }
+
+    def across(shown:, key: "modern")
+      described_class.new(deck:, format: "mtg/#{key}", user: member, stamp: Household::Crossing.stamp(member.household_collection), shown:)
+    end
+
+    def held = [ deck.reload.format, Loan.order(:id).pluck(:id, :zone_id), Lot.order(:id).pluck(:id, :location_id, :quantity) ]
+
+    it "re-points the loans of a dropped zone and counts their copies with the ones moved", :aggregate_failures do
+      lend_to_zone(member, deck, "commander", quantity: 2)
+      create_lot_in_zone(deck, "commander", quantity: 1)
+      form = across(shown: 2)
+
+      expect(form.save).to be(true)
+
+      expect([ form.moved, form.considering_name ]).to eq([ 3, "Considering" ])
+      expect(Loan.where(account: shared).sole.zone).to eq(deck.zone("considering"))
+      expect(zone_keys(deck)).not_to include("commander")
+    end
+
+    it "refuses, changing nothing, when the deck holds more borrowed copies than the page showed", :aggregate_failures do
+      lend_to_zone(member, deck, "main", quantity: 2)
+      before = held
+      form = across(shown: 1)
+
+      expect { form.save }.to raise_error(Household::Crossing::Refused)
+
+      expect([ form.changed?, form.moved ]).to eq([ false, 0 ])
+      expect(held).to eq(before)
+    end
+
+    it "without a stamp refuses when a dropped zone holds a loan, changing nothing", :aggregate_failures do
+      lend_to_zone(member, deck, "commander", quantity: 2)
+      before = held
+      form = described_class.new(deck:, format: "mtg/modern", shown: 2)
+
+      expect { form.save }.to raise_error(Household::Crossing::Refused)
+
+      expect(form.changed?).to be(false)
+      expect(held).to eq(before)
+    end
+
+    it "without a stamp changes a deck whose loans are all in kept zones", :aggregate_failures do
+      lend_to_zone(member, deck, "main", quantity: 2)
+
+      expect(described_class.new(deck:, format: "mtg/modern", shown: 2).save).to be(true)
+
+      expect(Loan.where(account: shared).sole.zone).to eq(deck.zone("main"))
+    end
+
+    it "finds the deck through the member's own collection, so another's is not found" do
+      theirs = create(:deck, account: members.first.account, format: "commander")
+      stamp = Household::Crossing.stamp(member.household_collection)
+
+      expect { described_class.new(deck: theirs, format: "mtg/modern", user: member, stamp:, shown: 0).save }
+        .to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
   describe "proxies (spec 068 Story 6)" do
     let(:deck) { create(:deck, account:, name: "Elves", format: "commander") }
     let(:entry) { create(:mtg_printing).entry }

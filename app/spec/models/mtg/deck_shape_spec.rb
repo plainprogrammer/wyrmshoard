@@ -409,4 +409,34 @@ RSpec.describe MTG::DeckShape, type: :model do
       expect(shape.caption_items).to eq([ "Red 3 · 100%" ])
     end
   end
+
+  describe "borrowed copies (spec 142 AC-3.3)" do
+    let(:member) { household_of_two.last }
+    let(:account) { member.account }
+
+    def lend(entry, quantity, zone: "main") = lend_to_zone(member, deck, zone, entry:, quantity:)
+
+    it "counts them in the scope, the types, the curve, the average and the symbols, apart from owned and proxy", :aggregate_failures do
+      elf = card(type_line: "Creature — Elf", cost: "{G}", mana_value: 1.0)
+      own(elf, 1)
+      lend(elf, 2)
+      proxy(card(type_line: "Instant", cost: "{R}", mana_value: 2.0), 1)
+      figures = shape
+
+      expect(figures.scope).to eq("Main · 4 cards")
+      expect(figures.types.map { [ it.name, it.count, it.borrowed, it.proxy ] }).to eq([ [ "Creatures", 3, 2, 0 ], [ "Instants", 1, 0, 1 ] ])
+      expect(figures.curve[1..2].map { [ it.owned, it.borrowed, it.proxy, it.total ] }).to eq([ [ 1, 2, 0, 3 ], [ 0, 0, 1, 1 ] ])
+      expect([ figures.curve_owned, figures.curve_borrowed, figures.curve_proxy, figures.curve_cards, figures.curve_max ]).to eq([ 1, 2, 1, 4, 3 ])
+      expect(figures.average_text).to eq("1.3")
+      expect(figures.symbols.map { [ it.colour, it.count ] }).to eq([ [ "R", 1 ], [ "G", 3 ] ])
+      expect(figures.curve_label).to eq("Mana curve of the 4 nonland cards in Main: mana value 1, 3 cards (1 owned, 2 borrowed); 2, 1 card (1 proxy). Average mana value 1.3.")
+    end
+
+    it "says nothing of borrowed while none is borrowed", :aggregate_failures do
+      own(card(mana_value: 1.0), 2)
+
+      expect(shape.curve_borrowed).to eq(0)
+      expect(shape.curve_label).not_to include("borrowed")
+    end
+  end
 end

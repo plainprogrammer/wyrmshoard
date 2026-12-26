@@ -13,11 +13,15 @@ RSpec.describe AddDecks, :backup, :committed, type: :model do
   let(:connection) { ActiveRecord::Base.connection }
   let(:checks) { %w[locations_kind_known locations_parent_matches_kind locations_zone_matches_kind] }
 
+  # AddLoans (spec 142) later widened the checks of `locations`, which name `kind`. It is reversed first and applied again
+  # after, as db:rollback would, so each example sees the schema this migration left.
   around do |example|
     ActiveRecord::Migration.verbose = false
+    context.run(:down, 2026_12_26_120000)
     example.run
   ensure
     up unless connection.column_exists?(:locations, :kind)
+    context.run(:up, 2026_12_26_120000)
     Location.reset_column_information
     ActiveRecord::Migration.verbose = true
   end

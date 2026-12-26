@@ -25,7 +25,7 @@ class Catalog::QuickAddsController < ApplicationController
     def render_full_lot
       flash.now[:alert] = helpers.full_lot_message
       Catalog::Entry.preload_extensions([ @entry ])
-      @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry)
+      @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry, households: Current.households_show?)
       prepare_card_prices
       render "catalog/entries/show", status: :unprocessable_content
     end

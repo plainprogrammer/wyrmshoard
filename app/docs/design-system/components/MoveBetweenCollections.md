@@ -139,10 +139,11 @@ The button's form sends the `kind` the page was drawn for, the `direction` (the 
 </main>
 ```
 
-Two refusals, the same page shape, each headed "Goblins can't move yet" with one action, "Back to Goblins". Nothing moves.
+Three refusals, the same page shape, each headed "Goblins can't move yet" with one action, "Back to Goblins". Nothing moves.
 
 | Refusal | Sentence into the household collection | Sentence into your own |
 |---|---|---|
+| The deck holds borrowed copies (spec 142) | "Return the borrowed copies first." | Not reached: a household deck borrows nothing |
 | Deck name taken | "The household collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck." | "Your collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck." |
 | The 500 limit | "The household collection already has 500 places and decks. Remove one, then move the deck." | "Your collection already has 500 places and decks. Remove one, then move the deck." |
 

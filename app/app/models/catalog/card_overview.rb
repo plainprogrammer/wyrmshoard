@@ -7,8 +7,11 @@ class Catalog::CardOverview
 
   attr_reader :entry
 
-  def initialize(account:, entry:)
-    @account, @entry = account, entry
+  # @param account [Account, nil] whose copies are read; nil for a visitor
+  # @param entry [Catalog::Entry] the shown printing
+  # @param households [Boolean] false when the caller knows households don't show, so that {#uses} asks for no borrowed copy
+  def initialize(account:, entry:, households: true)
+    @account, @entry, @households = account, entry, households
   end
 
   def identity = entry.identity
@@ -47,27 +50,32 @@ class Catalog::CardOverview
   # @return [Integer] 0 for a visitor
   def free_count = @account ? free_copies.total : 0
 
-  # The card's lots that are in a deck zone: the card's lots that are not among the free ones, so "in a deck" is the
-  # complement of `Lot.free` and is never tested on a location's kind here. A proxy is not a lot and is not among them.
+  # The card's lots that are in a deck zone: those neither free (`Lot.free`) nor lent to a member (spec 142 AC-4.2). A proxy
+  # is not a lot and is not among them.
   #
   # @return [Array<Lot>] empty for a visitor
   def deck_lots
     @deck_lots ||= begin
       free = @account ? free_copies.lots.to_set(&:id) : Set.new
-      lots.reject { free.include?(it.id) }
+      lots.reject { free.include?(it.id) || it.borrowed? }
     end
   end
 
-  # The copies of the card in deck zones, so that Owned is this plus {#free_count}.
+  # The copies of the card in deck zones, so that Owned is this plus {#free_count} and {#borrowed_count}.
   #
   # @return [Integer]
   def in_decks_count = deck_lots.sum(&:quantity)
+
+  # The copies of the card lent to members (spec 142 AC-4.2); only a household collection has any. No query beyond {#lots}.
+  #
+  # @return [Integer] 0 for a visitor
+  def borrowed_count = lots.select(&:borrowed?).sum(&:quantity)
 
   # The zones of the account's decks that hold a copy or a proxy of the card, for the "In decks" section and the stats' deck
   # count.
   #
   # @return [Deck::CardUses]
-  def uses = @uses ||= Deck::CardUses.new(account: @account, entry:, lots: deck_lots)
+  def uses = @uses ||= Deck::CardUses.new(account: @account, entry:, lots: deck_lots, households: @households)
 
   def rows
     @rows ||= begin

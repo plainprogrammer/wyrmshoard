@@ -1,6 +1,8 @@
 # The Add to deck page's form (spec 071): a zone, a count and a choice of what to use, checked and written in one call. "My
 # copies" moves the card's free copies into the zone in the order `Lot::FreeCopies` gives; a proxy is recorded through
-# `Deck::Proxy.add!`. A sentence lands on the field it belongs to; what was typed stays for the page to show again.
+# `Deck::Proxy.add!`; from an own collection, "Borrow from the household collection" lends the household's free copies for
+# the zone inside `Household::Crossing` (spec 142 Story 1). A sentence lands on the field it belongs to; what was typed stays
+# for the page to show again.
 #
 # The zone must be one of the account's zones of a deck of the printing's collectible type (`Location::Choices#decks_of`): any
 # other value is `ActiveRecord::RecordNotFound` (a 404), never an error on the form, so no sentence tells another account's
@@ -12,9 +14,10 @@ class Deck::Addition
 
   CHOOSE_ZONE = "Choose a deck and zone.".freeze
   CHOOSE_USE = "Choose what to use.".freeze
-  USE_SHAPE = /\A(copies|proxy|proxy:.+)\z/
+  USE_SHAPE = /\A(copies|household|proxy|proxy:.+)\z/
 
-  # One radio of "What to use": its value (`copies`, `proxy:<finish key>` or `proxy`), its kind and the finish key for a proxy.
+  # One radio of "What to use": its value (`copies`, `household`, `proxy:<finish key>` or `proxy`), its kind and the finish
+  # key for a proxy.
   Use = Data.define(:value, :kind, :finish)
 
   # The sentence when there is no copy to use, by whose collection it is (spec 127 decision 6): the model's error here and
@@ -33,11 +36,13 @@ class Deck::Addition
 
   attr_reader :account, :entry, :zone, :count, :proxy
 
-  # @param account [Account] the signed-in account
+  # @param account [Account] the working collection
   # @param entry [Catalog::Entry] the shown printing, `deck_addable?`
-  def initialize(account:, entry:, **fields)
+  # @param user [User, nil] the signed-in member; without one no household copy is offered or borrowed
+  # @param stamp [String, nil] the page's `household_stamp`, which a borrow is judged by (`Household::Crossing.write`)
+  def initialize(account:, entry:, user: nil, stamp: nil, **fields)
     super(**fields)
-    @account, @entry = account, entry
+    @account, @entry, @user, @stamp = account, entry, user, stamp
   end
 
   # The decks the card can be added to, with their zones.
@@ -56,13 +61,27 @@ class Deck::Addition
   # @return [Lot::FreeCopies] as of the first call
   def free = @free ||= Lot::FreeCopies.new(account:, entry:)
 
-  # The radios of "What to use" in page order: My copies when copies are free, then one proxy per finish the printing lists, or
-  # one with no finish for a printing that lists none (decision 9).
+  # The household's free copies of the card, which a borrow takes from (spec 142 AC-1.1). Read to draw the page; {#save}
+  # reads them again inside the crossing.
+  #
+  # @return [Lot::FreeCopies, nil] as of the first call; nil unless the account is an own collection and the user's household
+  #   has a household collection
+  def household_free
+    return @household_free if defined?(@household_free)
+
+    shared = @user&.household_collection if account.personal?
+    @household_free = shared && Lot::FreeCopies.new(account: shared, entry:)
+  end
+
+  # The radios of "What to use" in page order: My copies when copies are free, then the household's copies when it has a free
+  # one (spec 142 AC-1.1, AC-1.2), then one proxy per finish the printing lists, or one with no finish for a printing that
+  # lists none (decision 9).
   #
   # @return [Array<Use>]
   def uses
     @uses ||= begin
       copies = free.total.positive? ? [ Use.new("copies", :copies, nil) ] : []
+      copies << Use.new("household", :household, nil) if household_free&.total&.positive?
       finishes = vocabulary.finishes_for(entry)
       proxies = finishes.empty? ? [ Use.new("proxy", :proxy, nil) ] : finishes.map { |finish| Use.new("proxy:#{finish}", :proxy, finish) }
       copies + proxies
@@ -86,6 +105,7 @@ class Deck::Addition
   #
   # @return [Boolean] false, with sentences on `errors`, when nothing was written
   # @raise [ActiveRecord::RecordNotFound] for a zone that is not one of the offered zones, or removed while the request ran
+  # @raise [Household::Crossing::Refused] for a borrow the crossing refuses, with nothing written
   def save
     errors.clear
     offered = zone_id.blank? ? nil : offered_zone!
@@ -93,7 +113,11 @@ class Deck::Addition
     errors.add(:use, CHOOSE_USE) unless USE_SHAPE.match?(use.to_s)
     return false if errors.any?
 
-    use == "copies" ? take(offered) : add_proxy(offered)
+    case use
+    when "copies" then take(offered)
+    when "household" then borrow(offered)
+    else add_proxy(offered)
+    end
   end
 
   private
@@ -111,19 +135,45 @@ class Deck::Addition
       Lot.transaction do
         @zone = account.locations.find_placeable!(offered.id)
         fresh = Lot::FreeCopies.new(account:, entry:)
-        total = fresh.total
-        wanted = Integer(quantity.to_s.strip, 10, exception: false)
-        if total.zero?
-          errors.add(:use, self.class.no_free_copy_message(entry.name, account))
-        elsif wanted.nil? || !wanted.between?(1, total)
-          errors.add(:quantity, "Enter a number from 1 to #{ActiveSupport::NumberHelper.number_to_delimited(total)}.")
-        else
-          @count = Lot::MoveIntoZone.new(account:, zone: @zone, picks: fresh.take(wanted)).call!
-        end
+        wanted = judge_count(fresh, account)
+        @count = Lot::MoveIntoZone.new(account:, zone: @zone, picks: fresh.take(wanted)).call! if wanted
       end
       errors.empty?
     rescue Lot::MoveIntoZone::Refused => error
       refuse(error, fresh)
+    end
+
+    # The same take from the household's free copies, lent for the zone instead of moved (spec 142 AC-1.3): the crossing reads
+    # the membership and both collections, so the zone is found again through the own one and the copies are read through the
+    # household one. `Refused` leaves the crossing before it is mapped, as in {#take}.
+    def borrow(offered)
+      fresh = nil
+      Household::Crossing.write(user: @user, to: "shared", stamp: @stamp) do |own, household|
+        @zone = own.locations.find_placeable!(offered.id)
+        fresh = Lot::FreeCopies.new(account: household, entry:)
+        wanted = judge_count(fresh, household)
+        @count = Loan::Borrowing.new(household:, borrower: @user, zone: @zone, picks: fresh.take(wanted)).call! if wanted
+      end
+      errors.empty?
+    rescue Lot::MoveIntoZone::Refused => error
+      # The cap is on what the household lends of one identity, so it names no lot (spec 142 AC-1.6, decision 16).
+      return refuse(error, fresh) unless error.reasons.value?(:cap)
+
+      refuse_text(:base, Lot::FULL_MESSAGE)
+    end
+
+    # The typed count against what is free at the write; nil, with the sentence on its field, when it can't be taken.
+    def judge_count(fresh, from)
+      total = fresh.total
+      wanted = Integer(quantity.to_s.strip, 10, exception: false)
+      return wanted if total.positive? && wanted&.between?(1, total)
+
+      if total.zero?
+        errors.add(:use, self.class.no_free_copy_message(entry.name, from))
+      else
+        errors.add(:quantity, "Enter a number from 1 to #{ActiveSupport::NumberHelper.number_to_delimited(total)}.")
+      end
+      nil
     end
 
     # A refusal of the move as a sentence naming the first lot: the cap, or a lot that fails its own validation. The other

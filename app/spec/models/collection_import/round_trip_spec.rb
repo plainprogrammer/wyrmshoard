@@ -181,7 +181,7 @@ RSpec.describe "Export and import round trip", type: :model do
   def spelled(data, deck) = data["decks"].map { |entry| entry["name"] }.find { |name| Location::Name.key(name) == Location::Name.key(deck) }
 
   def as_current_version(data)
-    data = data.merge("lots" => data["lots"].map { |lot| lot["location"].is_a?(Hash) ? lot.merge("location" => lot["location"].merge("deck" => spelled(data, lot["location"]["deck"]))) : lot }) if data["format_version"] >= 4
+    data = data.merge("lots" => data["lots"].map { |lot| lot["location"].is_a?(Hash) && lot["location"]["deck"] ? lot.merge("location" => lot["location"].merge("deck" => spelled(data, lot["location"]["deck"]))) : lot }) if data["format_version"] >= 4
     data = data.merge("locations" => []) if data["format_version"] == 1
     data = data.merge("lots" => data["lots"].map { |lot| lot.merge("location" => nil) }) if data["format_version"] < 3
     data = data.merge("format_version" => 5, "decks" => data.fetch("decks", []), "proxies" => data.fetch("proxies", []), "wishes" => data.fetch("wishes", []))
@@ -239,8 +239,13 @@ RSpec.describe "Export and import round trip", type: :model do
           expect(account.wishes.count).to eq(data.fetch("wishes", []).size)
           expect(account.decks.count).to eq(data.fetch("decks", []).size) # a deck is a location of its own kind, with its zones beside it
           expect(account.locations.zones_of_decks.count).to eq(data.fetch("decks", []).sum { |deck| Catalog::Formats.zones_for(deck["collectible_type"], deck["format"]).size })
-          # Once applied, the same file has nothing to change, a currency-only file among them.
-          expect(CollectionImport.new(account: account.reload, user:, file: StringIO.new(JSON.generate(data))).plan.nothing_to_change?).to be(true)
+          again = CollectionImport.new(account: account.reload, user:, file: StringIO.new(JSON.generate(data)))
+          if account.lots.borrowed.exists?
+            expect(again.refused?).to be(true) # nothing is applied while anything is borrowed (spec 142 decision 13)
+          else
+            # Once applied, the same file has nothing to change, a currency-only file among them.
+            expect(again.plan.nothing_to_change?).to be(true)
+          end
         end
       end
     end

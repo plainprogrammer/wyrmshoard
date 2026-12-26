@@ -19,4 +19,14 @@ A dashed tag that marks a proxy without colour, so a stand-in is never mistaken 
 - A row with no proxies shows a muted dash (`<span class="is-muted">–</span>`) in the cell and no tag, and no tag is added to the phone's line (spec 060 AC-1.1).
 - The card page's In decks table keeps its plain Proxy count and its dash, as spec 057 decision 8 wrote it; the tag is not used there (`ItemPage`).
 - It is live since spec 068 (#254): the zone table's Proxy cell shows it with the row's proxies added up (one tag for a printing with proxies of two finishes), the phone's line under the name carries it after `set · number`, and the Decks list's Proxy cell and phone line show it for a deck that has proxies; the markup is built by the `proxy_tag` helper.
-- A proxy never counts as owned: it is not in Owned, In decks or Free to use (the README's Decks section). A table that shows the tag shows the owned count in its own column, and Total is owned plus proxy.
+- A proxy never counts as owned: it is not in Owned, In decks or Free to use (the README's Decks section). A table that shows the tag shows the owned count in its own column, and Total is owned plus proxy, plus borrowed.
+
+**The Borrowed tag** (spec 142, #388) is the same shape with a solid outline, for a count of the household's copies borrowed into a deck: the word "Borrowed" and the number, so it reads without colour and apart from a proxy.
+
+```html
+<span class="c-borrowed">Borrowed <b>2</b></span>
+```
+
+- It is 20px high with `radius-sm` corners and a 1px solid `ink-muted` border, with `ProxyTag`'s type. It is used for borrowed copies and nothing else, and the markup is built by the `borrowed_tag` helper.
+- It is used where `ProxyTag` is on the deck pages (the zone table's Borrowed column and its phone line, the Decks list's Borrowed cell and phone line), and only while there is a borrowed copy to show. In a zone table's phone line, and there only, its number may drop to a second line: "Borrowed 1,234" is wider than a 360px phone's name column.
+- A borrowed copy is never owned: it is not in Owned, In decks or Free to use of the borrower.

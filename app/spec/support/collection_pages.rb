@@ -30,6 +30,44 @@ module CollectionPagesHelpers
     write_routes.select { "#{it.split("#").first}_controller".camelize.constantize.include?(CrossesCollections) }
   end
 
+  # The pages of a loan (spec 142), whatever kind of collection +records+ are of, so that the sweep of the app's pages
+  # opens each route: a household's and a borrower's. {#pages} holds only those of the records' kind.
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def loan_pages(records) = household_loan_pages(records) + own_loan_pages(records)
+
+  # The household collection's pages of a loan: "Mark returned".
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def household_loan_pages(records) = [ new_lot_marked_return_path(records[:lent] || records[:lot]) ]
+
+  # A borrower's pages, in their own collection and only while households show: a household copy for a proxy, and the return
+  # of the copies borrowed for a deck's zone.
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def own_loan_pages(records)
+    [ new_deck_proxy_borrowing_path(records[:deck], records[:proxy]),
+      new_deck_zone_return_path(records[:deck], "main", entry: records[:card].external_key) ]
+  end
+
+  # The routes that write a loan, by the kind of collection whose forms post to them.
+  #
+  # @return [Hash{String => Array<String>}]
+  def loan_write_routes = { "shared" => %w[lots/returns#create], "personal" => %w[decks/proxies/borrowings#create decks/returns#create] }
+
+  # The routes of {#loan_write_routes} that no form of the collection of +records+ posts to: the other kind's, and every one
+  # while households don't show.
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [Array<String>]
+  def other_loan_write_routes(records)
+    ours = crossings_show?(records) ? loan_write_routes.fetch(records[:account].kind) : []
+    loan_write_routes.values.flatten - ours
+  end
+
   # Whether households show for the member of +records+' collection, asked at each call: a write can change it.
   #
   # @param records [Hash] what {#fill} returned
@@ -44,7 +82,9 @@ module CollectionPagesHelpers
   # @return [Catalog::Entry]
   def printing(name, set: create(:catalog_set), number: "1") = import_printing(name:, set:, number:)
 
-  # One of everything a collection holds, so that each of its pages has its forms.
+  # One of everything a collection holds, so that each of its pages has its forms. A household collection gets a loan with
+  # no borrower, as a departure leaves one; an own collection that households show for gets a free household copy of its
+  # card and a loan of another, linked to its deck's Main zone.
   #
   # @param account [Account] the collection to fill
   # @return [Hash] the records made, by role
@@ -65,7 +105,40 @@ module CollectionPagesHelpers
     seed_market_price(card, 100)
     finish_price_run(on: Date.new(2026, 11, 12)) unless PriceRefreshRun.exists? # once: a second call of this has its run
     any_wish = create(:wish, account:, identity: printing("Wanted #{account.id}").identity)
-    { account:, set:, card:, twins:, place:, empty_place:, lot:, deck:, empty_deck:, proxy:, wish:, any_wish: }
+    records = { account:, set:, card:, twins:, place:, empty_place:, lot:, deck:, empty_deck:, proxy:, wish:, any_wish: }
+    records.merge(fill_loans(records))
+  end
+
+  # The loan data of {#fill}.
+  #
+  # @param records [Hash] the records {#fill} made
+  # @return [Hash] `loan` and `lent`, its lot, when a loan was made; else nothing
+  # @api private
+  def fill_loans(records)
+    account, card, deck = records.values_at(:account, :card, :deck)
+    if account.shared?
+      loan = create(:loan, :unlinked, account:, location: account.locations.create!(kind: "loan", loan_name: "Ada"))
+    elsif (household = account.user.household_collection)
+      loan = create(:loan, member: account.user, zone: deck.zone("main"))
+      create(:lot, account: household, entry: card, finish: "nonfoil", quantity: 2)
+    end
+    return {} unless loan
+
+    { loan:, lent: create(:lot, account: loan.account, entry: card, location: loan.location, finish: "nonfoil") }
+  end
+
+  # Returns every copy lent from the collection of +records+, if it lends: its import preview is refused while anything is
+  # borrowed, and would draw no apply form (spec 142 decision 13).
+  #
+  # @param records [Hash] what {#fill} returned
+  # @return [void]
+  def remove_loans(records)
+    return unless records[:account].shared?
+
+    records[:account].loans.includes(:location).each do |loan|
+      records[:account].lots.where(location_id: loan.location_id).destroy_all
+      loan.location.destroy!
+    end
   end
 
   # Sends one line of number entry for the collection of +records+.
@@ -130,7 +203,9 @@ module CollectionPagesHelpers
       more_path, scanner_path, new_scanner_sitting_ending_path,
       scanner_printings_path(card: card.identity.external_key, key: "f" * 32, kind: records[:account].kind)
     ]
-    crossings_show?(records) ? every_page + crossing_pages(records) : every_page
+    return every_page unless crossings_show?(records)
+
+    every_page + crossing_pages(records) + (records[:account].shared? ? household_loan_pages(records) : own_loan_pages(records))
   end
 
   # Pages only a write leads to: a removal's and a Got it's Undo in the status line, a number-entry line with two matches,
@@ -153,6 +228,7 @@ module CollectionPagesHelpers
       shown: Wish::GotIt.shown_for(got) }
     follow_redirect!
     yield "a Got it's Undo"
+    remove_loans(records)
     file = import_upload_file(import_file(user, [ import_row(records[:card]) ]))
     post collection_import_preview_path, params: { export_file: file, kind: }
     yield "the import preview"

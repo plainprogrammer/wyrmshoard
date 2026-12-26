@@ -2,15 +2,18 @@
 # locations by comparison key, in the database as well as here. Collectible-agnostic.
 #
 # A location has a `kind` (spec 062, ADR 0028): a `place` (the only kind there was), a `deck`, whose own data is a `decks`
-# row, or a `deck_zone`, a child of a deck that holds its copies. A top-level location is a place or a deck and shares one
-# name space and the 500 limit with the others; a zone's name is unique within its deck and no zone counts toward the limit.
-# Every list of "places" must say which kind it means: `places` for the Locations page and the export, `placeable` for a
+# row, a `deck_zone`, a child of a deck that holds its copies, or a `loan`, which holds the copies of a household lent to a
+# member and is named for them (spec 142, ADR 0039; see {Loan}). A top-level location is a place or a deck and shares one
+# name space and the 500 limit with the others; a zone's name is unique within its deck, and neither a zone nor a loan counts
+# toward the limit. Every list of "places" must say which kind it means: `places` for the Locations page and the export, `placeable` for a
 # picker, the filter or a write that names a location, `top_level` for everything the collector names, and no scope when the
 # reader follows a lot to where it is (a lot may sit in a zone).
 # @see file:collection-and-lots.md
 class Location < ApplicationRecord
   MAX_PER_ACCOUNT = 500
-  KINDS = %w[place deck deck_zone].freeze
+  KINDS = %w[place deck deck_zone loan].freeze
+  # A loan's name is the borrower's, and a user's name is at most 100 characters (spec 142 decision 10).
+  LOAN_NAME_LIMIT = 100
   ZONE_SEPARATOR = " › ".freeze
   MESSAGES = {
     blank: "Give the location a name.",
@@ -42,6 +45,8 @@ class Location < ApplicationRecord
   scope :places, -> { where(kind: "place") }
   scope :decks, -> { where(kind: "deck") }
   scope :zones_of_decks, -> { where(kind: "deck_zone") }
+  # The loan locations of a household collection: never a place, placeable, free or counted toward the limit (spec 142 FR-2).
+  scope :loans, -> { where(kind: "loan") }
 
   # What a copy can be in: a place or a zone of a deck, never a deck's own row. Every picker, the filter and every write that
   # names a location go through this (spec 065 decision 1; ADR 0028's "a lot sits in a zone only").
@@ -84,10 +89,16 @@ class Location < ApplicationRecord
     "#{holder} a location called “#{name}”."
   end
 
-  # What the collector names and what the 500 limit counts: places and decks, never a zone.
-  scope :top_level, -> { where(parent_id: nil) }
+  # What the collector names and what the 500 limit counts: places and decks, never a zone or a loan.
+  scope :top_level, -> { where(parent_id: nil).where.not(kind: "loan") }
 
-  # Whether this location is a place, a deck or a zone of a deck (the `kind` column in words).
+  # What a household writes of a loan location's place, by the borrower's name (spec 142 AC-4.1).
+  #
+  # @param name [String] the borrower's name
+  # @return [String]
+  def self.borrowed_label(name) = "Borrowed by #{name}"
+
+  # Whether this location is a place, a deck, a zone of a deck or a loan (the `kind` column in words).
   def place? = kind == "place"
 
   # (see #place?)
@@ -96,9 +107,17 @@ class Location < ApplicationRecord
   # (see #place?)
   def zone? = kind == "deck_zone"
 
-  # "Izzet Tempo › Main" for a zone, the name for anything else: the one label wherever a lot's place is shown (spec 062 D6).
-  # A zone needs its parent loaded; a list preloads it (`includes(location: :parent)`).
-  def label = zone? ? Placement.label(name, parent.name) : name
+  # (see #place?)
+  def loan? = kind == "loan"
+
+  # "Izzet Tempo › Main" for a zone, "Borrowed by Sam" for a loan, the name for anything else: the one label wherever a
+  # lot's place is shown (spec 062 D6, spec 142 AC-4.1). A zone needs its parent loaded; a list preloads it
+  # (`includes(location: :parent)`).
+  def label
+    return Placement.label(name, parent.name) if zone?
+
+    loan? ? self.class.borrowed_label(name) : name
+  end
 
   # By comparison key then name, both in code-point order: SQLite compares UTF-8 text by bytes (decision 2).
   scope :ordered, -> { order(:name_key, :name) }
@@ -114,6 +133,17 @@ class Location < ApplicationRecord
     @typed = value.to_s
     super(Name.normalise(value))
     self.name_key = Name.key(name)
+  end
+
+  # Names a loan location for its borrower, as their name is stored and not as a place's name is reshaped (spec 142
+  # decision 10). The comparison key sorts where the label does and is unique per row: U+0001 and a random token end it,
+  # which no typed name can hold, so two loans of one name, and a place called "Borrowed by Sam", never collide. Assigning
+  # writes nothing.
+  #
+  # @param value [String] the borrower's name
+  def loan_name=(value)
+    self[:name] = value
+    self[:name_key] = "#{Name.key(self.class.borrowed_label(value))}\u0001#{SecureRandom.hex(8)}"
   end
 
   def typed = @typed || name.to_s
@@ -136,8 +166,15 @@ class Location < ApplicationRecord
 
   private
     def name_is_acceptable
+      return loan_name_fits if loan?
+
       fault = Name.fault(name.to_s)
       errors.add(:name, MESSAGES.fetch(fault)) if fault
+    end
+
+    # A loan's name is a user's: only its length is judged, as the database's check judges it.
+    def loan_name_fits
+      errors.add(:name, "must be from 1 to #{LOAN_NAME_LIMIT} characters") unless name.to_s.length.between?(1, LOAN_NAME_LIMIT)
     end
 
     def name_is_free
@@ -172,11 +209,12 @@ class Location < ApplicationRecord
     end
 
     # Write transactions are IMMEDIATE and validations run inside save's transaction, so counting and inserting is
-    # one step per writer (AC-1.13). Only a new top-level row counts and is counted: a zone never does (spec 062 AC-5.9).
+    # one step per writer (AC-1.13). Only a new top-level row counts and is counted: a zone never does (spec 062 AC-5.9),
+    # nor a loan (spec 142 AC-4.5).
     def account_has_room
-      return if errors.any? || !parent_id.nil?
+      return if errors.any? || !parent_id.nil? || loan?
 
-      errors.add(:name, self.class.full_message(account)) if self.class.where(account_id:, parent_id: nil).count >= MAX_PER_ACCOUNT
+      errors.add(:name, self.class.full_message(account)) if self.class.top_level.where(account_id:).count >= MAX_PER_ACCOUNT
     end
 
     def taken = self.class.taken_message(name, account)

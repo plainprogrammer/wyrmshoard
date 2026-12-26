@@ -55,7 +55,8 @@ class Collections::SelectionsController < ApplicationController
         redirect_to path, status: :see_other
       else
         prepare_collection_at(helpers.collection_listing_path(bulk: 1, query:, location:, sort:, page:))
-        gone = ids(:ticked_ids).any? || params[:all] == "1"
+        # "Select all" over borrowed copies alone selects nothing, and nothing has gone (spec 142 AC-4.4).
+        gone = ids(:ticked_ids).any? || (params[:all] == "1" && @listing.borrowed_quantity.zero?)
         render_collection_refusal(gone ? BulkSelection.none_left_message(Current.account) : BulkSelection::NOTHING_SELECTED)
       end
     end

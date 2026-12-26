@@ -1,7 +1,7 @@
 # The Decks pages' words (spec 062 FR-4); the markup is in `app/views/decks`.
 module DecksHelper
-  # "6 decks · 379 cards" for the Decks page's head: the decks, then their cards, owned plus proxy, in all their zones
-  # (Considering included).
+  # "6 decks · 379 cards" for the Decks page's head: the decks, then their cards, owned, borrowed and proxy, in all their
+  # zones (Considering included).
   #
   # @param listing [Deck::Listing]
   # @return [String]
@@ -10,25 +10,30 @@ module DecksHelper
     "#{pluralize(number_with_delimiter(listing.count), "deck")} · #{pluralize(number_with_delimiter(cards), "card")}"
   end
 
-  # "Format name · 58 owned": the line a narrow table shows under a deck's name; the proxy tag follows it in the view.
+  # "Format name · 58 owned": the line a narrow table shows under a deck's name; the borrowed and proxy tags follow it in the
+  # view.
   #
   # @param row [Deck::Listing::Row]
   # @return [String]
   def deck_sub_line(row) = "#{row.deck.format_name} · #{number_with_delimiter(row.owned)} owned"
 
-  # "60 cards · 52 owned · 8 proxy": a zone's counts and the tail of the page head (spec 068 decision 7). Cards are owned plus
-  # proxy, and "proxy" has no plural.
+  # "60 cards · 52 owned · 8 proxy": a zone's counts and the tail of the page head (spec 068 decision 7), with "· 2 borrowed"
+  # after the owned count while there are borrowed copies (spec 142 decision 6). Cards are all three, and "proxy" has no plural.
   #
   # @param owned [Integer] the copies counted
   # @param proxy [Integer] the proxies counted (quantities)
+  # @param borrowed [Integer] the household's copies borrowed into the zones counted
   # @return [String]
-  def deck_counts_line(owned, proxy = 0) = "#{pluralize(number_with_delimiter(owned + proxy), "card")} · #{number_with_delimiter(owned)} owned · #{number_with_delimiter(proxy)} proxy"
+  def deck_counts_line(owned, proxy = 0, borrowed = 0)
+    [ pluralize(number_with_delimiter(owned + borrowed + proxy), "card"), "#{number_with_delimiter(owned)} owned",
+      ("#{number_with_delimiter(borrowed)} borrowed" if borrowed.positive?), "#{number_with_delimiter(proxy)} proxy" ].compact.join(" · ")
+  end
 
   # The deck page's muted head line: the format's name (its key when no longer registered), then the counts of every zone.
   #
   # @param page [Deck::Page]
   # @return [String]
-  def deck_page_line(page) = "#{page.deck.format_name} · #{deck_counts_line(page.owned, page.proxy)}"
+  def deck_page_line(page) = "#{page.deck.format_name} · #{deck_counts_line(page.owned, page.proxy, page.borrowed)}"
 
   # "4 copies in 2 decks · 2 proxy": the count beside the card page's "In decks" (spec 073 decision 5). The copies and the decks
   # come first, only when copies are in decks; the proxies follow, as the deck pages count them ("proxy" has no plural).
@@ -47,6 +52,13 @@ module DecksHelper
   # @param count [Integer]
   # @return [ActiveSupport::SafeBuffer]
   def proxy_tag(count) = tag.span(class: "c-proxy") { safe_join([ "Proxy ", tag.b(number_with_delimiter(count)) ]) }
+
+  # The tag of a count of borrowed copies, the proxy tag's shape with a solid outline:
+  # `<span class="c-borrowed">Borrowed <b>2</b></span>` (ProxyTag, spec 142 decision 6).
+  #
+  # @param count [Integer]
+  # @return [ActiveSupport::SafeBuffer]
+  def borrowed_tag(count) = tag.span(class: "c-borrowed") { safe_join([ "Borrowed ", tag.b(number_with_delimiter(count)) ]) }
 
   # "Izzet Tempo › Main": a zone as the pages say it, from the deck's name and the zone's own, without loading the parent.
   #
@@ -67,9 +79,10 @@ module DecksHelper
   # A row menu item's words (spec 068 decision 5, spec 070 decision 1): "Use my copy", "Add a new copy", "Change proxy count",
   # "Remove proxy", with the finish named when the row has proxies of more than one finish: "Use my copy for Foil proxy",
   # "Add a new copy for Foil proxy", "Change Foil proxy count", "Remove Foil proxy". In the household collection the first is
-  # "Use a household copy" (spec 127).
+  # "Use a household copy" (spec 127). "Borrow" is the own collection's other item, the household's copy, which reads "Use a
+  # household copy" and "Use a household copy for Foil proxy" (spec 142 AC-2.1).
   #
-  # @param verb [String] "Use", "Add", "Change" or "Remove"
+  # @param verb [String] "Use", "Add", "Borrow", "Change" or "Remove"
   # @param line [Deck::Page::Line]
   # @param row [Deck::Page::Row]
   # @return [String]
@@ -79,6 +92,7 @@ module DecksHelper
     when "Use"
       finish.empty? ? use_copy_label : "#{use_copy_label} for #{finish}proxy"
     when "Add" then finish.empty? ? "Add a new copy" : "Add a new copy for #{finish}proxy"
+    when "Borrow" then finish.empty? ? "Use a household copy" : "Use a household copy for #{finish}proxy"
     when "Change" then "Change #{finish}proxy count"
     else "Remove #{finish}proxy"
     end
@@ -97,20 +111,22 @@ module DecksHelper
   end
 
   # A free lot's row text on Use my copy (spec 070 decision 4): the printing, the finish and the condition as the vocabulary
-  # labels them (each only when the lot has one), "paid $1.25" in the account's currency when it has a price, the place ("No
-  # location" when unplaced) and "×N free". It names the row's number field.
-  #
-  # Needs `Current.account` set: for a lot with a price paid it reads the account's currency (`Current.account.currency_unit`),
-  # and a view outside a signed-in request has no account to read it from.
+  # labels them (each only when the lot has one), "paid $1.25" in the currency of the lot's collection when it has a price, the
+  # place ("No location" when unplaced) and "×N free". It names the row's number field. The page that returns borrowed copies
+  # (spec 142 AC-5.1) says where they go back to and that they are borrowed, through +place+ and +tally+.
   #
   # @param lot [Lot] with its entry and location loaded
+  # @param account [Account] the collection the lot is of, whose currency its price is read in; a page that lists the lots of
+  #   another collection than the working one passes it (spec 142: the household's copies for a proxy)
+  # @param place [String, nil] what stands for the place; nil names the lot's own
+  # @param tally [String] the word after "×N"
   # @return [ActiveSupport::SafeBuffer]
-  def lot_pick_label(lot)
+  def lot_pick_label(lot, account: Current.account, place: nil, tally: "free")
     vocabulary = lot.vocabulary
     finish = vocabulary.finish_label(lot.finish) if lot.finish
     condition = vocabulary.conditions.fetch(lot.condition) { [ lot.condition.humanize ] }.first if lot.condition
-    price = "paid #{number_to_currency(lot.price_paid, unit: Current.account.currency_unit.symbol)}" if lot.price_paid
-    rest = [ condition, price, lot.place_label || "No location", "×#{number_with_delimiter(lot.quantity)} free" ].compact.join(", ")
+    price = "paid #{number_to_currency(lot.price_paid, unit: account.currency_unit.symbol)}" if lot.price_paid
+    rest = [ condition, price, place || lot.place_label || "No location", "×#{number_with_delimiter(lot.quantity)} #{tally}" ].compact.join(", ")
     safe_join([ tag.span(deck_set_line(lot.entry), class: "is-data"), (" #{finish}" if finish), ", ", rest ])
   end
 
@@ -180,13 +196,19 @@ module DecksHelper
     "#{prefix} #{proxy.entry.name} (#{set_number(proxy.entry)}) would have more than #{number_with_delimiter(Deck::Proxy::MAX_QUANTITY)} proxies in one zone."
   end
 
-  # The confirmation's first sentence (spec 068 AC-5.4): the zones go with the deck, and so do its proxies when it has any.
+  # The confirmation's paragraph (spec 068 AC-5.4, spec 142 AC-5.5): the zones go with the deck, and so do its proxies when
+  # it has any; no copy of the collection is changed; and the copies borrowed for it go back to the household.
   #
   # @param proxies [Integer] the quantities of proxies in the deck
+  # @param borrowed [Integer] the household's copies borrowed into it
   # @return [String]
-  def deck_removal_sentence(proxies)
+  def deck_removal_sentence(proxies, borrowed = 0)
     what = proxies.positive? ? "its zones and its #{pluralize(number_with_delimiter(proxies), "proxy", "proxies")} are" : "its zones are"
-    "This removes the deck, and #{what} removed with it. No copy in #{collection_words} is removed or changed."
+    sentence = "This removes the deck, and #{what} removed with it. No copy in #{collection_words} is removed or changed."
+    return sentence unless borrowed.positive?
+
+    "#{sentence} #{pluralize(number_with_delimiter(borrowed), "borrowed copy", "borrowed copies")} " \
+      "#{borrowed == 1 ? "goes" : "go"} back to the household collection."
   end
 
   # The first sentence of a deck move's confirmation: a move destroys nothing, so it says what goes along (spec 141 decision
@@ -202,12 +224,15 @@ module DecksHelper
     held.empty? ? "It moves whole. Its zones are empty." : "It moves whole, with #{held.join(" and ")} in its zones."
   end
 
-  # Why a deck can't move, naming the destination that refused it and what to change there (spec 141 AC-3.1, AC-3.2). The
-  # destination is the other collection than the request's, so from inside the own collection it is the household's.
+  # Why a deck can't move: it holds borrowed copies (spec 142), or, naming the destination that refused it and what to change
+  # there (spec 141 AC-3.1, AC-3.2). The destination is the other collection than the request's, so from inside the own
+  # collection it is the household's.
   #
   # @param blocked [Deck::Crossing::Blocked]
   # @return [String]
   def deck_move_refusal(blocked)
+    return "Return the borrowed copies first." if blocked.reason == :borrows
+
     destination = by_collection("The household collection", "Your collection")
     return "#{destination} already has a place or a deck named “#{blocked.name}”. Rename one of them, then move the deck." if blocked.reason == :name_taken
 

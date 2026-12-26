@@ -110,6 +110,50 @@ RSpec.describe "Export and import of the household collection", type: :request d
     expect(target.lots.count).to eq(2)
   end
 
+  # Spec 142 AC-7.2 and AC-7.3: a household's file says who has each borrowed lot; the member's own holds none of them.
+  describe "with borrowed copies (spec 142)" do
+    before do
+      place = create(:location, account: shared, name: "Binder")
+      loan = create(:loan, member: sam, from_location: place)
+      create(:lot, account: shared, entry: card, location: loan.location, quantity: 2, finish: "foil")
+      create(:lot, account: shared, entry: card, location: place, quantity: 1, finish: "foil")
+      create(:lot, account: sam.account, entry: card, quantity: 3)
+    end
+
+    it "round trips into an empty household collection, borrowed by name and linked to nobody (AC-7.3)", :aggregate_failures do
+      as(ada)
+      first = export
+      other, = household_of_two
+      target = household_collection_of(other)
+      as(other)
+
+      preview(first)
+      apply
+
+      second = JSON.parse(export)
+      expect(ExportFormatRules.same_collection?(JSON.parse(first).merge("profile" => second["profile"]), second)).to be(true) # an import applies no name
+      expect(target.loans.sole).to have_attributes(borrower_id: nil, zone_id: nil)
+      expect(target.lots.free.sum(:quantity)).to eq(1)
+      get collection_path(view: "table")
+      expect(shown).to include("Borrowed by Sam Porter")
+    end
+
+    it "leaves them out of the borrower's own file, whose apply changes no loan (AC-7.2)", :aggregate_failures do
+      as(sam, household: false)
+      body = export(household: false)
+      expect(JSON.parse(body)["lots"].map { it["quantity"] }).to eq([ 3 ])
+      sam.account.lots.sole.update!(quantity: 1)
+      loans = Loan.pluck(:id, :borrower_id, :zone_id, :from_location_id)
+
+      preview(body, household: false)
+      apply(household: false)
+
+      expect(quantities(sam.account)).to eq([ 3 ])
+      expect(Loan.pluck(:id, :borrower_id, :zone_id, :from_location_id)).to eq(loans)
+      expect(shared.lots.borrowed.sum(:quantity)).to eq(2)
+    end
+  end
+
   describe "a file of either kind applies to either collection (AC-7.3)" do
     let(:other_view) { "table" }
 

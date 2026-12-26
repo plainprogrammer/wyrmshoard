@@ -30,6 +30,26 @@ RSpec.describe Catalog::CardOverview, type: :model do
     expect(described_class.new(account:, entry: old).total_printings).to eq(13)
   end
 
+  describe "borrowed copies (spec 142 AC-4.2)" do
+    let(:loan) { create(:loan, :unlinked) }
+    let(:account) { loan.account }
+
+    it "counts them in Owned and Borrowed, in no deck and never as free", :aggregate_failures do
+      card = printing(Date.new(2020, 1, 1))
+      zoned = create(:lot, account:, entry: card, quantity: 1, location: create(:deck, account:).zone("main"))
+      create(:lot, account:, entry: card, quantity: 2, location: loan.location)
+      create(:lot, account:, entry: card, quantity: 4)
+      overview = described_class.new(account:, entry: card)
+
+      expect([ overview.owned_count, overview.in_decks_count, overview.free_count, overview.borrowed_count ]).to eq([ 7, 1, 4, 2 ])
+      expect(overview.deck_lots).to eq([ zoned ])
+    end
+
+    it "is 0 for a visitor" do
+      expect(described_class.new(account: nil, entry: printing(Date.new(2020, 1, 1))).borrowed_count).to eq(0)
+    end
+  end
+
   describe "#wished_quantity (spec 110 AC-5.1)" do
     it "sums the account's wishes for the card, whatever printing and finish they name", :aggregate_failures do
       a, b = printing(Date.new(2020, 1, 1)), printing(Date.new(2021, 1, 1))

@@ -12,8 +12,14 @@
 # another key named like it (no path of the app makes one); its insert is refused by the index, and the change rolls back with
 # that error.
 #
+# The loans of a dropped zone are re-pointed to Considering before the zone goes (spec 142 decision 12, `Loan::Repoint`), so
+# the copies stay borrowed; their copies are counted with those moved. That writes across two collections, so a page drawn
+# while households showed carries a stamp and the whole change runs in `Household::Crossing`, which finds the deck again
+# through the member's own collection. Without a stamp a change that would drop a zone holding a loan is refused. Either way a
+# deck that has come to hold more borrowed copies than the page showed is not changed (AC-8.7).
+#
 # Needs no `Current.account`: the deck carries it. The deck and its zones are read again inside the write transaction, so the
-# "same format" check and the cap are judged on what holds when the write runs.
+# "same format" check, the borrowed copies and the cap are judged on what holds when the write runs.
 # @see file:collection-and-lots.md
 class Deck::FormatChange
   include ActiveModel::Model
@@ -22,7 +28,18 @@ class Deck::FormatChange
   def self.i18n_scope = :activerecord
 
   attr_accessor :deck, :format
-  # The copies {#save} moved into Considering.
+  # The signed-in member and the page's `household_stamp` (spec 142), both nil for a page drawn with no household to write
+  # across.
+  attr_accessor :user, :stamp
+  # The borrowed copies the deck held when the page was drawn (spec 142 AC-8.7); 0 when not given.
+  attr_writer :shown
+
+  # The borrowed copies the deck held when the page was drawn.
+  #
+  # @return [Integer]
+  def shown = @shown.to_i
+
+  # The copies {#save} moved into Considering, borrowed ones included.
   # @return [Integer]
   attr_reader :moved
   # The proxies {#save} moved into Considering, by quantity (spec 068 decision 10).
@@ -48,6 +65,9 @@ class Deck::FormatChange
   #   and the deck is read again
   # @raise [Deck::Proxy::CapExceeded] when a merge of proxies would pass 9,999 in one zone, after the lots' check has passed;
   #   nothing is written and the deck is read again
+  # @raise [Household::Crossing::Refused] nothing written and the deck read again, when the stamp is not the member's
+  #   household's now, the deck holds more borrowed copies than {#shown}, or a dropped zone holds a loan and there is no stamp
+  # @raise [ActiveRecord::RecordNotFound] with a stamp, when the deck is not one of the member's own collection
   def save
     errors.clear
     @moved = 0
@@ -59,9 +79,9 @@ class Deck::FormatChange
       return false
     end
 
-    Deck.transaction { apply(option) }
+    write { |household| apply(option, household) }
     true
-  rescue Lot::CapExceeded, Deck::Proxy::CapExceeded
+  rescue Lot::CapExceeded, Deck::Proxy::CapExceeded, Household::Crossing::Refused
     @changed = false # the transaction rolled back: the deck is as it was
     @moved = 0
     @proxies_moved = 0
@@ -74,8 +94,22 @@ class Deck::FormatChange
   def save! = save || raise(ActiveRecord::RecordInvalid, self)
 
   private
-    def apply(option)
+    # With a page's stamp the change is one write across both collections, which yields the household's; without one it is the
+    # deck's own, and yields nil.
+    def write
+      return Deck.transaction { yield nil } unless stamp
+
+      Household::Crossing.write(user:, to: "shared", stamp:) do |own, household|
+        raise ActiveRecord::RecordNotFound, "not a deck of the member's own" unless own.decks.exists?(deck.id)
+
+        yield household
+      end
+    end
+
+    def apply(option, household)
       deck.reload
+      borrowed = deck.borrowed_copies
+      raise Household::Crossing::Refused if borrowed > shown
       return if deck.collectible_type == option.type && deck.format == option.format.key
 
       @changed = true
@@ -83,9 +117,12 @@ class Deck::FormatChange
       wanted = option.format.zones
       zones = location.zones.order(:id).to_a
       dropped, kept = zones.partition { |zone| wanted.none? { it.key == zone.zone } }
+      loans = Loan.linked(owner: deck.account_id, zones: dropped.map(&:id))
+      raise Household::Crossing::Refused if !household && borrowed.positive? && loans.exists?
       deck.update!(collectible_type: option.type, format: option.format.key)
       considering = kept.find { it.zone == Catalog::Formats::CONSIDERING } || add_considering!(location, wanted, kept)
       move_lots!(dropped, considering)
+      @moved += Loan::Repoint.new(household:, loans:, to_zone: considering).call! if household && borrowed.positive?
       move_proxies!(dropped, considering)
       remove_zones!(location, dropped)
       rewrite_names!(location, kept, wanted)

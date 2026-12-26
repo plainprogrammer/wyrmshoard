@@ -23,7 +23,7 @@ class Lots::CrossingsController < ApplicationController
   end
 
   private
-    def find_lot = Current.account.lots.includes({ location: :parent }, entry: :set).find(params[:lot_id])
+    def find_lot = Current.account.lots.not_borrowed.includes({ location: :parent }, entry: :set).find(params[:lot_id])
 
     # The picker offers the destination's places and zones only (spec 139 AC-1.2).
     def set_choices = @choices = Location::Choices.new(other_collection)

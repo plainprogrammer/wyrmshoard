@@ -1,6 +1,6 @@
 # The name and location filters and counts the collection's grid and table share (spec 004 AC-11.1, AC-11.4;
 # spec 006 AC-2.2, AC-2.3; spec 037; spec 065). Includers set @account, @query and @requested_location (a
-# CollectionFilter::Place value: "", "none", a place's or a zone's id, or `deck:<id>`).
+# CollectionFilter::Place value: "", "none", "borrowed", a place's or a zone's id, or `deck:<id>`).
 module CollectionFilter
   def self.normalize(query) = query.to_s.strip.first(Catalog::Search::MAX_QUERY_LENGTH)
 
@@ -19,23 +19,43 @@ module CollectionFilter
   # @return [Location::Choices]
   def choices = @choices ||= Location::Choices.new(@account)
 
-  # Whether the account has a place or a zone: the gate of the select, the filter and Move to… (spec 065 decision 3).
+  # Whether the account has a place or a zone: the gate of Move to… (spec 065 decision 3).
   #
   # @return [Boolean]
   def choices? = choices.any?
 
-  # Whether a lot's place is shown, on the tile's line, the table's Location column and the phone line: the account has a place
-  # or a zone (spec 065 decision 3; supersedes spec 062 AC-5.8a, so no second read is made for an account with no place).
-  def place_column? = choices?
+  # Whether any copy of the account is lent to a member (spec 142 decision 15). Only a household collection lends, so an own
+  # collection is never asked about loans: its pages' statement counts are pinned. One query for a household, asked once.
+  #
+  # @return [Boolean]
+  def borrowed?
+    return @borrowed if defined?(@borrowed)
 
-  # The location filter as the page shows and queries it: "" unless the account has a place or a zone and the value is "none" or
-  # names one of its own (spec 037 decisions 6 and 7; spec 065 decision 4).
+    @borrowed = @account.shared? && @account.loans.exists?
+  end
+
+  # Whether the page draws the location select and honours its value: the account has a place or a zone, or a copy is lent
+  # (spec 142 AC-4.7).
+  #
+  # @return [Boolean]
+  def filter? = choices? || borrowed?
+
+  # Whether a lot's place is shown, on the tile's line, the table's Location column and the phone line: the account has a place
+  # or a zone (spec 065 decision 3; supersedes spec 062 AC-5.8a, so no second read is made for an account with no place), or a
+  # copy is lent, whose "Borrowed by <name>" is written where a place is (spec 142 AC-4.1).
+  #
+  # @return [Boolean]
+  def place_column? = filter?
+
+  # The location filter as the page shows and queries it: "" unless the page has a select ({#filter?}) and the value is "none",
+  # "borrowed" while a copy is lent, or names a place, zone or deck of the account (spec 037 decisions 6 and 7; spec 065
+  # decision 4; spec 142 AC-4.5). A loan location's id names none of them.
   def location = @location ||= resolved_location
 
-  # The place, zone or deck the filter names, nil for all and none; a zone's label reads "Deck › Zone".
+  # The place, zone or deck the filter names, nil for all, none and borrowed; a zone's label reads "Deck › Zone".
   #
   # @return [Location, nil]
-  def chosen_location = (choice_for(location) unless location.in?([ "", Place::NONE ]))
+  def chosen_location = (choice_for(location) unless location.in?([ "", Place::NONE, Place::BORROWED ]))
 
   def filtered? = query.present? || location.present?
   def empty_collection? = total_quantity.zero?
@@ -51,7 +71,8 @@ module CollectionFilter
 
     def resolved_location
       requested = @requested_location.to_s
-      return "" unless choices?
+      return "" unless filter?
+      return (borrowed? ? requested : "") if requested == Place::BORROWED
 
       requested == Place::NONE || choice_for(requested) ? requested : ""
     end

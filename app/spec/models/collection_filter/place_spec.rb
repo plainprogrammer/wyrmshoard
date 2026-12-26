@@ -15,6 +15,27 @@ RSpec.describe CollectionFilter::Place, type: :model do
     end
   end
 
+  describe "the borrowed value (spec 142 decision 15)" do
+    let(:loan) { create(:loan, :unlinked) }
+    let(:account) { loan.account }
+    let(:entry) { create(:mtg_printing).entry }
+
+    it "is a canonical value" do
+      expect([ "borrowed", "Borrowed", " borrowed" ].map { described_class.parse(it) }).to eq([ "borrowed", "", "" ])
+    end
+
+    it "matches the lots in the loan locations of the lot's own account and no other", :aggregate_failures do
+      lent = create(:lot, account:, entry:, location: loan.location)
+      create(:lot, account:, entry:)
+      create(:lot, account:, entry:, location: create(:location, account:))
+      elsewhere = create(:loan, :unlinked)
+      create(:lot, account: elsewhere.account, entry:, location: elsewhere.location)
+
+      expect(described_class.apply(account.lots, "borrowed").to_a).to eq([ lent ])
+      expect(described_class.apply(Lot.all, "borrowed").where(account_id: account.id).to_a).to eq([ lent ])
+    end
+  end
+
   describe "the deck value (spec 065 decision 4)" do
     let(:account) { create(:user).account }
     let(:deck) { create(:deck, account:) }
