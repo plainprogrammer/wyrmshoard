@@ -71,3 +71,7 @@ Passed on arrival, so characterisations: AC-3.6's example, AC-1.5's (each failed
 
 - `script/scanner/photo_run.rb` was not run (it needs a running server and a corpus of photos). The markup it reads is unchanged by reading, and the photo-pick example covers how a picked photo takes the target.
 - No device was used. The fit at 360px was measured in headless Firefox with the bundled fonts.
+
+## Distillation
+
+2026-12-26: the current rules went into [`scanner.md`](../../architecture/scanner.md) (the glossary, measurement mode, the named constants, the accepted limits, Sources and the log) and the design system's [`Scanner.md`](../../design-system/components/Scanner.md). The index row reads Frozen with the plan's retirement owed. No ADR.
