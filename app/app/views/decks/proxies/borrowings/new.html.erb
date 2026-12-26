@@ -1,0 +1,29 @@
+<%# Use my copy's page over the household's free copies, borrowed for the proxy's zone (spec 142 AC-2.2). %>
+<% content_for :title, "Use a household copy of #{@proxy.entry.name} · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(@deck) %>
+<main class="c-main c-page c-decks">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Use a household copy of <%= @proxy.entry.name %></h1>
+      <p class="c-pagehead__stats"><%= replaces_line(@deck, @proxy) %></p>
+    </div>
+  </div>
+  <% if @borrowing.groups.empty? %>
+    <%= render "shared/field_errors", messages: @borrowing.fieldset_errors, id: "replacement-error" %>
+    <p class="c-empty"><%= Deck::Addition.no_free_copy_message(@proxy.entry.name, other_collection) %></p>
+    <div class="c-form__actions">
+      <%= link_to "Back to #{@deck.name}", deck_path(@deck), class: "c-btn c-btn--secondary" %>
+    </div>
+  <% else %>
+    <%= form_with url: deck_proxy_borrowing_path(@deck, @proxy), method: :post, class: "c-form" do |form| %>
+      <%= hidden_field_tag :direction, other_kind, id: nil %>
+      <%= hidden_field_tag :household_stamp, household_stamp, id: nil %>
+      <%= render "decks/proxies/copy_picks", replacement: @borrowing, account: other_collection %>
+      <div class="c-form__actions">
+        <%= form.submit "Use these copies", class: "c-btn c-btn--primary" %>
+        <%= link_to "Cancel", deck_path(@deck), class: "c-btn c-btn--secondary" %>
+      </div>
+    <% end %>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: :decks %>

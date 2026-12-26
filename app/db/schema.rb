@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -227,6 +227,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.check_constraint "id = 1", name: "instance_settings_one_row"
   end
 
+  create_table "loans", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.integer "location_id", null: false
+    t.integer "borrower_id"
+    t.integer "zone_id"
+    t.integer "from_location_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_loans_on_account_id"
+    t.index ["borrower_id"], name: "index_loans_on_borrower_id"
+    t.index ["from_location_id"], name: "index_loans_on_from_location_id"
+    t.index ["location_id"], name: "index_loans_on_location_id", unique: true
+    t.index ["zone_id"], name: "index_loans_on_zone_id"
+  end
+
   create_table "locations", force: :cascade do |t|
     t.integer "account_id", null: false
     t.string "name", null: false
@@ -241,8 +256,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["parent_id"], name: "index_locations_on_parent_id"
     t.check_constraint "(kind = 'deck_zone') = (parent_id IS NOT NULL)", name: "locations_parent_matches_kind"
     t.check_constraint "(kind = 'deck_zone') = (zone IS NOT NULL)", name: "locations_zone_matches_kind"
-    t.check_constraint "kind IN ('place', 'deck', 'deck_zone')", name: "locations_kind_known"
-    t.check_constraint "length(name) BETWEEN 1 AND 60", name: "locations_name_length"
+    t.check_constraint "kind IN ('place', 'deck', 'deck_zone', 'loan')", name: "locations_kind_known_with_loan"
+    t.check_constraint "length(name) BETWEEN 1 AND CASE WHEN kind = 'loan' THEN 100 ELSE 60 END", name: "locations_name_length_by_kind"
     t.check_constraint "length(name_key) >= 1", name: "locations_name_key_present"
   end
 
@@ -483,6 +498,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "household_invitations", "households", on_delete: :cascade
   add_foreign_key "import_uploads", "accounts", on_delete: :cascade
   add_foreign_key "import_uploads", "users"
+  add_foreign_key "loans", "accounts", on_delete: :cascade
+  add_foreign_key "loans", "locations", column: "from_location_id", on_delete: :nullify
+  add_foreign_key "loans", "locations", column: "zone_id", on_delete: :nullify
+  add_foreign_key "loans", "locations", on_delete: :cascade
+  add_foreign_key "loans", "users", column: "borrower_id", on_delete: :nullify
   add_foreign_key "locations", "accounts", on_delete: :cascade
   add_foreign_key "locations", "locations", column: "parent_id", on_delete: :cascade
   add_foreign_key "lots", "accounts"

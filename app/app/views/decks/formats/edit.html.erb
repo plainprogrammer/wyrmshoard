@@ -9,6 +9,8 @@
   </div>
   <% messages = @change.errors.messages_for(:format) %>
   <%= form_with model: @change, scope: :deck, url: deck_format_path(@deck), method: :patch, class: "c-form" do |form| %>
+    <%= crossing_fields %>
+    <%= hidden_field_tag :borrowed_shown, @borrowed, id: nil %>
     <div class="c-field<%= " c-field--invalid" if messages.any? %>">
       <%= form.label :format, "Format", class: "c-field__label" %>
       <%= form.select :format, deck_format_options(@change.format), {}, "aria-describedby": field_error_describedby("deck_format-error", messages) %>

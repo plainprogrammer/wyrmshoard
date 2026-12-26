@@ -1,11 +1,12 @@
-<%# Spec 122 decision 5 (HouseholdPage.md, Confirmations): nothing of the member's collection is stated here. %>
+<%# Spec 122 decision 5 (HouseholdPage.md, Confirmations): nothing of the member's collection is stated here; the copies
+    they have borrowed are the household's (spec 142 AC-6.1). %>
 <% name = @member.user.name %>
 <% content_for :title, "Remove #{name} · Wyrm's Hoard" %>
 <%= render "layouts/appbar", section: nil, detail: true, back_path: household_path %>
 <main class="c-main c-page c-household">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Remove <%= name %> from <%= @household_name %>?</h1>
-    <p><%= removal_sentence(@member) %></p>
+    <p><%= [ removal_sentence(@member), borrowed_on_removal_sentence(name, @borrowed) ].compact.join(" ") %></p>
     <div class="c-form__actions">
       <%= button_to "Remove #{name}", household_member_path(@member.user_id), method: :delete, class: "c-btn c-btn--danger" %>
       <%= link_to "Cancel", household_path, class: "c-btn c-btn--secondary" %>

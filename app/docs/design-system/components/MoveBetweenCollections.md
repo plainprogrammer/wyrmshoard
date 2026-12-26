@@ -1,6 +1,6 @@
 # MoveBetweenCollections
 
-Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113: one lot is built (spec 139, #385); many lots from bulk mode (#386) and a deck (#387) are not yet. Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
+Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113: one lot (spec 139, #385) and a deck (spec 141, #387) are built; many lots from bulk mode (#386) are not yet. Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
 
 - The actions show only when households show (`CollectionSwitch`).
 - Only your own collection and the household collection are ever offered; another member's never is.
@@ -100,7 +100,7 @@ The button submits the selection's form, `#bulk`, so that form carries the hidde
 
 ## A deck (#387)
 
-A deck moves whole and needs no place. Its sentence takes the singular for one ("1 copy and 1 proxy"), and a deck with no proxies drops "and N proxies". Its "…" menu gains "Move to household collection…" (or "Move to my collection…"); the Decks list's row buttons gain nothing.
+A deck moves whole and needs no place. Its sentence takes the singular for one ("1 copy and 1 proxy") and writes a count of 1,000 or more with a separator; a deck with no proxies drops "and N proxies" (spec 141 AC-1.4). Its "…" menu gains "Move to household collection…" (or "Move to my collection…"); the Decks list's row buttons gain nothing.
 
 ```html
 <div class="c-menu__list"><a class="c-menu__item" href="#">Change format</a><a class="c-menu__item" href="#">Move to household collection…</a><div class="c-menu__sep"></div><a class="c-menu__item c-menu__item--danger" href="#">Remove deck</a></div>
@@ -114,23 +114,36 @@ The item opens a confirmation, a `ConfirmPage` under `c-decks`, whose rule wraps
 | Sentence | "It moves whole, with 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there." | "It moves whole, with 74 copies and 2 proxies in its zones. Only you can see it there." |
 | Buttons | "Move deck", "Cancel" | "Move deck", "Cancel" |
 
+A deck without copies words its first sentence its own way, before the same second sentence (spec 141 decision 6, AC-1.4):
+
+| The deck holds | First sentence |
+|---|---|
+| Proxies and no copy | "It moves whole, with 2 proxies in its zones." |
+| Neither | "It moves whole. Its zones are empty." |
+
+When the two collections' currencies differ and a moving lot has a price paid, a second paragraph follows the sentence, "Prices paid stay as written and are read in GBP there.", naming the destination's currency; it is absent otherwise (spec 141 AC-5.2).
+
+The button's form sends the `kind` the page was drawn for, the `direction` (the destination's kind, `shared` or `personal`) and the `household_stamp` of the household collection the page was drawn for, as the lot's move page does (spec 141 decision 7, AC-1.3).
+
 ```html
 <main class="c-main c-page c-decks c-household">
   <section class="c-confirm">
     <h1 class="c-pagehead__title">Move Goblins to the household collection?</h1>
     <p>It moves whole, with 74 copies and 2 proxies in its zones. Everyone in the household can see and change it there.</p>
+    <p>Prices paid stay as written and are read in GBP there.</p>
     <div class="c-form__actions">
-      <form class="button_to" method="post" action="#"><input type="hidden" name="kind" value="personal"><button class="c-btn c-btn--primary" type="submit">Move deck</button></form>
+      <form class="button_to" method="post" action="#"><input type="hidden" name="kind" value="personal"><input type="hidden" name="direction" value="shared"><input type="hidden" name="household_stamp" value="…"><button class="c-btn c-btn--primary" type="submit">Move deck</button></form>
       <a class="c-btn c-btn--secondary" href="#">Cancel</a>
     </div>
   </section>
 </main>
 ```
 
-Two refusals, the same page shape, each headed "Goblins can't move yet" with one action, "Back to Goblins". Nothing moves.
+Three refusals, the same page shape, each headed "Goblins can't move yet" with one action, "Back to Goblins". Nothing moves.
 
 | Refusal | Sentence into the household collection | Sentence into your own |
 |---|---|---|
+| The deck holds borrowed copies (spec 142) | "Return the borrowed copies first." | Not reached: a household deck borrows nothing |
 | Deck name taken | "The household collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck." | "Your collection already has a place or a deck named “Goblins”. Rename one of them, then move the deck." |
 | The 500 limit | "The household collection already has 500 places and decks. Remove one, then move the deck." | "Your collection already has 500 places and decks. Remove one, then move the deck." |
 

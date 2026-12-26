@@ -443,5 +443,45 @@
     "why": "Two wishes name one printing and finish. They are one wish, though the cards they name differ.",
     "rule": "duplicate_wish",
     "at": "/wishes/1"
+  },
+  "invalid/lot-location-borrower-blank.json": {
+    "why": "The borrower's name is only spaces.",
+    "rule": "pattern",
+    "at": "/lots/0/location/borrowed_by"
+  },
+  "invalid/lot-location-borrower-nul.json": {
+    "why": "The borrower's name holds U+0000.",
+    "rule": "pattern",
+    "at": "/lots/0/location/borrowed_by"
+  },
+  "invalid/lot-location-borrower-101.json": {
+    "why": "The borrower's name is 101 characters, one more than a user's name can be.",
+    "rule": "maxLength",
+    "at": "/lots/0/location/borrowed_by"
+  },
+  "invalid/lot-location-borrowed-no-from.json": {
+    "why": "A borrowed lot says where it came from, or null; this one leaves it out.",
+    "rule": "required",
+    "at": "/lots/0/location/from"
+  },
+  "invalid/lot-location-borrowed-extra-key.json": {
+    "why": "A borrowed lot's location has a key besides the borrower and the source.",
+    "rule": "schema",
+    "at": "/lots/0/location/note"
+  },
+  "invalid/lot-location-borrowed-with-deck.json": {
+    "why": "A borrowed lot's location names a deck, which a household's file never does.",
+    "rule": "schema",
+    "at": "/lots/0/location/deck"
+  },
+  "invalid/lot-location-borrowed-source-unlisted.json": {
+    "why": "A borrowed lot came from a place the file doesn't list.",
+    "rule": "unknown_location",
+    "at": "/lots/0/location"
+  },
+  "invalid/duplicate-lot-borrower-case.json": {
+    "why": "Two borrowed lots have one identity: the borrower and the source differ only in case.",
+    "rule": "duplicate_lot",
+    "at": "/lots/1"
   }
 }

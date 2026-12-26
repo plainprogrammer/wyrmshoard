@@ -64,7 +64,8 @@ class LotsController < ApplicationController
 
     # The lot's place and its deck are joined into the lot's own statement (not preloaded): a separate lookup of the lot's place
     # would come before the lookup of the place the form names, and the race of spec 032 AC-6.7 needs that order the other way.
-    def set_lot = @lot = Current.account.lots.eager_load(location: :parent).includes(entry: :set).find(params[:id])
+    # A borrowed lot is closed: only a return changes it, so it is not found here (spec 142 AC-4.3).
+    def set_lot = @lot = Current.account.lots.not_borrowed.eager_load(location: :parent).includes(entry: :set).find(params[:id])
 
     # What the form's Location select offers: the account's places and the zones of its decks (spec 065 decision 2).
     def set_choices = @choices = Location::Choices.new(Current.account)

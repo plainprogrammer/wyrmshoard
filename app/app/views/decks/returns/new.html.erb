@@ -1,0 +1,39 @@
+<%# "Return to the household…" (spec 142 AC-5.1): the borrowed lots of one printing in one zone, a number for each. %>
+<% rows = @deck_return.rows %>
+<% entry = rows.first.lot.entry %>
+<% deck = @deck_return.deck %>
+<% fieldset_errors = @deck_return.fieldset_errors %>
+<% content_for :title, "Return #{entry.name} to the household · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(deck) %>
+<main class="c-main c-page c-decks">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Return <%= entry.name %> to the household</h1>
+      <p class="c-pagehead__stats">From <%= proxy_zone_label(deck, @deck_return.zone) %> · <span class="is-data"><%= deck_set_line(entry) %></span></p>
+    </div>
+  </div>
+  <%= form_with url: deck_zone_returns_path(deck, @deck_return.zone.zone), method: :post, class: "c-form" do |form| %>
+    <%= hidden_field_tag :direction, other_kind, id: nil %>
+    <%= hidden_field_tag :household_stamp, household_stamp, id: nil %>
+    <%= hidden_field_tag :entry, entry.external_key, id: nil %>
+    <%= tag.fieldset class: "c-choices c-pick", "aria-describedby": field_error_describedby("return-error", fieldset_errors) do %>
+      <legend class="c-field__label">Which copies</legend>
+      <% rows.each do |row| %>
+        <div class="c-pick__lot<%= " c-field--invalid" if row.errors.any? %>">
+          <label class="c-pick__label" for="lot_<%= row.lot.id %>"><%= lot_pick_label(row.lot, account: other_collection, place: "from #{row.from&.name || "no location"}", tally: "borrowed") %></label>
+          <label class="c-input">
+            <%= number_field_tag "lots[#{row.lot.id}]", row.typed, id: "lot_#{row.lot.id}", min: 0, max: row.lot.quantity, step: 1, inputmode: "numeric",
+                  "aria-describedby": field_error_describedby("lot_#{row.lot.id}-error", row.errors) %>
+          </label>
+          <%= render "shared/field_errors", messages: row.errors, id: "lot_#{row.lot.id}-error" %>
+        </div>
+      <% end %>
+      <%= render "shared/field_errors", messages: fieldset_errors, id: "return-error" %>
+    <% end %>
+    <div class="c-form__actions">
+      <%= form.submit "Return to the household", class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", deck_path(deck), class: "c-btn c-btn--secondary" %>
+    </div>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: :decks %>

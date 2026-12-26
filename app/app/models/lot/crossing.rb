@@ -47,8 +47,8 @@ class Lot::Crossing
   # @return [self]
   # @raise [ActiveRecord::RecordInvalid] with this form and the reason under `copies`: they are out of range, the
   #   destination's lot would pass the cap, or the lot is one the catalog no longer offers
-  # @raise [ActiveRecord::RecordNotFound] when the lot is not of the source, or the location no place or zone of the
-  #   destination
+  # @raise [ActiveRecord::RecordNotFound] when the lot is not of the source or is lent to a member (spec 142 AC-4.3), or the
+  #   location no place or zone of the destination
   # @raise [Household::Crossing::Refused] when the user may not make this crossing
   def call!
     Household::Crossing.write(user:, to:, stamp:) { |source, destination| move(source, destination) }
@@ -64,7 +64,7 @@ class Lot::Crossing
 
   private
     def move(source, destination)
-      held = source.lots.find(lot_id)
+      held = source.lots.not_borrowed.find(lot_id)
       into = destination.locations.find_placeable!(location_id) if location_id.present?
       moving = copies.nil? ? held.quantity : Integer(copies.strip, 10, exception: false)
       unless moving&.between?(1, held.quantity)

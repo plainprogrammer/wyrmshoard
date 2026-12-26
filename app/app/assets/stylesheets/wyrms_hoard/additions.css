@@ -209,6 +209,19 @@ img.c-table__thumb { height:auto; object-fit:contain; } /* the export stretches:
   .c-stats.c-stats--three .c-stat + .c-stat { border-left:1px solid var(--line); }
 }
 
+/* ---------- Four-stat strip (spec 142): the card page with a Borrowed count ---------- */
+/* The export's strip is four across, and two by two below 640px. Beside the card's image a page under 800px leaves each of
+   four too little room, and "Free to use" broke in two, so the strip turns two by two there too. */
+@container page (max-width: 799px) {
+  .c-stats.c-stats--four { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .c-stats.c-stats--four .c-stat + .c-stat { border-left:0; }
+  .c-stats.c-stats--four .c-stat:nth-child(even) { border-left:1px solid var(--line); }
+  .c-stats.c-stats--four .c-stat:nth-child(n+3) { border-top:1px solid var(--line); }
+}
+
+/* ---------- Bulk bar note (spec 142): what bulk mode can't select, on a line of its own under the bar's controls ---------- */
+.c-bulkbar__note { flex-basis:100%; margin:0; font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+
 /* ---------- Card page "In decks" (spec 073): a deck's name wraps ---------- */
 /* The export's `.c-table td` is nowrap, and the only rule that lets a deck's name wrap is the Decks pages' (`.c-decks td:first-child`),
    so a deck named with 60 characters and no space scrolled the card page sideways at 360px. Scoped by the section's id, so
@@ -458,6 +471,11 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   border-radius:var(--radius-sm); font:600 12px/16px var(--font-sans); color:var(--ink); white-space:nowrap; }
 .c-proxy b { font:400 12px/16px var(--font-mono); }
 
+/* ---------- Borrowed tag (spec 142): a count of the household's copies in a deck, the ProxyTag's shape with a solid outline ---------- */
+.c-borrowed { display:inline-flex; align-items:center; gap:var(--space-1); height:20px; padding:0 6px; border:1px solid var(--ink-muted);
+  border-radius:var(--radius-sm); font:600 12px/16px var(--font-sans); color:var(--ink); white-space:nowrap; }
+.c-borrowed b { font:400 12px/16px var(--font-mono); }
+
 /* ---------- DeckShape panel and curve (spec 060): a neutral chart, owned solid and proxies hatched on top ---------- */
 /* Fills are neutral (README Charts rule, spec 057 decision 10): ink-muted for owned, a hatched line-strong with an
    ink-muted outline for proxies. A column's parts come from custom properties, numbers only (spec 060 decision 20); a part
@@ -476,17 +494,19 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-curve__col { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:2px; height:116px; }
 .c-curve__count { font:400 12px/16px var(--font-mono); color:var(--ink); }
 .c-curve__bar { display:flex; flex-direction:column; width:70%; }
-.c-curve__owned, .c-curve__proxy { box-sizing:border-box; border:1px solid var(--ink-muted); }
+.c-curve__owned, .c-curve__borrowed, .c-curve__proxy { box-sizing:border-box; border:1px solid var(--ink-muted); }
 .c-curve__owned { height:calc(96px * var(--owned) / var(--max)); background:var(--ink-muted); }
 .c-curve__proxy { height:calc(96px * var(--proxy) / var(--max));
   background:repeating-linear-gradient(45deg, var(--line-strong) 0 1.5px, var(--surface-raised) 1.5px 5px); }
-.c-curve__proxy + .c-curve__owned { margin-top:-1px; } /* the two outlines share one line */
+.c-curve__borrowed { height:calc(96px * var(--borrowed) / var(--max)); background:var(--surface-raised); } /* an outline alone, as its tag is (spec 142) */
+.c-curve__proxy + .c-curve__owned, .c-curve__proxy + .c-curve__borrowed, .c-curve__borrowed + .c-curve__owned { margin-top:-1px; } /* two outlines share one line */
 .c-curve__labels { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:var(--space-1); text-align:center;
   font:400 12px/16px var(--font-mono); color:var(--ink-muted); }
 .c-curve__legend { display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); margin:0; padding:0; list-style:none; font:400 13px/18px var(--font-sans); color:var(--ink); }
 .c-curve__legend li { display:inline-flex; align-items:center; gap:var(--space-2); }
 .c-curve__swatch { box-sizing:border-box; width:16px; height:12px; border:1px solid var(--ink-muted); border-radius:2px; flex:none; }
 .c-curve__swatch--owned { background:var(--ink-muted); }
+.c-curve__swatch--borrowed { background:var(--surface-raised); }
 .c-curve__swatch--proxy { background:repeating-linear-gradient(45deg, var(--line-strong) 0 1.5px, var(--surface-raised) 1.5px 5px); }
 .c-curve__avg { margin:0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); }
 .c-curve__avg b { font:600 13px/18px var(--font-mono); color:var(--ink); }
@@ -501,6 +521,7 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-types li > :first-child { min-width:0; overflow-wrap:anywhere; }
 .c-types__n { margin-left:auto; font:400 14px/20px var(--font-mono); } /* in a grid cell an auto margin right-aligns it, as in the old flex row */
 .c-types__proxy { min-width:4.5rem; text-align:right; font:400 12px/16px var(--font-mono); color:var(--ink-muted); } /* reserved even when empty, so a list with short suffixes keeps its look */
+.c-types__proxy span { display:block; } /* borrowed and proxy counts stack, so the column stays as wide as one (spec 142) */
 
 /* ---------- DeckShape mana bar (spec 060): one bar split by colour, the only chart that may use the mana fills ---------- */
 /* README Charts rule: every segment has its letter and count (the caption carries a segment under 10%, which the markup
@@ -598,10 +619,22 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
   .c-zone .c-table .c-zone__c-proxy { width:7rem; }
   .c-zone .c-table .c-zone__c-total { width:5rem; }
   .c-zone .c-table .c-zone__c-menu { width:4rem; }
+  .c-zone .c-table .c-zone__c-borrowed { width:8rem; }
+}
+/* With the Borrowed column (spec 142) the fixed widths leave no room for a name below 800px: the table folds as a phone's does. */
+@container collection (min-width: 640px) and (max-width: 799px) {
+  .c-zone .c-table--borrowed { table-layout:auto; }
+  .c-zone .c-table--borrowed .is-opt { display:none; }
+  .c-zone .c-table--borrowed .c-table__sub { display:block; font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+  .c-zone .c-table--borrowed .c-zone__c-cost { width:auto; }
+  .c-zone .c-table--borrowed .c-zone__c-total { width:1%; }
+  .c-zone .c-table--borrowed th.c-zone__c-menu { box-sizing:border-box; min-width:4rem; }
 }
 @container collection (max-width: 639px) {
   .c-zone .c-zone__c-total { width:1%; } /* the auto layout shares spare width among auto columns; Total keeps its content's; the menu column keeps at least 4rem (spec 074's floor block at the end of this file) */
 }
+/* Under the name, the Borrowed tag may put its number on a second line: "Borrowed 1,234" on one is wider than a 360px phone's name column has (spec 142). */
+.c-zone .c-table__sub .c-borrowed { flex-wrap:wrap; height:auto; min-height:20px; white-space:normal; margin-block:2px; } /* the margin: stacked over the proxy tag, on 16px lines, the two borders would touch */
 .c-zone td:first-child { white-space:normal; overflow-wrap:anywhere; } /* every width: the Card column is 128px with the menu column (spec 060, built by spec 068), so a name would spill into Cost under the export's nowrap */
 .c-zone .c-cost { flex-wrap:wrap; min-width:94px; } /* four pips (4 x 22px + 3 x 2px) never wrap: the auto layout shrinks a cell to its min-content, one wrapped pip, so a phone's Cryptic Command cost took two lines (spec 060 final visual review) */
 

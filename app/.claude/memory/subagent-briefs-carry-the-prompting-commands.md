@@ -15,4 +15,8 @@ It ran a `bin/rails runner` check in the production environment, which waited ab
 **How to apply:** copy the brief's list into each dispatch, with "don't rephrase one to get past it", and say how to prove
 the same thing without it (a spec that boots a child process for a production boot).
 
+**Add to every list:** never run a command containing `hooksPath`, even a read. Any command holding both "git" and
+`hooksPath` asks, so two workers' subagents stalled looking at the hooks (coordinator, 2026-12-25). The hooks are in
+`.claude/hooks` and the repository's hook scripts: read them with the Read tool.
+
 Related: [[orca-coordinator-loop]].

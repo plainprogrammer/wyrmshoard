@@ -176,6 +176,57 @@ RSpec.describe Deck::Addition, type: :model do
     end
   end
 
+  describe "borrowing a household copy (spec 142 Story 1)" do
+    def member = @member ||= household_of_two.last # methods, not lets: RSpec/MultipleMemoizedHelpers allows five
+    def account = member.account
+    def household = household_collection_of(member)
+
+    def borrowing(use: "household", quantity: "1", stamp: Household::Crossing.stamp(household))
+      described_class.new(account:, entry: shown, user: member, stamp:, zone_id: zone.id.to_s, quantity:, use:)
+    end
+
+    def household_lot(quantity) = create(:lot, account: household, entry: shown, quantity:)
+
+    it "offers the household copies after My copies, only while one is free (AC-1.1, AC-1.2)", :aggregate_failures do
+      expect(borrowing.uses.map(&:value)).to eq(%w[proxy:nonfoil proxy:foil])
+
+      lot_in(nil, quantity: 1)
+      household_lot(2)
+      subject = borrowing
+
+      expect(subject.uses.map(&:value)).to eq(%w[copies household proxy:nonfoil proxy:foil])
+      expect(subject.household_free.total).to eq(2)
+      expect(subject.chosen).to eq("household")
+    end
+
+    it "reads no household copy for a household session or with no user", :aggregate_failures do
+      household_lot(2)
+
+      expect(described_class.new(account: household, entry: shown, user: member).household_free).to be_nil
+      expect(described_class.new(account:, entry: shown).household_free).to be_nil
+      expect(described_class.new(account: create(:user).account, entry: shown, user: create(:user)).household_free).to be_nil
+    end
+
+    it "borrows inside the crossing, into a loan for the zone (AC-1.3)", :aggregate_failures do
+      lot = household_lot(3)
+      subject = borrowing(quantity: "2")
+
+      expect(subject.save).to be(true)
+      expect([ subject.count, subject.zone, subject.proxy ]).to eq([ 2, zone, nil ])
+      expect(lot.reload.quantity).to eq(1)
+      expect(household.loans.sole).to have_attributes(borrower: member, zone:)
+      expect(account.lots).to be_empty
+    end
+
+    it "lets a refused crossing out with nothing written (AC-8.6)", :aggregate_failures do
+      lot = household_lot(1)
+
+      expect { borrowing(stamp: "stale").save }.to raise_error(Household::Crossing::Refused)
+      expect(lot.reload.quantity).to eq(1)
+      expect(household.loans).to be_empty
+    end
+  end
+
   describe "#save with a proxy" do
     it "adds a proxy of the shown printing and finish, merging into the zone's own (AC-4.1)", :aggregate_failures do
       first = addition(use: "proxy:foil", quantity: "2")

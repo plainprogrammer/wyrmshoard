@@ -13,3 +13,6 @@
 - ✗ Never use `unscoped` or cross-tenant queries without an explanatory comment.
 - ✗ Don't cache tenant data under keys that omit the account.
 - ✗ Don't broadcast Turbo Streams on channels not namespaced to the account/user.
+- ✓ A borrowed lot is the household's (spec 142): it sits in a location of kind `loan`, and only a return changes or removes it. A new write of lots takes `Lot.not_borrowed` or refuses a borrowed lot, and gets its row in `spec/requests/borrowed_lot_closed_spec.rb`, which lists every write route of a collection.
+- ✓ `loans.zone_id` is the one key from a row of one account into another's. Read a loan from a deck only through `Loan.linked`, and before deleting or re-making a borrower's deck zones, return the loans, re-point them or refuse (spec 142).
+- ✓ Add to deck and the deck page read the household's free copies from a member's own-collection pages, outside `CrossesCollections`: they write nothing there, and every borrow writes through `Household::Crossing` (spec 142).

@@ -48,6 +48,22 @@ RSpec.describe Deck::Listing, type: :model do
     expect(described_class.new(account).rows).to be_empty
   end
 
+  it "counts borrowed copies in a deck's cards and apart from owned, in no more statements (spec 142 AC-3.2)", :aggregate_failures do
+    member = household_of_two.last
+    alpha = create(:deck, account: member.account, name: "Alpha")
+    create(:deck, account: member.account, name: "Beta")
+    create_lot_in_zone(alpha, "main", quantity: 3)
+    lend_to_zone(member, alpha, "main", quantity: 2)
+    lend_to_zone(member, alpha, "considering", quantity: 1)
+    create(:deck_proxy, zone: alpha.zone("main"), account: member.account, quantity: 4)
+
+    rows = described_class.new(member.account).rows
+
+    expect(rows.map { [ it.deck.name, it.owned, it.borrowed, it.proxy, it.cards ] }).to eq([ [ "Alpha", 3, 3, 4, 10 ], [ "Beta", 0, 0, 0, 0 ] ])
+    expect(described_class.new(member.account).borrowed).to eq(3)
+    expect(count_queries { described_class.new(member.account).rows }).to eq(4)
+  end
+
   it "runs the same number of statements for 1 and for 12 decks" do
     create(:deck, account:, name: "Only")
     few = count_queries { described_class.new(account).rows }

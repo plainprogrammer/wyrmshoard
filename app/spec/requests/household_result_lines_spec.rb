@@ -12,6 +12,11 @@ RSpec.describe "The household collection's result lines", type: :request do
   def self.names_the_household = Regexp.union("household collection", "household wishlist", "the household wish for",
     /\AThe household now wants [\d,]+\.\z/)
 
+  # What the line of +route+ must name. The deck crossing's row moves into the member's own collection, since the table
+  # writes from inside the household's, so its line names that one and no household collection (spec 141, C4); the other
+  # direction's line is pinned in spec/requests/deck_crossings_spec.rb.
+  def self.names(route) = route == "decks/crossings#create" ? /to your collection\.\z/ : names_the_household
+
   # The writes, each performing one in the household collection and returning the line it answers with.
   def self.writes = {
     "catalog/quick_adds#create" => -> {
@@ -37,6 +42,10 @@ RSpec.describe "The household collection's result lines", type: :request do
     "lots/crossings#create" => -> {
       post lot_crossing_path(owned), params: { direction: "personal", household_stamp: Household::Crossing.stamp(shared),
         move: { copies: "1", location_id: "" }, **drawn_for_household }
+      flash[:notice]
+    },
+    "lots/returns#create" => -> {
+      post lot_marked_return_path(borrowed), params: { return: { copies: "1" }, **drawn_for_household }
       flash[:notice]
     },
     "collections/condition_changes#create" => -> {
@@ -102,6 +111,10 @@ RSpec.describe "The household collection's result lines", type: :request do
     },
     "decks#destroy" => -> {
       delete deck_path(deck), params: drawn_for_household
+      flash[:notice]
+    },
+    "decks/crossings#create" => -> {
+      post deck_crossing_path(deck), params: { direction: "personal", household_stamp: Household::Crossing.stamp(shared), **drawn_for_household }
       flash[:notice]
     },
     "decks/formats#update" => -> {
@@ -178,7 +191,9 @@ RSpec.describe "The household collection's result lines", type: :request do
     "collections/number_entries/endings#create" => "Done clears the list and says no line",
     "scanner/readings#create" => "shows what was read and writes nothing",
     "scanner/sittings#update" => "a running line of the scanner, which stays (spec 127 decision 5)",
-    "scanner/sittings/entries#create" => "a running line of the scanner, which stays (spec 127 decision 5)"
+    "scanner/sittings/entries#create" => "a running line of the scanner, which stays (spec 127 decision 5)",
+    "decks/proxies/borrowings#create" => "a borrow from the member's own collection: 404 in the household collection (spec 142)",
+    "decks/returns#create" => "a return from the member's own deck: 404 in the household collection (spec 142)"
   }
 
   # The line each of `writes` answers with.
@@ -189,6 +204,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "lots#destroy" => -> { "Removed 2 × #{shown} from the household collection." },
     "lots/moves#create" => -> { "Moved 1 × #{shown} to Binder in the household collection." },
     "lots/crossings#create" => -> { "Moved 1 × #{shown} to your collection, and 1 is still in the household collection." },
+    "lots/returns#create" => -> { "Returned 1 × #{shown} to the household collection." },
     "collections/condition_changes#create" => -> { "Cleared the condition of 2 items in the household collection." },
     "collections/moves#create" => -> { "Moved 2 items to Binder in the household collection." },
     "collections/bulk_removals#create" => -> { "Removed 2 items from the household collection." },
@@ -203,6 +219,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "decks#create" => -> { "Added “Burn” in the household collection." },
     "decks#update" => -> { "Renamed “Izzet Tempo” to “Burn” in the household collection." },
     "decks#destroy" => -> { "Removed “Izzet Tempo” in the household collection." },
+    "decks/crossings#create" => -> { "Moved Izzet Tempo to your collection." },
     "decks/formats#update" => -> { "Changed “Izzet Tempo” to Standard in the household collection." },
     "decks/proxies#create" => -> { "Added 1 proxy of #{shown_in("Nonfoil")} to Izzet Tempo › Main in the household collection." },
     "decks/proxies#update" => -> { "Changed the proxies of #{shown_in("Nonfoil")} in Izzet Tempo › Main to 2 in the household collection." },
@@ -239,6 +256,12 @@ RSpec.describe "The household collection's result lines", type: :request do
     use_household_collection(member)
   end
 
+  # A lot of the card lent to the member.
+  def borrowed
+    loan = create(:loan, member:)
+    create(:lot, account: loan.account, entry: card, location: loan.location, quantity: 2, finish: "nonfoil")
+  end
+
   def select_owned
     owned
     select_everything(member, shared)
@@ -258,7 +281,7 @@ RSpec.describe "The household collection's result lines", type: :request do
         line = instance_exec(&write)
 
         expect(flash[:alert]).to be_nil
-        expect(line).to match(self.class.names_the_household)
+        expect(line).to match(self.class.names(route))
         expect(line).to eq(instance_exec(&self.class.lines.fetch(route)))
       end
     end

@@ -10,9 +10,9 @@ RSpec.describe Catalog::DeckChecks, type: :model do
     build_stubbed(:catalog_entry, identity: build_stubbed(:catalog_identity, id:, name:), name:, collectible_type: type)
   end
 
-  def row(entry, owned: 0, proxy: 0)
+  def row(entry, owned: 0, proxy: 0, borrowed: 0)
     lines = proxy.zero? ? [] : [ Deck::Page::Line.new(id: 1, finish: "nonfoil", quantity: proxy) ]
-    Deck::Page::Row.new(entry:, owned:, lines:, answer: Catalog::DeckCards::NONE)
+    Deck::Page::Row.new(entry:, owned:, borrowed:, lines:, answer: Catalog::DeckCards::NONE)
   end
 
   def size(keys, min: nil, max: nil) = Catalog::DeckChecks::SizeRule.new(zone_keys: keys, min:, max:)
@@ -80,6 +80,39 @@ RSpec.describe Catalog::DeckChecks, type: :model do
     it "orders findings by zone, then name, then identity", :aggregate_failures do
       zones = [ zone("a", "Alpha", row(card("Zed", 1), owned: 1, proxy: 1), row(card("Abe", 2), owned: 1, proxy: 1)), zone("b", "Beta", row(card("Abe", 2), owned: 1, proxy: 1)) ]
       expect(lines(report(*zones)).drop(1).map(&:last)).to eq([ "Abe in Alpha: 1 owned, 1 proxy.", "Zed in Alpha: 1 owned, 1 proxy.", "Abe in Beta: 1 owned, 1 proxy." ])
+    end
+  end
+
+  describe "borrowed copies (spec 142)" do
+    let(:bolt) { card("Lightning Bolt", 1) }
+
+    it "counts them for a size and a copy limit as owned copies are counted (AC-3.3)", :aggregate_failures do
+      register(sizes: [ size(%w[main], min: 3, max: 3) ], copies: copies(%w[main], limit(2)))
+      sentences = lines(report(zone("main", "Main", row(bolt, owned: 1, borrowed: 2))))
+
+      expect(sentences).to include([ "Pass", "Main: 3 cards; tight needs exactly 3." ], [ "Over the limit", "Lightning Bolt: 3 copies; the limit is 2." ])
+    end
+
+    it "names borrowed and proxy copies of one zone as copies and a proxy, with any owned first (AC-3.4)", :aggregate_failures do
+      zones = [ zone("main", "Main", row(bolt, borrowed: 2, proxy: 1)), zone("stash", "Stash", row(bolt, owned: 1, borrowed: 2, proxy: 1)) ]
+      result = report(*zones)
+
+      expect(lines(result).drop(1)).to eq([
+        [ "Copies and proxy", "Lightning Bolt in Main: 2 borrowed, 1 proxy." ],
+        [ "Copies and proxy", "Lightning Bolt in Stash: 1 owned, 2 borrowed, 1 proxy." ]
+      ])
+      expect(result.faults).to eq(2)
+    end
+
+    it "keeps \"Owned and proxy\" for a card with no borrowed copy in a deck that has some (AC-3.4)" do
+      zones = [ zone("main", "Main", row(bolt, owned: 1, proxy: 1), row(card("Opt", 2), borrowed: 1)) ]
+
+      expect(lines(report(*zones)).drop(1)).to eq([ [ "Owned and proxy", "Lightning Bolt in Main: 1 owned, 1 proxy." ] ])
+    end
+
+    it "words the pass line for copies while the deck has borrowed ones, and as before with none (AC-3.4)", :aggregate_failures do
+      expect(lines(report(zone("main", "Main", row(bolt, borrowed: 2)))).last).to eq([ "Pass", "No card has both copies and proxies in one zone." ])
+      expect(lines(report(zone("main", "Main", row(bolt, owned: 2)))).last).to eq([ "Pass", "No card has both owned copies and proxies in one zone." ])
     end
   end
 

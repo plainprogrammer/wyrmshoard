@@ -55,6 +55,36 @@ RSpec.describe Location::Placement, type: :model do
     end
   end
 
+  # Spec 142: a borrowed lot's place, `{ "borrowed_by" => name, "from" => place }`.
+  describe "a loan (spec 142)" do
+    def key(borrowed_by, from_key = nil) = described_class.key(kind: "loan", name_key: "token", zone: nil, deck_key: nil, borrowed_by:, from_key:)
+
+    it "is written as the borrower's name, as stored, and the source place's name or null", :aggregate_failures do
+      expect(described_class.written(kind: "loan", name: "Sam", zone: nil, deck_name: nil, from: "Binder")).to eq({ "borrowed_by" => "Sam", "from" => "Binder" })
+      expect(described_class.written(kind: "loan", name: "Sam  P.", zone: nil, deck_name: nil)).to eq({ "borrowed_by" => "Sam  P.", "from" => nil })
+    end
+
+    it "is keyed by the comparison keys of the name and the source, not by the location's own key", :aggregate_failures do
+      expect(key("  SAM \t Porter ", "binder")).to eq(described_class::Borrowed.new(by: "sam porter", from: "binder"))
+      expect(key("Sam")).to eq(described_class::Borrowed.new(by: "sam", from: nil))
+    end
+
+    it "reads a file's borrowed place into the same value", :aggregate_failures do
+      expect(described_class.file_key({ "borrowed_by" => "Sam", "from" => " BINDER " })).to eq(key("sam", "binder"))
+      expect(described_class.file_key({ "borrowed_by" => "Sam", "from" => nil })).to eq(key("SAM"))
+    end
+
+    it "equals no place's and no zone's value", :aggregate_failures do
+      borrowed = described_class.file_key({ "borrowed_by" => "Box", "from" => "main" })
+
+      expect(borrowed).not_to eq(described_class.file_key("Box"))
+      expect(borrowed).not_to eq(described_class.file_key({ "deck" => "Box", "zone" => "main" }))
+      expect(borrowed).not_to eq([ "box", "main" ])
+      expect(borrowed).not_to be_a(Array)
+      expect(described_class.file_key({ "borrowed_by" => "Box", "from" => nil })).not_to eq(described_class.file_key("Borrowed by Box"))
+    end
+  end
+
   describe ".resolve" do
     let(:places) { { "binder" => 1 } }
     let(:zones) { { [ "izzet", "main" ] => 2 } }

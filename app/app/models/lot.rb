@@ -25,19 +25,23 @@ class Lot < ApplicationRecord
   validate :location_is_the_accounts, if: :location_id_changed? # only a new place is checked: a bulk condition change saves many lots
 
   # The joins that put a lot's place, and for a zone its deck, on the lot's own row (spec 062 AC-6.4): the place, the place's
-  # parent (a zone's deck, nothing for a place) and the parent's `decks` row. `LEFT` joins, so an unplaced lot stays.
+  # parent (a zone's deck, nothing for a place) and the parent's `decks` row, and for a loan location its `loans` row (one at
+  # most) and the place the copies came from (spec 142). `LEFT` joins, so an unplaced lot stays.
   PLACE_JOIN = "LEFT JOIN locations ON locations.id = lots.location_id " \
                "LEFT JOIN locations parents ON parents.id = locations.parent_id " \
-               "LEFT JOIN decks ON decks.location_id = parents.id".freeze
+               "LEFT JOIN decks ON decks.location_id = parents.id " \
+               "LEFT JOIN loans ON loans.location_id = locations.id " \
+               "LEFT JOIN locations sources ON sources.id = loans.from_location_id".freeze
   # What a lot's place is made of, in the order `Location::Placement` reads it: the place's kind, name, comparison key and
-  # zone key, then its deck's name and comparison key, and the deck's collectible type and format. A reader that plucks these
+  # zone key, then its deck's name and comparison key, the deck's collectible type and format, and a loan's source place's name
+  # and comparison key. A reader that plucks these
   # takes them as one slice of the row, `row.last(PLACE_COLUMNS.size)`, and passes them to `Location::Placement`.
   PLACE_COLUMNS = %w[locations.kind locations.name locations.name_key locations.zone parents.name parents.name_key
-                     decks.collectible_type decks.format].freeze
+                     decks.collectible_type decks.format sources.name sources.name_key].freeze
 
   # The lots with their place's own columns and, for a zone, its deck's, from one statement: what the export and the import
   # read, so a lot never names a place the account's lists lack (spec 062 AC-6.4). Pluck {PLACE_COLUMNS} with it; the SQL
-  # joins the tables by name, so no other join of the caller may alias `locations`, `parents` or `decks`.
+  # joins the tables by name, so no other join of the caller may alias `locations`, `parents`, `decks`, `loans` or `sources`.
   #
   # @return [ActiveRecord::Relation<Lot>]
   scope :with_place, -> { joins(PLACE_JOIN) }
@@ -51,6 +55,18 @@ class Lot < ApplicationRecord
   #
   # @return [ActiveRecord::Relation<Lot>]
   scope :free, -> { where(location_id: nil).or(where(location_id: Location.places.select(:id))) }
+
+  # The lots lent to a member: in a loan location (spec 142 FR-2). Only a return changes one. Chain it on an account's lots,
+  # as {.free} is chained.
+  #
+  # @return [ActiveRecord::Relation<Lot>]
+  scope :borrowed, -> { where(location_id: Location.loans.select(:id)) }
+
+  # The lots that are not lent, the unplaced ones among them: written as {.free} is, because `NOT IN` over a NULL location is
+  # never true in SQL. Chain it on an account's lots.
+  #
+  # @return [ActiveRecord::Relation<Lot>]
+  scope :not_borrowed, -> { where(location_id: nil).or(where.not(location_id: Location.loans.select(:id))) }
 
   before_validation { self.lot_key = self.class.key_for(finish, condition, price_paid_cents, location_id) }
 
@@ -145,6 +161,11 @@ class Lot < ApplicationRecord
   #
   # @return [String, nil]
   def place_label = location&.label
+
+  # Whether the lot is lent to a member (spec 142). Reads the location; a list preloads it.
+  #
+  # @return [Boolean]
+  def borrowed? = location&.loan? || false
 
   def price_paid = price_paid_cents && format("%.2f", price_paid_cents / 100r)
 

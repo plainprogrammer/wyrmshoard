@@ -64,3 +64,5 @@ The table in bulk mode as one form, so every tick reaches the server with whatev
 - Scripting only enhances: it updates the count live, shows the header checkbox's mixed state and leaves bulk mode on Esc.
 
 **In the household collection** (spec 127). The search field's placeholder and accessible name are "Search the household collection" (AC-1.1).
+
+**Borrowed copies** (spec 142). In the household collection a lot lent to a member has no checkbox and no hidden `shown_ids`: "Select all" and every bulk action leave it out, and the bar's count and `data-bulk-selection-matching-value` are of the selectable copies only. While any matches the filters the bar ends in a line of its own, `<p class="c-bulkbar__note">2 borrowed copies can't be selected.</p>` ("1 borrowed copy can't be selected." for one), in `ink-muted` at 12px, below the controls (`BorrowedCopies`).

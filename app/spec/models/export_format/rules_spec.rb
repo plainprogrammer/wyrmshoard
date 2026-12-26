@@ -766,6 +766,72 @@ RSpec.describe ExportFormat::Rules, type: :model do
     end
   end
 
+  # Spec 142: a borrowed lot's location, `{ "borrowed_by" => name, "from" => a listed place or null }`, in version 5.
+  describe "a borrowed lot (spec 142)" do
+    def borrowed(by = "Sam", from = "Binder") = { "borrowed_by" => by, "from" => from }
+
+    # A version 5 file whose lots are at +locations+, one lot each of one identity.
+    def file(*locations, places: [ "Binder" ])
+      data = JSON.parse(ExportFormatRules.examples("valid").fetch("valid/wishes-v5.json"))
+      lot = data["lots"].first
+      data.merge("locations" => places.map { { "name" => it } }, "decks" => [ { "name" => "Box", "collectible_type" => "mtg", "format" => "casual" } ],
+        "proxies" => [], "lots" => locations.map { lot.merge("location" => it) }, "wishes" => [])
+    end
+
+    def located(location) = problems_of(file(location))
+
+    it "is well-formed with a source, with none, and with a name of 100 code points", :aggregate_failures do
+      expect(located(borrowed)).to eq([])
+      expect(located(borrowed("Sam", nil))).to eq([])
+      expect(located(borrowed("本" * 100, nil))).to eq([])
+      expect(located(borrowed("  Sam\t Porter ", "BINDER"))).to eq([])
+    end
+
+    it "is not well-formed with a blank or too long name, a missing source, another key or a deck beside it", :aggregate_failures do
+      expect(located(borrowed(""))).to eq([ %w[pattern /lots/0/location/borrowed_by] ])
+      expect(located(borrowed("  "))).to eq([ %w[pattern /lots/0/location/borrowed_by] ])
+      expect(located(borrowed("Sam\u0000x"))).to eq([ %w[pattern /lots/0/location/borrowed_by] ]) # SQLite refuses it in a statement
+      expect(located(borrowed("本" * 101))).to eq([ %w[maxLength /lots/0/location/borrowed_by] ])
+      expect(located(borrowed(5))).to eq([ %w[type /lots/0/location/borrowed_by] ])
+      expect(located("borrowed_by" => "Sam")).to eq([ %w[required /lots/0/location/from] ])
+      expect(located(borrowed("Sam", 5))).to eq([ %w[type /lots/0/location/from] ])
+      expect(located(borrowed("Sam", ""))).to eq([ %w[minLength /lots/0/location/from] ])
+      expect(located(borrowed("Sam", " Binder"))).to eq([ %w[pattern /lots/0/location/from] ])
+      expect(located(borrowed.merge("note" => "x"))).to eq([ %w[schema /lots/0/location/note] ])
+      expect(located(borrowed.merge("deck" => "Box"))).to eq([ %w[schema /lots/0/location/deck] ])
+      expect(located(borrowed.merge("zone" => "main"))).to eq([ %w[schema /lots/0/location/zone] ])
+      expect(located("deck" => "Box", "zone" => "main", "from" => "Binder")).to eq([ %w[schema /lots/0/location/from] ])
+    end
+
+    it "is not well-formed in a version that defines none" do
+      data = file(borrowed).except("wishes").merge("format_version" => 4)
+
+      expect(problems_of(data).map(&:last)).to include("/lots/0/location/deck", "/lots/0/location/zone", "/lots/0/location/borrowed_by")
+    end
+
+    it "names a source among the file's locations, compared by comparison key (unknown_location)", :aggregate_failures do
+      expect(located(borrowed("Sam", "Shelf"))).to eq([ %w[unknown_location /lots/0/location] ])
+      expect(located(borrowed("Sam", "Box"))).to eq([ %w[unknown_location /lots/0/location] ]) # a deck is no source
+    end
+
+    it "has an identity of its own: no place's and no zone's, and one for a name in any case", :aggregate_failures do
+      expect(problems_of(file(borrowed("Box", nil), nil, "Binder", { "deck" => "Box", "zone" => "main" }))).to eq([])
+      expect(problems_of(file(borrowed("Sam"), borrowed("Alex"), borrowed("Sam", nil)))).to eq([])
+      expect(problems_of(file(borrowed("Sam"), borrowed(" SAM ", "binder")))).to eq([ %w[duplicate_lot /lots/1] ])
+      expect(described_class::IDENTITY_FIELDS).to include("location/borrowed_by", "location/from")
+    end
+
+    it "is the same collection only when the borrower and the source agree as written", :aggregate_failures do
+      one = file(borrowed)
+
+      expect(ExportFormatRules.same_collection?(one, file(borrowed))).to be(true)
+      expect(ExportFormatRules.same_collection?(one, file(borrowed("sam")))).to be(false)
+      expect(ExportFormatRules.same_collection?(one, file(borrowed("Sam", "binder")))).to be(false)
+      expect(ExportFormatRules.same_collection?(one, file(borrowed("Sam", nil)))).to be(false)
+      expect(ExportFormatRules.same_collection?(one, file("Binder"))).to be(false)
+    end
+  end
+
   # A long string of a row is judged by a short stand-in, without running its pattern (spec 116 FR-3), so each stand-in has
   # to be judged as the string it stands for.
   describe "the stand-ins for long strings" do

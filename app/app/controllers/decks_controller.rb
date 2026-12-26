@@ -43,18 +43,32 @@ class DecksController < ApplicationController
 
   # A deck that holds copies is refused (spec 062 AC-3.4), here and in the database: a lot put in a zone after the
   # confirmation page opened is caught by the check, one put in between the check and the delete by the lots' foreign key,
-  # which refuses the whole delete so no zone is left removed without its deck (AC-3.5). Removing a deck never changes a lot.
+  # which refuses the whole delete so no zone is left removed without its deck (AC-3.5). The copies the deck borrows go back
+  # to the household in the same write, and a page that no longer tells the truth about them changes nothing
+  # (`Deck::Removal`, spec 142 AC-5.5, AC-8.6, AC-8.7); no lot of the collector's own is changed.
   def destroy
     holdings = @deck.holdings
     return refuse(holdings) if holdings.any?
 
-    @deck.remove!
+    Deck::Removal.new(deck: @deck, user: Current.user, stamp: params[:household_stamp], shown: params[:borrowed_shown].to_s.to_i).call!
     redirect_to decks_path, notice: "Removed “#{@deck.name}”#{helpers.in_household_collection}.", status: :see_other
   rescue ActiveRecord::InvalidForeignKey
     refuse(@deck.holdings) # a fresh read, which is the point: a lot landed after the check above
+  rescue Lot::MoveIntoZone::Refused # outside the crossing, which has rolled everything back: a return would pass the cap
+    confirm_removal(Lot::FULL_MESSAGE)
+  rescue Household::Crossing::Refused
+    redirect_to collection_landing(request.fullpath, account: Current.account), status: :see_other, alert: DrawnForCollection::RELOAD
   end
 
   private
+    # The confirmation again, at 422, with why the removal wasn't made.
+    def confirm_removal(alert)
+      @proxies = @deck.proxies.sum(:quantity)
+      @borrowed = @deck.borrowed_copies
+      flash.now[:alert] = alert
+      render "decks/removals/new", status: :unprocessable_content
+    end
+
     # The refusal page with the 409 the Locations page uses for the same case; the lots listed are the ones that block.
     def refuse(holdings)
       @holdings = holdings

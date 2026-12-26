@@ -45,9 +45,10 @@ class BulkSelection < ApplicationRecord
   def context?(query, sort, location: "") = self.query == query && sort_key == sort.key && location_filter == location
 
   # The selected lots, always within the account, the filter and the place (AC-8.1, AC-8.2). A removed or foreign location
-  # matches no lot, so nothing is selected (spec 037 decision 7).
+  # matches no lot, so nothing is selected (spec 037 decision 7). A borrowed lot is never among them, whatever the filter
+  # holds, so no bulk action reaches one (spec 142 AC-4.4).
   def lots
-    matching = CollectionFilter.lots(account, query, location_filter)
+    matching = CollectionFilter.lots(account, query, location_filter).not_borrowed
     all_matching? ? matching.where.not(id: marks.select(:lot_id)) : matching.where(id: marks.select(:lot_id))
   end
 
@@ -110,7 +111,15 @@ class BulkSelection < ApplicationRecord
   end
 
   private
+    # A caller chose these ids before this write, so a lot can have gone since: removed, or moved to the other collection
+    # with its deck (spec 141 AC-4.8). A mark for it fails on the foreign key, so only the lots still in the collection are
+    # marked, read in the same write transaction as the insert.
     def mark!(lot_ids)
-      marks.insert_all(lot_ids.map { |lot_id| { lot_id:, account_id: } }) if lot_ids.any?
+      return if lot_ids.empty?
+
+      transaction do
+        present = account.lots.where(id: lot_ids).ids
+        marks.insert_all(present.map { |lot_id| { lot_id:, account_id: } }) if present.any?
+      end
     end
 end

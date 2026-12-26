@@ -24,4 +24,6 @@ A page that asks before a destructive action and says exactly what it will remov
 - A change that needs confirming but destroys nothing takes the primary button (`c-btn--primary`), not `c-btn--danger`, and the sentence says what changes: making a member a manager, stopping being one, joining a household (`HouseholdPage`, #381 and #383) and moving a deck between collections (`MoveBetweenCollections`, #387) (spec 113 decision 8).
 - The section is at most 560px wide; the page keeps the app header and tab bar of the page it came from.
 
+**What leaving a place gives back** (spec 142). Where the thing removed or left holds copies lent by the household, the same paragraph says what happens to them, in numbers: a deck's removal ends "3 borrowed copies go back to the household collection." (`DecksIndex`). Such a confirmation may carry hidden fields for what the page was drawn with, in a `form_with` of class `button_to`; it looks and reads as the `button_to` form above.
+
 **In the household collection** (spec 127). The lot's removal reads "This removes the whole lot from the household collection." (AC-1.4).

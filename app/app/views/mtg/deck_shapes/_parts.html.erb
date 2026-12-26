@@ -7,6 +7,7 @@
           <div class="c-curve__col"><span class="c-curve__count"><%= figures.short_count(column.total) %></span>
             <div class="c-curve__bar">
               <% if column.proxy.positive? %><div class="c-curve__proxy" style="--proxy:<%= column.proxy %>;--max:<%= figures.curve_max %>"></div><% end %>
+              <% if column.borrowed.positive? %><div class="c-curve__borrowed" style="--borrowed:<%= column.borrowed %>;--max:<%= figures.curve_max %>"></div><% end %>
               <% if column.owned.positive? %><div class="c-curve__owned" style="--owned:<%= column.owned %>;--max:<%= figures.curve_max %>"></div><% end %>
             </div></div>
         <% end %>
@@ -15,6 +16,7 @@
     </div>
     <ul class="c-curve__legend">
       <li><span class="c-curve__swatch c-curve__swatch--owned"></span>Owned <%= number_with_delimiter(figures.curve_owned) %></li>
+      <% if figures.curve_borrowed.positive? %><li><span class="c-curve__swatch c-curve__swatch--borrowed"></span>Borrowed <%= number_with_delimiter(figures.curve_borrowed) %></li><% end %>
       <li><span class="c-curve__swatch c-curve__swatch--proxy"></span>Proxy <%= number_with_delimiter(figures.curve_proxy) %></li>
     </ul>
     <% if figures.average_text %><p class="c-curve__avg">Average mana value <b><%= figures.average_text %></b></p><% end %>
@@ -25,7 +27,7 @@
   <% if figures.types.any? %>
     <ul class="c-types">
       <% figures.types.each do |type| %>
-        <li><span><%= type.name %></span><span class="c-types__n"><%= number_with_delimiter(type.count) %></span><span class="c-types__proxy"><%= "#{number_with_delimiter(type.proxy)} proxy" if type.proxy.positive? %></span></li>
+        <li><span><%= type.name %></span><span class="c-types__n"><%= number_with_delimiter(type.count) %></span><span class="c-types__proxy"><% if type.borrowed.positive? %><span><%= number_with_delimiter(type.borrowed) %> borrowed</span><% if type.proxy.positive? %><span><%= number_with_delimiter(type.proxy) %> proxy</span><% end %><% elsif type.proxy.positive? %><%= number_with_delimiter(type.proxy) %> proxy<% end %></span></li>
       <% end %>
     </ul>
   <% else %>

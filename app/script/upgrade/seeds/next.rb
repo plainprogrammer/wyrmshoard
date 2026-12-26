@@ -41,6 +41,12 @@ shared = mary.household_collection
   NumberEntry.add!(account: shared, user: member, entry: entries.first, quantity: 1, finish: "nonfoil", line_key: SecureRandom.hex(16))
 end
 Scanner::Sitting.add!(account: shared, user: mary, printing: entries.first, finish: "nonfoil", reading_key: SecureRandom.hex(16))
+# Mary borrows one of the household collection's copies into a deck of hers, so the next release's proof carries `loans`, a
+# loan location and its borrowed lot across (spec 142, spec 031's coverage rule).
+shelf = Location.create!(account: shared, name: "House Shelf")
+lent = Lot.add!(account: shared, entry: entries.first, quantity: 2, finish: "nonfoil", location: shelf)
+borrowing_deck = Deck::Creation.new(account: mary.account, name: "Borrowing Deck", format: "mtg/modern").tap(&:save!).deck
+Loan::Borrowing.new(household: shared, borrower: mary, zone: borrowing_deck.zone("main"), picks: [ [ lent, 1 ] ]).call!
 # A fourth joins the same way and Ada removes them, so the next release's proof carries an owed notice in
 # `users.removed_from_household` across, beside that household of two (spec 122 AC-4.4).
 joan = User.create!(name: "Joan", email_address: "joan@upgrade.example", password:)

@@ -87,12 +87,15 @@ Rails.application.routes.draw do
     resource :format, only: %i[edit update], module: :decks # spec 064: change a deck's format
     resource :selection, only: :create, module: :decks # spec 067: the refusal page's shortcut into bulk mode
     resource :check, only: :show, module: :decks # spec 079: Check deck, the deck page with its checks
+    # Spec 141: a whole deck moved between the member's own collection and the household's; `direction` names the kind.
+    resource :crossing, only: %i[new create], module: :decks
     # Spec 068: a proxy is named by its own id under its deck (the deck's location id is :deck_id).
     scope module: :decks do
       resources :proxies, only: %i[edit update destroy] do
         resource :removal, only: :new, module: :proxies
         resource :replacement, only: %i[new create], module: :proxies # spec 070: Use my copy
         resource :copy, only: %i[new create], module: :proxies # spec 070: Add a new copy
+        resource :borrowing, only: %i[new create], module: :proxies # spec 142: Use a household copy
       end
     end
   end
@@ -100,6 +103,10 @@ Rails.application.routes.draw do
   # Spec 068: add a proxy to a zone, named by its key in the path (:deck_id is the deck's location id, never a zone's).
   get "decks/:deck_id/zones/:zone/proxies/new", to: "decks/proxies#new", as: :new_deck_zone_proxy
   post "decks/:deck_id/zones/:zone/proxies", to: "decks/proxies#create", as: :deck_zone_proxies
+
+  # Spec 142: return the copies borrowed for one printing in a zone.
+  get "decks/:deck_id/zones/:zone/returns/new", to: "decks/returns#new", as: :new_deck_zone_return
+  post "decks/:deck_id/zones/:zone/returns", to: "decks/returns#create", as: :deck_zone_returns
 
   # The card scanner (spec 007; spec 009 adds the sitting and Other printings, and links it from the navigation).
   resource :scanner, only: :show
@@ -147,6 +154,8 @@ Rails.application.routes.draw do
     resource :move, only: %i[new create], module: :lots
     # Spec 139: copies moved between the member's own collection and the household's; `direction` names the kind.
     resource :crossing, only: %i[new create], module: :lots
+    # Spec 142: "Mark returned" on a borrowed lot. Named apart from `lot_return_path`, which is `CardContext`'s helper.
+    resource :return, only: %i[new create], module: :lots, as: :marked_return
   end
 
   # The self-hosted OCR engine for the card scanner (spec 007, ADR 0001).

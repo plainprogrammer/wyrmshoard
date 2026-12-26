@@ -10,7 +10,7 @@ Each ADR has these sections, in this order:
 - **Decision**: what we will do
 - **Consequences**: what follows, good and bad
 
-This folder holds the **app's** decisions. The repository's own decisions (its layout, the root files, shared CI) are in the root `docs/adr/` (spec 095, ADR 0034), with their own index: [the repository-level index](../../../docs/adr/README.md). **One counter serves both folders**: a number is used once, whichever folder holds the ADR, so check both folders, `origin/main` and open branches before numbering. The next free number is 0039.
+This folder holds the **app's** decisions. The repository's own decisions (its layout, the root files, shared CI) are in the root `docs/adr/` (spec 095, ADR 0034), with their own index: [the repository-level index](../../../docs/adr/README.md). **One counter serves both folders**: a number is used once, whichever folder holds the ADR, so check both folders, `origin/main` and open branches before numbering. The next free number is 0040.
 
 Specs and plans link the ADRs they rely on. To change a decision, write a new ADR that supersedes the old one.
 
@@ -27,6 +27,7 @@ Add a line here with each new ADR. All are Accepted unless the line says otherwi
 - [0030](0030-a-household-is-a-group-of-accounts.md): A household is a group of accounts; an account stays the unit of ownership and privacy (its statement that `Current.account` is still the user's own account superseded by 0036)
 - [0036](0036-a-session-works-in-one-collection.md): The household collection is an account with no user, and a session chooses which of its two it works in (its one collection a request superseded by 0038 for a crossing)
 - [0038](0038-one-write-may-cross-between-two-collections.md): One write may cross between a member's own collection and the household's, through one object
+- [0039](0039-a-borrowed-copy-is-in-a-loan-location.md): A borrowed copy stays a household lot, in a loan location that points at the borrower's deck zone (Accepted)
 - [0018](0018-collectible-agnostic-catalog-core.md): A collectible-agnostic catalog core with per-type extensions
 - [0019](0019-lot-as-the-unit-of-ownership.md): The lot is the unit of ownership
 - [0032](0032-the-rename-is-a-clean-break.md): The rename to Wyrm's Hoard is a clean break: one spelling per context, no aliases, and the export identifier stays

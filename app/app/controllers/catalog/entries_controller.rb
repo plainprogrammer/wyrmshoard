@@ -15,7 +15,7 @@ class Catalog::EntriesController < ApplicationController
   def show
     @entry = Catalog::Entry.includes(:set, :identity).find_by!(external_key: params[:external_key])
     Catalog::Entry.preload_extensions([ @entry ])
-    @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry)
+    @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry, households: Current.households_show?)
     prepare_card_prices
   end
 

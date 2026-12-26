@@ -1,0 +1,59 @@
+{
+  "format": "collector-export",
+  "format_version": 5,
+  "exported_at": "2026-12-25T12:34:56Z",
+  "profile": {
+    "household_name": "Ada's household"
+  },
+  "currency": "USD",
+  "locations": [
+    {
+      "name": "Shared shelf"
+    }
+  ],
+  "decks": [],
+  "proxies": [],
+  "lots": [
+    {
+      "entry": {
+        "collectible_type": "mtg",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "name": "Serra Angel",
+        "set_code": "dmr",
+        "collector_number": "27",
+        "language": "en"
+      },
+      "quantity": 1,
+      "finish": null,
+      "condition": null,
+      "price_paid": null,
+      "location": {
+        "borrowed_by": "Sam Porter",
+        "from": "Shared shelf"
+      },
+      "added_at": "2026-12-25T10:00:00Z",
+      "changed_at": "2026-12-25T10:00:00Z"
+    },
+    {
+      "entry": {
+        "collectible_type": "mtg",
+        "source_id": "00000000-0000-4000-8000-000000000001",
+        "name": "Serra Angel",
+        "set_code": "dmr",
+        "collector_number": "27",
+        "language": "en"
+      },
+      "quantity": 1,
+      "finish": null,
+      "condition": null,
+      "price_paid": null,
+      "location": {
+        "borrowed_by": "SAM PORTER",
+        "from": "shared shelf"
+      },
+      "added_at": "2026-12-25T10:00:00Z",
+      "changed_at": "2026-12-25T10:00:00Z"
+    }
+  ],
+  "wishes": []
+}

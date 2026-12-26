@@ -142,4 +142,33 @@ RSpec.describe Account, type: :model do
       expect(create(:account).holdings).to eq(copies: 0, decks: 0, places: 0, wishes: 0)
     end
   end
+
+  describe "loans (spec 142, AC-6.3)" do
+    let(:member) { household_of_two.last }
+    let(:loan) { create(:loan, member:) }
+    let!(:lot) { create(:lot, account: loan.account, location: loan.location) }
+
+    it "keeps the loan and its copies when the zone or the borrower goes, with the link nulled", :aggregate_failures do
+      Location.where(id: loan.zone.parent_id).delete_all # the zone goes with its deck
+
+      expect([ loan.reload.zone_id, loan.borrower_id ]).to eq([ nil, member.id ])
+
+      member.destroy!
+
+      expect(loan.reload.borrower_id).to be_nil
+      expect(lot.reload.location_id).to eq(loan.location_id)
+    end
+
+    it "nulls both links when the borrower is deleted with their decks", :aggregate_failures do
+      member.destroy!
+
+      expect([ loan.reload.zone_id, loan.borrower_id ]).to eq([ nil, nil ])
+      expect(lot.reload.quantity).to eq(1)
+    end
+
+    it "removes its loans with it, the lots before the loan locations", :aggregate_failures do
+      expect { loan.account.destroy! }.not_to raise_error
+      expect([ Loan.count, Location.loans.count, Lot.where(id: lot.id).count ]).to eq([ 0, 0, 0 ])
+    end
+  end
 end

@@ -1,6 +1,6 @@
 # The figures of the deck shape panel for Magic (spec 069, #256): what a deck's Commander and Main zones hold, counted by
-# type, by mana value and by coloured mana symbol, owned copies and proxies together and the curve and types keeping them
-# apart. A plain object built once per request from `Deck::Page#zones`; it reads the rows' loaded printings and runs one
+# type, by mana value and by coloured mana symbol, owned copies, borrowed copies and proxies together and the curve and types
+# keeping them apart. A plain object built once per request from `Deck::Page#zones`; it reads the rows' loaded printings and runs one
 # statement of its own (the cards' mana values, none when no card counts). It is the code of the spec's
 # decisions 2 to 10 and 14 (the rules themselves are in the area doc).
 #
@@ -10,8 +10,9 @@
 class MTG::DeckShape
   # The zone keys that count (decision 2); the order shown is the deck's zone order.
   COUNTED_ZONES = %w[commander main].freeze
-  # One kind of card: its group's name, how many cards (owned plus proxy) and how many of them are proxies.
-  Type = Data.define(:name, :count, :proxy)
+  # One kind of card: its group's name, how many cards (owned, borrowed and proxy) and how many of them are borrowed copies
+  # and proxies.
+  Type = Data.define(:name, :count, :borrowed, :proxy)
 
   attr_reader :rows
 
@@ -31,7 +32,7 @@ class MTG::DeckShape
     @rows = zones.flat_map { |zone| zone.groups.flat_map(&:rows) }.reject { it.answer.position.nil? }
   end
 
-  # The cards in the counted zones, owned plus proxy.
+  # The cards in the counted zones, owned, borrowed and proxy.
   # @return [Integer]
   def cards = @cards ||= rows.sum(&:total)
 
@@ -47,14 +48,14 @@ class MTG::DeckShape
   # @return [Array<Type>]
   def types
     @types ||= rows.group_by { it.answer.position }.sort.map do |position, in_group|
-      Type.new(name: MTG::DeckGroups.group_name(position), count: in_group.sum(&:total), proxy: in_group.sum(&:proxy))
+      Type.new(name: MTG::DeckGroups.group_name(position), count: in_group.sum(&:total), borrowed: in_group.sum(&:borrowed), proxy: in_group.sum(&:proxy))
     end
   end
 
-  # One column of the curve: nonland cards of one mana value bucket, owned and proxy apart.
-  Column = Data.define(:owned, :proxy) do
-    # Owned plus proxy: the count above the column.
-    def total = owned + proxy
+  # One column of the curve: nonland cards of one mana value bucket, owned, borrowed and proxy apart.
+  Column = Data.define(:owned, :borrowed, :proxy) do
+    # Owned plus borrowed plus proxy: the count above the column.
+    def total = owned + borrowed + proxy
   end
   # The curve's last column holds this mana value and above (decision 4).
   TOP_COLUMN = 6
@@ -64,14 +65,12 @@ class MTG::DeckShape
   # @return [Array<Column>]
   def curve
     @curve ||= begin
-      owned = Array.new(TOP_COLUMN + 1, 0)
-      proxy = Array.new(TOP_COLUMN + 1, 0)
+      columns = Array.new(TOP_COLUMN + 1) { { owned: 0, borrowed: 0, proxy: 0 } }
       valued.each do |row, value|
-        column = [ value.floor, TOP_COLUMN ].min
-        owned[column] += row.owned
-        proxy[column] += row.proxy
+        column = columns[[ value.floor, TOP_COLUMN ].min]
+        column.each_key { column[it] += row.public_send(it) }
       end
-      owned.zip(proxy).map { |o, p| Column.new(owned: o, proxy: p) }
+      columns.map { Column.new(**it) }
     end
   end
 
@@ -79,17 +78,21 @@ class MTG::DeckShape
   # @return [Integer]
   def curve_owned = curve.sum(&:owned)
 
+  # The borrowed cards in the curve (the legend's "Borrowed N", there only while there are any).
+  # @return [Integer]
+  def curve_borrowed = curve.sum(&:borrowed)
+
   # The proxy cards in the curve (the legend's "Proxy N").
   # @return [Integer]
   def curve_proxy = curve.sum(&:proxy)
 
-  # The tallest column's owned plus proxy, the custom property `--max` of every bar; 0 when the curve is empty.
+  # The tallest column's owned, borrowed and proxy, the custom property `--max` of every bar; 0 when the curve is empty.
   # @return [Integer]
   def curve_max = curve.map(&:total).max
 
   # The cards in the curve.
   # @return [Integer]
-  def curve_cards = curve_owned + curve_proxy
+  def curve_cards = curve_owned + curve_borrowed + curve_proxy
 
   # The exact mean mana value of the cards in the curve, shown to one decimal, rounded half up (decision 5). The arithmetic is
   # exact (Rational), so 0.15 shows 0.2 where a float would give 0.1.
@@ -199,7 +202,7 @@ class MTG::DeckShape
     return "#{head}no cards." if curve_cards.zero?
 
     columns = curve.each_with_index.reject { |column, _| column.total.zero? }.map.with_index do |(column, index), position|
-      split = [ ("#{delimited(column.owned)} owned" if column.owned.positive?), ("#{delimited(column.proxy)} proxy" if column.proxy.positive?) ].compact.join(", ")
+      split = column.to_h.filter_map { |kind, count| "#{delimited(count)} #{kind}" if count.positive? }.join(", ")
       "#{'mana value ' if position.zero?}#{index == TOP_COLUMN ? '6+' : index}, #{counted(column.total, 'card')} (#{split})"
     end
     "#{head}#{columns.join('; ')}. Average mana value #{average_text}."

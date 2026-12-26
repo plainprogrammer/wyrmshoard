@@ -50,4 +50,10 @@ The page that adds a card to a deck zone, from the card page's "Add to deck" but
 <p class="c-empty">You have no decks yet. Add a deck first. <a href="/decks/new">New deck</a></p>
 ```
 
+**A household copy, from one's own collection** (spec 142 AC-1.1 to AC-1.4). While households show and the household has a free copy of the card, any printing, one more radio follows "My copies": "Borrow from the household collection (3 free: 1 with no location, 2 in Binder)", the count and places written as for "My copies", value `household`. With no free household copy, while households don't show and in the household collection there is no such radio. The form then also posts the hidden `direction=shared` and `household_stamp` (the household it was drawn in), whichever radio is chosen. Saving it lands on the card page with "Borrowed 2 × Sol Ring (C21 · 263) for Izzet Tempo › Main.". The refusals are the field sentences above: "Enter a number from 1 to N." (N the household's free copies), "The household collection has no free copy of Sol Ring to use." and, above the actions, "One lot can hold at most 9,999 copies.".
+
+```html
+<label class="c-check"><input required type="radio" value="household" name="use">Borrow from the household collection (3 free: 1 with no location, 2 in Binder)</label>
+```
+
 **In the household collection** (spec 127). The first radio reads "Household copies (3 free: …)", the empty state "The household collection has no decks yet. Add a deck first.", the refusal "The household collection has no free copy of Lightning Bolt to use." (AC-1.4, AC-1.5, AC-2.2), and the card page's result line ends "… in the household collection." (decision 3, AC-2.1).

@@ -15,8 +15,17 @@ module LotsHelper
   # or "No location". The lot's list preloads `location: :parent`, so a zone costs no query per lot.
   def lot_place(lot) = lot.place_label || "No location"
 
-  # Names a row's actions menu; a split leaves two rows of one printing and condition, so the place tells them apart.
-  def lot_actions_label(lot) = "Actions for #{set_number(lot.entry)} #{lot_condition(lot)}#{lot.location ? " in #{lot.place_label}" : ", no location"}"
+  # Names a row's actions menu; a split leaves two rows of one printing and condition, so the place tells them apart. A lent
+  # lot's place says who has it ("…, Borrowed by Sam") and takes no "in" (spec 142 AC-4.1).
+  #
+  # @param lot [Lot] its entry, the entry's set and its location loaded, or a query for each
+  # @return [String]
+  def lot_actions_label(lot)
+    place = if lot.borrowed? then ", #{lot.place_label}"
+    else lot.location ? " in #{lot.place_label}" : ", no location"
+    end
+    "Actions for #{set_number(lot.entry)} #{lot_condition(lot)}#{place}"
+  end
 
   # A lot's condition by its short name, for a table cell or a row's second line; "—" if unspecified.
   #

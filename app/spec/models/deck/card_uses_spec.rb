@@ -77,6 +77,46 @@ RSpec.describe Deck::CardUses, type: :model do
     expect(described_class.new(account: other, entry:, lots: []).send(:proxies_by_zone)).to eq(theirs.zone("main").id => 8)
   end
 
+  describe "borrowed copies (spec 142 AC-3.5)" do
+    let(:member) { household_of_two.last }
+    let(:account) { member.account }
+    let(:deck) { create(:deck, account:, name: "Izzet Tempo") }
+
+    def uses_of(**options) = described_class.new(account:, entry:, lots: account.lots.to_a, **options)
+
+    def lend(zone, quantity, entry: self.entry) = lend_to_zone(member, deck, zone, entry:, quantity:)
+
+    it "lists a zone's borrowed copies across printings, apart from owned and proxy, and counts no deck for them", :aggregate_failures do
+      lend("main", 2)
+      lend("main", 1, entry: printing)
+      lend("sideboard", 4, entry: create(:mtg_printing).entry) # another card
+      uses = uses_of
+
+      expect(uses.rows.map { [ it.deck.name, it.zone.name, it.owned, it.borrowed, it.proxy ] }).to eq([ [ "Izzet Tempo", "Main", 0, 3, 0 ] ])
+      expect([ uses.owned, uses.borrowed, uses.deck_count ]).to eq([ 0, 3, 0 ])
+    end
+
+    it "reads no borrowed copy of another member, nor any when told that households don't show", :aggregate_failures do
+      lend("main", 2)
+      owner = Membership.find_by!(household: account.household, role: "manager").user
+
+      expect(described_class.new(account: owner.account, entry:, lots: []).rows).to be_empty
+      expect(uses_of(households: false).rows).to be_empty
+      told = [ false, true ].map { |households| count_queries { described_class.new(account:, entry:, lots: [], households:).rows } }
+      expect(told).to eq([ 1, 5 ]) # the proxies alone; then the loans, the zones, their parents and their decks too
+    end
+
+    it "reads them in one statement however many loans there are" do
+      counted = -> { count_queries { described_class.new(account:, entry:, lots: []).rows } }
+      lend("main", 1)
+      one = counted.call
+      lend("sideboard", 1)
+      lend("main", 1, entry: printing)
+
+      expect([ one, counted.call ]).to eq([ 5, 5 ])
+    end
+  end
+
   it "has no rows and runs no statement for a visitor (no account)", :aggregate_failures do
     entry.identity # loaded beforehand: only the object's own reads are counted
     visitor = described_class.new(account: nil, entry:, lots: [])
