@@ -9,3 +9,4 @@ Ruling: Baseline and test runs are targeted specs only, no suite — a suite run
 Phase: execute — started — 2026-12-26
 Task 1: complete — commits 698fa705..b237eee6 — tests: the new request spec, Add to deck and borrow specs, 86 examples, 0 failures
 Task 2: complete — commits b237eee6..12701a3b — tests: sent-twice, Add to deck, borrow and borrowed-lot specs, 116 examples, 0 failures
+Task 3: complete — commits 12701a3b..992793d4 — tests: sent-twice, Add to deck, deck models, household and catalog specs, 580 examples, 2 failures from the #590 race hook, moved and mutation-checked, then 40 examples of the two files, 0 failures
