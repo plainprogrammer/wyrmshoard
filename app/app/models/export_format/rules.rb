@@ -213,7 +213,8 @@ module ExportFormat
       problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + rows + problems_from(root)
     end
 
-    # For the schema alone: +value+ with nothing long in it. json_schemer runs a pattern whatever maxLength said, so a
+    # For the schema alone: +value+ with nothing long in it, and +value+ itself, not a copy, where nothing of it was long, so
+    # that an honest file costs next to nothing more. json_schemer runs a pattern whatever maxLength said, so a
     # string over its maxLength is replaced by one just over it that every pattern accepts: it fails for its length and
     # nothing else. A string with no maxLength over LONGEST_PATTERNED gets its pattern's stand-in, which the pattern judges
     # as it would the string. A key that no field names is cut to LONGEST_KEY, and only MOST_UNKNOWN_KEYS of an object are
@@ -229,7 +230,7 @@ module ExportFormat
       return value if value.is_a?(String) && value.length <= LONGEST_KEY
       return value unless definition.is_a?(Hash)
 
-      definition = schema(version).dig(*definition["$ref"].delete_prefix("#/").split("/")) if definition["$ref"]
+      definition = referenced(definition["$ref"], version) if definition["$ref"]
       case value
       when Hash then bounded_object(value, field_definitions(definition), version)
       when Array
@@ -240,30 +241,36 @@ module ExportFormat
       end
     end
 
-    # The fields a schema's object names, in its `properties` and in those of its `then` and `else`.
+    # The definition a `$ref` of the version's schema points at, looked up once.
+    def self.referenced(ref, version) = ((@referenced ||= {})[version] ||= {})[ref] ||= schema(version).dig(*ref.delete_prefix("#/").split("/"))
+
+    # The fields a schema's object names, in its `properties` and in those of its `then` and `else`, gathered once for each
+    # definition (the schemas are loaded once, so a definition is one object).
     def self.field_definitions(definition)
-      definition.values_at("then", "else").compact.reduce(definition.fetch("properties", {})) do |fields, branch|
-        fields.merge(branch.fetch("properties", {})) { |_key, one, other| one.is_a?(Hash) ? one : other }
-      end
+      (@field_definitions ||= {}.compare_by_identity)[definition] ||=
+        definition.values_at("then", "else").compact.reduce(definition.fetch("properties", {})) do |fields, branch|
+          fields.merge(branch.fetch("properties", {})) { |_key, one, other| one.is_a?(Hash) ? one : other }
+        end
     end
 
     # +object+ as `bounded` hands it to the schema, +fields+ being those the schema names.
     def self.bounded_object(object, fields, version)
+      return object if as_it_is?(object, fields, version)
+
       room = MOST_UNKNOWN_KEYS - BORROWED_KEYS.count { |key| object.key?(key) && !fields.key?(key) }
-      changed = false
-      copy = object.each_with_object({}) do |(key, item), kept|
+      object.each_with_object({}) do |(key, item), kept|
         if fields.key?(key)
-          short = bounded(item, fields[key], version)
-          changed ||= !short.equal?(item)
-          kept[key] = short
+          kept[key] = bounded(item, fields[key], version)
         elsif BORROWED_KEYS.include?(key) || (room -= 1) >= 0
-          changed ||= key.length > LONGEST_KEY
           kept[cut_key(key)] = item
-        else
-          changed = true
         end
       end
-      changed ? copy : object
+    end
+
+    # Whether +object+ holds only fields the schema names, none with anything long in it. It allocates nothing of its own.
+    def self.as_it_is?(object, fields, version)
+      object.each_pair { |key, item| return false unless fields.key?(key) && bounded(item, fields[key], version).equal?(item) }
+      true
     end
 
     # A key as the schema, and so a problem's pointer, holds it.
@@ -271,7 +278,8 @@ module ExportFormat
 
     # +text+ as `bounded` hands it to the schema.
     def self.short_enough(text, definition)
-      pattern, longest = definition.values_at("pattern", "maxLength")
+      pattern = definition["pattern"]
+      longest = definition["maxLength"]
       return text.length > longest ? "x" * (longest + 1) : text if longest
       return text unless pattern && text.length > LONGEST_PATTERNED
 
@@ -530,7 +538,8 @@ module ExportFormat
       Date.valid_date?(year, month, day) && hour < 24 && minute < 60 && second < 60
     end
 
-    private_class_method :non_finite?, :long_number?, :skip_string, :schema_problems, :bounded, :field_definitions, :bounded_object, :cut_key, :short_enough, :price_form?,
+    private_class_method :non_finite?, :long_number?, :skip_string, :schema_problems, :bounded, :referenced, :field_definitions, :bounded_object, :as_it_is?,
+                         :cut_key, :short_enough, :price_form?,
                          :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
                          :listed_keys, :named_by, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
                          :changed_before_added?, :moment?
