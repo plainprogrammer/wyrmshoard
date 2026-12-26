@@ -133,13 +133,16 @@ RSpec.describe "A result in the pane", type: :system do
 
   # Answers the readings request in the page as the network or the server fails it; `window.__readings` keeps the real fetch.
   # "refused token" is Rails' error page for a forgery token that doesn't match, which the suite can't raise with protection
-  # off; "wrong page" is any HTML at 200, a page the app didn't answer with.
+  # off; "wrong page" is any HTML at 200, a page the app didn't answer with; "cut off" is the app's headers with a body that
+  # fails while it is read, as when the connection drops.
   def fail_readings(kind)
     page.execute_script(<<~JS, kind)
       const kind = arguments[0], send = window.fetch
       window.__readings = send
       const page = (status) => new Response("<html></html>", { status, headers: { "Content-Type": "text/html; charset=UTF-8" } })
-      const answers = { server: () => new Response("", { status: 500 }), "refused token": () => page(422), "wrong page": () => page(200) }
+      const cutOff = () => new Response(new ReadableStream({ start: (stream) => stream.error(new TypeError("dropped")) }),
+        { headers: { "Content-Type": "text/vnd.turbo-stream.html; charset=utf-8" } })
+      const answers = { server: () => new Response("", { status: 500 }), "refused token": () => page(422), "wrong page": () => page(200), "cut off": cutOff }
       window.fetch = (url, options) => !url.includes("/scanner/readings") ? send(url, options)
         : kind === "network" ? Promise.reject(new TypeError("offline")) : Promise.resolve(answers[kind]())
     JS
@@ -166,8 +169,8 @@ RSpec.describe "A result in the pane", type: :system do
 
   def failure_block = find(".c-scanner__failure", visible: true)
 
-  # #609: only the app's Turbo Stream is an answer, so an HTML page is a failure whatever its status.
-  [ "network", "server", "refused token", "wrong page" ].each do |kind|
+  # #609: only the app's Turbo Stream, read to its end, is an answer: an HTML page is a failure whatever its status.
+  [ "network", "server", "refused token", "wrong page", "cut off" ].each do |kind|
     it "shows a #{kind} failure in the pane with what was read and Send again, which sends again (AC-1.4)", :aggregate_failures do
       visit scanner_path
       show_synthetic_card
@@ -184,6 +187,19 @@ RSpec.describe "A result in the pane", type: :system do
       click_on "Send again"
       expect_answer_under_the_failure
     end
+  end
+
+  it "says so when the answer to Send again is cut off (#609)", :aggregate_failures do
+    visit scanner_path
+    show_synthetic_card
+    fail_readings("network")
+    click_on "Capture"
+    expect(page).to have_css(".c-scan--result #status", text: "The text couldn't be sent", wait: 30)
+    restore_readings
+    fail_readings("cut off")
+    click_on "Send again"
+    expect(page).to have_css(".c-scan--result #status", text: "The scanner had a problem with that card", wait: 30)
+    expect(failure_block).to have_button("Send again")
   end
 
   it "discards a failure on Scan again, sending nothing more (AC-4.5)", :aggregate_failures do
