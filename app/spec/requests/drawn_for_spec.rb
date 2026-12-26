@@ -303,6 +303,7 @@ RSpec.describe "A write drawn for one collection", type: :request do
       expect_landings(
         new_collection_condition_change_path(page: 2) => collection_path(view: "table"),
         new_collection_move_path => collection_path(view: "table"),
+        new_collection_crossing_path => collection_path(view: "table"),
         new_collection_bulk_removal_path => collection_path(view: "table")
       )
     end

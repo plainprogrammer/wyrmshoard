@@ -1,6 +1,6 @@
 # MoveBetweenCollections
 
-Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113: one lot (spec 139, #385) and a deck (spec 141, #387) are built; many lots from bulk mode (#386) are not yet. Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
+Moving copies, a selection or a deck between your own collection and the household collection, one pattern for the three. Drawn by spec 113 and built: one lot (spec 139, #385), a deck (spec 141, #387) and many lots from bulk mode (spec 140, #386). Every name and figure in this document is a sample (Magic: The Gathering cards; a deck called Goblins), and the URLs and field names in the markup and the previews are not contracts. The words are spec 113's; the names of things are the README's Households section.
 
 - The actions show only when households show (`CollectionSwitch`).
 - Only your own collection and the household collection are ever offered; another member's never is.
@@ -61,7 +61,7 @@ The two directions:
 | Button | "Move to household" | "Move to my collection" |
 
 - The picker is the grouped picker of `Form` over the destination's own places and deck zones only, "No location" first and chosen. A destination with no places still moves, to "No location".
-- No Undo: one lot has none (spec 139); #386 decides for many.
+- No Undo: one lot has none (spec 139), and neither has a selection (spec 140 decision 8).
 - The stats line is the lot's usual line, so it also shows the set, number, finish, language and price paid.
 
 **Price paid.** When the two collections' currencies differ and a moving copy has a price paid, the page adds a line saying what happens to it: "Price paid stays 4.00 and is read in GBP there.", or, for a selection or a deck, "Prices paid stay as written and are read in GBP there." One lot's move keeps the price as the number it is and merges only into a lot of the same identity (spec 139).
@@ -74,13 +74,21 @@ On the move page and the bulk page it is that hint, under the destination's own 
 
 ## A selection: bulk mode (#386)
 
-Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or "Move to my collection…"), after "Move to…" where that shows and after "Set condition…" otherwise (`BulkForm`). It shows whether or not the collection the copies are in has places.
+Bulk mode's bar and its "More bulk actions" menu gain "Move to household…" (or "Move to my collection…"), after "Move to…" where that shows and after "Set condition…" otherwise (`BulkForm`). It shows when households show, whether or not the collection the copies are in has places. Every copy of every selected lot moves, lots in deck zones included (spec 140 decision 3); borrowed copies are never selected, so none moves, and the page says nothing about them (spec 142).
 
 ```html
 <button type="submit" form="bulk" name="go" value="move_collection" class="c-btn c-btn--secondary c-btn--sm">Move to household…</button>
 ```
 
-The button submits the selection's form, `#bulk`, so that form carries the hidden `kind` it was drawn for. It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection") with the place picker, the move page's hint under it ("Everyone in the household can see, change and remove them there."; into your own, "Only you can see them there.") and no Copies field. Its `main` carries `c-household`, as the move page's does:
+The button submits the selection's form, `#bulk`, so that form carries the hidden `kind` it was drawn for. It opens a page titled "Move 12 items to the household collection" (into your own, "Move 12 items to your collection"; "1 item"), whose document title is "Move items · Wyrm's Hoard". It has the place picker, "No location" first and chosen, no Copies field, and under the picker a hint of its own for each of these, in this order:
+
+| Hint | When |
+|---|---|
+| "Everyone in the household can see, change and remove them there." (into your own, "Only you can see them there.") | Always |
+| "They leave their places and decks here." | A selected lot is in a place or a deck zone (spec 140 decision 8) |
+| "Prices paid stay as written and are read in GBP there." | The currencies differ and a selected lot has a price paid |
+
+Besides `kind` and `direction`, the form sends `household_stamp`, as one lot's does, `counted` (an opaque digest of the lots the page counted and the copies of each, so that a changed selection moves nothing) and the place as `move[location_id]`, blank for "No location". Back and "Cancel" return to the bulk table it came from. There is no Undo (spec 140 decision 8). Its `main` carries `c-household`, as the move page's does:
 
 ```html
 <main class="c-main c-page c-household">
@@ -88,15 +96,28 @@ The button submits the selection's form, `#bulk`, so that form carries the hidde
   <form class="c-form" action="#" method="post">
     <input type="hidden" name="kind" value="personal">
     <input type="hidden" name="direction" value="shared">
+    <input type="hidden" name="household_stamp" value="…">
+    <input type="hidden" name="counted" value="…">
     <div class="c-field">
-      <label class="c-field__label" for="to">Place in the household collection</label>
-      <select id="to" name="to"><option value="" selected>No location</option><optgroup label="Places"><option value="7">Shelf box</option></optgroup></select>
+      <label class="c-field__label" for="move_location_id">Place in the household collection</label>
+      <select id="move_location_id" name="move[location_id]"><option value="" selected>No location</option><optgroup label="Places"><option value="7">Shelf box</option></optgroup></select>
     </div>
     <p class="c-field__hint">Everyone in the household can see, change and remove them there.</p>
+    <p class="c-field__hint">They leave their places and decks here.</p>
     <div class="c-form__actions"><button class="c-btn c-btn--primary" type="submit">Move to household</button><a class="c-btn c-btn--secondary" href="#">Cancel</a></div>
   </form>
 </main>
 ```
+
+Each refusal moves nothing, keeps the selection and draws this page again (422) with a fresh count, its sentence as the page's alert:
+
+| Refusal | Sentence |
+|---|---|
+| No selected lot is left | "None of the selected items are in your collection any more." ("… in the household collection any more.") |
+| More than 5,000 lots, its own count | "This selection has 8,210 lots. At most 5,000 can move at once. Filter the collection and move it in parts." This page has no picker and no move button, only "Cancel", and says it as soon as it opens |
+| The selection changed since the page counted it | "The selection changed since this page opened. Check the count and move again." |
+| A lot's finish or condition is no longer offered | "Nothing moved. Sol Ring (C21 · 263) has a finish or condition that isn't offered any more. Edit that copy first." |
+| A destination lot would pass 9,999 | "Nothing moved. Sol Ring (C21 · 263) would have more than 9,999 copies in one lot." |
 
 ## A deck (#387)
 
@@ -164,11 +185,11 @@ Under "Copies" on the move page, as any `Form` error:
 </div>
 ```
 
-A bulk move that would pass 9,999 moves nothing and answers with the sentence bulk "Move to…" already uses, "Nothing moved." first: "Nothing moved. Sol Ring (C21 · 263) would have more than 9,999 copies in one lot." A selection that has already gone answers as bulk "Move to…" does.
+A selection's move has no field to mark: its refusals are under "A selection: bulk mode" above.
 
 ## Result lines
 
-Each is a `StatusMessage`, and lands in the collection you are in: a lot on its card page, a selection on the collection table, a deck on Decks (its own page now belongs to the other collection). A move writes across the two collections, so its line names the one it went to.
+Each is a `StatusMessage`, and lands in the collection you are in: a lot on its card page, a selection on the bulk table it came from with nothing selected, a deck on Decks (its own page now belongs to the other collection). A move writes across the two collections, so its line names the one it went to.
 
 | Result | Into the household collection | Into your own |
 |---|---|---|

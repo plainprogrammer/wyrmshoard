@@ -117,3 +117,4 @@
 - [Implementers leave instruction files alone](implementers-leave-instruction-files-alone.md) — edit CLAUDE.md and .claude/rules in the supervising session, not in an implementer's task (spec 130)
 - [Narrow read after post-review fixes](narrow-read-after-post-review-fixes.md) — behaviour added by the fix pass is read by the same reviewer, and recorded (spec 139)
 - [A household write in a request spec needs kind](request-spec-household-write-needs-kind.md) — without it a member of two gets a 303 and nothing is written, which reads as success by status (#548)
+- [Commit in its own call](commit-in-its-own-call.md) — a chained `grep -n` or `head -n` after `git commit -F` trips the skip-hooks rule and nothing is committed (spec 140)

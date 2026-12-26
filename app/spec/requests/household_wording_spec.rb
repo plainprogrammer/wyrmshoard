@@ -43,6 +43,8 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     /\AMove to my collection\z/,
     # The member's own collection, the destination, seen from the household's (spec 139): the card page's row menu item.
     /\AMove to my collection…\z/,
+    # The member's own collection, the destination, seen from the household's (spec 140): a bulk move's heading.
+    /\AMove [\d,]+ items? to your collection\z/,
     # The member's own collection, the destination, seen from the household's (spec 139).
     /\AMoved .+ to your collection.*\z/,
     # The member's own collection, the destination, seen from the household's (spec 141): a deck move's heading.

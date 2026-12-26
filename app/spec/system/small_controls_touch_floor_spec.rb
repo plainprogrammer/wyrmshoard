@@ -198,7 +198,8 @@ RSpec.describe "Small controls meet the touch floor on a coarse pointer", :solid
         "collection table" => { path: collection_path(view: "table"), # row 6
           wide: [ [ ".c-table summary.c-btn--sm.c-btn--icon", nil ], [ ".c-seg button", nil ], [ ".c-pager .c-btn--sm", "Next" ] ] },
         "bulk mode" => { path: collection_path(bulk: 1), # row 7
-          wide: [ [ ".c-bulkbar__extra .c-btn--sm", "Set condition" ], [ ".c-bulkbar__extra .c-btn--sm", "Move to" ], [ ".c-bulkbar__extra .c-btn--sm", "Remove" ],
+          wide: [ [ ".c-bulkbar__extra .c-btn--sm", "Set condition" ], [ ".c-bulkbar__extra .c-btn--sm", "Move to…" ],
+                  [ ".c-bulkbar__extra .c-btn--sm", "Move to household…" ], [ ".c-bulkbar__extra .c-btn--sm", "Remove" ], # spec 140
                   [ ".c-bulkbar .c-btn--sm", "Done" ], [ ".c-filterbar__filters .c-btn--sm", "Filter" ], [ ".c-seg button", nil ], [ ".c-pager .c-btn--sm", "Next" ] ],
           narrow: [ [ ".c-bulkbar__more summary", nil ], [ ".c-bulkbar .c-btn--sm", "Done" ], [ ".c-filterbar__filters .c-btn--sm", "Filter" ],
                     [ ".c-seg button", nil ], [ ".c-pager .c-btn--sm", "Next" ] ] },

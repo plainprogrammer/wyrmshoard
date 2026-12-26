@@ -21,6 +21,8 @@ Rails.application.routes.draw do
       resource :import, only: :create
       resource :condition_change, only: %i[new create]
       resource :move, only: %i[new create]
+      # Spec 140: the selection moved between the member's own collection and the household's; `direction` names the kind.
+      resource :crossing, only: %i[new create]
       resources :bulk_removals, only: %i[new create] do
         resource :undo, only: :create, module: :bulk_removals
       end

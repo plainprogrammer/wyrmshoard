@@ -318,6 +318,19 @@ RSpec.describe "A member who departs", type: :request do
       expect(held).to eq(before)
     end
 
+    # Households show for them no more, so the bulk move's page and send are not there at all (spec 140 AC-5.7).
+    it "finds no move of a selection to the other collection, and writes nothing", :aggregate_failures do
+      before = held
+
+      tab.get new_collection_crossing_path
+      expect(tab.response).to have_http_status(:not_found)
+      tab.post collection_crossing_path, params: { direction: "shared", household_stamp: "0" * 64, counted: "0" * 64,
+        move: { location_id: "" }, **drawn_for_own }
+      expect(tab.response).to have_http_status(:not_found)
+
+      expect(held).to eq(before)
+    end
+
     it "shows the selection on no bulk page", :aggregate_failures do
       tab.get collection_path(view: "table", bulk: 1)
 

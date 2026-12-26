@@ -130,7 +130,7 @@ Runs beside the main line (rulings 43 and 44; [design](../app/docs/superpowers/s
 - [#383](https://github.com/plainprogrammer/Collector/issues/383) Hand the manager role to another member (after #381).
 - [#384](https://github.com/plainprogrammer/Collector/issues/384) Work in the household's shared collection (after #379 and #381). It raises the export format.
 - [#385](https://github.com/plainprogrammer/Collector/issues/385) Move copies between my collection and the household's (after #384).
-- [#386](https://github.com/plainprogrammer/Collector/issues/386) Move many lots between collections from bulk mode (after #385).
+- [#386](https://github.com/plainprogrammer/Collector/issues/386) Move many lots between collections from bulk mode (after #385). **Built 2026-12-26, done when its pull request merges:** [spec 140](../app/docs/specs/140-bulk-move-between-collections/spec.md).
 - [#387](https://github.com/plainprogrammer/Collector/issues/387) Move a deck between my collection and the household's (after #385).
 - [#388](https://github.com/plainprogrammer/Collector/issues/388) Borrow copies from the household's collection (after #384 and #385). In 1.0 by ruling 47: a household doesn't work well without it. Lending outside the household stays on the 2.0 milestone ([#259](https://github.com/plainprogrammer/Collector/issues/259)).
 - [#389](https://github.com/plainprogrammer/Collector/issues/389) Households on the admin users page (after #380).

@@ -19,4 +19,9 @@ the same thing without it (a spec that boots a child process for a production bo
 `hooksPath` asks, so two workers' subagents stalled looking at the hooks (coordinator, 2026-12-25). The hooks are in
 `.claude/hooks` and the repository's hook scripts: read them with the Read tool.
 
+**Add too:** never run `rm -rf`, even on a scratch folder that may not exist; a deny rule refuses it (spec 140).
+
+**Then check on it:** after about 20 minutes, look at `git status` for a background implementer's files. Spec 140's first
+implementer sat overnight, about 16 hours, with nothing written, most likely at a prompt (2026-12-25).
+
 Related: [[orca-coordinator-loop]].

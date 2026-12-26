@@ -21,7 +21,7 @@ module CollectionPagesHelpers
   #
   # @param records [Hash] what {#fill} returned
   # @return [Array<String>]
-  def crossing_pages(records) = [ new_lot_crossing_path(records[:lot]), new_deck_crossing_path(records[:deck]) ]
+  def crossing_pages(records) = [ new_lot_crossing_path(records[:lot]), new_deck_crossing_path(records[:deck]), new_collection_crossing_path ]
 
   # The routes of {#write_routes} whose controller moves something across.
   #
