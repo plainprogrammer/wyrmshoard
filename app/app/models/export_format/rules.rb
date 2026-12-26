@@ -27,9 +27,10 @@ module ExportFormat
     # U+0085 is not among them, so it is text.
     BLANK_NOTE = /\A[\t\n\v\f\r\uFEFF\u2028\u2029\p{Zs}]*\z/
     TIME = /\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z\z/
-    # The most characters of a row's string that a schema's pattern reads as written; a longer one with no maxLength is stood
-    # in for (`bounded`). A pattern's cost grows with the string and has the regexp timeout (1 s) to fit in: 30,000,000
-    # characters pass it on a slow machine. This is far under it, and far over what a card, a price or a time writes.
+    # The most characters of a string that a schema's pattern reads as written; a longer one with no maxLength is stood in
+    # for (`bounded`). A pattern's cost grows with the string and has the regexp timeout (1 s) to fit in: 30,000,000
+    # characters pass it on a slow machine. This is far under it, and far over what a card, a price or a time writes. It is
+    # also the longest source id the reader looks up and the most of a value a list writes (`listed`; spec 147).
     LONGEST_PATTERNED = 1_000
     # The characters the schemas' `\S` counts as space, as `String#count` reads a set: json_schemer's reading of ECMA-262's (a
     # spec keeps them equal). U+2028 is not among them there, so it is text here.
@@ -43,6 +44,9 @@ module ExportFormat
     # LONGEST_KEY, so no string that short is ever bounded.
     LONGEST_KEY = 60
     MOST_UNKNOWN_KEYS = 10
+    # The keys that make a lot's location a borrowed one. A version before 5 names neither, and they are always among the
+    # keys kept, so that the identity and the location rules see that such a key failed.
+    BORROWED_KEYS = %w[borrowed_by from].freeze
     # What `long_number?` reads after a number's first digit: never more than it takes to tell that the number is too long.
     NUMBER_REST = /[0-9.eE+\-]{0,#{LONGEST_NUMBER}}/
     # For each pattern of a field with no maxLength: a short string the pattern judges as it judges a long one, found
@@ -170,9 +174,13 @@ module ExportFormat
     end
 
     # The sixth identity value, or nil where the version has none or the location is none of a name and (from version 4) an
-    # object. Never raises for a value the schema would have refused: those aren't compared (identity_readable?).
+    # object. A version 4 object is a deck and a zone whatever else it holds. Never raises for a value the schema would have
+    # refused: those aren't compared (identity_readable?).
     def self.place_key(location, version)
-      Location::Placement.file_key(location) if version >= 3 && (location.is_a?(String) || (version >= 4 && location.is_a?(Hash)))
+      return unless version >= 3 && (location.is_a?(String) || (version >= 4 && location.is_a?(Hash)))
+
+      location = location.slice("deck", "zone") if version < 5 && location.is_a?(Hash)
+      Location::Placement.file_key(location)
     end
 
     # Whether the lot at +at+ has an identity to compare: it is an object, and none of its identity fields is among
@@ -241,14 +249,14 @@ module ExportFormat
 
     # +object+ as `bounded` hands it to the schema, +fields+ being those the schema names.
     def self.bounded_object(object, fields, version)
-      unknown = 0
+      room = MOST_UNKNOWN_KEYS - BORROWED_KEYS.count { |key| object.key?(key) && !fields.key?(key) }
       changed = false
       copy = object.each_with_object({}) do |(key, item), kept|
         if fields.key?(key)
           short = bounded(item, fields[key], version)
           changed ||= !short.equal?(item)
           kept[key] = short
-        elsif (unknown += 1) <= MOST_UNKNOWN_KEYS
+        elsif BORROWED_KEYS.include?(key) || (room -= 1) >= 0
           changed ||= key.length > LONGEST_KEY
           kept[cut_key(key)] = item
         else
@@ -366,18 +374,19 @@ module ExportFormat
       lots.filter_map do |lot, index|
         location = lot["location"]
         at = "/lots/#{index}/location"
-        name, keys = named_by(location, places, decks)
+        name, keys = named_by(location, places, decks, version)
         next unless name && keys && !location_failed?(location, at, failed)
 
         Problem.new("unknown_location", at) unless keys.include?(Location::Name.key(Location::Name.normalise(name)))
       end
     end
 
-    # The name a lot's location refers to, and the keys of the list it has to be in; nil when it refers to none.
-    def self.named_by(location, places, decks)
+    # The name a lot's location refers to, and the keys of the list it has to be in; nil when it refers to none. Only version
+    # 5 has a borrowed lot, whose name is its source's.
+    def self.named_by(location, places, decks, version)
       case location
       when String then [ location, places ]
-      when Hash then Location::Placement.borrowed?(location) ? [ location["from"], places ] : [ location["deck"], decks ]
+      when Hash then version >= 5 && Location::Placement.borrowed?(location) ? [ location["from"], places ] : [ location["deck"], decks ]
       end
     end
 
@@ -386,7 +395,8 @@ module ExportFormat
       return unless data[list].is_a?(Array) && !failed.include?("/#{list}")
 
       names = data[list].filter_map { |item| item["name"] if item.is_a?(Hash) }
-      names.reject { |name| name.is_a?(String) && name.length > LONGEST_PATTERNED }.filter_map { |name| place_key(name, version) }.to_set
+      # A name written longer than a name may be fails the schema, which refuses the file, so none is normalised here.
+      names.reject { |name| name.is_a?(String) && name.length > Location::Name::MAX_LENGTH }.filter_map { |name| place_key(name, version) }.to_set
     end
 
     # Whether the location at +at+ is one of the failed pointers, or (an object) has a failed deck, zone or other key.

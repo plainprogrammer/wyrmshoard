@@ -455,7 +455,7 @@ class CollectionImport
     end
 
     # The problem whose field comes first in the file, a missing field after all those present, and of one field's the first
-    # found. One pass: a file can hold as many problems as it holds values (spec 147 AC-1.14).
+    # found. One pass: the lists of names and the keys of objects can give thousands of problems (spec 147 AC-1.14).
     def first_of(problems)
       positions = @data.keys.each_with_index.to_h
       problems.each_with_index.min_by { |problem, index| [ positions[problem.at.split("/", 3)[1]] || @data.size, index ] }&.first
@@ -570,9 +570,9 @@ class CollectionImport
     end
 
     # The name the deck's format registers for the zone a lot's location names, nil when the deck, its format or the zone
-    # isn't known. A deck name too long for a list is no deck's, so none is normalised (spec 147 AC-1.6).
+    # isn't known. A name written longer than a name may be is no listed deck's, so none is normalised (spec 147 AC-1.6).
     def zone_name(location)
-      return if location["deck"].length > ExportFormat::Rules::LONGEST_PATTERNED
+      return if location["deck"].length > Location::Name::MAX_LENGTH
 
       pair = file_deck_formats[Location::Placement.file_key(location).first]
       Catalog::Formats.zones_for(*pair)&.find { |zone| zone.key == location["zone"] }&.name if pair

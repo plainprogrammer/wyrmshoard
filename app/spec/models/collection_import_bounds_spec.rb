@@ -199,14 +199,17 @@ RSpec.describe "Import bounds", type: :model do
   end
 
   describe "a price of millions of digits (AC-1.5)" do
-    # Converting that many digits to an integer takes far longer than the bound here.
+    # What a conversion costs depends on how Ruby was built, so the calls are watched and not the clock.
     it "is too large to record, without being converted", :aggregate_failures do
       data = file([ lot(price_paid: "#{"9" * 30_000_000}.00") ])
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      converted = []
+      watch = TracePoint.new(:c_call) do |call|
+        converted << call.self.length if call.method_id == :to_i && call.self.is_a?(String) && call.self.length > 1_000
+      end
 
-      import = read(data)
+      import = watch.enable { read(data) }
 
-      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 20
+      expect(converted).to eq([])
       expect(reasons(import.problem_rows)).to eq([ [ "price_paid is too large to record" ] ])
     end
   end
@@ -224,6 +227,18 @@ RSpec.describe "Import bounds", type: :model do
 
       expect([ import.problem_rows.size, import.proxy_problem_rows.size ]).to eq([ 3, 2 ])
       expect(Location::Name).not_to have_received(:normalise).with(satisfy { |text| text.to_s.length > 1_000 })
+    end
+
+    # A name over the 60 characters a name may have is long too, and a file holds tens of thousands of such rows.
+    it "normalises no name longer than a name may be", :aggregate_failures do
+      name = "x#{" " * 500}x"
+      data = file([ lot(location: { "deck" => name, "zone" => "main" }) ], decks: [ "Izzet" ], proxies: [ proxy(deck: name) ])
+      listed = data.merge("decks" => [ *data["decks"], data["decks"].first.merge("name" => name) ], "locations" => [ { "name" => name } ])
+      allow(Location::Name).to receive(:normalise).and_call_original
+
+      expect(read(data, into: shared).problem_rows.size).to eq(1)
+      expect(read(listed, into: shared).refused?).to be(true)
+      expect(Location::Name).not_to have_received(:normalise).with(satisfy { |text| text.to_s.length > 60 })
     end
 
     it "writes each row's place with no more than 1,000 characters of a value" do
@@ -281,6 +296,35 @@ RSpec.describe "Import bounds", type: :model do
     end
   end
 
+  # A version 4 file has no borrowed form: `borrowed_by` there is a key no field names, however many others stand before it.
+  describe "a borrower named in a version 4 file (AC-1.3, AC-1.4)" do
+    let(:others) { (0..9).to_h { |index| [ "k#{index}", 1 ] } }
+
+    def old_file(*names)
+      lots = names.map { |name| import_row(entry, location: { "deck" => "Izzet", "zone" => "main" }.merge(others, "borrowed_by" => name)) }
+      import_file_v4(user, lots, decks: [ "Izzet" ])
+    end
+
+    it "is never normalised", :aggregate_failures do
+      allow(Location::Name).to receive(:normalise).and_call_original
+
+      import = read(old_file("x " * 2_000))
+
+      expect(import.problem_rows.map { |row| row.problems.size }).to eq([ 10 ])
+      expect(Location::Name).not_to have_received(:normalise).with(satisfy { |text| text.to_s.length > 1_000 })
+    end
+
+    it "gives no lot an identity to share with another" do
+      expect(rules_of(old_file("Sam", "Sam")).map(&:first)).not_to include("duplicate_lot")
+    end
+
+    it "places a lot by its deck and zone alone" do
+      lot = import_row(entry, location: { "deck" => "Izzet", "zone" => "main", "borrowed_by" => "Sam" })
+
+      expect(ExportFormat::Rules.identity(lot, 4).last).to eq([ "izzet", "main" ])
+    end
+  end
+
   describe "lists over the limit (AC-1.12, AC-1.13)" do
     def named(count) = Array.new(count) { |index| { "name" => index < 500 ? "Place #{index}" : "past the limit" } }
 
@@ -316,10 +360,18 @@ RSpec.describe "Import bounds", type: :model do
       expect(shells.map { |shell| [ shell["locations"].size, shell["proxies"], shell["wishes"] ] }).to eq([ [ 500, [], [] ] ] * 2)
     end
 
-    it "refuses with the first problem of the file, however many there are" do
-      data = file.merge("locations" => Array.new(500) { { "name" => "Same" } }, "currency" => "usd")
+    # The lists are cut, so no file gives this many; what is shown is that finding the first doesn't look each one up again,
+    # which for this many takes far longer than the bound (AC-1.14).
+    it "finds the first of many problems outside the rows without looking each one up again", :aggregate_failures do
+      many = Array.new(30_000) { |index| ExportFormat::Rules::Problem.new("duplicate_location", "/locations/#{index}") }
+      first = ExportFormat::Rules::Problem.new("pattern", "/currency")
+      allow(ExportFormat::Rules).to receive(:problems_in).and_return([ *many, first ])
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
-      expect(read(data).refusal.at).to eq("/locations/1")
+      import = read(file)
+
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 20
+      expect(import.refusal.at).to eq("/currency")
     end
   end
 end
