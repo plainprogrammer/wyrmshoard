@@ -62,6 +62,14 @@
       <%= render "shared/field_errors", messages: errors[:location_id], id: "lot_location_id-error" %>
     </div>
   <% else %>
+    <% if errors[:location_id].any? %>
+      <%# No place is left to choose, as when the lot's last one was removed while the page was open (#586): there is no field
+          to choose in, but the refusal is still said. %>
+      <div class="c-field c-field--invalid">
+        <p class="c-field__label">Location</p>
+        <%= render "shared/field_errors", messages: errors[:location_id], id: "lot_location_id-error" %>
+      </div>
+    <% end %>
     <p class="c-field__hint"><%= link_to "Add a location", locations_path %> to keep copies in one.</p>
   <% end %>
   <%= hidden_field_tag :shown_quantity, shown_quantity, id: nil unless shown_quantity.nil? %>
