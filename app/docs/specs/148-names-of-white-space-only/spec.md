@@ -7,6 +7,7 @@
 **Branch:** `148-names-of-white-space-only`
 **Issue:** [#584](https://github.com/plainprogrammer/wyrmshoard/issues/584)
 **Area docs that change:** [tenancy and accounts](../../architecture/tenancy-and-accounts.md)
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
