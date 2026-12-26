@@ -10,3 +10,5 @@ The pre-push hook (`.claude/hooks/pre_push_ci.rb`) prints `bin/ci`'s output only
 **Why:** spec 040's final report needed a test count after a hooked push, and none had been printed (2026-11-06).
 
 **How to apply:** when a report needs local `bin/ci` results after a hooked push, cite the pushed SHA as "`bin/ci` passed as the pre-push hook at `<sha>`" and take the count from `bin/rspec --dry-run` (it counts without running). Don't run the dry run while another suite uses the worktree's test database ([[worktree-shared-test-db]]).
+
+A parallel run (`bin/ci fast`, `bin/ci rspec`) prints one total a worker, and the last "N examples" line is one worker's: add the "Worker n: passed" lines (spec 157 reported 3,819 for a run of 7,383).

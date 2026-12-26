@@ -22,3 +22,4 @@ Finding: F7 shutter doesn't check a picker change for a disabled input — defer
 Finding: F8 focus is lost when a focused Retake is replaced — deferred
 Phase: review — complete — 2026-12-26 — evidence FAIL
 Finding: evidence FAIL only because the repo measures no coverage; the review's verdict is SPEC-ALIGNED (verification.md) — noted
+Handoff: review — done: implementation, review, distillation — next: merge origin/main, push, draft PR, CI, ready, worker_done — open: deferred F2 to F8

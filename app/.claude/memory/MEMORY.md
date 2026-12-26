@@ -119,3 +119,4 @@
 - [A household write in a request spec needs kind](request-spec-household-write-needs-kind.md) — without it a member of two gets a 303 and nothing is written, which reads as success by status (#548)
 - [Commit in its own call](commit-in-its-own-call.md) — a chained `grep -n` or `head -n` after `git commit -F` trips the skip-hooks rule and nothing is committed (spec 140)
 - [An unfixed weakness goes privately](unfixed-weakness-goes-privately.md) — public repo: no figures or input shape in commits, specs, PRs or issues; ask before filing
+- [An inline element has no scroll width](inline-elements-have-no-scroll-width.md) — a "not cut" assertion on an inline span always passes (spec 157)
