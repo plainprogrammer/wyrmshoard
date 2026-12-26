@@ -48,3 +48,7 @@ No migration, job, route or export format changed.
 The deck page's own Add proxy records again when sent twice: reproduced with a request example, filed as [#613](https://github.com/plainprogrammer/wyrmshoard/issues/613), and left out of this work (the run's coordinator, 2026-12-26).
 
 A refused page can check a lone proxy radio with the number kept, after the first send took every free copy, so one more press records proxies. It predates this work (spec 071 decision 9) and is an accepted limit in the spec; the run's coordinator is putting it to the maintainer.
+
+## Distillation
+
+2026-12-26, before the pull request: the rules are in [collection and lots](../../architecture/collection-and-lots.md) ("Sending Add to deck twice", the re-read invariant, the card page's Add to deck and borrowing paragraphs, sources and the distillation log) and the design system's `AddToDeck`, written with the build. The specs index row is frozen, with what it supersedes in specs 071 and 142 in both directions. `CLAUDE.md` restates none of it. No plan was written, and no decision needs an ADR.
