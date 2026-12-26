@@ -26,6 +26,8 @@ With the command's transaction removed and a second name cleaner added to `User`
 | `bin/rspec` on the name, user, household, registration, departure, admin, backfill and upgrade-check specs, with the rake task's | before `8d216875` | 489 examples, 0 failures; then `names_spec.rb`, after two lint changes: 43 examples, 0 failures |
 | `bin/ci checks` | `8d216875` | exit 0: RuboCop, YARD, the comment ratchet, Brakeman, the audits, the licence and old-name checks, the released-migrations guard |
 
+`bin/ci fast` was not run on its own: it was on hold while sibling branches pushed, and the coordinator ruled that the pre-push hook's full `bin/ci`, with every spec, covers it. The pull request's body has that result.
+
 No migration or job changed, so `bin/upgrade-smoke` is left to CI's image job. The household of one's naming rule, which the released backfill and the upgrade check repeat in SQL, is unchanged.
 
 ## Acceptance criteria
