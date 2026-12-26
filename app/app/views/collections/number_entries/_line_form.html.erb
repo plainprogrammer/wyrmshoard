@@ -3,6 +3,8 @@
     error takes the focus, the number otherwise, unless a choice between matches is showing (it takes the focus). A wish has
     no place, so a wish line has no Location field and passes the one chosen before along (spec 118 decision 4). %>
 <% focus = (%i[number quantity finish location] & line.errors.attribute_names).first || :number %>
+<%# With no Location field to take it, the number does (#589). %>
+<% focus = :number if focus == :location && !line.choices.any? %>
 <%# novalidate: the server's messages (AC-4.2) show, not the browser's own bubbles. %>
 <%= form_with url: collection_number_entry_lines_path, class: "c-numentry__line", html: { novalidate: true }, data: { controller: "number-entry" } do %>
   <% { **choice.to_params, **number_entry_destination_params(line.destination) }.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
@@ -39,6 +41,13 @@
       <%= select_tag "line[location]", location_options(line.choices, selected: line.location_record&.id.to_s, leading: [ [ "No location", "" ] ]),
             id: "line_location", autofocus: focus == :location, "aria-describedby": ("line_location_error" if line.errors[:location].any?),
             data: { action: "keydown.enter->number-entry#submit" } %>
+      <% line.errors[:location].each do |message| %><p class="c-field__error" id="line_location_error"><%= message %></p><% end %>
+    </div>
+  <% elsif line.errors[:location].any? %>
+    <%# The location named has gone and no other is left to choose (#589): there is no field, but the refusal is still said.
+        Sending the line again sends no location. %>
+    <div class="c-field c-field--invalid">
+      <p class="c-field__label">Location</p>
       <% line.errors[:location].each do |message| %><p class="c-field__error" id="line_location_error"><%= message %></p><% end %>
     </div>
   <% end %>

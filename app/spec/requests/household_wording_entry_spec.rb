@@ -187,5 +187,10 @@ RSpec.describe "The household collection's words on Add by number and the scanne
 
     add_number(location: "999999")
     expect(text("#line_location_error")).to eq([ gone ])
+
+    shared.locations.destroy_all # with no place left there is no field, and the sentence still shows (#589)
+    add_number(location: "999999")
+    expect(text("#line_location_error")).to eq([ gone ])
+    expect(html.at_css("select#line_location")).to be_nil
   end
 end
