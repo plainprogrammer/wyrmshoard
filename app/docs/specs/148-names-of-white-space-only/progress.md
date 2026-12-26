@@ -18,3 +18,4 @@ Fix: minor-2 — the as-typed criteria write through the forms — green, and re
 Fix: minor-3 — the sweep of saves exports the household collection — green
 Ruling: The review is recorded in verification.md, not evidence.md, with no coverage figure — the brief and the documentation rule name verification.md and the project has no coverage tool — a missing evidence file is a file to add
 Phase: review — complete — 2026-12-26 — evidence PASS
+Handoff: review — done: implemented, reviewed and distilled — next: take a slot, merge origin/main, push once, open the draft PR — open: none
