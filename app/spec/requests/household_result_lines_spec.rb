@@ -181,8 +181,9 @@ RSpec.describe "The household collection's result lines", type: :request do
     }
   }
 
-  # The write routes of a collection that answer with no result line, each with why.
+  # The write routes of a collection that answer with no result line that names the household collection, each with why.
   def self.not_a_result = {
+    "collections/crossings#create" => "a move made in the household collection goes to the reader's own, so its line names that one; pinned below",
     "collections/selections#create" => "Edit many opens bulk mode and says nothing",
     "collections/selections#update" => "bulk mode's ticks: it goes where the pressed control says and says no result",
     "locations/selections#create" => "opens bulk mode and says nothing",
@@ -315,6 +316,19 @@ RSpec.describe "The household collection's result lines", type: :request do
         move: { copies: "2", location_id: "" }, **drawn_for_household }
 
       expect(flash[:notice]).to eq("Moved 2 × #{shown} to your collection.")
+    end
+
+    it "for a selection moved to the member's own collection (spec 140 AC-6.3)", :aggregate_failures do
+      binder = create(:location, account: member.account, name: "Binder")
+      select_owned
+      get new_collection_crossing_path
+      counted = Nokogiri::HTML5(response.body).at_css("input[name=counted]")["value"]
+
+      post collection_crossing_path, params: { direction: "personal", household_stamp: Household::Crossing.stamp(shared), counted:,
+        move: { location_id: binder.id }, **drawn_for_household }
+
+      expect(flash[:alert]).to be_nil
+      expect(flash[:notice]).to eq("Moved 2 items to your collection, Binder.")
     end
 
     it "for a condition set and a move that leaves some where they are", :aggregate_failures do

@@ -40,6 +40,12 @@ RSpec.describe "What a session holds, in each collection", type: :request do
 
   def switch_by_hand = use_own_collection(member)
 
+  # The send of the bulk move to the other collection (spec 140), as a page drawn in the own collection would make it.
+  def send_crossing
+    post collection_crossing_path, params: { direction: "shared", household_stamp: Household::Crossing.stamp(shared), counted: "0" * 64,
+      move: { location_id: "" }, **drawn_for_own }
+  end
+
   { "the member has been moved out of the household" => :move_out_of_the_household,
     "the session has been put back in the own collection" => :switch_by_hand }.each do |change, how|
     describe "a selection made in the household collection, once #{change} (AC-3.5)" do
@@ -77,6 +83,18 @@ RSpec.describe "What a session holds, in each collection", type: :request do
           expect(response).to have_http_status(:unprocessable_content)
         end
 
+        expect(held).to eq(before)
+      end
+
+      # Households show still after a switch by hand, and not after the departure, so the two answer differently.
+      it "is moved by no crossing", :aggregate_failures do
+        before = held
+        page, sent = how == :switch_by_hand ? [ 303, 422 ] : [ 404, 404 ]
+
+        get new_collection_crossing_path
+        expect(response).to have_http_status(page)
+        send_crossing
+        expect(response).to have_http_status(sent)
         expect(held).to eq(before)
       end
     end

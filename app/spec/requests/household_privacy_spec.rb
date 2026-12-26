@@ -258,6 +258,8 @@ RSpec.describe "A household's privacy", type: :request do
       def writes_naming(theirs, mine)
         [
           [ :post, lot_crossing_path(mine.lot), { move: { copies: "1", location_id: theirs.place.id }, **crossing_fields(kind) } ],
+          # The bulk move of spec 140, of the requester's selection, which the example ticks first.
+          [ :post, collection_crossing_path, { move: { location_id: theirs.place.id }, counted: "0" * 64, **crossing_fields(kind) } ],
           [ :patch, lot_path(mine.lot), { lot: { quantity: "1", location_id: theirs.place.id } } ],
           [ :patch, lot_path(mine.lot), { lot: { quantity: "1", location_id: theirs.zone.id } } ],
           [ :post, lot_move_path(mine.lot), { move: { copies: "1", location_id: theirs.place.id } } ],
@@ -286,6 +288,7 @@ RSpec.describe "A household's privacy", type: :request do
       end
 
       it "refuses a write of the requester's own that names one of its places, zones or proxies", :aggregate_failures do
+        select_and("", mine.lot, kind:) # without a selected lot the bulk move answers 422 before it looks up the place
         before = [ snapshot(sam.account), snapshot(mine.account) ]
 
         statuses = writes_naming(theirs, mine).map do |verb, path, params|
@@ -293,7 +296,7 @@ RSpec.describe "A household's privacy", type: :request do
           response.status
         end
 
-        expect(statuses).to eq([ 404 ] * 9)
+        expect(statuses).to eq([ 404 ] * 10)
         expect([ snapshot(sam.account), snapshot(mine.account) ]).to eq(before)
       end
 
