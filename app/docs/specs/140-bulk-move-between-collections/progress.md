@@ -14,3 +14,7 @@ Phase: plan — complete — 2026-12-25
 Ruling: baseline taken from main — the branch differs from origin/main in docs only and a full suite run needs a slot — a pre-existing failure would surface at the integration runs
 Phase: execute — started — 2026-12-25
 Ruling: spec MINOR v1.1.0: borrowed copies stay behind rather than refusing the whole move — no selection can hold one (spec 142 AC-4.4) and refusing whole would stop Select all while anything is lent — one sentence on the move page or a refusal to add if the coordinator wants it
+Ruling: borrowed copies stay behind with no extra line on the move page — the coordinator ruled option A on 2026-12-26 — a sentence on the move page to add later
+Task T0: complete — commits 4d78c26b..4e6773cb — tests: committed with T1
+Task T1: complete — commits 4d78c26b..4e6773cb — tests: 65 examples, 0 failures over the four T2 files (implementer run)
+Task T2: complete — commits 4e6773cb..52ae7bf7 — tests: 65 examples, 0 failures (implementer run); RED seen for insert_all, limit after load and no not_borrowed
