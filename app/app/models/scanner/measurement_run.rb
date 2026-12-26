@@ -91,6 +91,18 @@ class Scanner::MeasurementRun
 
   def next_row = rows.find { status(it) == :pending }
 
+  # The row holding the run's latest stored capture (spec 157 AC-2.2), or nil with none: what Retake names. Times are
+  # compared as times (older records have whole seconds); a tie goes to the later manifest row. Reads every capture's JSON.
+  #
+  # @return [Row, nil]
+  def latest_row
+    stamped = rows.each_with_index.filter_map do |row, index|
+      at = captures(row).filter_map { it["captured_at"] && Time.iso8601(it["captured_at"]) }.max
+      [ [ at, index ], row ] if at
+    end
+    stamped.max_by(&:first)&.last
+  end
+
   def counts = rows.group_by { status(it) }.transform_values(&:size)
 
   def retakes = rows.sum { [ captures(it).size - 1, 0 ].max }
@@ -120,7 +132,7 @@ class Scanner::MeasurementRun
     images.each { |strip, data| row_dir(row).join("#{stem}-#{strip}.png").binwrite(data) }
     row_dir(row).join("#{stem}-frame.png").binwrite(frame_data) if frame_data
     row_dir(row).join("#{stem}.json").write(JSON.pretty_generate({ "file" => row.file, "kind" => kind.to_s, "name_text" => name_text,
-      "collector_text" => collector_text, "ms" => ms, "user_agent" => user_agent, "captured_at" => Time.current.utc.iso8601 }
+      "collector_text" => collector_text, "ms" => ms, "user_agent" => user_agent, "captured_at" => Time.current.utc.iso8601(3) }
       .merge(extra.to_h.stringify_keys.slice(*EXTRA_FIELDS).compact_blank).merge(frame_fields(frame_data, guide))))
     kind
   end

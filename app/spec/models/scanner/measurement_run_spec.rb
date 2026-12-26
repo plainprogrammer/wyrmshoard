@@ -144,6 +144,63 @@ RSpec.describe Scanner::MeasurementRun, type: :model do
     end
   end
 
+  describe "#latest_row (spec 157 AC-2.2)" do
+    let(:png) { -> { StringIO.new("\x89PNG\r\n\x1A\n".b) } }
+    let(:noon) { Time.utc(2026, 1, 1, 12) }
+
+    before { dir.join("manifest.csv").write("file,set,number\nS001,mom,123\nS002,neo,51\n") }
+
+    def capture(file, at:)
+      travel_to(at, with_usec: true) do
+        run.record!(run.row(file), name_text: "Bolt", collector_text: "", ms: 200, user_agent: "iPhone", name_strip: png.call, collector_strip: png.call)
+      end
+    end
+
+    # A record as written by hand: what an older run holds.
+    def record(file, captured_at)
+      dir.join("runs/live", file).mkpath
+      dir.join("runs/live", file, "capture-001.json").write(JSON.generate({ "file" => file, "captured_at" => captured_at }.compact))
+    end
+
+    it "is nil with no capture" do
+      expect(run.latest_row).to be_nil
+    end
+
+    it "is the row of the latest capture across rows, so a retake of an earlier row becomes the latest", :aggregate_failures do
+      capture("S001", at: noon)
+      capture("S002", at: noon + 1.second)
+      expect(run.latest_row.file).to eq("S002")
+      capture("S001", at: noon + 2.seconds)
+      expect(run.latest_row.file).to eq("S001")
+    end
+
+    it "skips a record with no captured_at", :aggregate_failures do
+      record("S002", nil)
+      expect(run.latest_row).to be_nil
+      record("S001", "2026-01-01T12:00:00Z")
+      expect(run.latest_row.file).to eq("S001")
+    end
+
+    it "compares a record with whole seconds with one with milliseconds as times", :aggregate_failures do
+      record("S001", "2026-01-01T12:00:00.500Z")
+      record("S002", "2026-01-01T12:00:00Z")
+      expect(run.latest_row.file).to eq("S001")
+      record("S002", "2026-01-01T12:00:01Z")
+      expect(run.latest_row.file).to eq("S002")
+    end
+
+    it "gives a tie to the later manifest row" do
+      record("S002", "2026-01-01T12:00:00.000Z")
+      record("S001", "2026-01-01T12:00:00Z")
+      expect(run.latest_row.file).to eq("S002")
+    end
+
+    it "writes captured_at with milliseconds, in UTC" do
+      capture("S001", at: noon + 0.25)
+      expect(run.captures(run.row("S001")).sole["captured_at"]).to eq("2026-01-01T12:00:00.250Z").and match(/\.\d{3}Z\z/)
+    end
+  end
+
   describe "#record! sizes and framing (spec 082 AC-7.2)" do
     it "keeps the video and stage sizes and the framing from extra" do
       png = -> { StringIO.new("\x89PNG\r\n\x1A\n".b) }
