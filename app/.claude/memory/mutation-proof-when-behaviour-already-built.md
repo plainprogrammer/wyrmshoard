@@ -10,3 +10,5 @@ Where a plan task's tests check behaviour that an earlier task already implement
 **Why:** spec 085's plan (T2.3) had four examples (the file's day, streaming, the catalog's file, the twin's EUR) that T2.2's code already satisfied. The coordinator ruled at Gate B (2026-11-13): "The T2.3 mutation proof is accepted in place of failing-first: keep the four mutations and their failures in the commit body."
 
 **How to apply:** only where an earlier task already built the behaviour; every other task is still test first. State the exception in the plan, name each mutation and the one example it must fail (run it with `-e` alone, since a mutation can fail other examples too), and put the results in the commit body. Ask the coordinator at Gate B, not after. See [[batch-plan-tasks-per-implementer]].
+
+The same proof serves a bug issue that a later spec had already closed on `main`: deliver it as tests that pin each case, show they fail with the fix removed (#548: `lock!` out of `Lot#revise!`, all nine failed, then restored), and report at routing which cases are open before changing any code. The coordinator confirmed this route for #548 (2026-12-26).
