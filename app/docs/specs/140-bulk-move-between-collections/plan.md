@@ -1,7 +1,7 @@
 # Implementation Plan: Move Many Lots Between Collections from Bulk Mode
 
 **Goal:** bulk mode moves the selected lots, or every matching lot, to the member's other collection in one all-or-nothing crossing.
-**Spec:** docs/specs/140-bulk-move-between-collections/spec.md (1.0.2)
+**Spec:** docs/specs/140-bulk-move-between-collections/spec.md (1.1.0)
 **Decisions:** docs/adr/0038-one-write-may-cross-between-two-collections.md, docs/adr/0025 (lot_key)
 **Created:** 2026-12-25
 
@@ -141,8 +141,9 @@ Behaviour, inside the block, in this order so that the lock is held no longer th
 - `writes in a fixed number of statements per 1,000 lots` — with `write_statements_to("lots")`: N and 2N lots that merge with nothing take the same number; each destination lot that gains copies adds one.
 - `counts a selection over the limit without reading its lots` — `LIMIT` stubbed: `lots` and `copies` answered, `digest` nil, one statement fewer than under the limit.
 - `counts the selection's lots, copies, price and place` — `count` answers each field; the digest changes when a quantity changes or a lot is added, and not when only a condition changes.
+- `leaves borrowed copies behind when everything is selected` — Given a household lot partly lent to a member and everything selected in the household collection, when counted and moved to the member's own, then `count` holds no borrowed copy, and the borrowed lot, its loan location and its `loans` row are unchanged while the rest moves. Show it failing once by taking the lots from `CollectionFilter` without `not_borrowed`.
 
-**Implements:** FR-2 | **Satisfies:** AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6, AC-3.10
+**Implements:** FR-2 | **Satisfies:** AC-3.1, AC-3.2, AC-3.3, AC-3.4, AC-3.5, AC-3.6, AC-3.10, AC-5.10
 **Depends on:** T0
 **Wave:** 1
 
@@ -172,9 +173,10 @@ Order inside the block (decision 12, 6 to 8): no selection or no lot (`Lot::Bulk
 - `is refused for a departed member or a stale stamp` — `Household::Crossing::Refused`, nothing changed.
 - `rolls both collections back when the source delete fails` — a `CREATE TEMP TRIGGER … BEFORE DELETE ON lots … RAISE(ABORT, 'no')` for the source account → `ActiveRecord::StatementInvalid`, an `INSERT` into `lots` ran before the failing delete, and both collections are as before.
 - `leaves a page drawn before the move unable to put a moved lot back` — a standalone example in `spec/models/lot/racing_writes_spec.rb`, modelled on "finds no lot to edit or remove once all have moved" (neither table there fits: a bulk move takes whole lots and deletes the row): read the lot, move it with `Lot::BulkCrossing`, then `revise!` and `remove!` on the stale read raise `RecordNotFound` and nothing changes.
+- `refuses when copies of a counted lot were borrowed since` — count a household selection, lend some of a selected lot, then move → `Changed`; counted again, what is left moves and the borrowed copies stay.
 - `ignores the other accounts' lot ids among the marks` — a mark for another account's lot and for a destination lot: neither moves or changes.
 
-**Implements:** FR-2 | **Satisfies:** AC-3.7, AC-3.8, AC-3.9, AC-5.3, AC-5.5, AC-5.9
+**Implements:** FR-2 | **Satisfies:** AC-3.7, AC-3.8, AC-3.9, AC-5.3, AC-5.5, AC-5.9, AC-5.11
 **Depends on:** T1
 **Wave:** 2
 
@@ -219,6 +221,7 @@ Standing checks: the sweep's list gains `/\AMove [\d,]+ items? to your collectio
 - `is 404 where households do not show` (GET and POST with `kind` absent or `personal`), `sends a GET with nothing selected to the bulk table`.
 - `answers a selection over the limit with the sentence and no button` (200, `stub_const`), and 422 on POST.
 - `moves and returns to the bulk table with nothing selected and the line` — both directions, zone label "Deck › Zone", "No location", "1 item", filters and sort kept, a page past the end.
+- `moves everything but the borrowed copies` — from the household collection with everything selected and a lot partly lent: the page counts no borrowed copy, and the borrower's deck page shows its borrowed card as before.
 - `redraws each refusal with 422, the selection kept and a fresh count` — gone lots (sent twice), changed selection (then succeeds resubmitted), cap, unsaveable.
 - `answers 404 for a wrong or missing direction and for a place not of the destination`.
 - `is refused when the session switched` (drawn-for alert, bulk table), `with a stale, missing or altered stamp` and `after joining another household` (reload alert, also with nothing selected, never 422).
@@ -229,7 +232,7 @@ Standing checks: the sweep's list gains `/\AMove [\d,]+ items? to your collectio
 - `keeps a pending bulk removal's Undo`; `refuses an import preview drawn before the move` (409 or nothing to change).
 - `keeps the household switch for a household of one that moved its last things out`.
 
-**Implements:** FR-1, FR-3 | **Satisfies:** AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7, AC-3.11, AC-3.12, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-5.1, AC-5.2, AC-5.4, AC-5.6, AC-5.7, AC-5.8, AC-6.3
+**Implements:** FR-1, FR-3 | **Satisfies:** AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-2.7, AC-3.11, AC-3.12, AC-4.1, AC-4.2, AC-4.3, AC-4.4, AC-4.5, AC-5.1, AC-5.2, AC-5.4, AC-5.6, AC-5.7, AC-5.8, AC-5.10, AC-6.3
 **Depends on:** T2
 **Wave:** 3
 
@@ -255,6 +258,7 @@ The button "Move to household…|Move to my collection…" (`by_collection`), in
 - `offers it after Set condition… when the collection has no place`.
 - `offers nothing where households do not show, and treats the value as navigation` — a person alone; a household of one with an empty household collection: ticks recorded, 303 to the bulk table, nothing moved.
 - `records the ticks and opens the move page`.
+- `answers nothing selected when only borrowed copies match` — "Select all" over borrowed copies alone: "Select at least one item.", nothing moved.
 - `answers nothing selected, and a selection all gone, with 422 on the bulk table` — the sentence of each collection.
 - `asks no added query for a person alone` — the statements that read `memberships` on `collection_path(bulk: 1)` number the same as on `collection_path(view: "table")`; `asks the same number whatever is selected` — the bulk table of a household member.
 - `moves from ticks to line with plain form posts` — PATCH selection, GET page, POST, follow (AC-6.1).

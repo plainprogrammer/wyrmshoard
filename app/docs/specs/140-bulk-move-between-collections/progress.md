@@ -13,3 +13,4 @@ Ruling: Execution mode Native — the tasks are sequential (one mover, then its 
 Phase: plan — complete — 2026-12-25
 Ruling: baseline taken from main — the branch differs from origin/main in docs only and a full suite run needs a slot — a pre-existing failure would surface at the integration runs
 Phase: execute — started — 2026-12-25
+Ruling: spec MINOR v1.1.0: borrowed copies stay behind rather than refusing the whole move — no selection can hold one (spec 142 AC-4.4) and refusing whole would stop Select all while anything is lent — one sentence on the move page or a refusal to add if the coordinator wants it

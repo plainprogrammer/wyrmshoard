@@ -2,10 +2,10 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-25, after two read-only review rounds on Fable). Decisions 6, 8 and 9 were ruled by the maintainer, 2026-12-25
-**Version:** 1.0.2
+**Version:** 1.1.0
 **Created:** 2026-12-25
-**Last Updated:** 2026-12-25
-**Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) with [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md) ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), moving one lot's copies between collections; merged, read as built at `4d06908b`), [spec 006](../006-collection-list-view/spec.md) (bulk mode and its selection), [spec 041](../041-move-many-lots/spec.md) (bulk "Move to…"), [spec 113](../113-households-design-system/spec.md) (decisions 8, 9, 11: the action, the page and the words), [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the working collection, the drawn-for rule, what a session holds), [spec 127](../127-household-collection-wording/spec.md) (the words and the standing checks)
+**Last Updated:** 2026-12-26
+**Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) with [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md) ([#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), moving one lot's copies between collections; merged, read as built at `4d06908b`), [spec 006](../006-collection-list-view/spec.md) (bulk mode and its selection), [spec 041](../041-move-many-lots/spec.md) (bulk "Move to…"), [spec 113](../113-households-design-system/spec.md) (decisions 8, 9, 11: the action, the page and the words), [spec 123](../123-household-shared-collection/spec.md) with [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the working collection, the drawn-for rule, what a session holds), [spec 127](../127-household-collection-wording/spec.md) (the words and the standing checks), [spec 142](../142-borrow-household-copies/spec.md) with [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md) (borrowed copies, which no bulk action reaches; merged, read as built at `7c0d53ef`)
 **Branch:** `140-bulk-move-between-collections`
 **Issue:** [#386](https://github.com/plainprogrammer/wyrmshoard/issues/386), households lane
 
@@ -50,7 +50,7 @@ Decisions 6, 8 and 9 were product questions, each ruled by the maintainer, 2026-
 
 1. **The action is its own, beside "Move to…"** (spec 113 decision 11). Bulk mode's bar and its "More bulk actions" menu offer "Move to household…" from the own collection and "Move to my collection…" from the household collection, after "Move to…" where that shows and after "Set condition…" otherwise, and before "Remove". It shows when households show, whether or not either collection has a place.
 2. **The page** (spec 113 decisions 10, 11; `MoveBetweenCollections.md`) is headed "Move 12 items to the household collection" (or "… to your collection"; "1 item"; the document title is "Move items · Wyrm's Hoard", as bulk Move's), with the destination's grouped place picker labelled "Place in the household collection" (or "Place in your collection"), "No location" first and chosen, the hint "Everyone in the household can see, change and remove them there." (or "Only you can see them there."), no Copies field, the primary button "Move to household" (or "Move to my collection") and "Cancel". Its `main` carries `c-household`. A destination with no place still moves, to "No location".
-3. **Whole lots, all of them.** Every copy of each selected lot moves, lots in deck zones included, which leave the deck. The deck stays, as do its proxies. Nothing is "already there": the two collections share no lot.
+3. **Whole lots, all of them.** Every copy of each selected lot moves, lots in deck zones included, which leave the deck. The deck stays, as do its proxies. Nothing is "already there": the two collections share no lot. Borrowed copies are no part of a selection (spec 142 AC-4.4), so none crosses: under "Select all" they stay in the household collection, still borrowed, and the bar's "N borrowed copies can't be selected." has said how many.
 4. **What crosses, and what arrives,** are spec 139's and ADR 0038's: printing, finish, condition, price paid as the number it is, and the count. No place and no lot id crosses. Copies join the destination lot of their identity in the destination place, or make one new row per identity, so selected lots that differed in their source place alone arrive as one lot. A new row is added at the time of the move and a lot that gains copies keeps its added time (spec 139 decision 7); either way its changed time is the move's (this spec). The source rows are removed.
 5. **All or nothing, one crossing.** The whole move is one `Household::Crossing.write`. The membership check, the household stamp, the write lock and the order of reads are spec 139's, in `Household::Crossing` alone: this spec's mover runs inside its block and repeats none of them. In the block it reads the source's selected lots, then the destination's place and lots, and writes only after every check passes. Lots are not moved one at a time: the move is set-based (Measured).
 6. **What moves is what the page counted** (ruled by the maintainer, 2026-12-25). The move form carries a digest of the lots it counted and the copies of each. If the selection's lots or their quantities differ at the write (another member added a card under the filter, a scan arrived, a counted lot was removed or gained or lost copies), nothing moves: 422, "The selection changed since this page opened. Check the count and move again.", and the page shows the new count.
@@ -135,6 +135,8 @@ As a member of a shared household, I want a stale page or a hand-made request to
 - [ ] **AC-5.7** Given a member who is removed, or leaves, after the page opened When they submit Then nothing is written: a page drawn in the household collection answers with spec 123's alert, one drawn in their own answers 404, a departure between the request's start and its write gets the reload alert, and a member who has since joined another household gets the reload alert too.
 - [ ] **AC-5.8** Given a request marked as a prefetch of the move page Then nothing changes.
 - [ ] **AC-5.9** Given a failure after the destination has been written and before the source has When the write ends Then neither collection has changed.
+- [ ] **AC-5.10** Given borrowed copies in the household collection and every matching lot selected there When the move page opens and the move is made Then the page counts no borrowed copy, the borrowed lots, their loans and the borrower's deck are unchanged, and every other selected lot moves; and given only borrowed copies match Then "Select at least one item." and nothing moves.
+- [ ] **AC-5.11** Given copies of a selected household lot are borrowed after the move page opened When the move is submitted Then decision 6's refusal and nothing moves; submitted again unchanged, what is left of the selection moves and the borrowed copies stay.
 
 ### Story 6: Without scripting, on a phone, in one voice
 
@@ -157,6 +159,7 @@ As a member of a shared household, I want a stale page or a hand-made request to
 
 **Must:**
 - Write only through `Household::Crossing.write` and the two accounts it yields, every row read by id inside the block (ADR 0038, spec 139); never rescue inside it.
+- Take the source's lots from `BulkSelection#lots` and nowhere else: it leaves borrowed lots out (spec 142), as `Lot::Crossing` does with `source.lots.not_borrowed`.
 - Carry and merge as decision 4 says, with every destination key built by `Lot.key_for` (ADR 0025).
 - Refuse in decision 12's order, with nothing written.
 
@@ -265,7 +268,7 @@ None. Ruled by the maintainer, 2026-12-25:
 
 ## Out of Scope (Future Considerations)
 
-- Borrowed lots. Spec 142 (borrowing) keeps borrowed copies in a loan location and adds the guard that leaves them out of `BulkSelection#lots`, from which this move takes its lots and nowhere else.
+- Moving borrowed copies: they are returned first (spec 142 Non-Goals).
 - Part of a lot in bulk; wishes moved in bulk; a destination place per lot; remembering the source places for a move back.
 
 ## Changelog
@@ -278,3 +281,4 @@ None. Ruled by the maintainer, 2026-12-25:
 | 1.0.0 | 2026-12-25 | Gate A |
 | 1.0.1 | 2026-12-25 | The maintainer's rulings on P1 to P3: no Undo with the added line, at most 5,000 lots (was 20,000 as recommended), refuse a changed selection. No new review round |
 | 1.0.2 | 2026-12-25 | Re-checked against spec 139 as merged: AC-6.3 matched to the built standing checks (a bulk move in the household collection can't be in the result-line table); keys through `Lot.key_for`; the heading and the document title told apart; spec 142's guard noted |
+| 1.1.0 | 2026-12-26 | Spec 142 (borrowing) merged first, so this spec owes the guard (the coordinator): borrowed copies stay, because no selection holds them (AC-5.10, AC-5.11, FR-2). The move is not refused whole, which would contradict spec 142 AC-4.4 and stop "Select all" for as long as anything is lent |
