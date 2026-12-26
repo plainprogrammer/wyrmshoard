@@ -41,8 +41,9 @@ class DeckAdditionsController < ApplicationController
     end
 
     # Flat fields, permitted by name: `params.expect` answers 400 when the browser omits an unchosen radio, and AC-5.1 wants a
-    # 422 with a sentence; permit only `:zone_id, :quantity, :use`, never an account, user, location or kind (AC-5.3).
-    def addition_params = params.permit(:zone_id, :quantity, :use).to_h.symbolize_keys
+    # 422 with a sentence; permit only what is typed or chosen and what the page showed (spec 159), never an account, user,
+    # location or kind (AC-5.3).
+    def addition_params = params.permit(:zone_id, :quantity, :use, :shown_copies).to_h.symbolize_keys
 
     # The sentence after a success: a proxy as spec 068 words its notice, a borrow as spec 142 AC-1.3 does, a move in copies
     # (decision 10).

@@ -14,6 +14,7 @@
     <% use_errors = @addition.errors[:use] %>
     <%= form_with url: catalog_entry_deck_additions_path(@entry, **card_params), method: :post, class: "c-form" do %>
       <%= crossing_fields %>
+      <% @addition.shown_fields.each do |name, count| %><%= hidden_field_tag name, count, id: nil %><% end %>
       <div class="c-field<%= " c-field--invalid" if zone_errors.any? %>">
         <%= label_tag :deck_zone, "Deck and zone", class: "c-field__label" %>
         <%= select_tag :zone_id, deck_zone_options(@addition.groups, selected: @addition.zone_id), include_blank: "Choose a deck and zone…", required: true,

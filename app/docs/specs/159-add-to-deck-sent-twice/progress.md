@@ -5,3 +5,5 @@ Ruling: Proxy guard A and the two existing sentences, ruled by the maintainer on
 Ruling: Spec review round 1, read-only Fable at high effort: 0 blocking, 2 major, 8 minor, all closed in the spec — no second round before Gate A — a fix that introduced an error shows at the implementation review
 Phase: specify — complete — 2026-12-26
 Ruling: Gate A approved by the coordinator under the maintainer's delegation, spec 159 v1.0.0 — the gate is the coordinator's to give — the maintainer can veto before the merge
+Ruling: Baseline and test runs are targeted specs only, no suite — a suite run needs a slot — a failure already on the base would show only at bin/ci fast or the hook's full run
+Phase: execute — started — 2026-12-26

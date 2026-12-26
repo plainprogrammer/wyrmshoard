@@ -1,0 +1,192 @@
+require "rails_helper"
+
+# Spec 159, issue #604: the Add to deck form sent twice acts once, whatever it uses. Each example sends the form as its page
+# drew it, so what a page shows is read from the page and never typed here.
+# rubocop:disable RSpec/MultipleMemoizedHelpers -- the collections, the deck and the card each page's examples start from
+RSpec.describe "Sending Add to deck twice", type: :request do
+  let(:card) { create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), finishes: %w[nonfoil foil]).entry }
+  let(:user) { create(:user) }
+  let(:account) { user.account }
+  let(:deck) { create(:deck, account:, name: "Izzet Tempo") }
+  let(:main) { deck.zone("main") }
+  let(:copies_changed) { Deck::Proxy::UseCopies::CHANGED }
+
+  def html = Nokogiri::HTML5(response.body)
+  def errors = html.css(".c-field__error").map { it.text.squish }
+  def under(field) = html.css("#deck_addition_#{field}-error").map { it.text.squish }
+  def labels = html.css("fieldset.c-pick label.c-check").map { it.text.squish }
+
+  # What the page's form would post untouched: where to, and every named control with the value it was drawn with.
+  def drawn_form
+    form = html.at_css("main form.c-form")
+    fields = form.css("input[name]:not([type=submit]):not([type=radio])").to_h { [ it["name"], it["value"].to_s ] }
+    form.css("input[type=radio][checked]").each { fields[it["name"]] = it["value"] }
+    form.css("select[name]").each { fields[it["name"]] = it.at_css("option[selected]")&.[]("value").to_s }
+    [ form["action"], fields ]
+  end
+
+  # The form of the page as it opens, with a zone, a choice and a number filled in.
+  def opened(use:, quantity: "2", zone: main)
+    get new_catalog_entry_deck_addition_path(card)
+    action, fields = drawn_form
+    [ action, fields.merge("zone_id" => zone.id.to_s, "use" => use, "quantity" => quantity) ]
+  end
+
+  def send_form((action, fields)) = post(action, params: fields)
+
+  # Runs the block once, after the request has looked up the zone and before its write begins: each write opens with this call.
+  def before_the_write(receiver, opening)
+    ran = false
+    allow(receiver).to receive(opening).and_wrap_original do |original, *arguments, **options, &block|
+      unless ran
+        ran = true
+        yield
+      end
+      original.call(*arguments, **options, &block)
+    end
+  end
+
+  describe "My copies" do
+    let(:lot) { create(:lot, account:, entry: card, finish: "nonfoil", quantity: 5) }
+
+    before do
+      sign_in_as(user)
+      lot
+    end
+
+    def free = account.lots.free.sum(:quantity)
+    def in_main = main.lots.sum(:quantity)
+
+    it "moves once and refuses the second send (AC-1.1)", :aggregate_failures do
+      form = opened(use: "copies")
+
+      send_form(form)
+      expect(response).to have_http_status(:see_other)
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ copies_changed ])
+      expect(errors).to eq([ copies_changed ])
+      expect([ free, in_main ]).to eq([ 3, 2 ])
+    end
+
+    it "draws the refused page from the collection now, and its form moves once more (AC-1.2)", :aggregate_failures do
+      form = opened(use: "copies")
+      2.times { send_form(form) }
+
+      expect(labels.first).to eq("My copies (3 free: 3 with no location)")
+      again = drawn_form
+      expect(again.last.values_at("zone_id", "use", "quantity", "shown_copies")).to eq([ main.id.to_s, "copies", "2", "3" ])
+
+      send_form(again)
+      expect(response).to have_http_status(:see_other)
+      send_form(again)
+      expect(under(:quantity)).to eq([ copies_changed ])
+      expect([ free, in_main ]).to eq([ 1, 4 ])
+    end
+
+    it "shows only the changed sentence for a number that no longer fits or is no number (AC-1.4)", :aggregate_failures do
+      form = opened(use: "copies", quantity: "3")
+
+      send_form(form)
+      send_form(form)
+      expect(errors).to eq([ copies_changed ])
+
+      send_form([ form.first, form.last.merge("quantity" => "x") ])
+      expect(errors).to eq([ copies_changed ])
+      expect(in_main).to eq(3)
+    end
+
+    it "says there is no free copy, as before, when the first send took every one (AC-1.5)", :aggregate_failures do
+      form = opened(use: "copies", quantity: "5")
+
+      2.times { send_form(form) }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:use)).to eq([ "You have no free copy of Lightning Bolt to use." ])
+      expect(errors).to eq([ "You have no free copy of Lightning Bolt to use." ])
+      expect(in_main).to eq(5)
+    end
+
+    it "does not check a send that shows nothing (AC-1.6)", :aggregate_failures do
+      action, fields = opened(use: "copies")
+      fields = fields.except("shown_copies")
+
+      2.times { send_form([ action, fields ]) }
+      expect(response).to have_http_status(:see_other)
+      send_form([ action, fields.merge("shown_copies" => "") ])
+
+      expect(response).to have_http_status(:unprocessable_content) # 2 asked of the 1 left
+      expect(under(:quantity)).to eq([ "Enter a number from 1 to 1." ])
+      expect(in_main).to eq(4)
+    end
+
+    it "refuses a shown count that is not the count, whatever it is" do
+      action, fields = opened(use: "copies")
+
+      send_form([ action, fields.merge("shown_copies" => "05") ])
+
+      expect(under(:quantity)).to eq([ copies_changed ])
+    end
+
+    it "answers 404 for a zone that is gone, and judges nothing before a zone and a choice are there (AC-1.7)", :aggregate_failures do
+      action, fields = opened(use: "copies")
+      stale = fields.merge("shown_copies" => "9")
+
+      send_form([ action, stale.merge("zone_id" => "0") ])
+      expect(response).to have_http_status(:not_found)
+
+      send_form([ action, stale.merge("zone_id" => "", "use" => "") ])
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(errors).to eq([ Deck::Addition::CHOOSE_ZONE, Deck::Addition::CHOOSE_USE ])
+    end
+
+    it "judges the count as the write reads it (AC-1.8)", :aggregate_failures do
+      form = opened(use: "copies")
+      before_the_write(Lot, :transaction) do
+        Deck::Addition.new(account:, entry: card, zone_id: main.id.to_s, use: "copies", quantity: "2").save
+      end
+
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ copies_changed ])
+      expect([ free, in_main ]).to eq([ 3, 2 ])
+    end
+
+    it "acts when the free count is as shown though a copy has changed place (AC-1.9)", :aggregate_failures do
+      lot.update!(location: create(:location, account:, name: "Blue binder"))
+      form = opened(use: "copies")
+      lot.update!(location: create(:location, account:, name: "Red box"))
+
+      send_form(form)
+
+      expect(response).to have_http_status(:see_other)
+      expect(in_main).to eq(2)
+    end
+  end
+
+  describe "Household copies, in the household collection" do
+    let(:members) { household_of_two }
+    let(:user) { members.first }
+    let(:account) { household_collection_of(user) }
+
+    before do
+      sign_in_as(user)
+      use_household_collection(user)
+      create(:lot, account:, entry: card, finish: "nonfoil", quantity: 5)
+    end
+
+    it "moves once and refuses the second send (AC-1.3)", :aggregate_failures do
+      form = opened(use: "copies")
+
+      2.times { send_form(form) }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ copies_changed ])
+      expect(labels.first).to eq("Household copies (3 free: 3 with no location)")
+      expect([ account.lots.free.sum(:quantity), main.lots.sum(:quantity) ]).to eq([ 3, 2 ])
+    end
+  end
+end
+# rubocop:enable RSpec/MultipleMemoizedHelpers
