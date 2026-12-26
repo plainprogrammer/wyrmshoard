@@ -187,13 +187,18 @@ class Deck::Addition
       false
     end
 
+    # The zone is found again inside the write, as in {#take}: one removed, or moved with its deck, since {#save} looked it up
+    # is a 404. Written through the earlier record, `Deck::Proxy` would find no deck for it and say the card isn't of the
+    # deck's collectible (#590).
     def add_proxy(offered)
       @count = Deck::Proxy.parse_quantity(quantity)
       return refuse_text(:quantity, Deck::Proxy::Addition::QUANTITY_SENTENCE) unless @count
 
-      @zone = offered
       finish = use.delete_prefix("proxy").delete_prefix(":").presence
-      @proxy = Deck::Proxy.add!(account:, zone: @zone, entry:, finish:, quantity: @count)
+      Deck::Proxy.transaction do
+        @zone = account.locations.find_placeable!(offered.id)
+        @proxy = Deck::Proxy.add!(account:, zone: @zone, entry:, finish:, quantity: @count)
+      end
       true
     rescue ActiveRecord::RecordInvalid => error
       error.record.errors.each do |message|
