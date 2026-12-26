@@ -56,16 +56,19 @@ class Lot::BulkCrossing
     TooMany.new("This selection has #{lots} lots. At most #{limit} can move at once. Filter the collection and move it in parts.")
   end
 
-  # Counts a selection without writing: two statements, and a third that reads the lots only at or under {LIMIT}.
+  # Counts a selection without writing, in two statements. At or under {LIMIT} the lots, the copies and the digest all come
+  # from one read of the lots, so that a page never says a count its digest doesn't cover (spec 140 decision 6): no
+  # transaction holds the two statements together, and another member may add a card between them.
   #
   # @param relation [ActiveRecord::Relation<Lot>] a selection's lots (`BulkSelection#lots`), or `Lot.none`
   # @return [Counted]
   def self.count(relation)
-    lots, copies = relation.count, relation.sum(:quantity)
-    return Counted.new(lots:, copies:, digest: nil, priced: false, placed: false) if lots > LIMIT
+    total = relation.count
+    return Counted.new(lots: total, copies: relation.sum(:quantity), digest: nil, priced: false, placed: false) if total > LIMIT
 
     rows = relation.pluck(:id, :quantity, :price_paid_cents, :location_id)
-    Counted.new(lots:, copies:, digest: digest(rows), priced: rows.any? { |row| row[2] }, placed: rows.any? { |row| row[3] })
+    Counted.new(lots: rows.size, copies: rows.sum { |row| row[1] }, digest: digest(rows),
+      priced: rows.any? { |row| row[2] }, placed: rows.any? { |row| row[3] })
   end
 
   # The opaque text that stands for which lots a page counted and the copies of each (spec 140 decision 6). The server only
@@ -183,13 +186,13 @@ class Lot::BulkCrossing
       rows.each_slice(BATCH) { |slice| destination.lots.insert_all!(slice) } # Safe: tenant-scoped; the place was looked up through the destination
     end
 
-    # A lot that gains copies keeps its id and the time it was added. Lots that end with the same total share a statement:
-    # a statement for each lot was nearly half of the mover's processor time at {LIMIT}, all of it under the write lock.
+    # A lot that gains copies keeps its id and the time it was added. One statement sets a slice of them, each to its own
+    # total: a statement for each lot was nearly half of the mover's processor time at {LIMIT}, all under the write lock.
     def add!(destination, targets, groups, now)
-      targets.group_by { |key, target| target.quantity + groups[key].sum(&:quantity) }.each do |quantity, held|
-        held.map { |_, target| target.id }.each_slice(BATCH) do |slice|
-          destination.lots.where(id: slice).update_all(quantity:, updated_at: now) # Safe: tenant-scoped, bound values; each total was summed from lots read in this transaction
-        end
+      totals = targets.map { |key, target| [ target.id, target.quantity + groups[key].sum(&:quantity) ] }
+      totals.each_slice(BATCH) do |slice|
+        quantity = slice.reduce(Arel::Nodes::Case.new(Lot.arel_table[:id])) { |cases, (id, total)| cases.when(id).then(total) }
+        destination.lots.where(id: slice.map(&:first)).update_all(quantity:, updated_at: now) # Safe: tenant-scoped; ids and totals are integers read in this transaction, quoted by Arel
       end
     end
 

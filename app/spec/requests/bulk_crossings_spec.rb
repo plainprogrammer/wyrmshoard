@@ -454,7 +454,8 @@ RSpec.describe "Moving the selected lots to the other collection", type: :reques
       mine = create(:location, account:)
       tick(owned(location: mine))
       fields = draw
-      places = [ mine.id, create(:location).id, create(:deck, account: shared).location.id,
+      lend_to_zone(member, create(:deck, account:), "main") # a loan location is no place of the household's to move into
+      places = [ mine.id, create(:location).id, create(:deck, account: shared).location.id, shared.lots.borrowed.sole.location_id,
         create(:location, account: shared).tap(&:destroy!).id, "abc", "none", "#{create(:location, account: shared).id}abc" ]
       before = state
 
@@ -512,6 +513,22 @@ RSpec.describe "Moving the selected lots to the other collection", type: :reques
       move(fields, headers: { "HTTP_REFERER" => new_collection_crossing_url })
 
       expect(response).to have_http_status(:see_other).and redirect_to(collection_path(view: "table"))
+      expect(flash[:alert]).to eq("Nothing was changed. This page was for your collection, and you're now in the household collection.")
+      expect(state).to eq(before)
+    end
+
+    it "is refused from a bulk bar drawn before the switch (AC-5.1)", :aggregate_failures do
+      lot = owned
+      tick(lot)
+      drawn_before = drawn
+      use_household_collection(member)
+      before = state
+
+      patch collection_selection_path, headers: { "HTTP_REFERER" => collection_url(view: "table", bulk: 1) },
+        params: { go: "move_collection", q: "", rendered_q: "", rendered_location: "", all_rendered: "0", shown_ids: [ lot.id ],
+          ticked_ids: [ lot.id ], **drawn_before }
+
+      expect(response).to have_http_status(:see_other)
       expect(flash[:alert]).to eq("Nothing was changed. This page was for your collection, and you're now in the household collection.")
       expect(state).to eq(before)
     end

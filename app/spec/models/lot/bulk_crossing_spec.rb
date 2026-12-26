@@ -218,10 +218,10 @@ RSpec.describe Lot::BulkCrossing, type: :model do
     few = statements.call(3)
     expect(few).to eq(2)
     expect(statements.call(6)).to eq(few)
-    expect(statements.call(3, 2)).to eq(few + 1) # both destination lots end with 2, so one statement sets them
+    expect(statements.call(3, 2)).to eq(few + 1) # one statement sets every destination lot that gains copies
   end
 
-  it "gives each destination lot its own total, one statement for each total", :aggregate_failures do
+  it "gives each destination lot its own total in one statement", :aggregate_failures do
     twins = [ 1, 1, 3 ].each_with_index.map do |held, price|
       lot_in(own, quantity: 2, price_paid_cents: price)
       lot_in(shared, quantity: held, price_paid_cents: price, location: shelf)
@@ -231,16 +231,40 @@ RSpec.describe Lot::BulkCrossing, type: :model do
     writes = write_statements_to("lots") { move }
 
     expect(twins.map { it.reload.quantity }).to eq([ 3, 3, 5 ])
-    expect(writes.grep(/\A\s*UPDATE/).size).to eq(2)
+    expect(writes.grep(/\A\s*UPDATE/).size).to eq(1)
   end
 
-  # The count of a new read of the selection under +limit+, and the statements it took.
+  it "writes every slice when the lots are more than one statement holds", :aggregate_failures do
+    stub_const("Lot::BulkCrossing::BATCH", 2)
+    3.times { lot_in(shared, price_paid_cents: it, location: shelf) }
+    8.times { lot_in(own, quantity: 2, price_paid_cents: it) }
+    select_all
+
+    expect(move.moved).to eq(16)
+    expect(shared.lots.order(:price_paid_cents).pluck(:quantity)).to eq([ 3, 3, 3, 2, 2, 2, 2, 2 ])
+    expect(own.lots).to be_empty
+  end
+
+  it "says the lots and copies its digest covers, though a lot is added while it counts" do
+    lot_in(own, quantity: 2)
+    select_all
+    selected = BulkSelection.of(session, own).lots
+    allow(selected).to receive(:pluck).and_wrap_original do |original, *columns|
+      lot_in(own, finish: "foil", quantity: 3)
+      original.call(*columns)
+    end
+
+    expect(described_class.count(selected)).to have_attributes(lots: 2, copies: 5, digest: counted.digest)
+  end
+
+  # The count of a new read of the selection under +limit+, and its statements that read what a lot holds.
   def count_under(limit)
     stub_const("Lot::BulkCrossing::LIMIT", limit)
     selected = BulkSelection.of(session, own).lots
-    answer = nil
-    statements = count_queries { answer = described_class.count(selected) }
-    [ answer, statements ]
+    statements = []
+    record = ->(*, payload) { statements << payload[:sql] }
+    answer = ActiveSupport::Notifications.subscribed(record, "sql.active_record") { described_class.count(selected) }
+    [ answer, statements.grep(/"lots"\."price_paid_cents"/) ]
   end
 
   it "counts a selection over the limit without reading its lots", :aggregate_failures do
@@ -252,7 +276,7 @@ RSpec.describe Lot::BulkCrossing, type: :model do
     answer, over = count_under(1)
 
     expect(answer).to have_attributes(lots: 2, copies: 5, digest: nil, priced: false, placed: false)
-    expect(over).to eq(under - 1)
+    expect([ under.size, over.size ]).to eq([ 1, 0 ])
   end
 
   it "counts the selection's lots, copies, price and place", :aggregate_failures do
@@ -380,7 +404,9 @@ RSpec.describe Lot::BulkCrossing, type: :model do
   it "refuses a place that is not the destination's", :aggregate_failures do
     lot_in(own)
     select_all
-    ids = [ place_of(own), place_of(create(:user).account), create(:deck, account: shared).location ].map { it.id.to_s }
+    lend_to_zone(member, create(:deck, account: own, name: "Borrower"), "main")
+    loan = shared.lots.borrowed.sole.location
+    ids = [ place_of(own), place_of(create(:user).account), create(:deck, account: shared).location, loan ].map { it.id.to_s }
 
     [ *ids, "none", "12abc", "#{shelf.id}abc" ].each do |id|
       expect(refusal(location_id: id)).to be_a(ActiveRecord::RecordNotFound), "for #{id.inspect}"

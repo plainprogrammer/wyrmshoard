@@ -28,9 +28,12 @@ RSpec.describe "Bulk crossing timing", :backup, :committed, :timing, type: :requ
     rows
   end
 
-  # A lot in +place+ of the household collection for every fourth of the +rows+, of the identity that lot arrives as.
+  # A lot in +place+ of the household collection for every fourth of the +rows+, of the identity that lot arrives as. They
+  # hold from 1 to 50 copies, so that the lots that gain copies end with many different totals.
   def seed_merge_targets(rows, place)
-    targets = rows.each_slice(4).map { |first, *| row(shared, first[:catalog_entry_id], quantity: 1, price: first[:price_paid_cents], location: place) }
+    targets = rows.each_slice(4).each_with_index.map do |(first, *), i|
+      row(shared, first[:catalog_entry_id], quantity: 1 + (i % 50), price: first[:price_paid_cents], location: place)
+    end
     targets.each_slice(1_000) { Lot.insert_all!(it) }
   end
 
