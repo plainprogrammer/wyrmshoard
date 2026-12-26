@@ -284,6 +284,7 @@ RSpec.describe "Number entry", type: :request do
         expect(response.parsed_body.css("#line_location_error").map(&:text)).to eq([ Location::GONE ])
         expect(response.parsed_body.at_css("select#line_location")).to be_nil
         expect(response.parsed_body.at_css("#line_number")["autofocus"]).to be_present
+        expect(response.parsed_body.at_css("#line_number")["aria-describedby"]).to eq("line_location_error")
         expect(Lot.count).to eq(0)
 
         add("47", quantity: "3") # the redrawn form has no Location field
