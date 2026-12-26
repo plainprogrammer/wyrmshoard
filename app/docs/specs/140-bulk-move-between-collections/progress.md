@@ -20,3 +20,5 @@ Task T1: complete — commits 4d78c26b..4e6773cb — tests: 65 examples, 0 failu
 Task T2: complete — commits 4e6773cb..52ae7bf7 — tests: 65 examples, 0 failures (implementer run); RED seen for insert_all, limit after load and no not_borrowed
 Task T3: complete — commits a3ee5295..d0732006 — tests: standing specs 216 examples, 0 failures (implementer run)
 Task T4: complete — commits d0732006..3202ccac — tests: bulk-bar specs and design-system files 172 examples, 0 failures (implementer run); system specs not run yet
+Ruling: gaining lots with one total share an update — 1,250 updates were nearly half of the mover CPU under the lock, 6.2 s through request at load 23, 2.6 s after — a statement per lot again, a one-method change
+Task T6: complete — commits d6e80e93..6667b98c — tests: timing over the 2 s bar at load above 17, to be re-measured on a quieter machine before verification.md
