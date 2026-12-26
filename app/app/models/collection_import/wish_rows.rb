@@ -2,7 +2,7 @@
 # `/wishes/N` is a problem row of that wish, not a refusal of the file (past `ExportFormat::Rules::MOST_BAD_ROWS` rows the
 # schema refuses, the file is refused whole, spec 147); a `wishes` that is missing or isn't a list is refused with the
 # header's problems. Included by `CollectionImport`, whose private helpers it shares (`registered?`,
-# `problem`, `field_reason`, `lookup_slices`, `over_price?`); its constants are named in full (`CollectionImport::Problem`) because the compact module name
+# `problem`, `field_reason`, `row_field`, `lookup_slices`, `over_price?`); its constants are named in full (`CollectionImport::Problem`) because the compact module name
 # leaves `CollectionImport` out of the lexical scope.
 #
 # The rules, each with its home: the schema's keywords and `duplicate_wish` are the format's (`ExportFormat::Rules`);
@@ -11,7 +11,7 @@
 # judged against the finishes the instance knows for the type, never against the printing or the card (decision 5).
 # @see file:data-portability.md
 module CollectionImport::WishRows
-  WISH_ROW = %r{\A/wishes/(\d+)(?:/(.+))?\z}m
+  WISH_ROW = %r{\A/wishes/(\d+)(?:/(.*))?\z}m
   DUPLICATE_WISH_OF = "Same card, printing and finish as wish %d".freeze
   DUPLICATE_WISH = "Same card, printing and finish as an earlier wish".freeze
   MAX_PRICE_TOO_LARGE = "max_price is too large to record".freeze
@@ -107,7 +107,7 @@ module CollectionImport::WishRows
         return CollectionImport::Problem.new(rule: item.rule, at: item.at, reason: format(DUPLICATE_WISH_OF, earlier), summary: DUPLICATE_WISH)
       end
 
-      field = WISH_ROW.match(item.at)[2]&.tr("/", ".")
+      field = row_field(WISH_ROW.match(item.at)[2])
       reason = case item.rule
       when "changed_before_added" then "changed_at is earlier than added_at"
       else field ? field_reason(item.rule, field) : "This row isn't a wish"
