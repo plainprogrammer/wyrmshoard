@@ -22,3 +22,9 @@ Task T3: complete — commits a3ee5295..d0732006 — tests: standing specs 216 e
 Task T4: complete — commits d0732006..3202ccac — tests: bulk-bar specs and design-system files 172 examples, 0 failures (implementer run); system specs not run yet
 Ruling: gaining lots with one total share an update — 1,250 updates were nearly half of the mover CPU under the lock, 6.2 s through request at load 23, 2.6 s after — a statement per lot again, a one-method change
 Task T6: complete — commits d6e80e93..6667b98c — tests: timing over the 2 s bar at load above 17, to be re-measured on a quieter machine before verification.md
+Ruling: the review is recorded in verification.md with no evidence.md and no coverage gate — the project declares no coverage command and its documentation rule names verification.md — a reviewer enumerates branches by hand, so an untested branch is still a finding
+Phase: review — started — 2026-12-26
+Fix: I1 — count, copies and digest from one read — RED (said 2, digest of 5) then 98 examples, 0 failures
+Fix: I2 — one CASE update for each 1,000 gaining lots and a timing seeded with many totals — RED (2 updates for 3 totals) then 98 examples, 0 failures; 931 and 1,046 ms at load 8 to 9
+Finding: the refusal naming order is tested under the default sort only (M5) — deferred
+Finding: a send with no move field answers 400 before the stamp is judged, as the one-lot send does — deferred
