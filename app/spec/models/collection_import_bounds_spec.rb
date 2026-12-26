@@ -196,6 +196,21 @@ RSpec.describe "Import bounds", type: :model do
       expect(import.refused?).to be(false)
       expect([ import.problem_rows.size, import.proxy_problem_rows.size ]).to eq([ 1, 1 ])
     end
+
+    it "makes a problem row, not a refusal, of an empty key, and names it \"\" (#601)", :aggregate_failures do
+      import = with_keys("" => 1)
+
+      expect(import.refused?).to be(false)
+      expect(reasons(import.problem_rows)).to eq([ [ "location.\"\" isn't valid" ] ])
+      expect(reasons(import.proxy_problem_rows)).to eq([ [ "\"\" isn't valid" ] ])
+    end
+
+    # No file can give a lot or a wish this pointer today, as both ignore unknown keys, so the patterns are asked directly.
+    it "reads a pointer ending in a slash as one of its row, in every list of rows (#601)" do
+      patterns = { "lots" => CollectionImport::ROW, "proxies" => CollectionImport::ProxyRows::PROXY_ROW, "wishes" => CollectionImport::WishRows::WISH_ROW }
+
+      expect(patterns.map { |list, pattern| pattern.match("/#{list}/0/")&.captures }).to eq([ [ "0", "" ] ] * 3)
+    end
   end
 
   describe "a price of millions of digits (AC-1.5)" do
