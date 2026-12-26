@@ -13,6 +13,8 @@ Headless Firefox (Selenium, system specs and screenshot scripts) clamps the wind
 
 Related: [[pr-screenshots-workflow]].
 
+**Settling (#544, 2026-12-26):** `open_in_narrow_frame` now waits, after the `ready` selector, for the frame's `readyState` `complete` and `fonts.status` `loaded` (30 s by default, `wait:`), and raises `Capybara::ExpectationNotMet` naming both when they never come. `narrow_frame_fits?` still measures at once: after changing the page inside the frame, wait for the change yourself.
+
 **Additions from spec 018 (2026-10-11):**
 - The frame can't be opened from a scanner page: its Content-Security-Policy sets `frame-src 'none'`, so the frame stays empty and the `ready` selector is never found. Visit another page first (the collection), then open the scanner in the frame.
 - To test anything about the end of a page under the fixed tab bar, use a frame much shorter than the page (320px tall) and assert `scrollY > 0` after scrolling to the end. In an 844px frame a short page never scrolls, and "the last line is above the tab bar" then proves nothing. A frame only just shorter than the page (480px for the More page) passes by a few pixels of font metrics.
