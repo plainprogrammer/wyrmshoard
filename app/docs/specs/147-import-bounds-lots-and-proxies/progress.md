@@ -3,3 +3,11 @@ Phase: specify — started — 2026-12-26
 Phase: specify — complete — 2026-12-26
 Phase: execute — started — 2026-12-26
 Ruling: the baseline suite is not run before the first task — test runs are on the coordinator's HOLD and main at 05b26047 is taken as green — a red baseline would show only when tests resume
+Phase: review — started — 2026-12-26
+Ruling: the review is dispatched while bin/ci fast is held, with the targeted runs green — the hold is for sibling pushes — a finding only the wider suite shows is fixed after the review
+Ruling: minors M3, M4, M5, M6, M7, M9 and M10 are corrected in the fix pass although the skill defers minors — they are this branch's own comments, area doc, index row and fault reproduction, which the project rules and the task require to be right — one extra commit
+Fix: C1 — a version 4 file's borrowed_by is never normalised or given an identity — 3 examples red then green, 685 targeted examples pass
+Fix: I1 — no name over Location::Name::MAX_LENGTH is normalised for a label or a list — 1 example red then green
+Finding: M1 a proxy with an empty key refuses the whole file (predates the branch) — deferred
+Finding: M2 a lot in a 501st place also reports unknown_location on a file already refused as over the limit — deferred
+Finding: M8 the version 2 over-limit example passes without the change — deferred
