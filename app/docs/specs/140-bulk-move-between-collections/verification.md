@@ -75,6 +75,18 @@ The 2-second bar holds at a load of 10 and under, and does not at a load of 17 a
 processor time in a 6.1 s move before the change and 0.9 s in a 2.6 s move after it, the rest being the wait for a core.
 In spec 041's own timing spec, at a load of 23, its move of 5,396 lots took 1,170 ms.
 
+## Runs
+
+| Run | Result |
+|---|---|
+| `bin/ci checks` at `afc0500b`, with `origin/main` at `045a7f86` merged in | passed: RuboCop 1,234 files, no offences; YARD, the comment ratchet, Brakeman, the audits, the licence and old-name checks |
+| The three spec files of the fix pass (the mover, the page, the racing writes), at `cfe0a675` | 98 examples, 0 failures |
+| Implementers' targeted runs during the build | 65, 216 and 172 examples, 0 failures |
+| `spec/requests/bulk_move_timing_spec.rb` (spec 041's move, for calibration), load 23 | 5,396 lots in 1,170 ms, passed |
+
+No separate `bin/ci fast` ran (the coordinator, 2026-12-26): the pre-push hook runs the whole suite, and its result is in
+the pull request's body.
+
 ## Implementation review
 
 SPEC-ALIGNED. A read-only review on Opus, high effort, of `45ab7b68` with the two system specs uncommitted: no critical

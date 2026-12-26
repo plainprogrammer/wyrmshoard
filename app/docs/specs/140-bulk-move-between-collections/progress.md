@@ -28,3 +28,4 @@ Fix: I1 — count, copies and digest from one read — RED (said 2, digest of 5)
 Fix: I2 — one CASE update for each 1,000 gaining lots and a timing seeded with many totals — RED (2 updates for 3 totals) then 98 examples, 0 failures; 931 and 1,046 ms at load 8 to 9
 Finding: the refusal naming order is tested under the default sort only (M5) — deferred
 Finding: a send with no move field answers 400 before the stamp is judged, as the one-lot send does — deferred
+Handoff: review — done: T0 to T6 built, Opus review SPEC-ALIGNED and its 2 important findings fixed, area docs distilled, bin/ci checks passed — next: at slot go run the 2 system spec files and commit T5, merge origin/main, push once, draft PR closing 386, CI, ready, worker_done — open: the 5,000-lot move is over 2 s at a load of 17 and more, the coordinator keeps the cap
