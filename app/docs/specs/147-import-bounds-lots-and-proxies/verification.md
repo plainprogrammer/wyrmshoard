@@ -1,6 +1,6 @@
 # Verification: 147 An import file can't stall or break the preview through a lot or a proxy
 
-**Spec:** [spec.md](spec.md) v1.0.0. A bounded mini-spec, so there is no plan.
+**Spec:** [spec.md](spec.md) v1.1.0. A bounded mini-spec, so there is no plan.
 
 ## Criteria and the examples that show them
 
@@ -20,17 +20,22 @@ Paths are under `spec/`. "Bounds" is `models/collection_import_bounds_spec.rb`, 
 | AC-1.12, AC-1.13 | Bounds, "lists over the limit": no name past the first 500; lists cut and rows checked apart when `lots` is missing or no list |
 | AC-1.14 | Bounds, "finds the first of many problems outside the rows without looking each one up again" |
 | AC-1.15 | Bounds, "makes a problem row, not a refusal, of a key with a line break" |
+| AC-1.16 | Bounds, "very many rows the schema refuses": refused past 1,000 across the three lists, no later row checked and no rule across rows judged; the rows at 1,000 listed; a row only the catalog or a rule across rows refuses doesn't count; the apply refuses the same file |
+| AC-1.17 | Bounds, "very many objects and arrays": refused before parsing, with the sentence; a file at the limit read; nothing inside a string or a key counted; the limit is 1,000,000 |
 | AC-2.1 to AC-2.3 | Round trip, "a lot stored as changed before it was added": the export, the preview back into an own and a household collection, and a borrowed lot's file |
 | AC-3.1 | `requests/collection_import_{deck,proxy,wish}_timing_spec.rb`; see Runs |
 
 ## Red before green
 
-Each fault was seen failing on the code before the fix, 2026-12-26: the application folders were put back to `af2d8c0a`'s (the spec commit as it was then) and the new examples run, 27 of 161 failing, among them the four faults of #560 and the five found while specifying. The examples added after the review were run before their fixes too (4 of 25 failing). The examples that passed on the old code are guards against refusing too much. AC-1.5's example was red for its time bound (98 s) and now watches the calls instead; that the watch sees a conversion was checked in a runner.
+Each fault was seen failing on the code before the fix, 2026-12-26: the application folders were put back to `af2d8c0a`'s (the spec commit as it was then) and the new examples run, 27 of 161 failing, among them the four faults of #560 and the five found while specifying. The examples added after the review were run before their fixes too (4 of 25 failing). The examples that passed on the old code are guards against refusing too much. AC-1.5's example was red for its time bound (98 s) and now watches the calls instead; that the watch sees a conversion was checked in a runner. For AC-1.16 and AC-1.17 the refusing examples were seen failing before the code (1,010 rows checked and no refusal; the file parsed); the others guard what must not change.
 
 ## Runs
 
 | Run | Result |
 |---|---|
+| `bin/ci checks`, then `bin/ci fast`, at `e1555a2a` (`main` at `081a1c4b` merged in) | passed; 7,370 examples, 0 failures, 1 pending |
+| Targeted `bin/rspec` with the two row bounds: import and export models, format examples; then the preview, apply, export and household request specs and the preview helper | 491 and 159 examples, 0 failures |
+| The bounds examples after the delta review's additions | 32 examples, 0 failures |
 | `bin/ci checks` at `3b7f2fa1` | passed |
 | The targeted runs below again, after the allocation change | 726 examples, 0 failures |
 | `PARALLEL_TEST_PROCESSORS=4 bin/ci fast` at `c4a45026` | 7,191 examples, 0 failures, 1 pending |
@@ -39,13 +44,13 @@ Each fault was seen failing on the code before the fix, 2026-12-26: the applicat
 
 The full suite (`bin/ci`, system specs included) runs in the pre-push hook; its result and GitHub's run are in the pull request's body.
 
-**Timing, measured** 2026-12-26 on a quiet machine (1-minute load 1.8 before, 2.2 after), at `c4a45026`: `SCANNER_TIMING=1` on the three import timing specs, 3 examples, 0 failures. Every bar of AC-3.1 holds.
+**Timing, measured** 2026-12-26 on a quiet machine (1-minute load 2.2 before, 2.9 after), at `18600566`, with the two row bounds in: `SCANNER_TIMING=1` on the three import timing specs, 3 examples, 0 failures. Every bar of AC-3.1 holds. The CPU figures below are from before the two row bounds.
 
 | 50,000 lots with | preview, empty | apply, empty | preview, changed | apply, changed | longest write transaction (bar 4 s) |
 |---|---|---|---|---|---|
-| 10,000 wishes | 11.84 s | 12.83 s | 12.46 s | 13.85 s | 2.86 s |
-| 20,000 proxies, decks | 12.66 s | 14.29 s | 14.25 s | 16.69 s | 3.42 s |
-| decks | 9.37 s | 10.45 s | 10.87 s | 12.12 s | 2.49 s |
+| 10,000 wishes | 10.80 s | 12.52 s | 12.37 s | 14.11 s | 2.91 s |
+| 20,000 proxies, decks | 13.09 s | 14.36 s | 14.52 s | 16.29 s | 3.44 s |
+| decks | 9.56 s | 10.64 s | 11.03 s | 12.30 s | 2.56 s |
 
 Three earlier runs on a loaded machine (1-minute load 6 to 41) missed some bars and are no measurement.
 
@@ -56,7 +61,6 @@ Three earlier runs on a loaded machine (1-minute load 6 to 41) missed some bars 
 ## Not covered
 
 - A proxy with an empty key still refuses the whole file, as it did before this change (review M1).
-- The number of rows a file holds (Out of Scope).
 
 ## Implementation review
 
@@ -76,6 +80,8 @@ The reviewer compared the old and new rules over the format's examples and 6,000
 - **N1**, left as it is: a value that is long somewhere inside an object is bounded again for each level above it, up to eight times. The factor is fixed, so the cost stays linear, and a file with nothing long pays nothing.
 - **N2**, corrected: the area doc said no name the schema failed is normalised; a failed name of a name's length is.
 
+**Delta review** of the two row bounds (`232d6fa6..18600566`), by the same reviewer, on `opus` at high effort, by reading alone, 2026-12-26: AC-1.16 and AC-1.17 are met, the restructure changes the judgement of no file under the limits, an account's own export is within both, and nothing blocks. Three Important findings, all in documents: the older rules the row limit changes (specs 025, 068 and 116) weren't recorded, now both directions and in the three class comments; this record didn't cover v1.1.0; memory figures stood in committed text, now removed from the files and from the unpushed history. Five Minor, all fixed: three missing examples, the order a class comment gave, the reason of a file that isn't JSON and passes the object limit, the changelog's wording and a blank line in the spec.
+
 ## Distillation
 
-2026-12-26: into [data portability](../../architecture/data-portability.md) (the number limit, what a damaged or hostile file cannot do, the export of a lot's change time, the constants). The index row reads Frozen; there is no plan to retire.
+2026-12-26: into [data portability](../../architecture/data-portability.md) (the number limit, what a damaged or hostile file cannot do, the export of a lot's change time, the constants, and from v1.1.0 the two row bounds). The index row reads Frozen; there is no plan to retire.
