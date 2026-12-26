@@ -28,6 +28,16 @@ class Deck::Proxy < ApplicationRecord
   validate :entry_is_of_the_decks_type, on: :create
   validate :finish_is_offered, if: -> { new_record? || finish_changed? }
 
+  # An account's proxies of one card: of every printing and finish, in every zone of every deck. The card page's "In decks"
+  # sums them by zone ({Deck::CardUses}) and Add to deck sums them all to judge what its page showed (spec 159).
+  #
+  # @param account [Account] whose proxies
+  # @param entry [Catalog::Entry] any printing of the card
+  # @return [ActiveRecord::Relation<Deck::Proxy>] joined to the catalog entry; reads nothing until asked
+  def self.of_card(account:, entry:)
+    where(account_id: account.id).joins(:entry).where(catalog_entries: { catalog_identity_id: entry.catalog_identity_id })
+  end
+
   # Adds +quantity+ proxies of +entry+ in +finish+ to +zone+: into the proxy that zone already has of that printing and
   # finish (it survives, with the quantities added) or as a new one. All or nothing at the cap. A request that loses a race on
   # the unique index retries once and merges, as `Lot.add!` does.

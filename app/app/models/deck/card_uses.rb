@@ -87,7 +87,6 @@ class Deck::CardUses
 
     # One statement: the account's proxies of any printing of the card, summed by zone.
     def proxies_by_zone
-      Deck::Proxy.where(account_id: @account.id).joins(:entry)
-        .where(catalog_entries: { catalog_identity_id: @entry.catalog_identity_id }).group(:location_id).sum(:quantity)
+      Deck::Proxy.of_card(account: @account, entry: @entry).group(:location_id).sum(:quantity)
     end
 end

@@ -38,6 +38,7 @@ class Deck::Addition
   attribute :use, :string
   attribute :shown_copies, :string
   attribute :shown_household, :string
+  attribute :shown_proxies, :string
 
   attr_reader :account, :entry, :zone, :count, :proxy
 
@@ -78,12 +79,14 @@ class Deck::Addition
     @household_free = shared && Lot::FreeCopies.new(account: shared, entry:)
   end
 
-  # What the page says it showed, by the form's field names: the free count of each "What to use" label that has one. Plain
-  # digits, without the label's delimiter, because {#save} compares them as text (spec 159 decision 1).
+  # What the page says it showed, by the form's field names: the free count of each "What to use" label that has one, and how
+  # many proxies of the card the collection has, 0 included, which the page shows nowhere (spec 159 ruling R2). Plain digits,
+  # without the labels' delimiter, because {#save} compares them as text (decision 1). One query besides the labels' own reads.
   #
-  # @return [Hash{Symbol => Integer}] read with the page's own reads, so what the labels say
+  # @return [Hash{Symbol => Integer}]
   def shown_fields
     { shown_copies: free.total, shown_household: household_free&.total }.select { |_name, count| count&.positive? }
+      .merge(shown_proxies: proxies_of_card)
   end
 
   # The radios of "What to use" in page order: My copies when copies are free, then the household's copies when it has a free
@@ -135,6 +138,9 @@ class Deck::Addition
 
   private
     def vocabulary = Catalog.collecting_for(entry.collectible_type)
+
+    # Read each time: {#save} reads it inside its write.
+    def proxies_of_card = Deck::Proxy.of_card(account:, entry:).sum(:quantity)
 
     def offered_zone!
       groups.flat_map(&:zones).find { |candidate| candidate.id.to_s == zone_id.to_s } || raise(ActiveRecord::RecordNotFound, "no such zone")
@@ -209,17 +215,20 @@ class Deck::Addition
 
     # The zone is found again inside the write, as in {#take}: one removed, or moved with its deck, since {#save} looked it up
     # is a 404. Written through the earlier record, `Deck::Proxy` would find no deck for it and say the card isn't of the
-    # deck's collectible (#590).
+    # deck's collectible (#590). The card's proxy count, then the number typed, are judged inside it too (spec 159 decision 2).
     def add_proxy(offered)
-      @count = Deck::Proxy.parse_quantity(quantity)
-      return refuse_text(:quantity, Deck::Proxy::Addition::QUANTITY_SENTENCE) unless @count
-
       finish = use.delete_prefix("proxy").delete_prefix(":").presence
       Deck::Proxy.transaction do
         @zone = account.locations.find_placeable!(offered.id)
-        @proxy = Deck::Proxy.add!(account:, zone: @zone, entry:, finish:, quantity: @count)
+        if stale?(shown_proxies, proxies_of_card)
+          errors.add(:quantity, Deck::Proxy::AddCopy::CHANGED)
+        elsif (@count = Deck::Proxy.parse_quantity(quantity))
+          @proxy = Deck::Proxy.add!(account:, zone: @zone, entry:, finish:, quantity: @count)
+        else
+          errors.add(:quantity, Deck::Proxy::Addition::QUANTITY_SENTENCE)
+        end
       end
-      true
+      errors.empty?
     rescue ActiveRecord::RecordInvalid => error
       error.record.errors.each do |message|
         attribute = { quantity: :quantity, finish: :use }.fetch(message.attribute, :base)

@@ -294,5 +294,114 @@ RSpec.describe "Sending Add to deck twice", type: :request do
       expect([ free, borrowed ]).to eq([ 3, 2 ])
     end
   end
+
+  describe "A proxy" do
+    let(:proxy_changed) { Deck::Proxy::AddCopy::CHANGED }
+
+    before do
+      sign_in_as(user)
+      deck
+    end
+
+    def proxies(zone = main) = account.deck_proxies.where(location_id: zone.id).sum(:quantity)
+    def record(finish: "nonfoil", quantity: 1, zone: main, entry: card, to: account)
+      Deck::Proxy.add!(account: to, zone:, entry:, finish:, quantity:)
+    end
+
+    it "records once and refuses the second send (AC-3.1)", :aggregate_failures do
+      form = opened(use: "proxy:nonfoil")
+
+      send_form(form)
+      expect(response).to have_http_status(:see_other)
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ proxy_changed ])
+      expect(errors).to eq([ proxy_changed ])
+      expect(proxies).to eq(2)
+    end
+
+    it "keeps what was typed and chosen, and the refused page's form records once more (AC-3.2)", :aggregate_failures do
+      form = opened(use: "proxy:nonfoil")
+      2.times { send_form(form) }
+
+      again = drawn_form
+      expect(again.last.values_at("zone_id", "use", "quantity", "shown_proxies")).to eq([ main.id.to_s, "proxy:nonfoil", "2", "2" ])
+
+      send_form(again)
+      expect(response).to have_http_status(:see_other)
+      send_form(again)
+      expect(under(:quantity)).to eq([ proxy_changed ])
+      expect(proxies).to eq(4)
+    end
+
+    it "judges the card's proxies over every zone, finish and printing (AC-3.3)", :aggregate_failures do
+      other_printing = create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt", identity: card.identity)).entry
+      sideboard = deck.zone("sideboard")
+      [ { zone: sideboard }, { finish: "foil" }, { entry: other_printing } ].each do |change|
+        form = opened(use: "proxy:nonfoil")
+        record(**change)
+
+        send_form(form)
+        expect(under(:quantity)).to eq([ proxy_changed ]), "after a proxy with #{change.keys.first} changed"
+        send_form(drawn_form)
+        expect(response).to have_http_status(:see_other)
+      end
+    end
+
+    it "refuses a page drawn before a proxy of the card was removed (AC-3.3)", :aggregate_failures do
+      held = record(zone: deck.zone("sideboard"))
+      form = opened(use: "proxy:nonfoil")
+      held.destroy!
+
+      send_form(form)
+
+      expect(under(:quantity)).to eq([ proxy_changed ])
+      expect(proxies).to eq(0)
+    end
+
+    it "does not count free copies, another card's proxies or another account's (AC-3.4)", :aggregate_failures do
+      form = opened(use: "proxy:nonfoil")
+      create(:lot, account:, entry: card, finish: "nonfoil", quantity: 1)
+      record(entry: create(:mtg_printing, finishes: %w[nonfoil]).entry)
+      stranger = create(:user).account
+      record(to: stranger, zone: create(:deck, account: stranger).zone("main"))
+
+      send_form(form)
+
+      expect(response).to have_http_status(:see_other)
+    end
+
+    it "does not check a send that shows nothing (AC-3.5)", :aggregate_failures do
+      action, fields = opened(use: "proxy:nonfoil")
+
+      2.times { send_form([ action, fields.except("shown_proxies") ]) }
+
+      expect(response).to have_http_status(:see_other)
+      expect(proxies).to eq(4)
+    end
+
+    it "shows only the proxy sentence for a number or a finish the write would refuse (AC-3.6)", :aggregate_failures do
+      action, fields = opened(use: "proxy:nonfoil")
+      stale = fields.merge("shown_proxies" => "9")
+
+      send_form([ action, stale.merge("quantity" => "0") ])
+      expect(errors).to eq([ proxy_changed ])
+      send_form([ action, stale.merge("use" => "proxy:etched") ])
+      expect(errors).to eq([ proxy_changed ])
+      expect(proxies).to eq(0)
+    end
+
+    it "judges the count as the write reads it (AC-1.8)", :aggregate_failures do
+      form = opened(use: "proxy:nonfoil")
+      before_the_write(Deck::Proxy, :transaction) { record(quantity: 2) }
+
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ proxy_changed ])
+      expect(proxies).to eq(2)
+    end
+  end
 end
 # rubocop:enable RSpec/MultipleMemoizedHelpers
