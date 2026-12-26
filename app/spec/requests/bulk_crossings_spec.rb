@@ -727,4 +727,166 @@ RSpec.describe "Moving the selected lots to the other collection", type: :reques
       expect(state).to eq(after)
     end
   end
+
+  describe "the action in bulk mode (Story 1)" do
+    before { sign_in_as(member) }
+
+    def bulk_buttons = page_html.css(".c-bulkbar button").map(&:text)
+
+    def bar_of(*actions) = [ *actions, *actions, "Done" ]
+
+    # A page's ticks, then the pressed control, sent as the bulk table sends them.
+    def press(*lots, go: "move_collection", page: nil, **extra)
+      post collection_selection_path, params: drawn
+      patch collection_selection_path, params: { go:, q: "", rendered_q: "", rendered_location: "", all_rendered: "0", page:,
+        shown_ids: lots.map(&:id), ticked_ids: lots.map(&:id), **extra, **drawn }.compact
+    end
+
+    def expect_the_bulk_table_to_say(sentence)
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(alerts).to eq([ sentence ])
+      expect(page_html.at_css(".c-bulkbar")).to be_present
+    end
+
+    it "offers the action after Move to…, before Remove, in the bar and the menu (AC-1.1, AC-1.2)", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- the bar read in both collections
+      create(:location, account:)
+      create(:location, account: shared)
+      owned("Card A")
+      owned("House Card", holder: shared)
+
+      post collection_selection_path, params: drawn
+      get collection_path(bulk: 1)
+      expect(bulk_buttons).to eq(bar_of("Set condition…", "Move to…", "Move to household…", "Remove"))
+      expect(field_of_bulk_form("kind")).to eq("personal")
+
+      use_household_collection(member)
+      post collection_selection_path, params: drawn
+      get collection_path(bulk: 1)
+      expect(bulk_buttons).to eq(bar_of("Set condition…", "Move to…", "Move to my collection…", "Remove"))
+      expect(field_of_bulk_form("kind")).to eq("shared")
+
+      added = page_html.css(".c-bulkbar button[value=move_collection]")
+      expect(added.map { [ it["type"], it["name"], it["form"] ] }).to eq([ %w[submit go bulk] ] * 2)
+      expect(added.map { it["class"] }).to eq([ "c-btn c-btn--secondary c-btn--sm", "c-menu__item" ])
+    end
+
+    def field_of_bulk_form(name) = page_html.at_css(%(form#bulk input[name="#{name}"]))&.[]("value")
+
+    it "offers it after Set condition… when the collection has no place (AC-1.3)" do
+      owned
+      post collection_selection_path, params: drawn
+
+      get collection_path(bulk: 1)
+
+      expect(bulk_buttons).to eq(bar_of("Set condition…", "Move to household…", "Remove"))
+    end
+
+    it "records the ticks and opens the move page (AC-1.5)", :aggregate_failures do
+      lot = owned(quantity: 2)
+
+      press(lot, page: 3)
+
+      expect(response).to have_http_status(:see_other).and redirect_to(new_collection_crossing_path(page: 3))
+      follow_redirect!
+      expect(heading).to eq("Move 2 items to the household collection")
+    end
+
+    it "answers nothing selected, and a selection all gone, with 422 on the bulk table (AC-1.6)", :aggregate_failures do
+      mine, theirs = owned("Card A"), owned("House Card", holder: shared)
+      owned("Card B") # something stays, so that each bulk table is drawn with its bar
+      owned("House Keeper", holder: shared)
+
+      { mine => "None of the selected items are in your collection any more.",
+        theirs => "None of the selected items are in the household collection any more." }.each do |lot, gone|
+        lot.account.shared? ? use_household_collection(member) : use_own_collection(member)
+        press
+        expect_the_bulk_table_to_say("Select at least one item.")
+
+        post collection_selection_path, params: drawn
+        lot.destroy!
+        patch collection_selection_path, params: { go: "move_collection", rendered_q: "", rendered_location: "", all_rendered: "0",
+          shown_ids: [ lot.id ], ticked_ids: [ lot.id ], **drawn }
+        expect_the_bulk_table_to_say(gone)
+      end
+    end
+
+    it "answers nothing selected when only borrowed copies match (AC-5.10)", :aggregate_failures do
+      lend_to_zone(member, create(:deck, account:), "main")
+      use_household_collection(member)
+      before = state.first(4)
+
+      press(all: "1", header_toggled: "1")
+
+      expect_the_bulk_table_to_say("Select at least one item.")
+      expect(state.first(4)).to eq(before)
+    end
+
+    it "asks the same number of queries whatever is selected (NFR)" do
+      lots = Array.new(20) { owned("Card #{it}") }
+      tick(lots.first)
+      get collection_path(bulk: 1) # warm
+      few = count_queries { get collection_path(bulk: 1) }
+      tick(*lots)
+
+      expect(count_queries { get collection_path(bulk: 1) }).to eq(few)
+    end
+
+    it "moves from ticks to line with plain form posts (AC-6.1)", :aggregate_failures do
+      shelf = create(:location, account: shared, name: "Shelf box")
+      lot = owned(quantity: 2)
+
+      press(lot)
+      follow_redirect!
+      form = page_html.at_css("main form.c-form")
+      hidden = form.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] }
+      post form["action"], params: { **hidden, move: { location_id: shelf.id.to_s } }
+      follow_redirect!
+
+      expect(texts("#status .c-status__message")).to eq([ "Moved 2 items to the household collection, Shelf box." ])
+      expect(shared.lots.where(location: shelf).sum(:quantity)).to eq(2)
+    end
+  end
+
+  describe "bulk mode where households do not show (AC-1.4)" do
+    # What the bulk table offers +user+, and what a submission asking for the move does.
+    def expect_no_move(user)
+      lot = create(:lot, account: user.account, quantity: 2)
+      sign_in_as(user)
+      post collection_selection_path
+
+      get collection_path(bulk: 1)
+      expect(page_html.css(".c-bulkbar button").map(&:text)).to eq([ "Set condition…", "Remove", "Set condition…", "Remove", "Done" ])
+
+      patch collection_selection_path, params: { go: "move_collection", rendered_q: "", rendered_location: "", all_rendered: "0",
+        shown_ids: [ lot.id ], ticked_ids: [ lot.id ] }
+      expect(response).to have_http_status(:see_other).and redirect_to(collection_path(bulk: 1))
+      expect(BulkSelection.find_by!(account: user.account).copies).to eq(2)
+      expect(lot.reload.account).to eq(user.account)
+    end
+
+    it "offers nothing to a person alone, and treats the value as navigation", :aggregate_failures do
+      expect_no_move(create(:user))
+    end
+
+    it "offers nothing to a household of one with an empty household collection", :aggregate_failures do
+      owner, leaver = household_of_two
+      leaver.destroy!
+
+      expect_no_move(owner)
+    end
+
+    # The layout asks whether households show on every page of a collection, once; bulk mode's asking adds nothing.
+    it "asks no added query for a person alone (NFR)" do
+      user = sign_in_as(create(:user))
+      create(:lot, account: user.account)
+      post collection_selection_path
+      memberships_read = lambda do |path|
+        recorder = StatementRecorder.new
+        ActiveSupport::Notifications.subscribed(recorder, StatementRecorder::EVENTS) { get path }
+        recorder.statements.count { it.sql.include?("memberships") }
+      end
+
+      expect(memberships_read.call(collection_path(bulk: 1))).to eq(memberships_read.call(collection_path(view: "table")))
+    end
+  end
 end

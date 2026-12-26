@@ -79,7 +79,7 @@ RSpec.describe "What other pages say and read of a household", type: :request do
 
   # Spec 123 replaces spec 120 AC-3.8 for households that show: the account menu has its "Working in:" line and every page of
   # a collection the switch. The household's own page is no page of a collection. Of moving between the two, a card's page
-  # offers one lot's (spec 139 AC-1.1), from its row menu.
+  # offers one lot's (spec 139 AC-1.1), from its row menu, and the bulk table a selection's, as a button (spec 140 AC-1.1).
   def expect_switch_and_working_line(path, bar:)
     get path
     expect(response).to have_http_status(:ok), "#{path} answered #{response.status}"
@@ -99,7 +99,7 @@ RSpec.describe "What other pages say and read of a household", type: :request do
       pages_of(user).each { expect_switch_and_working_line(it, bar: it != household_path) }
 
       get collection_path(view: "table", bulk: 1)
-      expect(response.body).to include("Move to…") # between locations, which stays
+      expect(response.body).to include("Move to…", "Move to household…") # between locations, which stays, and across
     end
 
     delete session_path

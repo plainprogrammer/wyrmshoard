@@ -4,7 +4,7 @@
 class Collections::SelectionsController < ApplicationController
   include CollectionListing
 
-  ACTIONS = %w[set_condition move remove].freeze
+  ACTIONS = %w[set_condition move move_collection remove].freeze
 
   def create
     query = CollectionFilter.normalize(params[:q])
@@ -40,9 +40,15 @@ class Collections::SelectionsController < ApplicationController
       redirect_to helpers.collection_listing_path(query:, location:, sort:), status: :see_other
     end
 
-    # "Move to…" is offered only while the account has a place or a zone; asked for without one it is a navigation (spec 041
-    # AC-1.2; spec 065 decision 3).
-    def offered?(action) = action != "move" || Location::Choices.new(Current.account).any?
+    # "Move to…" is offered only while the account has a place or a zone (spec 041 AC-1.2; spec 065 decision 3), and the move
+    # to the other collection only while households show (spec 140 decision 11). Asked for without that, each is a navigation.
+    def offered?(action)
+      case action
+      when "move" then Location::Choices.new(Current.account).any?
+      when "move_collection" then Current.households_show?
+      else true
+      end
+    end
 
     def act(selection, query, location, sort)
       page = params[:page].presence
@@ -50,6 +56,7 @@ class Collections::SelectionsController < ApplicationController
         path = case params[:go]
         when "remove" then new_collection_bulk_removal_path(page:)
         when "move" then new_collection_move_path(page:)
+        when "move_collection" then new_collection_crossing_path(page:)
         else new_collection_condition_change_path(page:)
         end
         redirect_to path, status: :see_other
