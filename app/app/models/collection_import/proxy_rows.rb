@@ -1,7 +1,7 @@
 # Reads a version 4 file's proxies, one row at a time, as `CollectionImport` reads its lots (spec 068 decision 18): a problem under
-# `/proxies/N` is a problem row of that proxy and never a refusal of the file; a `proxies` that isn't a list is refused with the
-# header's problems. Included by `CollectionImport`, whose private helpers it shares (`entries_for`, `registered?`, `problem`,
-# `field_reason`, `file_deck_formats`, `zone_name`); its constants are named in full (`CollectionImport::Problem`) because the
+# `/proxies/N` is a problem row of that proxy, not a refusal of the file (past `ExportFormat::Rules::MOST_BAD_ROWS` rows the
+# schema refuses, the file is refused whole, spec 147); a `proxies` that isn't a list is refused with the header's problems. Included by `CollectionImport`, whose private helpers it shares (`entries_for`, `registered?`, `problem`,
+# `field_reason`, `file_deck_formats`, `deck_place_label`); its constants are named in full (`CollectionImport::Problem`) because the
 # compact module name leaves `CollectionImport` out of the lexical scope.
 #
 # The rules, each with its home: the schema's keywords, `duplicate_proxy` and `unknown_location` are the format's
@@ -10,7 +10,7 @@
 # never compares a proxy's collectible type with its deck's (decision 19).
 # @see file:data-portability.md
 module CollectionImport::ProxyRows
-  PROXY_ROW = %r{\A/proxies/(\d+)(?:/(.+))?\z}
+  PROXY_ROW = %r{\A/proxies/(\d+)(?:/(.+))?\z}m
   DUPLICATE_PROXY_OF = "Same deck, zone, card and finish as proxy %d".freeze
   DUPLICATE_PROXY = "Same deck, zone, card and finish as an earlier proxy".freeze
 
@@ -26,17 +26,19 @@ module CollectionImport::ProxyRows
     # The finish the file gives, when it is text.
     def finish = (proxy["finish"] if proxy.is_a?(Hash) && proxy["finish"].is_a?(String))
 
-    # The card's name as the file writes it, when it is text.
+    # The card's name as the file writes it, when it is text, cut for a list.
     def name = text(entry["name"])
 
-    # What the file says the row is, for a list (`import_proxy_line`'s keywords).
-    def described = { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]), finish:, place: }
+    # What the file says the row is, for a list (`import_proxy_line`'s keywords), each text cut (`ExportFormat::Rules.listed`).
+    def described
+      { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]), finish: text(finish), place: }
+    end
 
     # The file's entry object, or an empty one when it isn't.
     def entry = proxy.is_a?(Hash) && proxy["entry"].is_a?(Hash) ? proxy["entry"] : {}
 
     private
-      def text(value) = (value if value.is_a?(String))
+      def text(value) = ExportFormat::Rules.listed(value)
   end
 
   private
@@ -60,7 +62,7 @@ module CollectionImport::ProxyRows
     def proxy_place_label(proxy)
       return unless proxy.is_a?(Hash) && proxy["deck"].is_a?(String) && proxy["zone"].is_a?(String)
 
-      Location::Placement.label(zone_name({ "deck" => proxy["deck"], "zone" => proxy["zone"] }) || proxy["zone"], proxy["deck"])
+      deck_place_label(proxy["deck"], proxy["zone"])
     end
 
     def describe_proxy_problem(item, earlier, proxy)

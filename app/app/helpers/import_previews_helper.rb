@@ -6,7 +6,16 @@ module ImportPreviewsHelper
   # A price the file doesn't write in the format's form is shown as the file gives it.
   # From version 3 a lot in a location ends "in <location>" (spec 032 AC-10.9). The price is in `currency`, a
   # WyrmsHoard::Currency::Unit: the account's for a held lot, the file's for a file's row (spec 038 decision 8).
+  # Each value is cut first (`ExportFormat::Rules.listed`), as in the two lines below (spec 147 AC-1.7).
+  #
+  # @param price_paid [String, nil] the price as the format writes it, or as the file gives it
+  # @param currency [WyrmsHoard::Currency::Unit]
+  # @param location [String, nil] the place's label
+  # @param borrowed [String, nil] "Borrowed by Sam", for a borrowed lot
+  # @return [String]
   def import_lot_line(set_code:, collector_number:, language:, finish:, condition:, price_paid:, currency:, location: nil, borrowed: nil)
+    set_code, collector_number, language, finish, condition, price_paid, location, borrowed =
+      cut(set_code, collector_number, language, finish, condition, price_paid, location, borrowed)
     price = price_paid&.match?(PRICE) ? number_to_currency(price_paid, unit: currency.symbol) : price_paid
     [ [ set_code&.upcase, collector_number ].compact.join(" · ").presence, language&.upcase, finish&.humanize, condition&.humanize, price,
       ("in #{location}" if location), borrowed ].compact.join(" · ")
@@ -14,7 +23,11 @@ module ImportPreviewsHelper
 
   # Set code and number, language, finish and place of a proxy as the preview writes it: "MH2 · 138 · EN · Foil · in Izzet Tempo › Main".
   # Takes the keywords a proxy's `described` gives, a held proxy's and a file row's alike (spec 068 AC-7.6, AC-7.7).
+  #
+  # @param place [String, nil] "Deck › Zone"
+  # @return [String]
   def import_proxy_line(set_code:, collector_number:, language:, finish:, place:)
+    set_code, collector_number, language, finish, place = cut(set_code, collector_number, language, finish, place)
     [ [ set_code&.upcase, collector_number ].compact.join(" · ").presence, language&.upcase, finish&.humanize, ("in #{place}" if place) ].compact.join(" · ")
   end
 
@@ -26,6 +39,7 @@ module ImportPreviewsHelper
   # @param any_finish [Boolean] whether it takes any finish; a file row whose finish isn't text has neither it nor a finish
   # @return [String]
   def import_wish_line(set_code:, collector_number:, language:, finish:, any_finish:, any_printing:)
+    set_code, collector_number, language, finish = cut(set_code, collector_number, language, finish)
     named = any_printing ? "Any printing" : [ set_code&.upcase, collector_number, language&.upcase ].compact.join(" · ").presence
     [ named, any_finish ? "Any finish" : finish&.humanize ].compact.join(" · ")
   end
@@ -86,6 +100,8 @@ module ImportPreviewsHelper
   end
 
   private
+    def cut(*values) = values.map { ExportFormat::Rules.listed(it) }
+
     def import_removed_places_and_decks(plan)
       parts = []
       parts << pluralize(number_with_delimiter(plan.locations.removed.size), "location") if plan.locations.removes?

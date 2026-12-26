@@ -1,4 +1,5 @@
 require "json_schemer"
+require "strscan"
 
 # The export format's rules for a well-formed file, versions 1 to 5 (docs/export-format/README.md, specs 017, 029, 032, 062 and 116),
 # as the app applies them when it reads a file (spec 025, ADR 0021). The v<N>.schema.json files beside this file are
@@ -26,18 +27,43 @@ module ExportFormat
     # U+0085 is not among them, so it is text.
     BLANK_NOTE = /\A[\t\n\v\f\r\uFEFF\u2028\u2029\p{Zs}]*\z/
     TIME = /\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z\z/
-    # The most characters of a row's string that a schema's pattern reads as written; a longer one with no maxLength is stood
-    # in for (`bounded`). A pattern's cost grows with the string and has the regexp timeout (1 s) to fit in: 30,000,000
-    # characters pass it on a slow machine. This is far under it, and far over what a card, a price or a time writes.
+    # The most characters of a string that a schema's pattern reads as written; a longer one with no maxLength is stood in
+    # for (`bounded`). A pattern's cost grows with the string and has the regexp timeout (1 s) to fit in: 30,000,000
+    # characters pass it on a slow machine. This is far under it, and far over what a card, a price or a time writes. It is
+    # also the longest source id the reader looks up and the most of a value a list writes (`listed`; spec 147).
     LONGEST_PATTERNED = 1_000
     # The characters the schemas' `\S` counts as space, as `String#count` reads a set: json_schemer's reading of ECMA-262's (a
     # spec keeps them equal). U+2028 is not among them there, so it is text here.
     SPACES = "\t\n\v\f\r \u00A0\u1680\u2000-\u200A\u2029\u202F\u205F\u3000\uFEFF".freeze
-    # For each pattern of a row's field with no maxLength: a short string the pattern judges as it judges a long one, found
+    # The longest number a file is read with, in characters, its sign, point and exponent among them. No field of the format
+    # needs more than a few dozen, and `JSON.parse` converts a number before any rule can read it, at a cost that grows with
+    # its square where Ruby has no GMP (spec 147 AC-1.8).
+    LONGEST_NUMBER = 1_000
+    # The most characters of a key that no field names, and the most such keys of one object, that the schema is handed: a
+    # key is written into the pointer and the reason of its problem (spec 147 AC-1.4). No schema's maxLength is under
+    # LONGEST_KEY, so no string that short is ever bounded.
+    LONGEST_KEY = 60
+    MOST_UNKNOWN_KEYS = 10
+    # The most rows, of every list together, that a file may have the schema refuse before it is refused whole (spec 147
+    # AC-1.16): ten times what a list of the preview writes, and far more than a hand-edited file gets wrong. Each such row's
+    # problems are held until the page is drawn.
+    MOST_BAD_ROWS = 1_000
+    # The most objects and arrays a file is read with (spec 147 AC-1.17): `JSON.parse` builds every one before a rule can
+    # count rows. An export of a size the reader takes holds far fewer.
+    MOST_CONTAINERS = 1_000_000
+    # Each list of rows the schema checks one at a time: its `$defs` name and the version that brought it.
+    ROW_LISTS = { "lots" => [ "lot", 1 ], "proxies" => [ "proxy", 4 ], "wishes" => [ "wish", 5 ] }.freeze
+    # The keys that make a lot's location a borrowed one. A version before 5 names neither, and they are always among the
+    # keys kept, so that the identity and the location rules see that such a key failed.
+    BORROWED_KEYS = %w[borrowed_by from].freeze
+    # What `limit_passed` reads after a number's first digit: never more than it takes to tell that the number is too long.
+    NUMBER_REST = /[0-9.eE+\-]{0,#{LONGEST_NUMBER}}/
+    # For each pattern of a field with no maxLength: a short string the pattern judges as it judges a long one, found
     # without running a regexp. The keys are the schemas' `pattern`s; a time is 20 characters, so no long string is one.
     STAND_INS = {
       '\S' => ->(text) { text.count(SPACES) == text.length ? " " : "x" },
       '^(0|[1-9][0-9]*)\.[0-9]{2}$' => ->(text) { price_form?(text) ? "1.00" : "x" },
+      "^[A-Z]{3}$" => ->(_text) { "x" },
       "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" => ->(_text) { "x" }
     }.freeze
     JSON_TYPES = %w[array boolean integer null number object string].freeze
@@ -89,15 +115,50 @@ module ExportFormat
 
     # The file as data, or the problem that stops it being read: [data, nil] or [nil, problem]. JSON's error message
     # quotes the file, so it is dropped (spec 025 FR-6). A number too large for a float reads as Infinity, which no
-    # JSON text can mean and json_schemer's integer check can't take (FloatDomainError), so it isn't readable JSON.
+    # JSON text can mean and json_schemer's integer check can't take (FloatDomainError), so it isn't readable JSON;
+    # nor is one with a number over LONGEST_NUMBER characters, which is refused before anything converts it, and one with
+    # more than MOST_CONTAINERS objects and arrays is `too_many_values`, refused before anything builds them (spec 147).
     def self.parse(bytes)
       text = bytes.dup.force_encoding(Encoding::UTF_8)
       return [ nil, Problem.new("not_utf8", "") ] unless text.valid_encoding?
+      passed = limit_passed(text)
+      return [ nil, Problem.new(passed, "") ] if passed
 
       data = JSON.parse(text, allow_duplicate_key: false)
       non_finite?(data) ? [ nil, Problem.new("not_json", "") ] : [ data, nil ]
     rescue JSON::ParserError
       [ nil, Problem.new("not_json", "") ]
+    end
+
+    # The rule of the limit that +text+ passes before it is parsed, or nil: `not_json` for a number over LONGEST_NUMBER
+    # characters, `too_many_values` for more than MOST_CONTAINERS objects and arrays, whichever comes first. One pass, from
+    # each quote, digit or opening bracket to the next: a quote starts a string, which is skipped whole, so only what is
+    # outside one is counted. No regexp reads more than one string or one bounded number, so none has the whole file to get
+    # through in the regexp timeout. Text that isn't JSON may be read wrongly here, but it is refused either way.
+    def self.limit_passed(text)
+      scanner = StringScanner.new(text)
+      containers = 0
+      while scanner.skip_until(/["0-9{\[]/)
+        case text.getbyte(scanner.pos - 1)
+        when 34 then skip_string(scanner) # "
+        when 91, 123 # [ {
+          return "too_many_values" if (containers += 1) > MOST_CONTAINERS
+        else
+          sign = scanner.pos > 1 && text.getbyte(scanner.pos - 2) == 45 ? 1 : 0 # -
+          return "not_json" if sign + 1 + scanner.skip(NUMBER_REST) > LONGEST_NUMBER
+        end
+      end
+    end
+
+    # Moves past the rest of a string whose opening quote has been read: past its closing quote, over each escaped character,
+    # or to the end of the text when it isn't closed.
+    def self.skip_string(scanner)
+      while scanner.skip_until(/["\\]/)
+        return if scanner.string.getbyte(scanner.pos - 1) == 34 # "
+
+        scanner.skip(/./m) # the escaped character
+      end
+      scanner.terminate
     end
 
     # Why a file isn't well-formed: an empty list when it is.
@@ -108,9 +169,19 @@ module ExportFormat
 
     # Why parsed data isn't well-formed. Schema problems carry the keyword that failed. The time rules then apply to each
     # time the schema accepted, duplicate_lot to the lots whose identity can be read (spec 025 FR-2), and from version 2
-    # duplicate_location to the locations (from version 4 the decks too) whose name can be read.
-    def self.problems_in(data)
-      found = schema_problems(data, schema_version(data))
+    # duplicate_location to the locations (from version 4 the decks too) whose name can be read. Lists of names over the
+    # limit are cut first, for the schema and every other rule alike (spec 147 AC-1.12).
+    #
+    # @param data [Object] the parsed file
+    # @param most_bad_rows [Integer, nil] the most rows the schema may refuse: past it the only problem is
+    #   `too_many_bad_rows`, no later row is checked and no other rule is judged (spec 147 AC-1.16). Nil, as for the format's
+    #   own readers of it, checks every row.
+    # @return [Array<Problem>]
+    def self.problems_in(data, most_bad_rows: nil)
+      version = schema_version(data)
+      over = data.is_a?(Hash) && names_over_limit?(data, version)
+      data = cut_names(data) if over
+      found = schema_problems(data, version, over, most_bad_rows) or return [ Problem.new("too_many_bad_rows", "") ]
       found + rule_problems(data, found.to_set(&:at))
     end
 
@@ -125,9 +196,13 @@ module ExportFormat
     end
 
     # The sixth identity value, or nil where the version has none or the location is none of a name and (from version 4) an
-    # object. Never raises for a value the schema would have refused: those aren't compared (identity_readable?).
+    # object. A version 4 object is a deck and a zone whatever else it holds. Never raises for a value the schema would have
+    # refused: those aren't compared (identity_readable?).
     def self.place_key(location, version)
-      Location::Placement.file_key(location) if version >= 3 && (location.is_a?(String) || (version >= 4 && location.is_a?(Hash)))
+      return unless version >= 3 && (location.is_a?(String) || (version >= 4 && location.is_a?(Hash)))
+
+      location = location.slice("deck", "zone") if version < 5 && location.is_a?(Hash)
+      Location::Placement.file_key(location)
     end
 
     # Whether the lot at +at+ has an identity to compare: it is an object, and none of its identity fields is among
@@ -136,73 +211,113 @@ module ExportFormat
       lot.is_a?(Hash) && !failed.include?(at) && IDENTITY_FIELDS.none? { |field| failed.include?("#{at}/#{field}") }
     end
 
-    # The schema's problems, in the order a whole-file pass gives them. The lots are checked one at a time against
-    # $defs/lot, each lot's errors mapped before the next lot's (spec 025 decision 13: json_schemer holds a result tree
-    # for everything it validates in one call), from version 4 the proxies the same way against $defs/proxy, after the
-    # lots (spec 068 decision 18), and from version 5 the wishes against $defs/wish, after the proxies (spec 116). The rest
-    # of the file, locations and decks included, is checked with no lots, proxies or wishes; its errors at the root (a missing
-    # key) follow those of the rows, as json_schemer reports what "properties" finds before the root's own "required". Data
-    # that isn't an object, or whose lots aren't an array, is checked whole: no lot is checked then, so its tree is small. A
-    # `proxies` or `wishes` that isn't a list stays in the shell, where the schema names it.
-    def self.schema_problems(data, version)
-      data = bounded_wishes(data, version)
-      return problems_from(schemer(version).validate(data)) unless data.is_a?(Hash) && data["lots"].is_a?(Array)
+    # The schema's problems, in the order a whole-file pass gives them, or nil when more than +most_bad_rows+ rows have one.
+    # The lots are checked one at a time against $defs/lot, each lot's errors mapped before the next lot's (spec 025
+    # decision 13: json_schemer holds a result tree for everything it validates in one call), from version 4 the proxies the
+    # same way against $defs/proxy, after the lots (spec 068 decision 18), and from version 5 the wishes against $defs/wish,
+    # after the proxies (spec 116). The rest of the file, locations and decks included, is checked with no lots, proxies or
+    # wishes; its errors at the root (a missing key) follow those of the rows, as json_schemer reports what "properties"
+    # finds before the root's own "required". A `lots`, `proxies` or `wishes` that isn't a list stays in the shell, where the
+    # schema names it. Data that isn't an object is checked whole. The schema is handed nothing long (`bounded`), a row at a
+    # time, so no row past the limit is copied; +over+ says the lists of names were cut.
+    def self.schema_problems(data, version, over, most_bad_rows)
+      return problems_from(schemer(version).validate(bounded(data, schema(version), version))) unless data.is_a?(Hash)
 
-      over = names_over_limit?(data, version)
-      data = cut_names(data) if over
-      proxies = data["proxies"] if version >= 4 && data["proxies"].is_a?(Array)
-      wishes = data["wishes"] if version >= 5 && data["wishes"].is_a?(Array)
-      shell = data.merge("lots" => [])
-      shell = shell.merge("proxies" => []) if proxies
-      shell = shell.merge("wishes" => []) if wishes
+      lists = ROW_LISTS.filter_map { |key, (_name, since)| [ key, data[key] ] if version >= since && data[key].is_a?(Array) }.to_h
+      shell = bounded(data.merge(lists.transform_values { [] }), schema(version), version)
       root, header = schemer(version).validate(shell).partition { |error| error["data_pointer"].empty? }
-      lots = data["lots"].each_with_index.flat_map { |lot, index| problems_from(lot_schemer(version).validate(lot), "/lots/#{index}") }
-      rows = proxies ? proxies.each_with_index.flat_map { |proxy, index| problems_from(proxy_schemer(version).validate(proxy), "/proxies/#{index}") } : []
-      wished = wishes ? wishes.each_with_index.flat_map { |wish, index| problems_from(wish_schemer(version).validate(wish), "/wishes/#{index}") } : []
-      problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + lots + rows + wished + problems_from(root)
+      rows = row_problems(lists, version, most_bad_rows) or return
+      problems_from(header) + (over ? [ over_limit_problem(version) ] : []) + rows + problems_from(root)
     end
 
-    # The file with the long strings of its wishes bounded, for the schema alone (spec 116 FR-3).
-    def self.bounded_wishes(data, version)
-      return data unless version >= 5 && data.is_a?(Hash) && data["wishes"].is_a?(Array)
+    # The problems of the rows of +lists+, or nil when more than +most_bad_rows+ of them have one.
+    def self.row_problems(lists, version, most_bad_rows)
+      refused = 0
+      lists.each_with_object([]) do |(list, rows), found|
+        name = ROW_LISTS.fetch(list).first
+        schemer = public_send(:"#{name}_schemer", version)
+        definition = referenced("#/$defs/#{name}", version)
+        rows.each_with_index do |row, index|
+          errors = schemer.validate(bounded(row, definition, version)).to_a
+          next if errors.empty?
+          return if most_bad_rows && (refused += 1) > most_bad_rows
 
-      wish = schema(version).dig("$defs", "wish")
-      data.merge("wishes" => data["wishes"].map { |row| bounded(row, wish, version) })
+          found.concat(problems_from(errors, "/#{list}/#{index}"))
+        end
+      end
     end
 
-    # For the schema alone: +value+ with each string too long for a pattern replaced by a short one. json_schemer runs a
-    # pattern whatever maxLength said, so a string over its maxLength is cut to one character more: it still fails maxLength,
-    # and its pattern judges what is left, which need not be what it would say of the whole. A string with no maxLength over
-    # LONGEST_PATTERNED gets its pattern's stand-in, which the pattern judges as it would the string. The file's own values
-    # are untouched, so whatever reads them afterwards (the rules a schema can't state, the reader, a list) bounds what it
-    # reads itself.
+    # For the schema alone: +value+ with nothing long in it, and +value+ itself, not a copy, where nothing of it was long, so
+    # that an honest file costs next to nothing more. json_schemer runs a pattern whatever maxLength said, so a
+    # string over its maxLength is replaced by one just over it that every pattern accepts: it fails for its length and
+    # nothing else. A string with no maxLength over LONGEST_PATTERNED gets its pattern's stand-in, which the pattern judges
+    # as it would the string. A key that no field names is cut to LONGEST_KEY, and only MOST_UNKNOWN_KEYS of an object are
+    # kept. The file's own values are untouched, so whatever reads them afterwards (the rules a schema can't state, the
+    # reader, a list) bounds what it reads itself.
     #
-    # @param value [Object] a row of the file, or a value in one
-    # @param definition [Hash] the part of the version's schema that judges it
+    # @param value [Object] the file, a row of it, or a value in one
+    # @param definition [Hash, Boolean, nil] the part of the version's schema that judges it
     # @param version [Integer]
-    # @return [Object] +value+, or a copy of it with the long strings replaced
+    # @return [Object] +value+, or a copy of it with what was long replaced
     # @raise [KeyError] for a long string under a pattern that has neither a maxLength nor a stand-in
     def self.bounded(value, definition, version)
-      definition = schema(version).dig(*definition["$ref"].delete_prefix("#/").split("/")) if definition["$ref"]
+      return value if value.is_a?(String) && value.length <= LONGEST_KEY
+      return value unless definition.is_a?(Hash)
+
+      definition = referenced(definition["$ref"], version) if definition["$ref"]
       case value
-      when Hash
-        properties = definition.fetch("properties", {})
-        value.reduce(value) do |copy, (key, item)|
-          short = properties.key?(key) ? bounded(item, properties[key], version) : item
-          short.equal?(item) ? copy : copy.merge(key => short)
-        end
+      when Hash then bounded_object(value, field_definitions(definition), version)
+      when Array
+        items = value.map { |item| bounded(item, definition["items"], version) }
+        items.each_with_index.all? { |item, index| item.equal?(value[index]) } ? value : items
       when String then short_enough(value, definition)
       else value
       end
     end
 
+    # The definition a `$ref` of the version's schema points at, looked up once.
+    def self.referenced(ref, version) = ((@referenced ||= {})[version] ||= {})[ref] ||= schema(version).dig(*ref.delete_prefix("#/").split("/"))
+
+    # The fields a schema's object names, in its `properties` and in those of its `then` and `else`, gathered once for each
+    # definition (the schemas are loaded once, so a definition is one object).
+    def self.field_definitions(definition)
+      (@field_definitions ||= {}.compare_by_identity)[definition] ||=
+        definition.values_at("then", "else").compact.reduce(definition.fetch("properties", {})) do |fields, branch|
+          fields.merge(branch.fetch("properties", {})) { |_key, one, other| one.is_a?(Hash) ? one : other }
+        end
+    end
+
+    # +object+ as `bounded` hands it to the schema, +fields+ being those the schema names.
+    def self.bounded_object(object, fields, version)
+      return object if as_it_is?(object, fields, version)
+
+      room = MOST_UNKNOWN_KEYS - BORROWED_KEYS.count { |key| object.key?(key) && !fields.key?(key) }
+      object.each_with_object({}) do |(key, item), kept|
+        if fields.key?(key)
+          kept[key] = bounded(item, fields[key], version)
+        elsif BORROWED_KEYS.include?(key) || (room -= 1) >= 0
+          kept[cut_key(key)] = item
+        end
+      end
+    end
+
+    # Whether +object+ holds only fields the schema names, none with anything long in it. It allocates nothing of its own.
+    def self.as_it_is?(object, fields, version)
+      object.each_pair { |key, item| return false unless fields.key?(key) && bounded(item, fields[key], version).equal?(item) }
+      true
+    end
+
+    # A key as the schema, and so a problem's pointer, holds it.
+    def self.cut_key(key) = key.length > LONGEST_KEY ? "#{key[0, LONGEST_KEY]}…" : key
+
     # +text+ as `bounded` hands it to the schema.
     def self.short_enough(text, definition)
-      pattern, longest = definition.values_at("pattern", "maxLength")
-      return text unless pattern
-      return text.length > longest ? text[0, longest + 1] : text if longest
+      pattern = definition["pattern"]
+      longest = definition["maxLength"]
+      return text.length > longest ? "x" * (longest + 1) : text if longest
+      return text unless pattern && text.length > LONGEST_PATTERNED
 
-      text.length > LONGEST_PATTERNED ? STAND_INS.fetch(pattern).call(text) : text
+      STAND_INS.fetch(pattern).call(text)
     end
 
     # Whether +text+, longer than LONGEST_PATTERNED, has the form of a price: digits with no leading zero, a point and two
@@ -210,6 +325,13 @@ module ExportFormat
     def self.price_form?(text)
       text[-3] == "." && !text.start_with?("0") && [ text[0...-3], text[-2..] ].all? { |digits| digits.count("^0-9").zero? }
     end
+
+    # The first LONGEST_PATTERNED characters of a file's string, nil for any other value: what a list writes of it, since the
+    # text helpers that write it use regexps with the same timeout to fit in as a schema's pattern (spec 147 AC-1.7).
+    #
+    # @param value [Object] a value of the file, or of a held record
+    # @return [String, nil]
+    def self.listed(value) = (value[0, LONGEST_PATTERNED] if value.is_a?(String))
 
     # Whether the file lists more names than it may, so that only the first MAX_LOCATIONS of each list are checked and what
     # a hostile file costs doesn't grow with the lists (spec 029 review M1; the validator holds a result tree, and every
@@ -261,7 +383,7 @@ module ExportFormat
         .flat_map { |group| group.drop(1).map { |_lot, index| Problem.new("duplicate_lot", "/lots/#{index}") } }
       proxies = version >= 4 && data["proxies"].is_a?(Array) ? data["proxies"].each_with_index.select { |proxy, _index| proxy.is_a?(Hash) } : []
       long + not_times + backwards + repeats + unlisted_places(data, lots, failed, version) + (version >= 2 ? repeated_locations(data, failed, version) : []) +
-        repeated_proxies(proxies, failed) + unlisted_proxy_decks(data, proxies, failed) + repeated_wishes(data, failed, version)
+        repeated_proxies(proxies, failed) + (version >= 4 ? unlisted_proxy_decks(data, proxies, failed) : []) + repeated_wishes(data, failed, version)
     end
 
     # The decks whose well-formed name is over MAX_LENGTH code points once normalised (NFC): U+0344 and others decompose to
@@ -294,18 +416,19 @@ module ExportFormat
       lots.filter_map do |lot, index|
         location = lot["location"]
         at = "/lots/#{index}/location"
-        name, keys = named_by(location, places, decks)
+        name, keys = named_by(location, places, decks, version)
         next unless name && keys && !location_failed?(location, at, failed)
 
         Problem.new("unknown_location", at) unless keys.include?(Location::Name.key(Location::Name.normalise(name)))
       end
     end
 
-    # The name a lot's location refers to, and the keys of the list it has to be in; nil when it refers to none.
-    def self.named_by(location, places, decks)
+    # The name a lot's location refers to, and the keys of the list it has to be in; nil when it refers to none. Only version
+    # 5 has a borrowed lot, whose name is its source's.
+    def self.named_by(location, places, decks, version)
       case location
       when String then [ location, places ]
-      when Hash then Location::Placement.borrowed?(location) ? [ location["from"], places ] : [ location["deck"], decks ]
+      when Hash then version >= 5 && Location::Placement.borrowed?(location) ? [ location["from"], places ] : [ location["deck"], decks ]
       end
     end
 
@@ -313,12 +436,14 @@ module ExportFormat
     def self.listed_keys(data, list, failed, version)
       return unless data[list].is_a?(Array) && !failed.include?("/#{list}")
 
-      data[list].filter_map { |item| place_key(item["name"], version) if item.is_a?(Hash) }.to_set
+      names = data[list].filter_map { |item| item["name"] if item.is_a?(Hash) }
+      # A name written longer than a name may be fails the schema, which refuses the file, so none is normalised here.
+      names.reject { |name| name.is_a?(String) && name.length > Location::Name::MAX_LENGTH }.filter_map { |name| place_key(name, version) }.to_set
     end
 
     # Whether the location at +at+ is one of the failed pointers, or (an object) has a failed deck, zone or other key.
     def self.location_failed?(location, at, failed)
-      failed.include?(at) || (location.is_a?(Hash) && (location.keys | %w[deck zone]).any? { |key| failed.include?("#{at}/#{key}") })
+      failed.include?(at) || (location.is_a?(Hash) && (location.keys | %w[deck zone]).any? { |key| failed.include?("#{at}/#{cut_key(key)}") })
     end
 
     # The locations, then (from version 4) the decks, whose comparison key an earlier one already has (spec 029 decision 9,
@@ -406,11 +531,11 @@ module ExportFormat
       text unless text.match?(BLANK_NOTE)
     end
 
-    # A wish's `changed_at` as a file writes it (spec 116 FR-2): the later of its two times, as the format refuses a change
-    # before the addition and a stored wish can hold one (applied with times in the future and then edited, or a clock set
-    # back), so no stored times make its own account's file ill-formed.
+    # A wish's or a lot's `changed_at` as a file writes it (spec 116 FR-2, spec 147 AC-2.1): the later of its two times, as
+    # the format refuses a change before the addition and a stored row can hold one (applied with times in the future and
+    # then edited, or a clock set back), so no stored times make its own account's file ill-formed.
     #
-    # @param added [Time] when the stored wish was added
+    # @param added [Time] when the stored row was added
     # @param changed [Time] when it was last changed
     # @return [Time]
     def self.written_changed_at(added, changed) = [ added, changed ].max
@@ -447,7 +572,9 @@ module ExportFormat
       Date.valid_date?(year, month, day) && hour < 24 && minute < 60 && second < 60
     end
 
-    private_class_method :non_finite?, :schema_problems, :bounded_wishes, :bounded, :short_enough, :price_form?, :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
+    private_class_method :non_finite?, :limit_passed, :skip_string, :schema_problems, :row_problems, :bounded, :referenced, :field_definitions, :bounded_object, :as_it_is?,
+                         :cut_key, :short_enough, :price_form?,
+                         :names_over_limit?, :cut_names, :over_limit_problem, :problems_from, :rule_problems, :long_deck_names, :unlisted_places,
                          :listed_keys, :named_by, :location_failed?, :place_key, :repeated_locations, :repeated_proxies, :unlisted_proxy_decks, :repeated_wishes,
                          :changed_before_added?, :moment?
   end

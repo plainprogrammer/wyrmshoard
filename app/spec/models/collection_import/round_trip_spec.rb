@@ -250,4 +250,48 @@ RSpec.describe "Export and import round trip", type: :model do
       end
     end
   end
+
+  # Spec 147 Story 2: a change time before the added time, which a file applied with times in the future and then edited,
+  # or a clock set back, leaves stored.
+  describe "a lot stored as changed before it was added" do
+    let(:backwards) { { added_at: "2026-05-02T00:00:00Z", changed_at: "2026-05-01T00:00:00Z" } }
+
+    def preview(account, user, data) = CollectionImport.new(account:, user:, file: StringIO.new(JSON.generate(data)))
+
+    it "is exported as changed when it was added (spec 147 AC-2.1)" do
+      held_lot(target.account, import_printing, quantity: 1, **backwards)
+
+      expect(export(target)["lots"].map { it.values_at("added_at", "changed_at") }).to eq([ [ "2026-05-02T00:00:00Z" ] * 2 ])
+    end
+
+    it "previews back as nothing to change (spec 147 AC-2.2)", :aggregate_failures do
+      held_lot(source.account, import_printing, quantity: 1, **backwards)
+
+      import = preview(source.account, source, export(source))
+
+      expect(import.problem_rows).to eq([])
+      expect(import.plan.nothing_to_change?).to be(true)
+    end
+
+    it "previews back into a household collection as nothing to change (spec 147 AC-2.2)", :aggregate_failures do
+      shared = source.membership.household.ensure_shared_account!
+      held_lot(shared, import_printing, quantity: 1, **backwards)
+
+      import = preview(shared, source, export(source, account: shared))
+
+      expect([ import.refused?, import.problem_rows ]).to eq([ false, [] ])
+      expect(import.plan.nothing_to_change?).to be(true)
+    end
+
+    it "leaves a household's file well-formed when the lot is borrowed (spec 147 AC-2.3)", :aggregate_failures do
+      shared = source.membership.household.ensure_shared_account!
+      loan = create(:loan, member: source)
+      held_lot(shared, import_printing, quantity: 1, location: loan.location, **backwards)
+
+      data = export(source, account: shared)
+
+      expect(data["lots"].map { it["location"] }).to eq([ { "borrowed_by" => source.name, "from" => nil } ])
+      expect(ExportFormat::Rules.problems(JSON.generate(data))).to eq([])
+    end
+  end
 end

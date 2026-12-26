@@ -11,7 +11,9 @@
 # `borrowed_file`, a file with a borrowed lot in a collection of one's own, or, in a household collection, `borrowed_copies`,
 # any file while it lends, and `borrowed_cap`, a file that lends more of one card than the cap. The apply judges them again
 # ({#replan}), with `deck_borrows` for a deck or zone it would remove while it borrows. Nothing an import does changes a loan
-# (spec 142 decision 13).
+# (spec 142 decision 13). The reader's own limits sit among the header's (spec 147): the file's size, then its objects and
+# arrays, before it is parsed (AC-1.17), and the rows the schema refuses, after the export and version checks and before
+# well-formedness (AC-1.16).
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
@@ -20,7 +22,8 @@ class CollectionImport
   MAX_BYTES = 32_000_000
   LIST_LIMIT = 100
   BATCH_SIZE = 1_000
-  ROW = %r{\A/lots/(\d+)(?:/(.+))?\z}
+  # A problem's pointer into a lot. It reads any field name, a line break in it too (spec 147 AC-1.15).
+  ROW = %r{\A/lots/(\d+)(?:/(.+))?\z}m
   # What a held lot is read from, before its place's columns (`Lot::PLACE_COLUMNS`, pluck them after these).
   LOT_COLUMNS = [ "lots.id", "catalog_entries.collectible_type", "catalog_entries.external_key", "lots.finish", "lots.condition",
     "lots.price_paid_cents", "lots.quantity", "lots.created_at", "lots.updated_at", "catalog_entries.name",
@@ -34,6 +37,10 @@ class CollectionImport
   NO_FILE = "Choose an export file to preview.".freeze
   TOO_LARGE = "This file is larger than 32 MB, so it can't be an export Wyrm's Hoard reads.".freeze
   NOT_JSON = "This file isn't a Wyrm's Hoard export: it isn't readable JSON.".freeze
+  # This reader's limits beside MAX_BYTES, not rules of the format (spec 147 AC-1.16, AC-1.17): the numbers are
+  # `ExportFormat::Rules::MOST_CONTAINERS` and `MOST_BAD_ROWS`.
+  TOO_MANY_VALUES = "This file holds more than 1,000,000 objects and lists, so it can't be an export Wyrm's Hoard reads.".freeze
+  TOO_MANY_BAD_ROWS = "This file isn't a well-formed export: more than 1,000 of its rows have problems.".freeze
   NOT_AN_EXPORT = "This file isn't a Wyrm's Hoard export.".freeze
   NO_VERSION = "This file doesn't say which version of the export format it follows.".freeze
   DUPLICATE_OF = "Same card, finish, condition and price as row %d".freeze
@@ -106,7 +113,8 @@ class CollectionImport
 
     def name = text(entry["name"])
 
-    # What the file says the row is, using only the values it gives as strings (decision 9).
+    # What the file says the row is, using only the values it gives as strings (decision 9), each cut for a list
+    # (`ExportFormat::Rules.listed`), as the name is.
     # A borrowed lot's +place+ is under +borrowed+, not +location+: it reads "Borrowed by Sam", in no place (spec 142).
     def described
       described = { set_code: text(entry["set_code"]), collector_number: text(entry["collector_number"]), language: text(entry["language"]),
@@ -122,7 +130,7 @@ class CollectionImport
     private
       def field(name) = lot.is_a?(Hash) ? text(lot[name]) : nil
 
-      def text(value) = (value if value.is_a?(String))
+      def text(value) = ExportFormat::Rules.listed(value)
   end
 
   attr_reader :refusal, :rows, :proxy_rows, :wish_rows
@@ -320,7 +328,7 @@ class CollectionImport
       return refuse("too_large", "", TOO_LARGE) if file.size > MAX_BYTES
 
       @data, problem = ExportFormat::Rules.parse(file.read)
-      return refuse(problem.rule, "", NOT_JSON) if problem
+      return refuse(problem.rule, "", problem.rule == "too_many_values" ? TOO_MANY_VALUES : NOT_JSON) if problem
 
       header_refusal || currency_refusal || format_refusal || held_decks_refusal || borrowed_refusal
     end
@@ -392,10 +400,12 @@ class CollectionImport
       return refuse("const", "/format_version", NO_VERSION) unless @version&.positive?
       return refuse("newer_version", "/format_version", newer(@version)) if @version > ExportFormat::Rules::VERSION
 
-      @problems = ExportFormat::Rules.problems_in(@data)
+      @problems = ExportFormat::Rules.problems_in(@data, most_bad_rows: ExportFormat::Rules::MOST_BAD_ROWS)
+      return refuse("too_many_bad_rows", "", TOO_MANY_BAD_ROWS) if @problems.first&.rule == "too_many_bad_rows"
+
       row_patterns = [ ROW, ProxyRows::PROXY_ROW, WishRows::WISH_ROW ]
       outside = @problems.reject { |problem| row_patterns.any? { |pattern| pattern.match?(problem.at) } }
-      first = outside.min_by { |problem| [ position(problem.at), outside.index(problem) ] }
+      first = first_of(outside)
       return refuse(first.rule, first.at, "This file isn't a well-formed export: #{field_reason(first.rule, field_name(first.at))}.") if first
 
       long_location
@@ -452,8 +462,12 @@ class CollectionImport
         "This instance reads version #{ExportFormat::Rules::VERSION}."
     end
 
-    # Where a header pointer's field sits in the file; a missing field after all those present.
-    def position(at) = @data.keys.index(at.split("/")[1]) || @data.size
+    # The problem whose field comes first in the file, a missing field after all those present, and of one field's the first
+    # found. One pass: the lists of names and the keys of objects can give thousands of problems (spec 147 AC-1.14).
+    def first_of(problems)
+      positions = @data.keys.each_with_index.to_h
+      problems.each_with_index.min_by { |problem, index| [ positions[problem.at.split("/", 3)[1]] || @data.size, index ] }&.first
+    end
 
     def field_name(pointer) = pointer.delete_prefix("/").tr("/", ".")
 
@@ -543,24 +557,31 @@ class CollectionImport
 
     # How a person reads the lot's place in the file, or nil: a place's name, "Deck › Zone" for a version 4 zone, the deck
     # as the file spells it and the zone by the name its deck's format registers (its key when the format has none), or
-    # "Borrowed by Sam" for a version 5 borrowed lot.
+    # "Borrowed by Sam" for a version 5 borrowed lot. Each value of the file in it is cut for a list (spec 147 AC-1.6).
     def place_label(lot)
       location = lot["location"] if lot.is_a?(Hash)
       case location
-      when String then location if @version >= 3
+      when String then ExportFormat::Rules.listed(location) if @version >= 3
       when Hash
         return borrowed_label(location["borrowed_by"]) if Location::Placement.borrowed?(location)
         return unless @version >= 4 && location["deck"].is_a?(String) && location["zone"].is_a?(String)
 
-        Location::Placement.label(zone_name(location) || location["zone"], location["deck"])
+        deck_place_label(location["deck"], location["zone"])
       end
     end
 
-    def borrowed_label(name) = (Location.borrowed_label(name) if @version >= 5 && name.is_a?(String))
+    def borrowed_label(name) = (Location.borrowed_label(ExportFormat::Rules.listed(name)) if @version >= 5 && name.is_a?(String))
+
+    # "Deck › Zone" for a lot or a proxy of a version 4 file, the zone by its registered name when it has one.
+    def deck_place_label(deck, zone)
+      Location::Placement.label(zone_name({ "deck" => deck, "zone" => zone }) || ExportFormat::Rules.listed(zone), ExportFormat::Rules.listed(deck))
+    end
 
     # The name the deck's format registers for the zone a lot's location names, nil when the deck, its format or the zone
-    # isn't known.
+    # isn't known. A name written longer than a name may be is no listed deck's, so none is normalised (spec 147 AC-1.6).
     def zone_name(location)
+      return if location["deck"].length > Location::Name::MAX_LENGTH
+
       pair = file_deck_formats[Location::Placement.file_key(location).first]
       Catalog::Formats.zones_for(*pair)&.find { |zone| zone.key == location["zone"] }&.name if pair
     end
@@ -604,10 +625,11 @@ class CollectionImport
 
     # A lot in a zone its deck's format lacks: the deck is listed (else it is `unknown_location`, a rule of the format) and
     # registered (else the file was refused), so only the zone key can be wrong. A resolvable check, depends on this instance's
-    # registrations (spec 062 AC-6.11).
+    # registrations (spec 062 AC-6.11). Only version 4 and later have zones: an older version's lot may hold anything as
+    # `location`, and its file anything as `decks` (spec 147 AC-1.10).
     def zone_problem(lot, index)
       location = lot["location"]
-      return unless location.is_a?(Hash) && !Location::Placement.borrowed?(location)
+      return unless @version >= 4 && location.is_a?(Hash) && !Location::Placement.borrowed?(location)
 
       pair = file_deck_formats[Location::Placement.file_key(location).first]
       zones = Catalog::Formats.zones_for(*pair) if pair
@@ -649,13 +671,27 @@ class CollectionImport
     def problem(rule, at, reason) = Problem.new(rule:, at:, reason:, summary: reason)
 
     # A well-formed price is digits, a point and two decimals; in cents it must fit the column (spec 028 1.3.4).
-    def price_too_large?(lot) = lot["price_paid"].is_a?(String) && lot["price_paid"].delete(".").to_i > MAX_PRICE_CENTS
+    def price_too_large?(lot) = over_price?(lot["price_paid"], MAX_PRICE_CENTS)
+
+    # Whether +price+, a price the format accepts, is over +largest+ cents. One written longer than +largest+ is over it, as
+    # the format allows no leading zero, and is not converted: millions of digits take about a minute (spec 147 AC-1.5).
+    def over_price?(price, largest)
+      # The cents' digits and the point.
+      price.is_a?(String) && (price.length > largest.to_s.length + 1 || price.delete(".").to_i > largest)
+    end
 
     def registered?(type) = Catalog.collecting.key?(type) && Catalog.sources.key?(type)
 
+    # The source ids to look up, in slices of `BATCH_SIZE`. One holding U+0000 or too long for a pattern is left out, as it
+    # matches nothing: a query of more than 999 bound values is run again with them quoted into the statement, where SQLite
+    # refuses U+0000 (spec 147 AC-1.1).
+    def lookup_slices(source_ids)
+      source_ids.uniq.reject { |id| id.length > ExportFormat::Rules::LONGEST_PATTERNED || id.include?("\0") }.each_slice(BATCH_SIZE)
+    end
+
     # The type's entries with these source ids, retired or not, with what their finishes need loaded (FR-4).
     def entries_for(type, source_ids)
-      source_ids.uniq.each_slice(BATCH_SIZE).flat_map do |slice|
+      lookup_slices(source_ids).flat_map do |slice|
         Catalog::Entry.preload_extensions(Catalog::Entry.where(collectible_type: type, external_key: slice).to_a)
       end.index_by(&:external_key)
     end
@@ -669,7 +705,7 @@ class CollectionImport
         kind, place, place_key, zone, deck_name, deck_key = row.last(Lot::PLACE_COLUMNS.size).first(6)
         key = Location::Placement.key(kind:, name_key: place_key, zone:, deck_key:)
         HeldLot.new(id:, identity: [ type, source_id, finish, condition, cents && format("%.2f", cents / 100r), key ], quantity:,
-          added_at: added.getutc.iso8601, changed_at: changed.getutc.iso8601, name:, set_code:, collector_number: number, language:,
+          added_at: added.getutc.iso8601, changed_at: ExportFormat::Rules.written_changed_at(added, changed).getutc.iso8601, name:, set_code:, collector_number: number, language:,
           created_exact: added.getutc.iso8601(6), updated_exact: changed.getutc.iso8601(6),
           location: (zone ? Location::Placement.label(place, deck_name) : place))
       end

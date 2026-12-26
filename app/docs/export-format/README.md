@@ -17,6 +17,8 @@ Two words are used throughout. A **writer** is any program that produces a file,
 
 A file is a single JSON document ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)): one object, encoded as UTF-8 with no byte order mark. No object in it holds the same key twice.
 
+Wyrm's Hoard reads no number written with more than 1,000 characters, its sign, point and exponent among them: it refuses such a file as not readable JSON. No field of the format needs a number that long. It has two more limits of its own, neither a rule of the format: it refuses a file holding more than 1,000,000 objects and arrays, and a file with more than 1,000 lots, proxies and wishes together that the version's schema refuses. An export Wyrm's Hoard writes is within both.
+
 A file describes exactly one account's collection at one moment. It needs no other file to be read, and nothing in it is an internal id of the instance that wrote it.
 
 | Field | Value | Meaning |
@@ -572,7 +574,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `lots.location_id` | `location` | By the location's name; `null` for a lot in none. A borrowed lot's says the borrower and the source. |
 | `lots.lot_key` | Left out | Derived from the finish, the condition, the price paid and the location. |
 | `lots.created_at` | `added_at` | |
-| `lots.updated_at` | `changed_at` | |
+| `lots.updated_at` | `changed_at` | Written as `added_at` when the stored time is the earlier. |
 | `locations.id` | Left out | An internal id. |
 | `locations.account_id` | Left out | An internal id. A file is one account's collection. |
 | `locations.name` | `name` | For a location that holds borrowed copies, the borrower's name, written as `borrowed_by`. |

@@ -175,7 +175,7 @@ class CollectionExport
                      "collector_number" => number, "language" => language },
         "quantity" => quantity, "finish" => finish, "condition" => condition, "price_paid" => price(cents),
         "location" => Location::Placement.written(kind:, name: place, zone:, deck_name:, from: source),
-        "added_at" => time(added), "changed_at" => time(changed) }
+        "added_at" => time(added), "changed_at" => time(ExportFormat::Rules.written_changed_at(added, changed)) }
     end
 
     # As Lot#price_paid: exact through Rational, two places. A wish's `max_price` is written the same way.
