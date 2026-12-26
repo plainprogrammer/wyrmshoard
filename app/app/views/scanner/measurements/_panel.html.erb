@@ -14,11 +14,11 @@
   <label class="c-field"><span class="c-field__label">Card to capture</span>
     <%# With no row pending the select holds "Choose a card", which a collector can't pick (spec 157 AC-1.4). %>
     <%= select_tag :file, options_for_select([ [ "Choose a card", "" ] ] + options, selected: next_row&.file.to_s, disabled: ""),
-          data: { measurement_target: "row" } %>
+          data: { measurement_target: "row", action: "change->measurement#choose" } %>
   </label>
   <% if next_row %>
     <p class="c-field__hint">Next pending: <%= next_row.file %>, expected <%= expected %>.</p>
-    <%= button_to "Skip #{next_row.file}", scanner_measurement_skips_path, params: { file: next_row.file }, class: "c-btn c-btn--secondary c-btn--sm" %>
+    <%= button_to "Skip #{next_row.file}", scanner_measurement_skips_path, params: { file: next_row.file }, class: "c-btn c-btn--secondary c-btn--sm", data: { action: "measurement#skip" } %>
   <% else %>
     <p class="c-empty">Every card in the manifest is captured or skipped. Choose a card to retake it.</p>
   <% end %>

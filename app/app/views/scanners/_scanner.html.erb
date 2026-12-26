@@ -15,7 +15,7 @@
     all its targets (spec 157). The collector's scanner names none of it (AC-4.1). %>
 <% if measurement
      shell_data.merge!(controller: "#{shell_data[:controller]} measurement",
-       action: "#{shell_data[:action]} card-reader:read->measurement#store turbo:submit-end@document->measurement#submitted click@document->measurement#clicked",
+       action: "#{shell_data[:action]} click->measurement#shutter:capture change->measurement#shutter:capture card-reader:read->measurement#store turbo:submit-end@document->measurement#submitted click@document->measurement#clicked",
        measurement_captures_url_value: scanner_measurement_captures_path, measurement_events_url_value: scanner_measurement_events_path,
        measurement_keep_frames_value: measurement[:keep_frames])
    end %>

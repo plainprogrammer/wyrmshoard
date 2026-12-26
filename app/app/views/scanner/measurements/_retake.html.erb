@@ -2,6 +2,6 @@
 <%# Measurement mode's Retake in the bottom bar (spec 157 AC-2.2): it names the row of the latest capture and is hidden with
     none. Always in the markup, so a redraw has an element to replace. %>
 <%= tag.button type: "button", id: "measurement_retake", class: "c-btn c-btn--secondary c-scan__retake", hidden: latest.nil?,
-      data: { measurement_target: "retake", latest: latest } do %>
+      data: { measurement_target: "retake", latest: latest, action: "card-reader#scanAgain measurement#retake" } do %>
   <span>Retake</span> <b data-measurement-target="retakeFile"><%= latest %></b>
 <% end %>
