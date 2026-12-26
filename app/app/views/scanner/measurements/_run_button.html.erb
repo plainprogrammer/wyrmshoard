@@ -1,6 +1,8 @@
 <%# locals: (run:, next_row:, framing:, **) %>
 <%# Measurement mode's top-bar button (spec 082 decision 5): the next row, the count and the framing, redrawn with every stored
-    capture, so the row is in view while capturing; it opens the run's sheet. %>
+    capture, so the row is in view while capturing; it opens the run's sheet. The row is its own element, which the page
+    rewrites as the target changes and which is the last part to be cut on a narrow screen (spec 157 AC-1.5). %>
 <%= tag.button type: "button", id: "measurement_run_button", class: "c-btn c-btn--secondary c-scan__run", data: { action: "sheets#open", sheets_id_param: "measurement_sheet" } do %>
-  <%= [ next_row&.file || "All done", "#{run.counts.fetch(:captured, 0)} of #{run.rows.size}", framing ].join(" · ") %>
+  <span class="c-scan__run-next" data-measurement-target="next"><%= next_row ? "Next: #{next_row.file}" : "All done" %></span>
+  <span class="c-scan__run-rest">· <%= run.counts.fetch(:captured, 0) %> of <%= run.rows.size %> · <%= framing %></span>
 <% end %>

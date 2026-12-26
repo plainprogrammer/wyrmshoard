@@ -998,7 +998,16 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 /* The after-add line's action and the failure block's buttons: 44px at every pointer (spec 082 AC-1.9). */
 .c-scan__added-action > .c-btn, .c-scan__added-action form .c-btn, .c-scanner__failure .c-btn { box-sizing:border-box; min-height:44px; min-width:44px; }
 
-.c-scan__run { box-sizing:border-box; flex:none; min-height:44px; max-width:40%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Measurement mode only (development; specs 082 and 157). The top-bar button is a flex row of two block boxes: the row's file
+   is cut last, the count and framing first. Its bottom bar holds Retake too, so it sits tighter than the scanner's. */
+.c-scan__run { box-sizing:border-box; flex:none; justify-content:flex-start; gap:0; min-height:44px; max-width:48%; padding:0 var(--space-2); overflow:hidden; white-space:nowrap; }
+.c-scan__run-next { box-sizing:border-box; flex:none; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.c-scan__run-rest { box-sizing:border-box; flex:0 1 auto; min-width:0; margin-left:var(--space-1); overflow:hidden; text-overflow:ellipsis; }
+.c-scan__bottom--measure { gap:var(--space-2); padding-left:calc(var(--space-3) + env(safe-area-inset-left)); padding-right:calc(var(--space-3) + env(safe-area-inset-right)); }
+.c-scan__bottom--measure .c-scan__count { box-sizing:border-box; width:64px; }
+.c-scan__bottom--measure .c-scan__main { padding:0 var(--space-2); }
+.c-scan__retake { box-sizing:border-box; flex:none; flex-direction:column; gap:0; width:88px; height:56px; padding:0 var(--space-1); font:400 12px/16px var(--font-sans); }
+.c-scan__retake b { box-sizing:border-box; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:400 12px/18px var(--font-mono); }
 .c-scan__framing { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-4); }
 
 /* ---------- Scanner selection pane (spec 088): the band's empty state, the selection frame, the layout numbers ---------- */

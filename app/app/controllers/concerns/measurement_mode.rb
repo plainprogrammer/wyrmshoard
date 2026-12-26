@@ -26,12 +26,13 @@ module MeasurementMode
     def panel_locals(notice: nil, alert: false)
       next_row = measurement_run.next_row
       { run: measurement_run, next_row:, expected: next_row && measurement_run.expected_name(next_row),
-        keep_frames: Scanner::MeasurementRun.keep_frames?, notice:, alert:, framing: measurement_framing }
+        keep_frames: Scanner::MeasurementRun.keep_frames?, notice:, alert:, framing: measurement_framing, latest: measurement_run.latest_row&.file }
     end
 
     def render_panel(notice, alert: false, status: :ok)
       locals = panel_locals(notice:, alert:)
       render turbo_stream: [ turbo_stream.replace("measurement_panel", partial: "scanner/measurements/panel", locals:),
-        turbo_stream.replace("measurement_run_button", partial: "scanner/measurements/run_button", locals:) ], status:
+        turbo_stream.replace("measurement_run_button", partial: "scanner/measurements/run_button", locals:),
+        turbo_stream.replace("measurement_retake", partial: "scanner/measurements/retake", locals:) ], status:
     end
 end

@@ -1,8 +1,5 @@
-<%# locals: (run:, next_row:, expected:, keep_frames: false, notice: nil, alert: false, framing: "full") %>
-<section id="measurement_panel" aria-labelledby="measurement-heading" data-controller="measurement"
-         data-measurement-captures-url-value="<%= scanner_measurement_captures_path %>" data-measurement-events-url-value="<%= scanner_measurement_events_path %>"
-         data-measurement-keep-frames-value="<%= keep_frames %>"
-         data-action="card-reader:read@window->measurement#store turbo:submit-end@document->measurement#submitted click@document->measurement#clicked">
+<%# locals: (run:, next_row:, expected:, keep_frames: false, notice: nil, alert: false, framing: "full", latest: nil) %>
+<section id="measurement_panel" aria-labelledby="measurement-heading">
   <div class="c-section__head">
     <h3 class="c-section__title" id="measurement-heading">Run</h3>
     <span class="c-section__count"><%= run.counts.fetch(:captured, 0) %> of <%= run.rows.size %> captured · <%= run.counts.fetch(:skipped, 0) %> skipped · <%= pluralize(run.retakes, "retake") %></span>
@@ -10,13 +7,18 @@
   <p class="c-field__hint">Stored in <%= run.dir %>. Take one deliberate shot per card: a card's first capture is the one that counts.</p>
   <% if keep_frames %><p class="c-field__hint">Keeping each live capture's full frame (spec 010), up to 32 MB.</p><% end %>
   <p class="c-status__message<%= " c-status__message--alert" if alert %>" data-measurement-target="status" role="status" aria-live="polite" <%= "hidden" unless notice %>><%= notice %></p>
+  <% options = run.rows.map do |row|
+       status = run.status(row)
+       [ "#{row.file} · #{row.set.upcase} #{row.number} (#{status})", row.file, { data: { status: } } ]
+     end %>
   <label class="c-field"><span class="c-field__label">Card to capture</span>
-    <%= select_tag :file, options_for_select(run.rows.map { |row| [ "#{row.file} · #{row.set.upcase} #{row.number} (#{run.status(row)})", row.file ] }, next_row&.file),
-          data: { measurement_target: "row" } %>
+    <%# With no row pending the select holds "Choose a card", which a collector can't pick (spec 157 AC-1.4). %>
+    <%= select_tag :file, options_for_select([ [ "Choose a card", "" ] ] + options, selected: next_row&.file.to_s, disabled: ""),
+          data: { measurement_target: "row", action: "change->measurement#choose" } %>
   </label>
   <% if next_row %>
-    <p class="c-field__hint">Next: <%= next_row.file %>, expected <%= expected %>.</p>
-    <%= button_to "Skip #{next_row.file}", scanner_measurement_skips_path, params: { file: next_row.file }, class: "c-btn c-btn--secondary c-btn--sm" %>
+    <p class="c-field__hint">Next pending: <%= next_row.file %>, expected <%= expected %>.</p>
+    <%= button_to "Skip #{next_row.file}", scanner_measurement_skips_path, params: { file: next_row.file }, class: "c-btn c-btn--secondary c-btn--sm", data: { action: "measurement#skip" } %>
   <% else %>
     <p class="c-empty">Every card in the manifest is captured or skipped. Choose a card to retake it.</p>
   <% end %>

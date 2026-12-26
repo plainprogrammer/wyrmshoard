@@ -5,12 +5,21 @@
     what the regions hold. Measurement mode renders the same shell with its run button and sheet (decision 5). A reading is sent
     by the script and not by a form, so the collection the page was drawn for is a value of the shell (spec 123 decision 7). %>
 <% art = scanner_art %>
-<%= tag.main class: "c-scan", data: { controller: "scan-shell sheets card-reader camera",
-      card_reader_readings_url_value: scanner_readings_path, card_reader_engine_path_value: ocr_engine_path,
-      card_reader_kind_value: Current.account.kind,
-      card_reader_art_index_url_value: (scanner_art_index_path(art[:name]) if art), card_reader_art_settings_value: (art[:settings].to_json if art),
-      camera_framing_value: framing,
-      action: "camera:ready->card-reader#cameraReady camera:stopped->card-reader#cameraStopped camera:unavailable->card-reader#cameraUnavailable scan-shell:changed->card-reader#shellChanged" } do %>
+<% shell_data = { controller: "scan-shell sheets card-reader camera",
+     card_reader_readings_url_value: scanner_readings_path, card_reader_engine_path_value: ocr_engine_path,
+     card_reader_kind_value: Current.account.kind,
+     card_reader_art_index_url_value: (scanner_art_index_path(art[:name]) if art), card_reader_art_settings_value: (art[:settings].to_json if art),
+     camera_framing_value: framing,
+     action: "camera:ready->card-reader#cameraReady camera:stopped->card-reader#cameraStopped camera:unavailable->card-reader#cameraUnavailable scan-shell:changed->card-reader#shellChanged" } %>
+<%# Measurement mode's controller sits on the shell, so the top bar's button, the bottom bar's Retake and the sheet's panel are
+    all its targets (spec 157). The collector's scanner names none of it (AC-4.1). %>
+<% if measurement
+     shell_data.merge!(controller: "#{shell_data[:controller]} measurement",
+       action: "#{shell_data[:action]} click->measurement#shutter:capture change->measurement#shutter:capture card-reader:read->measurement#store turbo:submit-end@document->measurement#submitted click@document->measurement#clicked",
+       measurement_captures_url_value: scanner_measurement_captures_path, measurement_events_url_value: scanner_measurement_events_path,
+       measurement_keep_frames_value: measurement[:keep_frames])
+   end %>
+<%= tag.main class: "c-scan", data: shell_data do %>
   <h1 class="c-sr"><%= heading %></h1>
   <div class="c-scan__top">
     <%= link_to collection_path, class: "c-scan__back", "aria-label": "Back" do %><%= render "icons/back" %><% end %>
@@ -55,8 +64,11 @@
            data-action="turbo:submit-start->scanner-reading#lock turbo:submit-end->scanner-reading#unlock turbo:before-fetch-response->scanner-reading#inspect turbo:frame-missing->scanner-reading#printingsMissing turbo:fetch-request-error->scanner-reading#printingsErrored turbo:frame-load->scanner-reading#printingsLoaded"></div>
     </div>
   </div>
-  <div class="c-scan__bottom">
+  <div class="c-scan__bottom<%= " c-scan__bottom--measure" if measurement %>">
     <%= render "scanners/count", count: entries.size %>
+    <% if measurement %>
+      <%= render "scanner/measurements/retake", **measurement %>
+    <% end %>
     <button type="button" class="c-btn c-btn--primary c-scan__main" data-card-reader-target="main" data-action="card-reader#main" data-scan-main disabled aria-busy="true">Capture</button>
     <button type="button" class="c-btn c-btn--secondary c-scan__torch" aria-label="Torch" aria-pressed="false" data-camera-target="torch" data-action="camera#toggleTorch" hidden><%= render "icons/torch" %></button>
   </div>
