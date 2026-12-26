@@ -7,6 +7,12 @@ module ImportPreviewsHelper
   # From version 3 a lot in a location ends "in <location>" (spec 032 AC-10.9). The price is in `currency`, a
   # WyrmsHoard::Currency::Unit: the account's for a held lot, the file's for a file's row (spec 038 decision 8).
   # Each value is cut first (`ExportFormat::Rules.listed`), as in the two lines below (spec 147 AC-1.7).
+  #
+  # @param price_paid [String, nil] the price as the format writes it, or as the file gives it
+  # @param currency [WyrmsHoard::Currency::Unit]
+  # @param location [String, nil] the place's label
+  # @param borrowed [String, nil] "Borrowed by Sam", for a borrowed lot
+  # @return [String]
   def import_lot_line(set_code:, collector_number:, language:, finish:, condition:, price_paid:, currency:, location: nil, borrowed: nil)
     set_code, collector_number, language, finish, condition, price_paid, location, borrowed =
       cut(set_code, collector_number, language, finish, condition, price_paid, location, borrowed)
@@ -17,6 +23,9 @@ module ImportPreviewsHelper
 
   # Set code and number, language, finish and place of a proxy as the preview writes it: "MH2 · 138 · EN · Foil · in Izzet Tempo › Main".
   # Takes the keywords a proxy's `described` gives, a held proxy's and a file row's alike (spec 068 AC-7.6, AC-7.7).
+  #
+  # @param place [String, nil] "Deck › Zone"
+  # @return [String]
   def import_proxy_line(set_code:, collector_number:, language:, finish:, place:)
     set_code, collector_number, language, finish, place = cut(set_code, collector_number, language, finish, place)
     [ [ set_code&.upcase, collector_number ].compact.join(" · ").presence, language&.upcase, finish&.humanize, ("in #{place}" if place) ].compact.join(" · ")

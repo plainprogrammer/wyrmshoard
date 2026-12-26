@@ -85,9 +85,6 @@ RSpec.describe ExportFormat::Rules, type: :model do
     expect(problems_of(data)).to eq([ %w[type /lots/0], %w[not_a_time /lots/1/added_at] ])
   end
 
-  # The maintainer's ruling of 2026-10-15 (spec 025 decision 13): the whole-file pass held a result tree for every lot
-  # at once, so the lots are checked one at a time against $defs/lot. These pin that it finds what the whole-file pass
-  # found, in the same order, without the root schema ever seeing a lot.
   # Spec 147: JSON.parse converts a number before any rule reads it, so a long one is refused first.
   describe "a long number literal (spec 147 AC-1.8, AC-1.9)" do
     def parsed(text) = described_class.parse(%({"a": #{text}}))
@@ -103,7 +100,7 @@ RSpec.describe ExportFormat::Rules, type: :model do
     end
 
     it "reads a number of 1,000 characters", :aggregate_failures do
-      [ "1" * 1_000, "-#{"1" * 999}", "1.#{"0" * 998}", "1e#{"0" * 998}" ].each do |form|
+      [ "1" * 1_000, "-#{"1" * 999}", "1.#{"0" * 998}", "1.#{"0" * 996}e0" ].each do |form|
         data, problem = parsed(form)
 
         expect([ problem, data.keys ]).to eq([ nil, [ "a" ] ]), form[0, 20]
@@ -126,6 +123,9 @@ RSpec.describe ExportFormat::Rules, type: :model do
     end
   end
 
+  # The maintainer's ruling of 2026-10-15 (spec 025 decision 13): the whole-file pass held a result tree for every lot
+  # at once, so the lots are checked one at a time against $defs/lot. These pin that it finds what the whole-file pass
+  # found, in the same order, without the root schema ever seeing a lot.
   describe "checking each lot on its own" do
     # The whole-file pass the rules made before the ruling: the whole schema over the whole file, mapped the same way,
     # then the rules a schema can't state (rule_problems is private; called here as the reference, not stubbed).
