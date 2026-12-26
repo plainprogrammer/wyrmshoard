@@ -367,6 +367,20 @@ RSpec.describe "Scanner measurement mode", type: :system do
     expect(capture_json("IMG_3.jpeg")).not_to exist
   end
 
+  it "drops the held capture once a later one starts its store (spec 157 AC-3.5)", :aggregate_failures do
+    visit_three_rows
+    hold_stores
+    capture_and_wait
+    release_store :fail
+    expect(page).to have_css("[data-measurement-target=retry]:not([hidden])", visible: :all, wait: 30)
+    click_on "Scan again"
+    capture_and_wait
+    expect(page).to have_css("[data-measurement-target=retry][hidden]", visible: :all) # while the later store is unanswered
+    release_store
+    expect_target "IMG_2.jpeg", 1
+    expect(capture_json("IMG_1.jpeg", 2)).not_to exist
+  end
+
   it "offers nothing after a refusal, and follows the run as the server has it (spec 157 AC-3.6)", :aggregate_failures do
     visit_three_rows
     capture_and_wait
