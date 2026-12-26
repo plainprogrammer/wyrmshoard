@@ -5,6 +5,7 @@
 **Version:** 1.0.0
 **Created:** 2026-12-26
 **Branch:** `147-import-bounds-lots-and-proxies`
+**Frozen:** the current rules are in [`data-portability.md`](../../architecture/data-portability.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
