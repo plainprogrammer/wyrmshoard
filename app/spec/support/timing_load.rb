@@ -1,3 +1,5 @@
+require "etc"
+
 # Judges a timed run's time bars by how loaded the machine was (#553). The timing specs (run with SCANNER_TIMING=1) assert
 # wall-clock bars, and on a busy machine the load misses them, which says nothing about the code. Load only makes code
 # slower, so a bar met under load stands and the run passes, saying it ran loaded; only a miss under load is no
@@ -17,22 +19,25 @@ module TimingLoad
 
   # Reads the machine's load from Linux's file, or from sysctl where there is none (macOS).
   #
+  # @param proc_file [String] the file read when it is there
+  # @param command [Array<String>] run when it isn't; by its full path, as a shell's PATH may lack /usr/sbin
   # @return [Reading, nil] nil where neither answers
-  def self.read(proc_file: "/proc/loadavg", command: [ "sysctl", "-n", "vm.loadavg" ])
+  def self.read(proc_file: "/proc/loadavg", command: [ "/usr/sbin/sysctl", "-n", "vm.loadavg" ])
     parse(File.readable?(proc_file) ? File.read(proc_file) : IO.popen(command, &:read))
   rescue SystemCallError
     nil
   end
 
-  # Takes the first three decimal figures of +text+, the form of both sources.
+  # Takes the first three decimal figures of `text`, the form of both sources.
   #
+  # @param text [String] what the file or the command gave
   # @return [Reading, nil] nil when the text holds fewer than three
   def self.parse(text)
     figures = text.scan(/\d+\.\d+/).first(3).map(&:to_f)
     Reading.new(*figures) if figures.size == 3
   end
 
-  # Keeps +reading+ for #expect_time_bars. Call it once before the first measurement and once after each.
+  # Keeps `reading` for #expect_time_bars. Call it once before the first measurement and once after each.
   #
   # @param reading [Reading, nil] the load now; a spec of this module passes its own
   # @return [String] the words to print beside the measurement
@@ -62,18 +67,21 @@ module TimingLoad
 
   def load_readings = @load_readings ||= []
 
-  # A loaded run: skips it when a bar is missed, and otherwise says that it ran loaded.
+  # A loaded run: skips it when a bar is missed, and otherwise says that it ran loaded. A run that has already failed is not
+  # skipped; its time misses are listed with the failure, so it says here that they are no measurement.
   def judge_loaded(bars, load)
     missed = bars.reject { |_, seconds, bar| seconds < bar }.map { |label, seconds, bar| "#{label}: #{seconds.round(2)} s, bar under #{bar} s" }
-    return RSpec.configuration.reporter.message("every time bar met on a loaded machine: #{load}.") if missed.empty?
-    return if failed_already?
+    say = ->(words) { RSpec.configuration.reporter.message("#{words}: #{load}.") }
+    return say.call("every time bar met on a loaded machine") if missed.empty?
+    return say.call("time bars missed on a loaded machine, so they are no measurement; another expectation failed") if failed_already?
 
     skip "NOT A MEASUREMENT: #{load}, so these misses say nothing about the code (#{missed.join('; ')}). Run it again on a quiet machine."
   end
 
   # Whether an `:aggregate_failures` example holds a failure it hasn't raised yet. A skip would hide it: RSpec takes what is
-  # raised after a skip for the expected failure, and shows the example as pending. The notifier is rspec-support's own, not
-  # a public one; spec/timing_load_spec.rb fails if an upgrade changes it.
+  # raised after a skip for the expected failure, and shows the example as pending. The notifier is reached through
+  # rspec-support's private `failure_notifier` and is then rspec-expectations' private aggregator;
+  # spec/timing_load_spec.rb fails if an upgrade changes either.
   def failed_already?
     notifier = RSpec::Support.failure_notifier
     notifier.respond_to?(:failures) && (notifier.failures.any? || notifier.other_errors.any?)

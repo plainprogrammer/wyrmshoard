@@ -7,7 +7,7 @@ require "rspec/core/sandbox"
 RSpec.describe TimingLoad do
   def reading(one, five, fifteen) = TimingLoad::Reading.new(one, five, fifteen)
 
-  # Runs one example that takes the +readings+ and judges +bars+ on 8 processors, after +before_bars+; returns what became of it.
+  # Runs one example that takes the `readings` and judges `bars` on 8 processors, after `before_bars`; returns what became of it.
   def outcome_of(bars, readings:, before_bars: -> { })
     output = StringIO.new
     sandboxed_apart do |config|
@@ -92,6 +92,10 @@ RSpec.describe TimingLoad do
       expect(outcome_of(missed, readings: [ reading(30, 8, 4) ])).to include(status: :failed)
     end
 
+    it "still judges a miss when the 5-minute load is at the processor count, not over it" do
+      expect(outcome_of(missed, readings: [ reading(9, 8.0, 5) ])).to include(status: :failed)
+    end
+
     it "still judges a miss when the load can't be read" do
       expect(outcome_of(missed, readings: [ nil ])).to include(status: :failed)
     end
@@ -103,10 +107,12 @@ RSpec.describe TimingLoad do
       expect(outcome[:output]).to include("every time bar met on a loaded machine", "5-minute load reached 22.00 on 8 processors")
     end
 
-    it "still fails a loaded run whose other expectations failed", :aggregate_failures do
+    it "still fails a loaded run whose other expectations failed, and says it ran loaded", :aggregate_failures do
       wrong_count = -> { expect([ :lot ].size).to eq(2) }
+      outcome = outcome_of(missed, readings: [ reading(9, 17, 10) ], before_bars: wrong_count)
 
-      expect(outcome_of(missed, readings: [ reading(9, 17, 10) ], before_bars: wrong_count)).to include(status: :failed)
+      expect(outcome).to include(status: :failed)
+      expect(outcome[:output]).to include("time bars missed on a loaded machine", "5-minute load reached 17.00 on 8 processors")
     end
   end
 end
