@@ -75,3 +75,7 @@ The reviewer compared the old and new rules over the format's examples and 6,000
 
 - **N1**, left as it is: a value that is long somewhere inside an object is bounded again for each level above it, up to eight times. The factor is fixed, so the cost stays linear, and a file with nothing long pays nothing.
 - **N2**, corrected: the area doc said no name the schema failed is normalised; a failed name of a name's length is.
+
+## Distillation
+
+2026-12-26: into [data portability](../../architecture/data-portability.md) (the number limit, what a damaged or hostile file cannot do, the export of a lot's change time, the constants). The index row reads Frozen; there is no plan to retire.
