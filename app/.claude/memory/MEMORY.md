@@ -116,3 +116,4 @@
 - [Check a changed table at 820px](check-a-changed-table-at-820px.md) — phone and desktop widths missed words broken mid-column between them (spec 131)
 - [Implementers leave instruction files alone](implementers-leave-instruction-files-alone.md) — edit CLAUDE.md and .claude/rules in the supervising session, not in an implementer's task (spec 130)
 - [Narrow read after post-review fixes](narrow-read-after-post-review-fixes.md) — behaviour added by the fix pass is read by the same reviewer, and recorded (spec 139)
+- [An unfixed weakness goes privately](unfixed-weakness-goes-privately.md) — public repo: no figures or input shape in commits, specs, PRs or issues; ask before filing

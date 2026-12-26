@@ -12,6 +12,8 @@ A memory bar (the import's 500 MB, spec 025/028/032/062) is measured in a **sepa
 - Whole requests through `ActionDispatch::Integration::Session` (sign in, the preview's POST, the apply's POST, the export's GET); RSS is `ps -o rss= -p <pid>` before and after, with the peak sampled every 50 ms; the write transaction is the longest `transaction.active_record` duration seen. Build the data with `insert_all` and a few factories, not one record at a time.
 - **The schema step:** a `bin/rails db:schema:load` is refused by a deny rule, even with `RAILS_ENV=test` and a scratch `DATABASE_URL`, and a command the maintainer said they would approve was still denied. For spec 062 the maintainer allowed one thing, once: the runner loading `db/schema.rb` in its own process behind guards (abort unless `Rails.env.test?` and the connection's database path ends in `tmp/measure/<name>.sqlite3`). That is not a standing permission: ask again next time, and stop at the first denial rather than trying another form.
 
+**The timing specs' memory line** (`SCANNER_TIMING=1`, reported, not asserted) is met or missed by whichever example runs first in the process. Before reading a memory change from it, run one spec file alone, alternating the old and the new code, three times each.
+
 **Measure twice, and say how thin the headroom is.** The first preview of the same 24 MB file grew 359 MB in one run and 496 MB in the next (baseline without decks: 409 and 420 MB), against a 500 MB bar. The spread between runs is larger than anything the feature added.
 
 Related: [[pr-screenshots-workflow]], [[reproduce-ci-with-seed]].
