@@ -257,8 +257,13 @@ export default class extends Controller {
       return this.failed("The text couldn't be sent. Check your connection, then send it again.", { signedOut: false })
     }
     if (response.type === "opaqueredirect") return this.failed("Your session has ended. Sign in again, then capture the card again.", { signedOut: true })
-    if (!response.ok && response.status !== 422) return this.failed("The scanner had a problem with that card. Send it again.", { signedOut: false })
-    const text = await response.text()
+    // Only the app's stream is an answer. An error page renders nothing, at 422 too (a forgery token that no longer matches), so
+    // taking every 422 for a refusal left the status line reading with nothing said (#609). The body can also fail to arrive
+    // after the headers; uncaught, a resend then said nothing.
+    const stream = response.headers.get("Content-Type")?.startsWith("text/vnd.turbo-stream.html")
+    const answered = stream && (response.ok || response.status === 422)
+    const text = answered ? await response.text().catch(() => null) : null
+    if (text === null) return this.failed("The scanner had a problem with that card. Send it again.", { signedOut: false })
     const hideFailure = this.hideFailureWith()
     document.addEventListener("turbo:before-stream-render", hideFailure)
     try {
