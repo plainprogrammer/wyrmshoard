@@ -132,12 +132,16 @@ RSpec.describe "A result in the pane", type: :system do
   end
 
   # Answers the readings request in the page as the network or the server fails it; `window.__readings` keeps the real fetch.
+  # "refused token" is Rails' error page for a forgery token that doesn't match, which the suite can't raise with protection
+  # off; "wrong page" is any HTML at 200, a page the app didn't answer with.
   def fail_readings(kind)
     page.execute_script(<<~JS, kind)
       const kind = arguments[0], send = window.fetch
       window.__readings = send
+      const page = (status) => new Response("<html></html>", { status, headers: { "Content-Type": "text/html; charset=UTF-8" } })
+      const answers = { server: () => new Response("", { status: 500 }), "refused token": () => page(422), "wrong page": () => page(200) }
       window.fetch = (url, options) => !url.includes("/scanner/readings") ? send(url, options)
-        : kind === "network" ? Promise.reject(new TypeError("offline")) : Promise.resolve(new Response("", { status: 500 }))
+        : kind === "network" ? Promise.reject(new TypeError("offline")) : Promise.resolve(answers[kind]())
     JS
   end
 
@@ -162,7 +166,8 @@ RSpec.describe "A result in the pane", type: :system do
 
   def failure_block = find(".c-scanner__failure", visible: true)
 
-  %w[network server].each do |kind|
+  # #609: only the app's Turbo Stream is an answer, so an HTML page is a failure whatever its status.
+  [ "network", "server", "refused token", "wrong page" ].each do |kind|
     it "shows a #{kind} failure in the pane with what was read and Send again, which sends again (AC-1.4)", :aggregate_failures do
       visit scanner_path
       show_synthetic_card
