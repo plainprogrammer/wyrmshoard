@@ -17,3 +17,4 @@ Fix: minor-2 — To on the already-there refusal is asserted — red against the
 Fix: minor-3 — the return sentence said once for two changed lots — red without the dedupe, green
 Fix: minor-4 — the stub's comment says what each controller has read — 100 related examples green
 Fix: minor-5 — the specs assert the sentences' one place — 100 related examples green
+Handoff: review — done: spec 154 built, reviewed SPEC-ALIGNED, distilled and frozen; lessons written — next: wait for slot: go, merge origin/main, push once, draft PR, CI, ready, worker_done — open: the hook's full bin/ci and GitHub CI are not run yet; #604 is filed and out of this work
