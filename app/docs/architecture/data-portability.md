@@ -357,7 +357,7 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 - [Spec 127](../specs/127-household-collection-wording/spec.md) (issue [#384](https://github.com/plainprogrammer/wyrmshoard/issues/384)): decisions 1 to 3 and 6 and AC-1.7, AC-2.1 and AC-2.2 as far as the import page, its preview, its refusals, the applied line and the currency line; where the words are is [tenancy and accounts](tenancy-and-accounts.md)'.
 - [Spec 142](../specs/142-borrow-household-copies/spec.md) (issue [#388](https://github.com/plainprogrammer/wyrmshoard/issues/388)): decisions 8, 13, 14, 16; Story 7; the export format's borrowed form.
 - [Spec 147](../specs/147-import-bounds-lots-and-proxies/spec.md) (issue [#560](https://github.com/plainprogrammer/wyrmshoard/issues/560)): all; it supersedes spec 116 FR-3 in part (a long wish note with a second fault is reported for its length only).
-- Issue [#601](https://github.com/plainprogrammer/wyrmshoard/issues/601): an empty key in a proxy, or in a lot's `location`, is a problem of its row.
+- Issue [#601](https://github.com/plainprogrammer/wyrmshoard/issues/601): an empty key in a proxy is a problem of its row, not a refusal of the file, and a reason names an empty key `""`.
 
 ## Distillation log
 
