@@ -17,3 +17,6 @@ Fix: important-1 — the area doc and the spec's Out of Scope no longer say numb
 Fix: minor-1 — the index row names the section written — a document, read
 Fix: minor-2 — plain digits, an absent field and the proxy cap have examples — 288 related examples green; a delimited field fails two of them
 Fix: minor-3 — both shared sentences say Add to deck uses them — comments, RuboCop clean
+Phase: execute — complete — 2026-12-26
+Ruling: Phases close on targeted specs, two system files and bin/ci checks — test runs were on hold for a sibling's push, and the push hook runs the full bin/ci — a failure there reopens the work before the pull request
+Phase: review — complete — 2026-12-26
