@@ -126,7 +126,9 @@ export default class extends Controller {
     try {
       const response = await fetch(this.capturesUrlValue, { method: "POST", body: await body, signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
         headers: { Accept: "text/vnd.turbo-stream.html", "X-CSRF-Token": csrfToken() } })
-      if (!response.ok && response.status !== 422) throw new Error(`HTTP ${response.status}`)
+      // Only the app's stream is an answer: an error page files nothing, whatever its status, so it is no refusal (spec 157 AC-3.5).
+      const stream = response.headers.get("Content-Type")?.startsWith("text/vnd.turbo-stream.html")
+      if (!stream || (!response.ok && response.status !== 422)) throw new Error(`HTTP ${response.status}`)
       const answer = await response.text()
       if (response.ok) {
         this.stored.add(file)

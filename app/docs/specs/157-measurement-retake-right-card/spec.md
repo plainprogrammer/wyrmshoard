@@ -2,7 +2,7 @@
 
 **Type:** bounded
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-26 (two review rounds)
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-26
 **Branch:** `157-measurement-retake-right-card`
 **Issue:** [#419](https://github.com/plainprogrammer/wyrmshoard/issues/419)
@@ -66,6 +66,7 @@ Words used below. The **target** is the row the next capture is filed under. A r
 ## Contracts
 
 - **Where the target is decided:** in the page. The captures route, its parameters and its statuses are unchanged; no new route or parameter. A capture is attributed to a manifest row, never to anything read (spec 007 AC-5.2's rule).
+- **An answer** is the app's Turbo Stream. A page of any other type, at any status, is a failed store (AC-3.5), not a refusal (AC-3.6).
 - **The latest capture:** `Scanner::MeasurementRun` gains a query for the row with the latest capture of the run (nil with none), comparing `captured_at` as times (a tie goes to the later manifest row). `captured_at` gains milliseconds and stays ISO 8601 UTC; older records have whole seconds.
 - **Redraws:** the turbo streams of a stored capture, a refused one and a Skip redraw the panel, the top-bar button and the Retake button. The Retake button is always in measurement mode's markup, hidden when there is nothing to name. The page puts its target and the Retake button's row back into the redrawn select and buttons before they paint. A row whose store the page saw answered as stored is never pending to it again, so a redraw that crossed it (a Skip's) can't bring it back.
 - **The server's words may lag:** the count, the sheet's hint and its Skip button are the server's and catch up when the store is answered. The hint reads "Next pending: ‹file›, expected ‹card›." so it can't contradict a choice.
@@ -86,3 +87,7 @@ Words used below. The **target** is the row the next capture is filed under. A r
 - Changing which capture of a row is scored.
 - Holding a capture taken with no card chosen, or more than one failed capture.
 - Two tabs or devices capturing into one run at once.
+
+## Changelog
+
+- 1.0.1 (2026-12-26, PATCH, implementation review): only the app's Turbo Stream answers a store, so a CSRF error page at 422 is a failed store and not a refusal.

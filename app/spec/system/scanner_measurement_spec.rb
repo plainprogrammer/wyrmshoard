@@ -381,6 +381,28 @@ RSpec.describe "Scanner measurement mode", type: :system do
     expect(capture_json("IMG_1.jpeg", 2)).not_to exist
   end
 
+  it "counts a store sent to sign-in as failed (spec 157 AC-3.5)", :aggregate_failures do
+    visit_three_rows
+    hold_stores
+    capture_and_wait
+    Session.destroy_all # signed out elsewhere while the store waits: the app answers it with a redirect
+    release_store
+    expect(page).to have_css(".c-scan--result #status", text: "The capture of IMG_1.jpeg wasn't stored", wait: 30)
+    expect_target "IMG_1.jpeg", 0
+    expect(page).to have_css("[data-measurement-target=retry]:not([hidden])", visible: :all)
+    expect(page).to have_no_button("Retake")
+    expect(capture_json("IMG_1.jpeg")).not_to exist
+  end
+
+  it "counts an error page at 422 as a failed store, not a refusal (spec 157 AC-3.5, AC-3.6)", :aggregate_failures do
+    visit_three_rows
+    page.execute_script("const send = window.fetch; window.fetch = (url, options) => String(url).includes('/measurement/captures') ? Promise.resolve(new Response('<html></html>', { status: 422, headers: { 'Content-Type': 'text/html' } })) : send(url, options)")
+    capture_and_wait
+    expect(page).to have_css(".c-scan--result #status", text: "The capture of IMG_1.jpeg wasn't stored", wait: 30)
+    expect(page).to have_css("[data-measurement-target=retry]:not([hidden])", visible: :all)
+    expect_target "IMG_1.jpeg", 0
+  end
+
   it "offers nothing after a refusal, and follows the run as the server has it (spec 157 AC-3.6)", :aggregate_failures do
     visit_three_rows
     capture_and_wait
