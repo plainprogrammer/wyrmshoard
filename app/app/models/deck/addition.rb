@@ -4,6 +4,9 @@
 # the zone inside `Household::Crossing` (spec 142 Story 1). A sentence lands on the field it belongs to; what was typed stays
 # for the page to show again.
 #
+# The form also says what its page showed ({#shown_fields}), and the write refuses a send whose count no longer holds, so that
+# one form sent twice adds once (spec 159). The count is the one the write reads; a send that shows nothing is not checked.
+#
 # The zone must be one of the account's zones of a deck of the printing's collectible type (`Location::Choices#decks_of`): any
 # other value is `ActiveRecord::RecordNotFound` (a 404), never an error on the form, so no sentence tells another account's
 # zone from a missing one. Collectible-agnostic: finishes and category words come from the printing's vocabulary.
@@ -33,6 +36,9 @@ class Deck::Addition
   attribute :zone_id, :string
   attribute :quantity, :string, default: "1"
   attribute :use, :string
+  attribute :shown_copies, :string
+  attribute :shown_household, :string
+  attribute :shown_proxies, :string
 
   attr_reader :account, :entry, :zone, :count, :proxy
 
@@ -71,6 +77,16 @@ class Deck::Addition
 
     shared = @user&.household_collection if account.personal?
     @household_free = shared && Lot::FreeCopies.new(account: shared, entry:)
+  end
+
+  # What the page says it showed, by the form's field names: the free count of each "What to use" label that has one, and how
+  # many proxies of the card the collection has, 0 included, which the page shows nowhere (spec 159 ruling R2). Plain digits,
+  # without the labels' delimiter, because {#save} compares them as text (decision 1). One query besides the labels' own reads.
+  #
+  # @return [Hash{Symbol => Integer}]
+  def shown_fields
+    { shown_copies: free.total, shown_household: household_free&.total }.select { |_name, count| count&.positive? }
+      .merge(shown_proxies: proxies_of_card)
   end
 
   # The radios of "What to use" in page order: My copies when copies are free, then the household's copies when it has a free
@@ -123,6 +139,9 @@ class Deck::Addition
   private
     def vocabulary = Catalog.collecting_for(entry.collectible_type)
 
+    # Read each time: {#save} reads it inside its write.
+    def proxies_of_card = Deck::Proxy.of_card(account:, entry:).sum(:quantity)
+
     def offered_zone!
       groups.flat_map(&:zones).find { |candidate| candidate.id.to_s == zone_id.to_s } || raise(ActiveRecord::RecordNotFound, "no such zone")
     end
@@ -135,7 +154,7 @@ class Deck::Addition
       Lot.transaction do
         @zone = account.locations.find_placeable!(offered.id)
         fresh = Lot::FreeCopies.new(account:, entry:)
-        wanted = judge_count(fresh, account)
+        wanted = judge_count(fresh, account, shown_copies)
         @count = Lot::MoveIntoZone.new(account:, zone: @zone, picks: fresh.take(wanted)).call! if wanted
       end
       errors.empty?
@@ -151,7 +170,7 @@ class Deck::Addition
       Household::Crossing.write(user: @user, to: "shared", stamp: @stamp) do |own, household|
         @zone = own.locations.find_placeable!(offered.id)
         fresh = Lot::FreeCopies.new(account: household, entry:)
-        wanted = judge_count(fresh, household)
+        wanted = judge_count(fresh, household, shown_household)
         @count = Loan::Borrowing.new(household:, borrower: @user, zone: @zone, picks: fresh.take(wanted)).call! if wanted
       end
       errors.empty?
@@ -162,19 +181,26 @@ class Deck::Addition
       refuse_text(:base, Lot::FULL_MESSAGE)
     end
 
-    # The typed count against what is free at the write; nil, with the sentence on its field, when it can't be taken.
-    def judge_count(fresh, from)
+    # The typed count against what is free at the write; nil, with the sentence on its field, when it can't be taken. In this
+    # order: nothing free at all, then a page out of date (spec 159 decisions 2 and 4), then the number.
+    def judge_count(fresh, from, shown)
       total = fresh.total
-      wanted = Integer(quantity.to_s.strip, 10, exception: false)
-      return wanted if total.positive? && wanted&.between?(1, total)
+      return refuse_count(:use, self.class.no_free_copy_message(entry.name, from)) if total.zero?
+      return refuse_count(:quantity, Deck::Proxy::UseCopies::CHANGED) if stale?(shown, total)
 
-      if total.zero?
-        errors.add(:use, self.class.no_free_copy_message(entry.name, from))
-      else
-        errors.add(:quantity, "Enter a number from 1 to #{ActiveSupport::NumberHelper.number_to_delimited(total)}.")
-      end
+      wanted = Integer(quantity.to_s.strip, 10, exception: false)
+      return wanted if wanted&.between?(1, total)
+
+      refuse_count(:quantity, "Enter a number from 1 to #{ActiveSupport::NumberHelper.number_to_delimited(total)}.")
+    end
+
+    def refuse_count(attribute, sentence)
+      errors.add(attribute, sentence)
       nil
     end
+
+    # Whether the count the page showed is no longer +now+. A send that shows nothing is not checked (spec 159 decision 3).
+    def stale?(shown, now) = shown.present? && shown != now.to_s
 
     # A refusal of the move as a sentence naming the first lot: the cap, or a lot that fails its own validation. The other
     # reasons (`:not_free`, `:count`) can't happen here, the picks having been chosen under the same lock, and read as the
@@ -189,17 +215,20 @@ class Deck::Addition
 
     # The zone is found again inside the write, as in {#take}: one removed, or moved with its deck, since {#save} looked it up
     # is a 404. Written through the earlier record, `Deck::Proxy` would find no deck for it and say the card isn't of the
-    # deck's collectible (#590).
+    # deck's collectible (#590). The card's proxy count, then the number typed, are judged inside it too (spec 159 decision 2).
     def add_proxy(offered)
-      @count = Deck::Proxy.parse_quantity(quantity)
-      return refuse_text(:quantity, Deck::Proxy::Addition::QUANTITY_SENTENCE) unless @count
-
       finish = use.delete_prefix("proxy").delete_prefix(":").presence
       Deck::Proxy.transaction do
         @zone = account.locations.find_placeable!(offered.id)
-        @proxy = Deck::Proxy.add!(account:, zone: @zone, entry:, finish:, quantity: @count)
+        if stale?(shown_proxies, proxies_of_card)
+          errors.add(:quantity, Deck::Proxy::AddCopy::CHANGED)
+        elsif (@count = Deck::Proxy.parse_quantity(quantity))
+          @proxy = Deck::Proxy.add!(account:, zone: @zone, entry:, finish:, quantity: @count)
+        else
+          errors.add(:quantity, Deck::Proxy::Addition::QUANTITY_SENTENCE)
+        end
       end
-      true
+      errors.empty?
     rescue ActiveRecord::RecordInvalid => error
       error.record.errors.each do |message|
         attribute = { quantity: :quantity, finish: :use }.fetch(message.attribute, :base)

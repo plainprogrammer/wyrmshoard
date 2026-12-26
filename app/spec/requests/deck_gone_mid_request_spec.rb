@@ -39,7 +39,7 @@ RSpec.describe "Writes to a deck that goes mid-request", type: :request do
   {
     "Add to deck, a proxy" => {
       stock: -> { },
-      step: -> { [ Deck::Proxy, :parse_quantity ] },
+      step: -> { [ Deck::Proxy, :transaction ] },
       write: -> { add_to_deck("proxy:nonfoil") }
     },
     "Add to deck, an owned copy" => {
