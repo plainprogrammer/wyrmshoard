@@ -29,6 +29,8 @@ It did not judge a browser's own behaviour (Back, Turbo's cached page, a double 
 | `bin/rspec` on the sent-twice, Add to deck, deck model and mid-request specs, after the review's fixes | `e638465a` | 288 examples, 0 failures |
 | `bin/ci checks` | `e638465a` | exit 0: RuboCop, YARD, the comment ratchet, Brakeman, the audits, the licence and old-name checks, the released-migrations guard |
 
+`bin/ci fast` was not run on its own: test runs were on hold for another worktree's push, and the run's coordinator ruled on 2026-12-26 that the pre-push hook's full `bin/ci`, with every spec, covers it. The pull request's body has that result.
+
 No migration, job, route or export format changed.
 
 ## Acceptance criteria

@@ -20,3 +20,4 @@ Fix: minor-3 — both shared sentences say Add to deck uses them — comments, R
 Phase: execute — complete — 2026-12-26
 Ruling: Phases close on targeted specs, two system files and bin/ci checks — test runs were on hold for a sibling's push, and the push hook runs the full bin/ci — a failure there reopens the work before the pull request
 Phase: review — complete — 2026-12-26
+Handoff: review — done: spec 159 built, reviewed SPEC-ALIGNED, distilled and frozen, #613 filed, lessons written — next: wait for slot: go and the ruling on the lone proxy radio, merge origin/main, push once, draft PR, CI, ready, worker_done — open: the hook's full bin/ci and GitHub CI are not run yet
