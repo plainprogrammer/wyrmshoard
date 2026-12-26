@@ -1,6 +1,6 @@
 # Reads a version 4 file's proxies, one row at a time, as `CollectionImport` reads its lots (spec 068 decision 18): a problem under
-# `/proxies/N` is a problem row of that proxy and never a refusal of the file; a `proxies` that isn't a list is refused with the
-# header's problems. Included by `CollectionImport`, whose private helpers it shares (`entries_for`, `registered?`, `problem`,
+# `/proxies/N` is a problem row of that proxy, not a refusal of the file (past `ExportFormat::Rules::MOST_BAD_ROWS` rows the
+# schema refuses, the file is refused whole, spec 147); a `proxies` that isn't a list is refused with the header's problems. Included by `CollectionImport`, whose private helpers it shares (`entries_for`, `registered?`, `problem`,
 # `field_reason`, `file_deck_formats`, `deck_place_label`); its constants are named in full (`CollectionImport::Problem`) because the
 # compact module name leaves `CollectionImport` out of the lexical scope.
 #

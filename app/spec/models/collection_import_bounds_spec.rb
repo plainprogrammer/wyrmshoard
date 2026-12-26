@@ -410,6 +410,24 @@ RSpec.describe "Import bounds", type: :model do
 
       expect([ import.refused?, import.problem_rows.size ]).to eq([ false, 2_000 ])
     end
+
+    it "lists the rows that only a rule the schema can't state refuses, however many" do
+      import = read(file(Array.new(1_002) { lot }))
+
+      expect([ import.refused?, import.problem_rows.size ]).to eq([ false, 1_001 ])
+    end
+
+    it "refuses the same file at the apply" do
+      upload = store_import!(account:, data: file(bad_lots(1_001)), forced: true)
+
+      result = CollectionImport::Apply.new(account: account.reload, fingerprint: upload.fingerprint, confirmed: true).call
+
+      expect([ result.outcome, result.import.refusal.rule ]).to eq([ :refused, "too_many_bad_rows" ])
+    end
+  end
+
+  it "reads a file of up to 1,000,000 objects and arrays (AC-1.17)" do
+    expect(ExportFormat::Rules::MOST_CONTAINERS).to eq(1_000_000)
   end
 
   describe "very many objects and arrays (AC-1.17)" do

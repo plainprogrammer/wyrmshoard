@@ -1,6 +1,7 @@
 # Reads a version 5 file's wishes, one row at a time, as `CollectionImport` reads its proxies (spec 116 FR-3): a problem under
-# `/wishes/N` is a problem row of that wish and never a refusal of the file; a `wishes` that is missing or isn't a list is
-# refused with the header's problems. Included by `CollectionImport`, whose private helpers it shares (`registered?`,
+# `/wishes/N` is a problem row of that wish, not a refusal of the file (past `ExportFormat::Rules::MOST_BAD_ROWS` rows the
+# schema refuses, the file is refused whole, spec 147); a `wishes` that is missing or isn't a list is refused with the
+# header's problems. Included by `CollectionImport`, whose private helpers it shares (`registered?`,
 # `problem`, `field_reason`, `lookup_slices`, `over_price?`); its constants are named in full (`CollectionImport::Problem`) because the compact module name
 # leaves `CollectionImport` out of the lexical scope.
 #

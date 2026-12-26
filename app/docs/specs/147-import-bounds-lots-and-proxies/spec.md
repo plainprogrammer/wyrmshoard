@@ -36,7 +36,6 @@ A signed-in collector's hostile or damaged export file can make the import previ
 - [ ] **AC-1.13** Given a file whose `lots` is missing or isn't a list When it is previewed Then its lists are cut and its proxies and wishes checked one at a time, as when `lots` is a list
 - [ ] **AC-1.14** Given a file with many problems outside its rows (thousands of repeated location names among them) When it is refused Then finding the first one costs in proportion to their number, not to its square
 - [ ] **AC-1.15** Given a lot or a proxy whose `location` or itself has an unknown key holding a line break When it is previewed Then it is a problem row, as for any unknown key, not a refusal of the file
-
 - [ ] **AC-1.16** Given a file with more than 1,000 rows (lots, proxies and wishes together) that the format's schema refuses When it is previewed or applied Then it is refused whole with "This file isn't a well-formed export: more than 1,000 of its rows have problems.", no row after the one that passes 1,000 is checked and no rule across rows is judged. A row the schema accepts doesn't count, whether its problem is a rule a schema can't state or something this instance's catalog can't resolve
 - [ ] **AC-1.17** Given a file holding more than 1,000,000 objects and arrays When it is previewed or applied Then it is refused as not readable, before it is parsed, with "This file holds more than 1,000,000 objects and lists, so it can't be an export Wyrm's Hoard reads."
 
@@ -59,7 +58,7 @@ A signed-in collector's hostile or damaged export file can make the import previ
 - `CollectionImport`: a borrowed lot and a zone are read only from a version that has them (5 and 4); a lookup of source ids leaves out an id holding U+0000 or over 1,000 characters; a `price_paid` or `max_price` longer than the largest the column records is too large without conversion; a lot's and a proxy's `described` and `name` are cut as a wish's are.
 - `CollectionExport` and the preview's reading of held lots: a lot's `changed_at` is the later of its two stored times, through the helper a wish uses.
 - `docs/export-format/README.md` says what a writer or another reader meets: this reader reads no number over 1,000 characters, no file over the two limits of AC-1.16 and AC-1.17, and a lot's `changed_at` is written as `added_at` when the stored time is the earlier. No schema, version or example changes. `docs/architecture/data-portability.md` is updated.
-- Supersedes: spec 116 FR-3 in part (a long wish note with a second fault was reported for both; now for its length only).
+- Supersedes: spec 116 FR-3 in part (a long wish note with a second fault was reported for both; now for its length only). From AC-1.16, also in part: spec 025 decision 10 (its whole-file refusals gain two), spec 068 decision 18 and spec 116 FR-3 (a row's problem never refused the file; past 1,000 rows the schema refuses, it is refused whole).
 
 ## Out of Scope
 
@@ -71,4 +70,4 @@ A signed-in collector's hostile or damaged export file can make the import previ
 
 | Version | Date | Change |
 |---|---|---|
-| 1.1.0 | 2026-12-26 | Added AC-1.16 and AC-1.17 and their contract; removed "The number of rows a file holds" from Out of Scope, which they now cover. The maintainer's ruling of 2026-12-26. |
+| 1.1.0 | 2026-12-26 | Added AC-1.16 and AC-1.17 and their contract; removed "The number of rows a file holds" from Out of Scope: rows the schema refuses and a file's objects and arrays are now bounded, and other rows by the file's size. The maintainer's ruling of 2026-12-26. |

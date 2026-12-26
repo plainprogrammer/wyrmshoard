@@ -11,8 +11,9 @@
 # `borrowed_file`, a file with a borrowed lot in a collection of one's own, or, in a household collection, `borrowed_copies`,
 # any file while it lends, and `borrowed_cap`, a file that lends more of one card than the cap. The apply judges them again
 # ({#replan}), with `deck_borrows` for a deck or zone it would remove while it borrows. Nothing an import does changes a loan
-# (spec 142 decision 13). Before any of those, the reader's own limits: the file's size, then its objects and arrays, then
-# the rows the schema refuses (spec 147 AC-1.16, AC-1.17).
+# (spec 142 decision 13). The reader's own limits sit among the header's (spec 147): the file's size, then its objects and
+# arrays, before it is parsed (AC-1.17), and the rows the schema refuses, after the export and version checks and before
+# well-formedness (AC-1.16).
 # @see file:data-portability.md
 class CollectionImport
   include ProxyRows
