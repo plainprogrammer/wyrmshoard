@@ -8,6 +8,7 @@
 **Depends on:** [spec 139](../139-move-copies-between-collections/spec.md) and its ADR 0038 (merged as PR #587: see [Consumed from spec 139](#consumed-from-spec-139)), [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md), [spec 122](../122-leave-or-be-removed/spec.md) (departure), [spec 127](../127-household-collection-wording/spec.md) (the words and the two standing checks), [ADR 0028](../../adr/0028-decks-are-locations-with-zones.md) (it planned a `loan` kind of location), [ADR 0039](../../adr/0039-a-borrowed-copy-is-in-a-loan-location.md)
 **Branch:** `142-borrow-household-copies`
 **Issue:** [#388](https://github.com/plainprogrammer/wyrmshoard/issues/388), households lane; in 1.0 by ruling 47
+**Plan:** retired in `671654b65f4839fc28a1a5484a0941027c308b1d`; read it with `git show 671654b65f4839fc28a1a5484a0941027c308b1d^:./docs/specs/142-borrow-household-copies/plan.md`
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`collection-and-lots.md`](../../architecture/collection-and-lots.md) and [`data-portability.md`](../../architecture/data-portability.md) (whole spec); see the [specs index](../README.md)
 
 ---

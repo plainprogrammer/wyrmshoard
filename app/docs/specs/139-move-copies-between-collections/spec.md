@@ -8,6 +8,7 @@
 **Depends on:** [spec 123](../123-household-shared-collection/spec.md) and [ADR 0036](../../adr/0036-a-session-works-in-one-collection.md) (the household collection, the working collection, the drawn-for rule), [spec 113](../113-households-design-system/spec.md) (the move action, its page and its words; its ruling Q3), [spec 127](../127-household-collection-wording/spec.md) (the words inside the household collection and the two standing checks), [spec 032](../032-lot-in-a-location/spec.md) (Move copies), [ADR 0038](../../adr/0038-one-write-may-cross-between-two-collections.md)
 **Branch:** `139-move-copies-between-collections`
 **Issue:** [#385](https://github.com/plainprogrammer/wyrmshoard/issues/385), households lane
+**Plan:** retired in `9126594295af94b54466723007d87881f5ddf0ab`; read it with `git show 9126594295af94b54466723007d87881f5ddf0ab^:./docs/specs/139-move-copies-between-collections/plan.md`
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`collection-and-lots.md`](../../architecture/collection-and-lots.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---
