@@ -19,8 +19,8 @@ RSpec.describe "Names that can be seen", type: :request do
   end
 
   describe "signing up" do
-    it "stores a name without the spaces at its ends (AC-1.1)", :aggregate_failures do
-      sign_up(name: "\u00A0Ann\u3000")
+    it "stores a name without the spaces and paste leftovers at its ends (AC-1.1, AC-4.1)", :aggregate_failures do
+      sign_up(name: "\uFEFF\u00A0Ann\u3000\u200B")
 
       expect([ User.sole.name, Household.sole.name ]).to eq([ "Ann", "Ann's household" ])
     end
@@ -77,11 +77,13 @@ RSpec.describe "Names that can be seen", type: :request do
       end
     end
 
-    it "asks for a name when the trimmed stored name is still refused, and writes nothing (AC-6.3)", :aggregate_failures do
-      store_name(ada, "\u00A0\u3164")
+    [ "\u200B", "\u00A0\u3164" ].each do |name|
+      it "asks for a name when the trimmed stored name is still refused, and writes nothing: #{name.inspect} (AC-6.3)", :aggregate_failures do
+        store_name(ada, name)
 
-      expect { edit(ada, name: "\u00A0\u3164", password: "another long secret") }.not_to change { rows }
-      expect([ response.status, name_error ]).to eq([ 422, "Name can't be blank" ])
+        expect { edit(ada, name:, password: "another long secret") }.not_to change { rows }
+        expect([ response.status, name_error ]).to eq([ 422, "Name can't be blank" ])
+      end
     end
 
     it "stores a name past the model byte for byte, which the examples of stored names rely on" do
@@ -182,7 +184,7 @@ RSpec.describe "Names that can be seen", type: :request do
       expect(household_collection_of(ada).loans.sole.location.name).to eq("\u3164")
     end
 
-    { "A\u0007B" => "AB's household", "\u3164" => "\u3164's household" }.each do |name, household_name|
+    { "A\u0007B" => "AB's household", "\u3164" => "\u3164's household", "\u200B" => "'s household" }.each do |name, household_name|
       it "leaves a household, and is removed from one: #{name.inspect} (AC-6.7)", :aggregate_failures do
         ada = create(:user)
         leaver = store_name(join_household(create(:user), of: ada), name)

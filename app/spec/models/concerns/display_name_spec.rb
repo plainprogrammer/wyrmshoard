@@ -12,6 +12,14 @@ RSpec.describe DisplayName, type: :model do
       expect(normalised("\u0000 \t\nAda Lovelace\u2028\u0085 ")).to eq("Ada Lovelace")
       expect(normalised("A\u00A0da")).to eq("A\u00A0da")
     end
+
+    it "removes a zero-width space, a word joiner and U+FEFF from both ends, among spaces too (AC-4.1)", :aggregate_failures do
+      expect([ "\u200BAda", "Ada\u2060", "\uFEFFAda\uFEFF", " \u200B \u2060Ada\u00A0\uFEFF " ].map { normalised(it) }).to all(eq("Ada"))
+    end
+
+    it "keeps those three between visible characters, and the joiners at an end (AC-4.2, decision 3)", :aggregate_failures do
+      [ "A\u200Bd\u2060a\uFEFF!", "Ada\u200D", "Ada\u200C" ].each { expect(normalised(it)).to eq(it) }
+    end
   end
 
   describe ".fault" do

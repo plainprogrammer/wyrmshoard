@@ -9,9 +9,11 @@ module DisplayName
   extend ActiveSupport::Concern
 
   MAX_LENGTH = 100
-  # White space of any script, and U+0000, which is not white space: `String#strip` took it off before this rule, and
-  # SQLite's `length()`, which the households' check constraint asks, stops at one.
-  ENDS = /\A[\p{White_Space}\u0000]+|[\p{White_Space}\u0000]+\z/
+  # What is taken off both ends: white space of any script; U+0000, which is not white space but which `String#strip` took
+  # off before this rule, and at which SQLite's `length()`, asked by the households' check constraint, stops; and the
+  # zero-width space, word joiner and U+FEFF that a paste leaves behind (ruled by the maintainer, 2026-12-26). No joiner,
+  # variation selector or tag character: at the end of a name they belong to an emoji or a letter.
+  ENDS = /\A[\p{White_Space}\u0000\u200B\u2060\uFEFF]+|[\p{White_Space}\u0000\u200B\u2060\uFEFF]+\z/
   # What leaves no mark, so that a name made of nothing else is blank. U+2800, the blank Braille pattern, is in none of the
   # Unicode classes, and is named for that.
   UNSEEN = /\A[\p{White_Space}\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]*\z/
