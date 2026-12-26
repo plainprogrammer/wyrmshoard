@@ -184,7 +184,7 @@ RSpec.describe Household::Leaving, type: :model do
     end
 
     it "stay linked when the departure fails", :aggregate_failures do
-      sam.update_column(:name, "") # after the loans are cut and the account moved: the notice can't be saved
+      sam.update_column(:collection_view, "none") # after the loans are cut and the account moved: the notice can't be saved
       before = links
 
       expect { leaving(ada).remove!(sam.id) }.to raise_error(ActiveRecord::RecordInvalid)
@@ -287,7 +287,7 @@ RSpec.describe Household::Leaving, type: :model do
     it "leaves everything as it was when a step fails (AC-1.10)", :aggregate_failures do
       join_household(sam, of: ada)
       old = household_of(sam)
-      sam.update_column(:name, "") # after the account is moved: the notice can't be saved
+      sam.update_column(:collection_view, "none") # after the account is moved: the notice can't be saved
       before = rows
 
       expect { leaving(ada).remove!(sam.id) }.to raise_error(ActiveRecord::RecordInvalid)
