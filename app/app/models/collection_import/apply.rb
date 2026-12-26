@@ -118,8 +118,11 @@ class CollectionImport::Apply
     # place or zone, or, for a borrowed lot, `:loan`, the borrower's name as the file writes it and the source's key, which
     # says which loan the apply makes for it (spec 142; the identity's folded name would merge two spellings).
     def where(row)
+      # By the identity, not the file's value: a version before 5 may hold anything as `location` and means no place by it
+      # (spec 147 AC-1.10).
+      return { location_key: row.identity.last } unless row.identity.last.is_a?(Location::Placement::Borrowed)
+
       location = row.lot["location"]
-      return { location_key: row.identity.last } unless Location::Placement.borrowed?(location)
 
       { loan: [ location["borrowed_by"], row.identity.last.from ] }
     end

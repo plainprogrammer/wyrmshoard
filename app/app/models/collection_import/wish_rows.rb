@@ -1,7 +1,7 @@
 # Reads a version 5 file's wishes, one row at a time, as `CollectionImport` reads its proxies (spec 116 FR-3): a problem under
 # `/wishes/N` is a problem row of that wish and never a refusal of the file; a `wishes` that is missing or isn't a list is
 # refused with the header's problems. Included by `CollectionImport`, whose private helpers it shares (`registered?`,
-# `problem`, `field_reason`); its constants are named in full (`CollectionImport::Problem`) because the compact module name
+# `problem`, `field_reason`, `lookup_slices`, `over_price?`); its constants are named in full (`CollectionImport::Problem`) because the compact module name
 # leaves `CollectionImport` out of the lexical scope.
 #
 # The rules, each with its home: the schema's keywords and `duplicate_wish` are the format's (`ExportFormat::Rules`);
@@ -10,7 +10,7 @@
 # judged against the finishes the instance knows for the type, never against the printing or the card (decision 5).
 # @see file:data-portability.md
 module CollectionImport::WishRows
-  WISH_ROW = %r{\A/wishes/(\d+)(?:/(.+))?\z}
+  WISH_ROW = %r{\A/wishes/(\d+)(?:/(.+))?\z}m
   DUPLICATE_WISH_OF = "Same card, printing and finish as wish %d".freeze
   DUPLICATE_WISH = "Same card, printing and finish as an earlier wish".freeze
   MAX_PRICE_TOO_LARGE = "max_price is too large to record".freeze
@@ -56,9 +56,7 @@ module CollectionImport::WishRows
     def changed_at = text(field("changed_at"))
 
     # What the file says the row is, for a list: `any_finish` and `any_printing` only when the file writes the finish or the
-    # entry as null, so a malformed or missing one doesn't read as any. Each text is cut to
-    # `ExportFormat::Rules::LONGEST_PATTERNED` characters: the list writes them with `humanize` and `presence`, whose regexps
-    # have the same timeout to fit in as a schema's pattern.
+    # entry as null, so a malformed or missing one doesn't read as any. Each text is cut (`ExportFormat::Rules.listed`).
     def described
       { set_code: listed(entry["set_code"]), collector_number: listed(entry["collector_number"]), language: listed(entry["language"]),
         finish: listed(field("finish")), any_finish: null?("finish"), any_printing: null?("entry") }
@@ -75,7 +73,7 @@ module CollectionImport::WishRows
 
       def text(value) = (value if value.is_a?(String))
 
-      def listed(value) = text(value)&.slice(0, ExportFormat::Rules::LONGEST_PATTERNED)
+      def listed(value) = ExportFormat::Rules.listed(value)
   end
 
   private
@@ -153,22 +151,15 @@ module CollectionImport::WishRows
       list
     end
 
-    # Over what a wish records (`Wish::MAX_PRICE_CENTS`); the format states no largest price. A price written longer than that
-    # one is over it, as the format allows no leading zero, and is not converted: millions of digits take about a minute.
-    def max_price_too_large?(wish)
-      price = wish["max_price"]
-      return false unless price.is_a?(String)
-
-      # The cents' digits and the point.
-      price.length > Wish::MAX_PRICE_CENTS.to_s.length + 1 || price.delete(".").to_i > Wish::MAX_PRICE_CENTS
-    end
+    # Over what a wish records (`Wish::MAX_PRICE_CENTS`); the format states no largest price.
+    def max_price_too_large?(wish) = over_price?(wish["max_price"], Wish::MAX_PRICE_CENTS)
 
     # The field of the file a wish is judged by (decision 6).
     def judged_field(wish) = wish["entry"] ? "entry" : "identity"
 
     # The type's printings with these source ids, retired or not, a card or not: each source id to its card's id and its own.
     def wish_entry_ids(type, source_ids)
-      wish_lookup_slices(source_ids).flat_map do |slice|
+      lookup_slices(source_ids).flat_map do |slice|
         Catalog::Entry.where(collectible_type: type, external_key: slice).pluck(:external_key, :catalog_identity_id, :id)
       end.to_h { |key, identity_id, id| [ key, [ identity_id, id ] ] }
     end
@@ -176,12 +167,8 @@ module CollectionImport::WishRows
     # The type's cards with these source ids, whether or not a printing of theirs can be searched: each source id to its
     # card's id and no printing's.
     def wish_card_ids(type, source_ids)
-      wish_lookup_slices(source_ids).flat_map do |slice|
+      lookup_slices(source_ids).flat_map do |slice|
         Catalog::Identity.where(collectible_type: type, external_key: slice).pluck(:external_key, :id)
       end.to_h { |key, id| [ key, [ id, nil ] ] }
     end
-
-    # The source ids to look up, in slices of `BATCH_SIZE`. One holding U+0000 is left out, as it matches nothing: a query of
-    # that many values is run again with them quoted into the statement, where SQLite refuses U+0000.
-    def wish_lookup_slices(source_ids) = source_ids.uniq.reject { |id| id.include?("\0") }.each_slice(CollectionImport::BATCH_SIZE)
 end
