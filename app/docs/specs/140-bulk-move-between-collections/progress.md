@@ -29,3 +29,6 @@ Fix: I2 — one CASE update for each 1,000 gaining lots and a timing seeded with
 Finding: the refusal naming order is tested under the default sort only (M5) — deferred
 Finding: a send with no move field answers 400 before the stamp is judged, as the one-lot send does — deferred
 Handoff: review — done: T0 to T6 built, Opus review SPEC-ALIGNED and its 2 important findings fixed, area docs distilled, bin/ci checks passed — next: at slot go run the 2 system spec files and commit T5, merge origin/main, push once, draft PR closing 386, CI, ready, worker_done — open: the 5,000-lot move is over 2 s at a load of 17 and more, the coordinator keeps the cap
+Task T5: complete — commits 03af3f60..8c9f2858 — tests: bulk_crossing and touch floor system specs 26 examples, 0 failures; 8 other bulk bar system files 58 examples, 0 failures
+Phase: execute — complete — 2026-12-26
+Phase: review — complete — 2026-12-26

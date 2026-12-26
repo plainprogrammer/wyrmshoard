@@ -16,6 +16,8 @@ the page said 2 copies while its digest covered 5, and three totals took 2 updat
 The exceptions, which pass before the change and pin behaviour: the racing-write example of
 `spec/models/lot/racing_writes_spec.rb` (`Lot#revise!` and `#remove!` already read the lot again), and the guard
 examples of the bulk bar where households don't show, which were checked by mutation.
+The two system specs (the browser flow and the touch floor's row) were written after the build, were first run at the push
+slot and passed at once: they pin behaviour the request specs had driven.
 
 ## Acceptance criteria
 
@@ -83,6 +85,9 @@ In spec 041's own timing spec, at a load of 23, its move of 5,396 lots took 1,17
 | The three spec files of the fix pass (the mover, the page, the racing writes), at `cfe0a675` | 98 examples, 0 failures |
 | Implementers' targeted runs during the build | 65, 216 and 172 examples, 0 failures |
 | `spec/requests/bulk_move_timing_spec.rb` (spec 041's move, for calibration), load 23 | 5,396 lots in 1,170 ms, passed |
+| The two system spec files, before `8c9f2858` | 26 examples, 0 failures |
+| The eight other system spec files that read the bulk bar | 58 examples, 0 failures |
+| The mover, the page and the specs `origin/main` changed, at `cb209d12` (with #597 merged in) | 265 examples, 0 failures |
 
 No separate `bin/ci fast` ran (the coordinator, 2026-12-26): the pre-push hook runs the whole suite, and its result is in
 the pull request's body.
