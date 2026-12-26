@@ -21,7 +21,7 @@ RSpec.describe "Scanner measurement mode", type: :system do
     visit scanner_measurement_path
     show_synthetic_card
     click_on "Capture"
-    expect(page).to have_css("#measurement_run_button", text: "All done · 1 of 1 · full", wait: 30)
+    expect(page).to have_css("#measurement_run_button", text: "All done · 1 of 1 · full", wait: 30, normalize_ws: true)
     find("#measurement_run_button").click
     expect(page).to have_css("#measurement_panel [data-measurement-target=status]", text: "Stored IMG_1.jpeg as the measured capture")
     find("#measurement_sheet .c-sheet__close").click
@@ -45,7 +45,7 @@ RSpec.describe "Scanner measurement mode", type: :system do
     find("#measurement_run_button").click
     click_on "Shipped framing"
     # The switch is a full-page PATCH and reload (turbo: false), which can pass Capybara's 2 s default on a busy worker.
-    expect(page).to have_css("#measurement_run_button", text: "· shipped", wait: 10)
+    expect(page).to have_css("#measurement_run_button", text: "· shipped", wait: 10, normalize_ws: true)
   end
 
   # The drawn guide's box in the stage and the rule's for the framing the page draws, as the page's own geometry module computes it.
@@ -107,13 +107,13 @@ RSpec.describe "Scanner measurement mode", type: :system do
     Catalog::NameIndex.new("mtg").rebuild
     system_sign_in_as(create(:user))
     visit scanner_measurement_path
-    expect(page).to have_css("#measurement_run_button", text: "IMG_1.jpeg · 0 of 1 · full")
+    expect(page).to have_css("#measurement_run_button", text: "IMG_1.jpeg · 0 of 1 · full", normalize_ws: true)
     find("#measurement_run_button").click
     expect(page).to have_select("Card to capture", selected: "IMG_1.jpeg · MOM 123 (pending)")
     find("#measurement_sheet .c-sheet__close").click
     show_synthetic_card
     click_on "Capture"
-    expect(page).to have_css("#measurement_run_button", text: "All done · 1 of 1 · full", wait: 30)
+    expect(page).to have_css("#measurement_run_button", text: "All done · 1 of 1 · full", wait: 30, normalize_ws: true)
     find("#measurement_run_button").click
     expect(page).to have_text("Stored IMG_1.jpeg as the measured capture")
     expect(corpus.join("runs/live/full/IMG_1.jpeg/capture-001-collector.png")).to exist

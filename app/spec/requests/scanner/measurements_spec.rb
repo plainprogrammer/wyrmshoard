@@ -153,6 +153,82 @@ RSpec.describe "Scanner measurement mode", type: :request do
     expect(response).to have_http_status(:ok)
   end
 
+  def document = Nokogiri::HTML5(response.body)
+
+  describe "the target the page names (spec 157)" do
+    def run_button = document.at_css("#measurement_run_button").text.squish
+    def selected_option = document.at_css("#measurement_panel select[name=file] option[selected]")
+
+    it "names the next row, the count and the framing in the top bar, and marks each option with its status (AC-1.1)", :aggregate_failures do
+      get scanner_measurement_path
+      expect(run_button).to eq("Next: IMG_1.jpeg · 0 of 2 · full")
+      expect(document.at_css("#measurement_run_button [data-measurement-target=next]").text).to eq("Next: IMG_1.jpeg")
+      expect(selected_option["value"]).to eq("IMG_1.jpeg")
+      expect(document.css("#measurement_panel select[name=file] option").map { [ it["value"], it["data-status"] ] })
+        .to eq([ [ "", nil ], [ "IMG_1.jpeg", "pending" ], [ "IMG_2.jpeg", "pending" ] ])
+    end
+
+    it "reads \"All done\" and selects the option a collector can't pick once no row is pending (AC-1.4)", :aggregate_failures do
+      capture
+      capture(file: "IMG_2.jpeg")
+      get scanner_measurement_path
+      expect(run_button).to eq("All done · 2 of 2 · full")
+      expect([ selected_option.text, selected_option["value"], selected_option["disabled"] ]).to eq([ "Choose a card", "", "disabled" ])
+    end
+
+    it "says which row is pending next in the sheet's hint, in words a choice can't contradict" do
+      get scanner_measurement_path
+      expect(document.at_css("#measurement_panel").text.squish).to include("Next pending: IMG_1.jpeg, expected")
+    end
+
+    it "keeps a hidden Retake button in the bottom bar while the run holds no capture (AC-2.1)", :aggregate_failures do
+      get scanner_measurement_path
+      button = document.at_css("main.c-scan > .c-scan__bottom.c-scan__bottom--measure > button#measurement_retake")
+      expect(button["hidden"]).not_to be_nil
+      expect(button["data-measurement-target"]).to eq("retake")
+      expect(button["data-latest"]).to be_nil
+    end
+
+    it "names the latest captured row on Retake, after a capture, a Skip and a reload (AC-2.2)", :aggregate_failures do
+      named = lambda do |selector|
+        button = document.at_css(selector)
+        [ button.text.squish, button["data-latest"], button["hidden"] ]
+      end
+      retake = [ "Retake IMG_1.jpeg", "IMG_1.jpeg", nil ]
+      stream = 'turbo-stream[action="replace"][target="measurement_retake"] #measurement_retake'
+
+      capture
+      expect(named.call(stream)).to eq(retake)
+      post scanner_measurement_skips_path, params: { file: "IMG_2.jpeg" }, headers: turbo
+      expect(named.call(stream)).to eq(retake)
+      get scanner_measurement_path
+      expect(named.call("#measurement_retake")).to eq(retake)
+    end
+
+    it "runs the measurement controller on the shell, which holds its targets", :aggregate_failures do
+      get scanner_measurement_path
+      shell = document.at_css("main.c-scan")
+      expect(shell["data-controller"].split).to include("measurement", "card-reader")
+      expect(shell["data-action"].split).to include("card-reader:read->measurement#store",
+        "turbo:submit-end@document->measurement#submitted", "click@document->measurement#clicked")
+      expect(shell.to_h).to include("data-measurement-captures-url-value" => scanner_measurement_captures_path,
+        "data-measurement-events-url-value" => scanner_measurement_events_path, "data-measurement-keep-frames-value" => "false")
+      expect(document.at_css("#measurement_panel")["data-controller"]).to be_nil
+    end
+
+    it "leaves the collector's scanner without any of measurement mode's parts, with the mode on or off (AC-4.1)", :aggregate_failures do
+      [ Rails.configuration.x.scanner_measurement, nil ].each do |config|
+        Rails.configuration.x.scanner_measurement = config
+        get scanner_path
+        expect(document.at_css("main.c-scan").to_h.values_at("data-controller", "data-action").join(" ")).not_to include("measurement")
+        expect(document.css("*").flat_map { it.attributes.keys }.grep(/\Adata-measurement-/)).to be_empty
+        expect(document.css("[id^=measurement]")).to be_empty
+        expect(document.css("button").map { it.text.squish }.grep(/Retake/)).to be_empty
+        expect(document.css(".c-scan__retake, .c-scan__bottom--measure")).to be_empty
+      end
+    end
+  end
+
   describe "the framing (spec 082 decision 5, AC-7.1, AC-7.2)" do
     def choose(framing) = patch(scanner_measurement_framing_path, params: { framing: })
 
