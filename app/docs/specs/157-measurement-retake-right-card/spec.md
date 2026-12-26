@@ -7,6 +7,7 @@
 **Branch:** `157-measurement-retake-right-card`
 **Issue:** [#419](https://github.com/plainprogrammer/wyrmshoard/issues/419)
 **Area docs that change:** [scanner](../../architecture/scanner.md); the [design system](../../design-system/components/Scanner.md)'s Scanner page
+**Frozen:** the current rules are in [`scanner.md`](../../architecture/scanner.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
