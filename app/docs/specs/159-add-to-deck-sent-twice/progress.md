@@ -7,3 +7,4 @@ Phase: specify — complete — 2026-12-26
 Ruling: Gate A approved by the coordinator under the maintainer's delegation, spec 159 v1.0.0 — the gate is the coordinator's to give — the maintainer can veto before the merge
 Ruling: Baseline and test runs are targeted specs only, no suite — a suite run needs a slot — a failure already on the base would show only at bin/ci fast or the hook's full run
 Phase: execute — started — 2026-12-26
+Task 1: complete — commits 698fa705..b237eee6 — tests: the new request spec, Add to deck and borrow specs, 86 examples, 0 failures

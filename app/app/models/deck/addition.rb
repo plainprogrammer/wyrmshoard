@@ -37,6 +37,7 @@ class Deck::Addition
   attribute :quantity, :string, default: "1"
   attribute :use, :string
   attribute :shown_copies, :string
+  attribute :shown_household, :string
 
   attr_reader :account, :entry, :zone, :count, :proxy
 
@@ -82,7 +83,7 @@ class Deck::Addition
   #
   # @return [Hash{Symbol => Integer}] read with the page's own reads, so what the labels say
   def shown_fields
-    free.total.positive? ? { shown_copies: free.total } : {}
+    { shown_copies: free.total, shown_household: household_free&.total }.select { |_name, count| count&.positive? }
   end
 
   # The radios of "What to use" in page order: My copies when copies are free, then the household's copies when it has a free
@@ -163,7 +164,7 @@ class Deck::Addition
       Household::Crossing.write(user: @user, to: "shared", stamp: @stamp) do |own, household|
         @zone = own.locations.find_placeable!(offered.id)
         fresh = Lot::FreeCopies.new(account: household, entry:)
-        wanted = judge_count(fresh, household, nil)
+        wanted = judge_count(fresh, household, shown_household)
         @count = Loan::Borrowing.new(household:, borrower: @user, zone: @zone, picks: fresh.take(wanted)).call! if wanted
       end
       errors.empty?

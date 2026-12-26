@@ -188,5 +188,111 @@ RSpec.describe "Sending Add to deck twice", type: :request do
       expect([ account.lots.free.sum(:quantity), main.lots.sum(:quantity) ]).to eq([ 3, 2 ])
     end
   end
+
+  describe "Borrow from the household collection" do
+    let(:members) { household_of_two }
+    let(:user) { members.last }
+    let(:shared) { household_collection_of(user) }
+    let(:held_back) { create(:lot, account: shared, entry: card, finish: "nonfoil", quantity: 5) }
+
+    before do
+      sign_in_as(user)
+      held_back
+    end
+
+    def free = shared.lots.free.sum(:quantity)
+    def borrowed = shared.lots.borrowed.sum(:quantity)
+
+    def borrow_behind_the_request
+      Deck::Addition.new(account:, entry: card, user:, stamp: Household::Crossing.stamp(user.household_collection),
+        zone_id: main.id.to_s, use: "household", quantity: "2").save
+    end
+
+    it "borrows once and refuses the second send (AC-2.1)", :aggregate_failures do
+      form = opened(use: "household")
+
+      send_form(form)
+      expect(response).to have_http_status(:see_other)
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ copies_changed ])
+      expect(errors).to eq([ copies_changed ])
+      expect([ free, borrowed ]).to eq([ 3, 2 ])
+    end
+
+    it "draws the refused page with the household's count now, and its form borrows once more (AC-2.2)", :aggregate_failures do
+      form = opened(use: "household")
+      2.times { send_form(form) }
+
+      expect(labels.first).to eq("Borrow from the household collection (3 free: 3 with no location)")
+      again = drawn_form
+      expect(again.last.values_at("use", "quantity", "shown_household")).to eq([ "household", "2", "3" ])
+
+      send_form(again)
+      expect(response).to have_http_status(:see_other)
+      expect([ free, borrowed ]).to eq([ 1, 4 ])
+    end
+
+    it "says the household has no free copy, as before, when the first send borrowed every one (AC-2.3)", :aggregate_failures do
+      form = opened(use: "household", quantity: "5")
+
+      2.times { send_form(form) }
+
+      expect(errors).to eq([ "The household collection has no free copy of Lightning Bolt to use." ])
+      expect(borrowed).to eq(5)
+    end
+
+    it "judges each choice against its own count (AC-2.4)", :aggregate_failures do
+      create(:lot, account:, entry: card, finish: "nonfoil", quantity: 3)
+      action, fields = opened(use: "household")
+
+      send_form([ action, fields ])
+      expect(response).to have_http_status(:see_other)
+      send_form([ action, fields.merge("use" => "copies") ])
+
+      expect(response).to have_http_status(:see_other)
+      expect([ borrowed, account.lots.free.sum(:quantity) ]).to eq([ 2, 1 ])
+    end
+
+    it "shows only the changed sentence for a number that no longer fits (AC-2.5)", :aggregate_failures do
+      form = opened(use: "household", quantity: "3")
+
+      2.times { send_form(form) }
+
+      expect(errors).to eq([ copies_changed ])
+      expect(borrowed).to eq(3)
+    end
+
+    it "does not check a send that shows nothing (AC-2.5)", :aggregate_failures do
+      action, fields = opened(use: "household")
+
+      2.times { send_form([ action, fields.except("shown_household") ]) }
+
+      expect(response).to have_http_status(:see_other)
+      expect(borrowed).to eq(4)
+    end
+
+    it "refuses a page drawn for another household before judging what it showed (AC-2.5)", :aggregate_failures do
+      action, fields = opened(use: "household")
+
+      send_form([ action, fields.merge("shown_household" => "9", "household_stamp" => "0" * 64) ])
+
+      expect(response).to have_http_status(:see_other)
+      expect(flash[:alert]).to eq(DrawnForCollection::RELOAD)
+      expect(borrowed).to eq(0)
+    end
+
+    it "judges the count as the write reads it (AC-1.8)", :aggregate_failures do
+      form = opened(use: "household")
+      before_the_write(Household::Crossing, :write) { borrow_behind_the_request }
+
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(under(:quantity)).to eq([ copies_changed ])
+      expect([ free, borrowed ]).to eq([ 3, 2 ])
+    end
+  end
 end
 # rubocop:enable RSpec/MultipleMemoizedHelpers
