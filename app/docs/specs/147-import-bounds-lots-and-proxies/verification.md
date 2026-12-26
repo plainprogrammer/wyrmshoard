@@ -33,12 +33,25 @@ Each fault was seen failing on the code before the fix, 2026-12-26: the applicat
 |---|---|
 | `bin/ci checks` at `3b7f2fa1` | passed |
 | The targeted runs below again, after the allocation change | 726 examples, 0 failures |
+| `PARALLEL_TEST_PROCESSORS=4 bin/ci fast` at `c4a45026` | 7,191 examples, 0 failures, 1 pending |
 | Targeted `bin/rspec`: import and export models, format examples and document, the preview helper, the import request specs | 685 examples, 0 failures |
 | Targeted `bin/rspec`: the export and household request specs, before the review's fixes | 141 examples, 0 failures (with the other import request specs) |
 
-`bin/ci fast` was not run on its own, on the coordinator's instruction while sibling pushes queued for the machine: the push hook runs the whole suite (`bin/ci`), and its result and GitHub's run are in the pull request's body.
+The full suite (`bin/ci`, system specs included) runs in the pre-push hook; its result and GitHub's run are in the pull request's body.
 
-**Timing: no measurement.** `SCANNER_TIMING=1` on the three import timing specs, on a machine at 1-minute load 8 to 41. In the run at the lower load (8 to 15) every preview and apply of 50,000 lots was under its 30 s bar, and two changed-file applies were over the 4 s write-transaction bar (5.68 s with proxies, 4.19 s with wishes). The first run, at load up to 41, missed more bars. A third run started at load 6 and ended at 22: every preview and apply was under 30 s again, two changed-file applies were over the 4 s transaction bar (4.42 s with decks, 5.20 s with wishes). In CPU time, on a 27 MB file of 50,000 lots, the number scan takes 0.41 s and the bounded copy 0.2 s of the format check's 6.6 s, both outside the write transaction (the copy was 0.6 s and 4 million allocations until it copied only what changes; now 400,000); the one change inside it, a held lot's `changed_at`, takes 0.01 s for 50,000 lots.
+**Timing, measured** 2026-12-26 on a quiet machine (1-minute load 1.8 before, 2.2 after), at `c4a45026`: `SCANNER_TIMING=1` on the three import timing specs, 3 examples, 0 failures. Every bar of AC-3.1 holds.
+
+| 50,000 lots with | preview, empty | apply, empty | preview, changed | apply, changed | longest write transaction (bar 4 s) |
+|---|---|---|---|---|---|
+| 10,000 wishes | 11.84 s | 12.83 s | 12.46 s | 13.85 s | 2.86 s |
+| 20,000 proxies, decks | 12.66 s | 14.29 s | 14.25 s | 16.69 s | 3.42 s |
+| decks | 9.37 s | 10.45 s | 10.87 s | 12.12 s | 2.49 s |
+
+Three earlier runs on a loaded machine (1-minute load 6 to 41) missed some bars and are no measurement.
+
+**Memory.** The timing specs' memory report was compared on `main` and this branch, and the result was given to the maintainer.
+
+**CPU**, on a 27 MB file of 50,000 lots: the number scan takes 0.41 s and the bounded copy 0.2 s of the format check's 6.6 s, both outside the write transaction (the copy was 0.6 s and 4 million allocations until it copied only what changes; now 400,000). The one change inside the transaction, a held lot's `changed_at`, takes 0.01 s for 50,000 lots.
 
 ## Not covered
 
