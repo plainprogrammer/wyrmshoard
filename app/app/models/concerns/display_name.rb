@@ -1,0 +1,58 @@
+# A user's name and a household's name (spec 148): what is taken off them as they are assigned and what they are refused
+# for, written once, so that the two are judged alike. A name is judged when its record is new or its value changes, so a
+# name stored before the rule is read, shown, copied and saved around as it is.
+#
+# A model that includes it has a `name` column and says its own sentences in `NAME_ERRORS`: for each answer of {.fault},
+# what `errors.add(:name, …)` takes.
+# @see file:tenancy-and-accounts.md
+module DisplayName
+  extend ActiveSupport::Concern
+
+  MAX_LENGTH = 100
+  # White space of any script, and U+0000, which is not white space: `String#strip` took it off before this rule, and
+  # SQLite's `length()`, which the households' check constraint asks, stops at one.
+  ENDS = /\A[\p{White_Space}\u0000]+|[\p{White_Space}\u0000]+\z/
+  # What leaves no mark, so that a name made of nothing else is blank. U+2800, the blank Braille pattern, is in none of the
+  # Unicode classes, and is named for that.
+  UNSEEN = /\A[\p{White_Space}\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]*\z/
+  # Cc alone: the format characters (Cf) join emoji and shape Persian and Indic words, so a name keeps them.
+  CONTROL = /\p{Cc}/
+
+  included do
+    normalizes :name, with: ->(name) { DisplayName.normalise(name) }
+
+    # On every record not yet saved, so that one given no name at all is refused and not left to the database.
+    validate :name_is_acceptable, if: -> { new_record? || will_save_change_to_name? }
+  end
+
+  # The name as it is stored: what was typed, without what is taken off its ends.
+  #
+  # @param text [String]
+  # @return [String]
+  def self.normalise(text) = text.gsub(ENDS, "")
+
+  # Why a name is refused. One answer, the first that applies.
+  #
+  # @param name [String, nil] as {.normalise} leaves it
+  # @return [Symbol, nil] `:blank` (nothing in it can be seen), `:control`, `:too_long`, or nil when it is accepted
+  def self.fault(name)
+    name = name.to_s
+    if name.match?(UNSEEN) then :blank
+    elsif name.match?(CONTROL) then :control
+    elsif name.length > MAX_LENGTH then :too_long
+    end
+  end
+
+  # A stored name without the characters a name can't be written with, for a name made from another one (a household of
+  # one's), where a refusal would stop something a person asked for.
+  #
+  # @param name [String, nil]
+  # @return [String]
+  def self.writable(name) = name.to_s.gsub(CONTROL, "")
+
+  private
+    def name_is_acceptable
+      fault = DisplayName.fault(name)
+      errors.add(:name, self.class::NAME_ERRORS.fetch(fault), count: MAX_LENGTH) if fault
+    end
+end

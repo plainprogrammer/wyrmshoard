@@ -5,3 +5,5 @@ Ruling: Spec review round 1, read-only Fable at high effort: 0 blocking, 2 major
 Ruling: Name rule ruled by the maintainer, 2026-12-26 (option B and the direction controls), places and decks filed as #593 — the rule is a product choice — a different rule changes one definition and its specs
 Phase: specify — complete — 2026-12-26
 Ruling: Gate A approved by the coordinator under the maintainer's delegation — the gate is the coordinator's to give — the maintainer can veto before the merge
+Ruling: Baseline is the four closest name specs, 80 examples green, not the suite — the coordinator holds bin/ci fast and wider while a sibling pushes — a failure already on the base would show only at the full run before the push
+Phase: execute — started — 2026-12-26

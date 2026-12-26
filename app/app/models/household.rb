@@ -3,7 +3,15 @@
 # renames it ({.rename_by}, spec 143). It is the household's, not the collector's, so it is never scoped through
 # `Current.account` and no request names one.
 class Household < ApplicationRecord
-  NAME_LIMIT = 100
+  include DisplayName
+
+  NAME_LIMIT = DisplayName::MAX_LENGTH
+  # The sentences under the Rename field (spec 113 decision 8, spec 148).
+  NAME_ERRORS = {
+    blank: "Enter a name.",
+    control: "A name can't contain control characters.",
+    too_long: "A name can be at most #{NAME_LIMIT} characters."
+  }.freeze
   # The name of a household of one is the user's name followed by this: 12 characters, so the user's name is cut to 88.
   SUFFIX = "'s household".freeze
 
@@ -11,13 +19,6 @@ class Household < ApplicationRecord
   has_many :users, through: :memberships
   has_many :accounts, dependent: nil # likewise, so a delete can never reach an account and, through its cascades, a collection
   has_one :invitation, class_name: "Household::Invitation", dependent: :delete # a code goes with its household (spec 120)
-
-  # As a user's name is, so a name typed with spaces around it isn't stored or counted with them (spec 143 decision 4).
-  normalizes :name, with: ->(name) { name.strip }
-
-  # The two sentences under the Rename field (spec 113 decision 8).
-  validates :name, presence: { message: "Enter a name." },
-    length: { maximum: NAME_LIMIT, message: "A name can be at most #{NAME_LIMIT} characters." }
 
   before_destroy :refuse_while_held, prepend: true
 
@@ -68,11 +69,13 @@ class Household < ApplicationRecord
   end
 
   # A household of one for a user, not saved: the one place one is built, so that a new user's and the one a departure makes
-  # are made alike (spec 090 decision 2, spec 122 decision 1).
+  # are made alike (spec 090 decision 2, spec 122 decision 1). A name stored before the rule for names may hold what no name
+  # is written with now; it is left out here, so that leaving a household is never refused for it (spec 148 decision 9).
+  # Here and not in {.name_for}, which the released backfill and the upgrade check repeat in SQL.
   #
   # @param user_name [String] the user's name
   # @return [Household]
-  def self.of_one(user_name) = new(name: name_for(user_name))
+  def self.of_one(user_name) = new(name: name_for(DisplayName.writable(user_name)))
 
   # Puts a user and their account into this household, replacing the membership they have: the one place a membership is
   # replaced, for a join (`Household::Joining`) and a departure (`Household::Leaving`) alike. Writes the membership and the

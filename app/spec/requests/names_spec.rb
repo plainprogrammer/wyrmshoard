@@ -1,0 +1,221 @@
+require "rails_helper"
+
+# Spec 148: a name nobody can see is refused wherever a name is written, and a name stored before the rule blocks nothing.
+RSpec.describe "Names that can be seen", type: :request do
+  let(:password) { AuthenticationHelpers::PASSWORD }
+
+  def html = Nokogiri::HTML5(response.body)
+  def name_error(id = "name-error") = html.at_css("##{id}")&.text&.squish
+  def rows = [ User, Account, Membership, Household ].map { |model| model.order(:id).map(&:attributes) }
+  def stored_name(record) = record.class.find(record.id).name
+
+  def switch_to(user)
+    delete session_path # signing in while signed in only redirects
+    sign_in_as(user)
+  end
+
+  def sign_up(user)
+    post registration_path, params: { user: { email_address: "ann@example.test", password:, password_confirmation: password }.merge(user) }
+  end
+
+  describe "signing up" do
+    it "stores a name without the spaces at its ends (AC-1.1)", :aggregate_failures do
+      sign_up(name: "\u00A0Ann\u3000")
+
+      expect([ User.sole.name, Household.sole.name ]).to eq([ "Ann", "Ann's household" ])
+    end
+
+    { "a name that shows nothing (AC-2.1)" => [ { name: "\u200B\u3164" }, "Name can't be blank" ],
+      "no name at all (AC-2.4)" => [ {}, "Name can't be blank" ],
+      "a control character (AC-3.1)" => [ { name: "A\u0000nn" }, "Name can't contain control characters" ] }.each do |what, (sent, message)|
+      it "answers 422 to #{what}, and makes nothing", :aggregate_failures do
+        expect { sign_up(sent) }.not_to change { rows }
+        expect([ response.status, name_error ]).to eq([ 422, message ])
+      end
+    end
+  end
+
+  describe "an admin's forms" do
+    let(:admin) { create(:admin, name: "Root") }
+    let!(:ada) { create(:user, name: "Ada") }
+
+    before { sign_in_as(admin) }
+
+    def add(user) = post(admin_users_path, params: { user: { email_address: "new@example.test", password: }.merge(user) })
+    def edit(user, name:, **fields) = patch(admin_user_path(user), params: { user: { name:, email_address: user.email_address, password: "" }.merge(fields) })
+
+    it "stores an added and an edited name without the spaces at its ends (AC-1.1)", :aggregate_failures do
+      add(name: "\u3000Noor\u00A0")
+      edit(ada, name: "\u00A0Grace\u3000")
+
+      expect([ User.find_by!(email_address: "new@example.test").name, stored_name(ada) ]).to eq([ "Noor", "Grace" ])
+    end
+
+    { "a name that shows nothing (AC-2.1)" => [ { name: "\u2800" }, "Name can't be blank" ],
+      "no name at all (AC-2.4)" => [ {}, "Name can't be blank" ],
+      "a control character (AC-3.1)" => [ { name: "A\u0007" }, "Name can't contain control characters" ] }.each do |what, (sent, message)|
+      it "answers 422 to adding #{what}, and makes nothing", :aggregate_failures do
+        expect { add(sent) }.not_to change { rows }
+        expect([ response.status, name_error ]).to eq([ 422, message ])
+      end
+    end
+
+    { "\u{E0020}" => "Name can't be blank", "A\tda" => "Name can't contain control characters" }.each do |name, message|
+      it "answers 422 to renaming a user to #{name.inspect}, and writes nothing (AC-2.1, AC-3.1)", :aggregate_failures do
+        expect { edit(ada, name:) }.not_to change { rows }
+        expect([ response.status, name_error ]).to eq([ 422, message ])
+      end
+    end
+
+    it "saves a stored name the rule would refuse with a new password, the name as it was (AC-6.2)", :aggregate_failures do
+      [ "\u3164", "A\u0007da" ].each do |name|
+        store_name(ada, name)
+
+        edit(User.find(ada.id), name:, password: "another long secret")
+
+        expect([ response.status, stored_name(ada), User.find(ada.id).authenticate("another long secret").present? ]).to eq([ 303, name, true ])
+      end
+    end
+
+    it "asks for a name when the trimmed stored name is still refused, and writes nothing (AC-6.3)", :aggregate_failures do
+      store_name(ada, "\u00A0\u3164")
+
+      expect { edit(ada, name: "\u00A0\u3164", password: "another long secret") }.not_to change { rows }
+      expect([ response.status, name_error ]).to eq([ 422, "Name can't be blank" ])
+    end
+
+    it "stores a name past the model byte for byte, which the examples of stored names rely on" do
+      expect(store_name(ada, "\u00A0\u200B").name).to eq("\u00A0\u200B")
+    end
+
+    it "gives a renamed borrower's loan the name as it is stored (AC-6.4)", :aggregate_failures do
+      sam = join_household(create(:user, name: "Sam"), of: ada)
+      store_name(sam, "\u3164")
+      lend_to_zone(sam, create(:deck, account: sam.account), "main")
+
+      edit(sam, name: "\u00A0Grace\u3000")
+
+      expect(household_collection_of(ada).loans.sole.location.name).to eq("Grace")
+    end
+
+    it "deletes a user whose stored name the rule would refuse (AC-6.8)" do
+      store_name(ada, "\u3164")
+
+      expect { delete admin_user_path(ada) }.to change(User, :count).by(-1)
+    end
+  end
+
+  describe "a manager's rename" do
+    let(:ada) { create(:user, name: "Ada") }
+    let(:household) { ada.membership.household }
+
+    before do
+      join_household(create(:user, name: "Sam"), of: ada)
+      sign_in_as(ada)
+    end
+
+    def rename(name) = patch(household_path, params: { household: { name: } })
+
+    it "stores the name without the spaces at its ends (AC-1.1)" do
+      rename("\u3000The shelf\u00A0")
+
+      expect(stored_name(household)).to eq("The shelf")
+    end
+
+    { "\u200B\u200D" => "Enter a name.", "A\u0000da" => "A name can't contain control characters." }.each do |name, message|
+      it "answers 422 to #{name.inspect} and keeps the name (AC-2.2, AC-3.2)", :aggregate_failures do
+        rename(name)
+
+        expect([ response.status, name_error("household_name-error"), stored_name(household) ]).to eq([ 422, message, "Ada's household" ])
+      end
+    end
+
+    it "renames a household whose stored name the rule would refuse (AC-6.6)", :aggregate_failures do
+      store_name(household, "\u3164")
+
+      rename("The shelf")
+
+      expect([ response.status, stored_name(household) ]).to eq([ 303, "The shelf" ])
+    end
+  end
+
+  describe "the operator's command (AC-2.5)" do
+    it "refuses an address whose local part the rule refuses, and writes nothing, on an instance with no users", :aggregate_failures do
+      setting = InstanceSetting.current.sign_up_open?
+
+      expect { User::Command.call(email: "\u200B@example.test", password:) }
+        .to raise_error(ActiveRecord::RecordInvalid, /Name can't be blank/)
+      expect([ User.count, Household.count, InstanceSetting.current.sign_up_open? ]).to eq([ 0, 0, setting ])
+    end
+  end
+
+  # Spec 148 Story 6: names stored before the rule.
+  describe "a user with a stored name the rule would refuse" do
+    [ "\u200B", "\u3164", "A\u0007da" ].each do |name|
+      it "signs in, keeps their view and has the command set their password, the name untouched: #{name.inspect} (AC-6.1)", :aggregate_failures do
+        user = store_name(create(:user, email_address: "old@example.test"), name)
+
+        sign_in_as(user)
+        get collection_path(view: "table")
+        User::Command.call(email: "old@example.test", password: "another long secret")
+
+        stored = User.find(user.id)
+        expect([ stored.collection_view, stored.authenticate("another long secret").present?, stored.name ]).to eq([ "table", true, name ])
+      end
+
+      it "sets a new password from a reset link, the name untouched: #{name.inspect} (AC-6.1)", :aggregate_failures, :password_reset do
+        user = store_name(create(:user), name)
+
+        patch password_reset_path, params: { token: user.generate_token_for(:password_reset), password: "another long secret",
+                                             password_confirmation: "another long secret" }
+
+        expect([ response.status, stored_name(user), User.find(user.id).authenticate("another long secret").present? ]).to eq([ 303, name, true ])
+      end
+    end
+
+    it "borrows a household copy (AC-6.5)" do
+      ada = create(:user)
+      sam = store_name(join_household(create(:user), of: ada), "\u3164")
+
+      lend_to_zone(sam, create(:deck, account: sam.account), "main")
+
+      expect(household_collection_of(ada).loans.sole.location.name).to eq("\u3164")
+    end
+
+    { "A\u0007B" => "AB's household", "\u3164" => "\u3164's household" }.each do |name, household_name|
+      it "leaves a household, and is removed from one: #{name.inspect} (AC-6.7)", :aggregate_failures do
+        ada = create(:user)
+        leaver = store_name(join_household(create(:user), of: ada), name)
+        removed = store_name(join_household(create(:user), of: ada), name)
+
+        switch_to(leaver)
+        delete household_membership_path
+        switch_to(ada)
+        delete household_member_path(removed)
+
+        expect([ leaver, removed ].map { Membership.find_by!(user: it).household.name }).to eq([ household_name ] * 2)
+      end
+    end
+
+    # The saves that must go on working: a join, a promotion, a return, an import that changes the view and an export.
+    it "joins, is promoted, returns a copy, imports and exports, in a household with such a name (AC-6.8)", :aggregate_failures do
+      ada = store_name(create(:user), "\u3164")
+      store_name(ada.membership.household, "\u3164")
+      sam = join_household(store_name(create(:user), "\u3164"), of: ada)
+
+      Household::Roles.new(user: ada).promote!(sam.id)
+      lend_to_zone(sam, create(:deck, account: sam.account), "main")
+      shared = household_collection_of(ada)
+      Loan::Returning.new(household: shared, picks: [ [ shared.lots.borrowed.sole, 1 ] ]).call!
+      account = User.find(sam.id).account
+      upload = store_import!(account:, data: import_file(sam, [ import_row(import_printing) ],
+        profile: { "name" => "Sam", "email_address" => sam.email_address, "collection_view" => "table" }))
+      CollectionImport::Apply.new(account:, fingerprint: upload.fingerprint, confirmed: true).call
+      switch_to(User.find(sam.id))
+      get collection_export_path, params: drawn_for_own
+
+      expect(User.find(sam.id)).to have_attributes(collection_view: "table", name: "\u3164")
+      expect([ Membership.find_by!(user: sam).role, shared.lots.borrowed.count, response.status ]).to eq([ "manager", 0, 200 ])
+    end
+  end
+end
