@@ -9,6 +9,8 @@ RSpec.describe "Names that can be seen", type: :request do
   def rows = [ User, Account, Membership, Household ].map { |model| model.order(:id).map(&:attributes) }
   def stored_name(record) = record.class.find(record.id).name
 
+  def direction_sentence(subject) = "#{subject} can't contain hidden text direction characters. Type it again rather than pasting."
+
   def switch_to(user)
     delete session_path # signing in while signed in only redirects
     sign_in_as(user)
@@ -27,7 +29,8 @@ RSpec.describe "Names that can be seen", type: :request do
 
     { "a name that shows nothing (AC-2.1)" => [ { name: "\u200B\u3164" }, "Name can't be blank" ],
       "no name at all (AC-2.4)" => [ {}, "Name can't be blank" ],
-      "a control character (AC-3.1)" => [ { name: "A\u0000nn" }, "Name can't contain control characters" ] }.each do |what, (sent, message)|
+      "a control character (AC-3.1)" => [ { name: "A\u0000nn" }, "Name can't contain control characters" ],
+      "a direction control (AC-5.1)" => [ { name: "Ann\u202E" }, "Name can't contain hidden text direction characters. Type it again rather than pasting." ] }.each do |what, (sent, message)|
       it "answers 422 to #{what}, and makes nothing", :aggregate_failures do
         expect { sign_up(sent) }.not_to change { rows }
         expect([ response.status, name_error ]).to eq([ 422, message ])
@@ -53,14 +56,16 @@ RSpec.describe "Names that can be seen", type: :request do
 
     { "a name that shows nothing (AC-2.1)" => [ { name: "\u2800" }, "Name can't be blank" ],
       "no name at all (AC-2.4)" => [ {}, "Name can't be blank" ],
-      "a control character (AC-3.1)" => [ { name: "A\u0007" }, "Name can't contain control characters" ] }.each do |what, (sent, message)|
+      "a control character (AC-3.1)" => [ { name: "A\u0007" }, "Name can't contain control characters" ],
+      "a direction control (AC-5.1)" => [ { name: "\u2068Ada\u2069" }, "Name can't contain hidden text direction characters. Type it again rather than pasting." ] }.each do |what, (sent, message)|
       it "answers 422 to adding #{what}, and makes nothing", :aggregate_failures do
         expect { add(sent) }.not_to change { rows }
         expect([ response.status, name_error ]).to eq([ 422, message ])
       end
     end
 
-    { "\u{E0020}" => "Name can't be blank", "A\tda" => "Name can't contain control characters" }.each do |name, message|
+    { "\u{E0020}" => "Name can't be blank", "A\tda" => "Name can't contain control characters",
+      "A\u2066da" => "Name can't contain hidden text direction characters. Type it again rather than pasting." }.each do |name, message|
       it "answers 422 to renaming a user to #{name.inspect}, and writes nothing (AC-2.1, AC-3.1)", :aggregate_failures do
         expect { edit(ada, name:) }.not_to change { rows }
         expect([ response.status, name_error ]).to eq([ 422, message ])
@@ -68,7 +73,7 @@ RSpec.describe "Names that can be seen", type: :request do
     end
 
     it "saves a stored name the rule would refuse with a new password, the name as it was (AC-6.2)", :aggregate_failures do
-      [ "\u3164", "A\u0007da" ].each do |name|
+      [ "\u3164", "A\u0007da", "Ada\u202E" ].each do |name|
         store_name(ada, name)
 
         edit(User.find(ada.id), name:, password: "another long secret")
@@ -124,8 +129,9 @@ RSpec.describe "Names that can be seen", type: :request do
       expect(stored_name(household)).to eq("The shelf")
     end
 
-    { "\u200B\u200D" => "Enter a name.", "A\u0000da" => "A name can't contain control characters." }.each do |name, message|
-      it "answers 422 to #{name.inspect} and keeps the name (AC-2.2, AC-3.2)", :aggregate_failures do
+    { "\u200B\u200D" => "Enter a name.", "A\u0000da" => "A name can't contain control characters.",
+      "The shelf\u202E" => "A name can't contain hidden text direction characters. Type it again rather than pasting." }.each do |name, message|
+      it "answers 422 to #{name.inspect} and keeps the name (AC-2.2, AC-3.2, AC-5.2)", :aggregate_failures do
         rename(name)
 
         expect([ response.status, name_error("household_name-error"), stored_name(household) ]).to eq([ 422, message, "Ada's household" ])
@@ -153,7 +159,7 @@ RSpec.describe "Names that can be seen", type: :request do
 
   # Spec 148 Story 6: names stored before the rule.
   describe "a user with a stored name the rule would refuse" do
-    [ "\u200B", "\u3164", "A\u0007da" ].each do |name|
+    [ "\u200B", "\u3164", "A\u0007da", "Ada\u202E" ].each do |name|
       it "signs in, keeps their view and has the command set their password, the name untouched: #{name.inspect} (AC-6.1)", :aggregate_failures do
         user = store_name(create(:user, email_address: "old@example.test"), name)
 
@@ -184,7 +190,8 @@ RSpec.describe "Names that can be seen", type: :request do
       expect(household_collection_of(ada).loans.sole.location.name).to eq("\u3164")
     end
 
-    { "A\u0007B" => "AB's household", "\u3164" => "\u3164's household", "\u200B" => "'s household" }.each do |name, household_name|
+    { "A\u0007B" => "AB's household", "\u3164" => "\u3164's household", "\u200B" => "'s household",
+      "Ad\u202Ea" => "Ada's household" }.each do |name, household_name|
       it "leaves a household, and is removed from one: #{name.inspect} (AC-6.7)", :aggregate_failures do
         ada = create(:user)
         leaver = store_name(join_household(create(:user), of: ada), name)

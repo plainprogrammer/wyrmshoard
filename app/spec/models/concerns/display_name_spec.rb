@@ -23,6 +23,9 @@ RSpec.describe DisplayName, type: :model do
   end
 
   describe ".fault" do
+    # The embeddings and overrides (U+202A to U+202E) and the isolates (U+2066 to U+2069).
+    let(:direction_controls) { [ *0x202A..0x202E, *0x2066..0x2069 ].map { [ it ].pack("U") } }
+
     it "is :blank for a name that shows nothing (AC-2.1)" do
       unseen = [ "", " \u00A0", "\u200B", "\u200C", "\u200D", "\u00AD", "\u180E", "\u200E", "\u3164", "\u115F", "\u034F", "\uFE0F",
                  "\u{E0020}", "\u2800", "\u0001", "\u200B \u3164\u2800" ]
@@ -41,6 +44,16 @@ RSpec.describe DisplayName, type: :model do
       expect([ "A\u0000da", "A\u0007da", "A\tda", "Ada\u0007" ].map { fault(it) }).to all(eq(:control))
     end
 
+    it "is :direction for a direction control anywhere in a name that shows something (AC-5.1)" do
+      names = direction_controls.flat_map { [ "#{it}Ada", "A#{it}da", "Ada#{it}" ] }
+
+      expect(names.reject { fault(it) == :direction }.map { codes(it) }).to eq([])
+    end
+
+    it "accepts the three direction marks, which reorder nothing after the name (AC-5.3)", :aggregate_failures do
+      [ "Ada\u200E", "A\u200Fda", "\u061CAda" ].each { expect([ fault(it), normalised(it) ]).to eq([ nil, it ]) }
+    end
+
     it "is :too_long past 100 characters, counted after the ends are removed (AC-1.2)", :aggregate_failures do
       expect(fault("\u3000#{"a" * 100}\u00A0")).to be_nil
       expect(fault("a" * 101)).to eq(:too_long)
@@ -53,7 +66,8 @@ RSpec.describe DisplayName, type: :model do
     {
       "\u200B" => [ "can't be blank", "Enter a name." ],
       "A\u0007da" => [ "can't contain control characters", "A name can't contain control characters." ],
-      "a" * 101 => [ "is too long (maximum is 100 characters)", "A name can be at most 100 characters." ]
+      "a" * 101 => [ "is too long (maximum is 100 characters)", "A name can be at most 100 characters." ],
+      "Ada\u202E" => [ "can't contain hidden text direction characters. Type it again rather than pasting.", "A name can't contain hidden text direction characters. Type it again rather than pasting." ]
     }.each do |name, (users, households)|
       it "refuses #{name.first(10).inspect} on each, in its own words", :aggregate_failures do
         expect(errors_of(build(:user, name:))).to eq([ users ])

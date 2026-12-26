@@ -19,6 +19,9 @@ module DisplayName
   UNSEEN = /\A[\p{White_Space}\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]*\z/
   # Cc alone: the format characters (Cf) join emoji and shape Persian and Indic words, so a name keeps them.
   CONTROL = /\p{Cc}/
+  # The embeddings, overrides and isolates: each can reverse the order of the words a page shows after the name. Not the
+  # marks U+200E, U+200F and U+061C, which reorder nothing beyond their neighbours (ruled by the maintainer, 2026-12-26).
+  DIRECTION = /[\u202A-\u202E\u2066-\u2069]/
 
   included do
     normalizes :name, with: ->(name) { DisplayName.normalise(name) }
@@ -36,11 +39,13 @@ module DisplayName
   # Why a name is refused. One answer, the first that applies.
   #
   # @param name [String, nil] as {.normalise} leaves it
-  # @return [Symbol, nil] `:blank` (nothing in it can be seen), `:control`, `:too_long`, or nil when it is accepted
+  # @return [Symbol, nil] `:blank` (nothing in it can be seen), `:control`, `:direction` (a hidden control that reorders
+  #   text), `:too_long`, or nil when it is accepted
   def self.fault(name)
     name = name.to_s
     if name.match?(UNSEEN) then :blank
     elsif name.match?(CONTROL) then :control
+    elsif name.match?(DIRECTION) then :direction
     elsif name.length > MAX_LENGTH then :too_long
     end
   end
@@ -50,7 +55,7 @@ module DisplayName
   #
   # @param name [String, nil]
   # @return [String]
-  def self.writable(name) = name.to_s.gsub(CONTROL, "")
+  def self.writable(name) = name.to_s.gsub(Regexp.union(CONTROL, DIRECTION), "")
 
   private
     def name_is_acceptable

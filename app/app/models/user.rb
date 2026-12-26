@@ -2,7 +2,13 @@ class User < ApplicationRecord
   include DisplayName
 
   PASSWORD_MINIMUM = 12
-  NAME_ERRORS = { blank: :blank, control: "can't contain control characters", too_long: :too_long }.freeze
+  # What follows "Name" under the field (spec 148).
+  NAME_ERRORS = {
+    blank: :blank,
+    control: "can't contain control characters",
+    direction: "can't contain hidden text direction characters. Type it again rather than pasting.",
+    too_long: :too_long
+  }.freeze
   # One "@" with text on both sides and no whitespace (spec 004 AC-4.3).
   EMAIL_FORMAT = /\A[^@\s]+@[^@\s]+\z/
   COLLECTION_VIEWS = %w[grid table].freeze

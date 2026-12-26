@@ -10,6 +10,7 @@ class Household < ApplicationRecord
   NAME_ERRORS = {
     blank: "Enter a name.",
     control: "A name can't contain control characters.",
+    direction: "A name can't contain hidden text direction characters. Type it again rather than pasting.",
     too_long: "A name can be at most #{NAME_LIMIT} characters."
   }.freeze
   # The name of a household of one is the user's name followed by this: 12 characters, so the user's name is cut to 88.
