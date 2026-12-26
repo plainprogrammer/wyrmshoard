@@ -16,7 +16,7 @@ class Decks::ReturnsController < ApplicationController
 
   # Returns the copies typed (one crossing), or shows the page again with the sentences (422).
   def create
-    @deck_return = deck_return(stamp: params[:household_stamp], typed: params.permit(lots: {})[:lots])
+    @deck_return = deck_return(stamp: params[:household_stamp], **submitted)
     return render(:new, status: :unprocessable_content) unless @deck_return.save
 
     entry = @deck_return.rows.first.lot.entry
@@ -30,7 +30,13 @@ class Decks::ReturnsController < ApplicationController
       raise ActiveRecord::RecordNotFound, "the household collection returns by Mark returned" if Current.account.shared?
     end
 
-    def deck_return(stamp: nil, typed: {})
-      Deck::Return.new(user: Current.user, stamp:, typed:, deck_id: params[:deck_id], zone: params[:zone], entry_key: params[:entry])
+    def deck_return(stamp: nil, typed: {}, shown: {})
+      Deck::Return.new(user: Current.user, stamp:, typed:, shown:, deck_id: params[:deck_id], zone: params[:zone], entry_key: params[:entry])
+    end
+
+    # The two hashes the page posts: lot id => text. Any other parameter is never read.
+    def submitted
+      posted = params.permit(lots: {}, shown: {})
+      { typed: posted[:lots], shown: posted[:shown] }
     end
 end

@@ -31,9 +31,13 @@ class Lot::Crossing
   # @param location_id [String, Integer, nil] a place or zone of the destination, nil or blank for none
   # @param copies [String, nil] how many, as typed. nil means all the lot holds when read inside the write, and is for
   #   callers in code: a controller passes its field as text, so an absent one is blank and refused
-  def initialize(user:, to:, stamp:, lot_id:, location_id: nil, copies: nil)
+  # @param shown_quantity [String, nil] the lot's quantity as the page showed it, judged inside the write so that one form
+  #   sent twice moves once (spec 154); blank is not checked
+  # @param shown_location [String, nil] the id of the place the page showed the lot in, `""` for none; nil is not checked
+  def initialize(user:, to:, stamp:, lot_id:, location_id: nil, copies: nil, shown_quantity: nil, shown_location: nil)
     super(copies:)
     @user, @to, @stamp, @lot_id, @location_id = user, to, stamp, lot_id, location_id
+    @shown_quantity, @shown_location = shown_quantity, shown_location
   end
 
   # The destination's place or zone as the form's select holds it, "" for none.
@@ -45,8 +49,9 @@ class Lot::Crossing
   # it once. It joins a caller's transaction, under {Household::Crossing}'s rule: the caller lets an error leave it.
   #
   # @return [self]
-  # @raise [ActiveRecord::RecordInvalid] with this form and the reason under `copies`: they are out of range, the
-  #   destination's lot would pass the cap, or the lot is one the catalog no longer offers
+  # @raise [ActiveRecord::RecordInvalid] with this form and the reason under `copies`: what was shown no longer holds
+  #   ({Lot::StaleSend}, the one reason then given), the copies are out of range, the destination's lot would pass the cap, or
+  #   the lot is one the catalog no longer offers
   # @raise [ActiveRecord::RecordNotFound] when the lot is not of the source or is lent to a member (spec 142 AC-4.3), or the
   #   location no place or zone of the destination
   # @raise [Household::Crossing::Refused] when the user may not make this crossing
@@ -66,17 +71,21 @@ class Lot::Crossing
     def move(source, destination)
       held = source.lots.not_borrowed.find(lot_id)
       into = destination.locations.find_placeable!(location_id) if location_id.present?
+      stale = Lot::StaleSend.sentence(held, quantity: @shown_quantity, location: @shown_location)
+      refuse(stale) if stale
       moving = copies.nil? ? held.quantity : Integer(copies.strip, 10, exception: false)
-      unless moving&.between?(1, held.quantity)
-        errors.add(:copies, format(Lot::Move::CHOOSE, held.quantity))
-        raise ActiveRecord::RecordInvalid, self
-      end
+      refuse(format(Lot::Move::CHOOSE, held.quantity)) unless moving&.between?(1, held.quantity)
 
       left = held.quantity - moving
       # The destination first: a lot that may not be saved there must stop the move before the source loses a copy.
       gained = gain(destination, held, into, moving)
       left.zero? ? held.destroy! : held.update!(quantity: left)
       @count, @remaining, @lot, @place = moving, left, gained, into
+    end
+
+    def refuse(sentence)
+      errors.add(:copies, sentence)
+      raise ActiveRecord::RecordInvalid, self
     end
 
     # The destination's lot of the same identity, or a new one, with the copies added.

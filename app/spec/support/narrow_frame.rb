@@ -1,15 +1,29 @@
 # Headless Firefox won't open a window narrower than 500px, so phone widths are tested by loading
 # the page in a fixed-width same-origin iframe (id "narrow") on top of the current page.
 module NarrowFrame
-  # Loads path in a width × height frame, waits for the ready selector inside it and returns
+  # arguments: none. Lays the frame's page out, which starts the loads of the fonts its text needs, then reads how far the
+  # page has got. A synchronous script, polled, and not document.fonts.ready through evaluate_async_script, which the card
+  # image helpers gave up after it dropped replies (#127).
+  SETTLE_STATE = <<~JS.freeze
+    (() => {
+      const doc = document.getElementById("narrow").contentDocument
+      doc.documentElement.getBoundingClientRect()
+      return [ doc.readyState, doc.fonts.status ]
+    })()
+  JS
+
+  # Loads path in a width × height frame, waits for the ready selector inside it and for its page to settle (see
+  # wait_for_narrow_frame_to_settle) and returns
   # [the frame's innerWidth, whether its page fits without horizontal scrolling (see narrow_frame_fits?)].
   #
   # @param path [String] the page to load, on the current origin
   # @param width [Integer] the frame's width in px (its innerWidth, scrollbar included)
   # @param ready [String] a CSS selector that must be present in the frame before it is measured
   # @param height [Integer] the frame's height in px; shorter than the page, the frame draws a vertical scrollbar
+  # @param wait [Numeric] the seconds the page is given to settle, spent in full only when it never does
   # @return [Array(Integer, Boolean)] the frame's innerWidth and whether its page fits
-  def open_in_narrow_frame(path, width:, ready:, height: 800)
+  # @raise [Capybara::ExpectationNotMet] when the page has not settled after wait seconds
+  def open_in_narrow_frame(path, width:, ready:, height: 800, wait: 30)
     page.execute_script(<<~JS, path, width, height)
       document.getElementById("narrow")?.remove()
       const frame = document.createElement("iframe")
@@ -19,6 +33,7 @@ module NarrowFrame
       document.body.append(frame)
     JS
     within_narrow_frame { find(ready) }
+    wait_for_narrow_frame_to_settle(path, wait)
     [ page.evaluate_script("document.getElementById('narrow').contentWindow.innerWidth"), narrow_frame_fits? ]
   end
 
@@ -70,6 +85,21 @@ module NarrowFrame
 
   def within_narrow_frame(&)
     within_frame("narrow", &)
+  end
+
+  private
+
+  # Waits, with no sleep of its own, until the frame's load event has fired, so every stylesheet applies, and no web font is
+  # loading. The ready selector is found as soon as its element is parsed, which can be before either, and a layout measured
+  # then is one the reader never sees (#544). The bound is far above what a local page needs, because it must not turn a
+  # loaded CI runner's slow font into a failure; a page that still hasn't settled raises rather than being measured.
+  def wait_for_narrow_frame_to_settle(path, seconds)
+    page.document.synchronize(seconds) do
+      ready_state, fonts = page.evaluate_script(SETTLE_STATE)
+      next if ready_state == "complete" && fonts == "loaded"
+
+      raise Capybara::ExpectationNotMet, "#{path} had not settled after #{seconds} s: readyState #{ready_state}, fonts #{fonts}"
+    end
   end
 end
 

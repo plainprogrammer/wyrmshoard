@@ -8,7 +8,10 @@ require "rails_helper"
 # against its bar, not asserted: the process holds the request body and the parsed file beside the application, a first preview
 # grows it by 385 to 506 MB in this harness with or without decks (measured both ways), so a hard bar at 500 MB would fail at
 # random; the times and the write transaction are asserted.
+# A bar missed on a loaded machine is no measurement, not a miss (spec/support/timing_load.rb, #553).
 RSpec.describe "Import and export timing with proxies", :timing, type: :request do
+  include TimingLoad
+
   let(:user) { create(:user) }
   let(:lots) { 50_000 }
   let(:places) { 300 }
@@ -83,15 +86,15 @@ RSpec.describe "Import and export timing with proxies", :timing, type: :request 
   # Prints one measurement, marking a memory peak over the bar it is measured against.
   def report(label, numbers, memory_bar:)
     flag = numbers[:peak] < memory_bar ? "" : "  MEMORY BAR (#{memory_bar} MB) MISSED"
-    RSpec.configuration.reporter.message format("%-34s %7.2f s  +%4.0f MB (peak +%4.0f MB)  write transaction %5.2f s%s", label, numbers[:seconds],
-      numbers[:growth], numbers[:peak], numbers[:transaction], flag)
+    RSpec.configuration.reporter.message format("%-34s %7.2f s  +%4.0f MB (peak +%4.0f MB)  write transaction %5.2f s  %s%s", label, numbers[:seconds],
+      numbers[:growth], numbers[:peak], numbers[:transaction], note_load, flag)
   end
 
   it "previews, applies and exports 50,000 lots and 20,000 proxies over 300 places, 100 decks and 300 zones within the bars", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- a measured scenario: seed, preview, apply, change, export
     seed_catalog
     sign_in_as(user)
     bytes = JSON.generate(build_file(quantity: 1))
-    RSpec.configuration.reporter.message "file: #{(bytes.bytesize / 1_000_000.0).round(1)} MB, #{lots} lots, #{proxies} proxies, #{places} places, #{decks} decks, #{decks * 3} zones"
+    RSpec.configuration.reporter.message "file: #{(bytes.bytesize / 1_000_000.0).round(1)} MB, #{lots} lots, #{proxies} proxies, #{places} places, #{decks} decks, #{decks * 3} zones, #{note_load}"
 
     preview = measured { post collection_import_preview_path, params: { export_file: import_upload_file(bytes) } }
     report("preview into an empty account", preview, memory_bar: 500)
@@ -113,8 +116,14 @@ RSpec.describe "Import and export timing with proxies", :timing, type: :request 
     second_apply = measured { post collection_import_path, params: { fingerprint: user.account.reload.import_upload.fingerprint } }
     report("apply of 50,000 changed lots", second_apply, memory_bar: 500)
 
-    [ preview, again ].each { |numbers| expect(numbers[:seconds]).to be < 30 }
-    [ apply, second_apply ].each { |numbers| expect([ numbers[:seconds], numbers[:transaction] ]).to satisfy { |s, t| s < 30 && t < 4 } }
-    expect(export[:seconds]).to be < 10
+    expect_time_bars([
+      [ "preview", preview[:seconds], 30 ],
+      [ "preview of the changed file", again[:seconds], 30 ],
+      [ "apply", apply[:seconds], 30 ],
+      [ "apply, write transaction", apply[:transaction], 4 ],
+      [ "apply of the changed file", second_apply[:seconds], 30 ],
+      [ "apply of the changed file, write transaction", second_apply[:transaction], 4 ],
+      [ "export", export[:seconds], 10 ]
+    ])
   end
 end

@@ -22,8 +22,9 @@ class CollectionImport
   MAX_BYTES = 32_000_000
   LIST_LIMIT = 100
   BATCH_SIZE = 1_000
-  # A problem's pointer into a lot. It reads any field name, a line break in it too (spec 147 AC-1.15).
-  ROW = %r{\A/lots/(\d+)(?:/(.+))?\z}m
+  # A problem's pointer into a lot. It reads any field name, one with a line break (spec 147 AC-1.15) and an empty one, whose
+  # pointer ends in a slash (#601). A pointer a row's pattern misses refuses the whole file.
+  ROW = %r{\A/lots/(\d+)(?:/(.*))?\z}m
   # What a held lot is read from, before its place's columns (`Lot::PLACE_COLUMNS`, pluck them after these).
   LOT_COLUMNS = [ "lots.id", "catalog_entries.collectible_type", "catalog_entries.external_key", "lots.finish", "lots.condition",
     "lots.price_paid_cents", "lots.quantity", "lots.created_at", "lots.updated_at", "catalog_entries.name",
@@ -471,6 +472,10 @@ class CollectionImport
 
     def field_name(pointer) = pointer.delete_prefix("/").tr("/", ".")
 
+    # A row's field as a reason names it, from what a row's pattern read after the row's number: nil for the row itself, and
+    # an empty key written "", as the file writes it, so that a reason never starts or ends at nothing (#601).
+    def row_field(path) = path && "/#{path}".split("/", -1).drop(1).map { it.empty? ? '""' : it }.join(".")
+
     def field_reason(rule, field)
       case rule
       when "required" then "#{field} is missing"
@@ -604,7 +609,7 @@ class CollectionImport
           summary: "Its location isn't one of the file's locations.")
       end
 
-      field = ROW.match(problem.at)[2]&.tr("/", ".")
+      field = row_field(ROW.match(problem.at)[2])
       reason = case problem.rule
       when "changed_before_added" then "changed_at is earlier than added_at"
       else field ? field_reason(problem.rule, field) : "This row isn't a lot"
