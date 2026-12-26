@@ -7,3 +7,6 @@ Phase: specify — complete — 2026-12-26
 Ruling: Gate A approved by the coordinator under the maintainer's delegation, spec 154 v1.0.0 — the gate is the coordinator's to give — the maintainer can veto before the merge
 Ruling: Baseline and test runs are targeted specs only, no suite — the coordinator holds wider runs while a sibling pushes — a failure already on the base would show only at bin/ci fast or the full run before the push
 Phase: execute — started — 2026-12-26
+Task 1: complete — commits bb4e14d0..b5004927 — tests: move model, request and neighbouring edit specs, 133 examples, 0 failures
+Task 2: complete — commits b5004927..b9994f31 — tests: crossing and neighbouring specs, 233 examples, 0 failures
+Task 3: complete — commits b9994f31..bbe50718 — tests: return and neighbouring specs, 201 examples, 0 failures
