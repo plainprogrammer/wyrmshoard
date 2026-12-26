@@ -28,6 +28,7 @@ The two new assertions failed against the code each pins (To without the chosen 
 | `bin/rspec` on the crossing, bulk crossing, privacy, result line and drawn-for specs | `b9994f31` | 233 examples, 0 failures |
 | `bin/rspec` on the return, departure, wording and deck core specs | `bbe50718` | 201 examples, 0 failures |
 | `bin/rspec` on the new examples and the move and deck return specs, after the review's fixes | `35bbeb2d` | 100 examples, 0 failures |
+| `bin/rspec` on `spec/system/`'s lot moves, deck zone pickers, lot crossings, select touch floor, household wording on a phone, household design and deck crossings files, a few at a time | `e9c2b591` | 53 examples, 0 failures |
 | `bin/ci checks` | `35bbeb2d` | exit 0: RuboCop, YARD, the comment ratchet, Brakeman, the audits, the licence and old-name checks, the released-migrations guard |
 
 `bin/ci fast` was not run on its own: the run's coordinator ruled on 2026-12-26 that the pre-push hook's full `bin/ci`, with every spec, covers it. The pull request's body has that result.
