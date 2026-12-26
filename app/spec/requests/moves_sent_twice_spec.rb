@@ -165,5 +165,102 @@ RSpec.describe "Sending a move or return twice", type: :request do
       expect(held).to contain_exactly([ nil, 3 ], [ "Long box", 2 ])
     end
   end
+
+  describe "Move to the other collection" do
+    let(:members) { household_of_two }
+    let(:member) { members.last }
+    let(:own) { member.account }
+    let(:shared) { household_collection_of(member) }
+    let(:shelf) { create(:location, account: shared, name: "Shelf") }
+    let(:binder) { create(:location, account: own, name: "Binder") }
+    let(:lot) { create(:lot, account: own, entry:, finish: "nonfoil", quantity: 5) }
+
+    before { sign_in_as(member) }
+
+    def held(collection) = collection.lots.reload.map { [ it.location&.name, it.quantity ] }
+    def page(copies:, to: nil) = opened(new_lot_crossing_path(lot), "move[copies]" => copies, "move[location_id]" => to&.id.to_s)
+
+    it "moves once to the household collection and refuses the second send (AC-2.1)", :aggregate_failures do
+      form = page(copies: "2", to: shelf)
+
+      send_form(form)
+      expect(response).to have_http_status(:see_other)
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(errors).to eq([ Lot::CHANGED ])
+      expect([ held(own), held(shared) ]).to eq([ [ [ nil, 3 ] ], [ [ "Shelf", 2 ] ] ])
+    end
+
+    it "does the same from the household collection (AC-2.1)", :aggregate_failures do
+      held_there = create(:lot, account: shared, entry:, finish: "nonfoil", quantity: 5)
+      use_household_collection(member)
+      form = opened(new_lot_crossing_path(held_there), "move[copies]" => "2")
+
+      2.times { send_form(form) }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(errors).to eq([ Lot::CHANGED ])
+      expect([ held(shared), held(own) ]).to eq([ [ [ nil, 3 ] ], [ [ nil, 2 ] ] ])
+    end
+
+    it "draws the refused page from the lot now, and its form moves once more (AC-2.2)", :aggregate_failures do
+      form = page(copies: "2", to: shelf)
+      2.times { send_form(form) }
+
+      expect(stats).to include("×3")
+      again = drawn_form
+      expect(again.last.values_at("move[copies]", "move[location_id]", "shown_quantity", "shown_location"))
+        .to eq([ "2", shelf.id.to_s, "3", "" ])
+
+      send_form(again)
+
+      expect(response).to have_http_status(:see_other)
+      expect([ held(own), held(shared) ]).to eq([ [ [ nil, 1 ] ], [ [ "Shelf", 4 ] ] ])
+    end
+
+    it "refuses a lot moved to another place with its quantity kept (AC-2.3)", :aggregate_failures do
+      form = page(copies: "2")
+      Lot::Move.new(lot: own.lots.find(lot.id), to: binder).call!
+
+      send_form(form)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(errors).to eq([ Lot::MOVED ])
+      expect([ held(own), held(shared) ]).to eq([ [ [ "Binder", 5 ] ], [] ])
+    end
+
+    it "says only that the lot changed when the number is out of range for it now (AC-2.4)", :aggregate_failures do
+      form = page(copies: "3")
+
+      2.times { send_form(form) }
+
+      expect(errors).to eq([ Lot::CHANGED ])
+      expect(held(own)).to eq([ [ nil, 2 ] ])
+    end
+
+    it "does not check a send that shows nothing (AC-2.4)", :aggregate_failures do
+      fields = { direction: "shared", household_stamp: Household::Crossing.stamp(shared), move: { copies: "2", location_id: "" },
+                 **drawn_for_own }
+
+      2.times { post lot_crossing_path(lot), params: fields }
+
+      expect(response).to have_http_status(:see_other)
+      expect([ held(own), held(shared) ]).to eq([ [ [ nil, 1 ] ], [ [ nil, 4 ] ] ])
+    end
+
+    it "judges a send against the lot as the write reads it (AC-1.8)", :aggregate_failures do
+      form = page(copies: "2")
+      stamp = Household::Crossing.stamp(shared)
+      between_read_and_write(Lot::Crossing) do
+        Lot::Crossing.new(user: member, to: "shared", stamp:, lot_id: lot.id.to_s, copies: "2").call!
+      end
+
+      send_form(form)
+
+      expect(errors).to eq([ Lot::CHANGED ])
+      expect([ held(own), held(shared) ]).to eq([ [ [ nil, 3 ] ], [ [ nil, 2 ] ] ])
+    end
+  end
 end
 # rubocop:enable RSpec/MultipleMemoizedHelpers

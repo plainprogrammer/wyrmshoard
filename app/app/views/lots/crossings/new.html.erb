@@ -11,6 +11,8 @@
   <%= form_with model: @move, scope: :move, url: lot_crossing_path(@lot, **card_params), method: :post, class: "c-form" do |form| %>
     <%= hidden_field_tag :direction, other_kind, id: nil %>
     <%= hidden_field_tag :household_stamp, household_stamp, id: nil %>
+    <%= hidden_field_tag :shown_quantity, @lot.quantity, id: nil %>
+    <%= hidden_field_tag :shown_location, @lot.location_id.to_s, id: nil %>
     <div class="c-field<%= " c-field--invalid" if copies_errors.any? %>">
       <%= form.label :copies, "Copies", class: "c-field__label" %>
       <label class="c-input"><%= form.number_field :copies, min: 1, max: @lot.quantity, step: 1, inputmode: "numeric", required: true, "aria-describedby": field_error_describedby("move_copies-error", copies_errors) %></label>
