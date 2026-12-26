@@ -97,3 +97,11 @@ skips) pass; 2 (moving what the page didn't count) passed at the write with I1's
 long) was partly shown, and is what I2's fix and figures answer.
 
 Deferred: M5, and a send with no `move` field answers 400 before the stamp is judged, as spec 139's page does.
+
+## Distillation
+
+2026-12-26: into `docs/architecture/collection-and-lots.md` (scope, invariants, bulk mode, constants, measured bars,
+decisions, sources) and `tenancy-and-accounts.md` (the crossing, the households lane, sources); the specs index rows of
+006, 037, 041, 113, 123, 127 and 140; `CLAUDE.md`'s status sentence; the roadmap's #386 line. The design system's two
+component documents changed in the build. No ADR: ADR 0038 covers the write. The plan's retirement is owed after the merge.
+
