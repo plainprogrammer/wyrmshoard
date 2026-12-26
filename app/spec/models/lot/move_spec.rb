@@ -20,6 +20,36 @@ RSpec.describe Lot::Move, type: :model do
     move.errors.to_hash
   end
 
+  # Spec 154: what the page showed, judged against the lot as the write reads it.
+  describe "what the page showed (spec 154)" do
+    def shown(lot, to, quantity:, location:, copies: "2")
+      described_class.new(lot:, to:, copies:, shown_quantity: quantity, shown_location: location)
+    end
+
+    let(:lot) { lot_in(box) }
+
+    it "moves when the lot still holds it" do
+      expect(shown(lot, blue, quantity: "4", location: box.id.to_s).call!.quantity).to eq(2)
+    end
+
+    it "refuses a quantity or a place that is no longer the lot's, writing nothing", :aggregate_failures do
+      expect(errors_of(shown(lot, blue, quantity: "5", location: box.id.to_s))).to eq(copies: [ Lot::CHANGED ])
+      expect(errors_of(shown(lot, blue, quantity: "4", location: ""))).to eq(copies: [ Lot::MOVED ])
+      expect(errors_of(shown(lot, blue, quantity: "5", location: ""))).to eq(copies: [ Lot::CHANGED ])
+      expect(errors_of(shown(lot, blue, quantity: "x", location: nil))).to eq(copies: [ Lot::CHANGED ])
+      expect(account.lots.pluck(:location_id, :quantity)).to eq([ [ box.id, 4 ] ])
+    end
+
+    it "says only that, when the number or the destination is wrong too", :aggregate_failures do
+      expect(errors_of(shown(lot, blue, quantity: "5", location: box.id.to_s, copies: "9"))).to eq(copies: [ Lot::CHANGED ])
+      expect(errors_of(shown(lot, box, quantity: "4", location: ""))).to eq(copies: [ Lot::MOVED ])
+    end
+
+    it "does not check a blank quantity or an absent place" do
+      expect(shown(lot, blue, quantity: "", location: nil).call!.quantity).to eq(2)
+    end
+  end
+
   describe "#call!" do
     it "moves every copy to an empty place, keeping the lot's id and created_at (AC-3.2, P6)", :aggregate_failures do
       lot = lot_in(box, 4, finish: "foil", condition: "near_mint", price_paid_cents: 150)

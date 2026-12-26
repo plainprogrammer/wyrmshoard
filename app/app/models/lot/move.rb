@@ -13,10 +13,12 @@ class Lot::Move
 
   validate :copies_in_range, :somewhere_else
 
-  # +to+ is a Location of the lot's account, or nil for none.
-  def initialize(lot:, to:, copies: lot.quantity.to_s)
+  # +to+ is a Location of the lot's account, or nil for none. +shown_quantity+ and +shown_location+ are what the page that sent
+  # the form showed of the lot, judged by {#call!} so that one form sent twice moves once (spec 154); a caller with no page
+  # leaves them nil, which is not checked ({Lot#shows_other_quantity?}, {Lot#shows_other_place?}).
+  def initialize(lot:, to:, copies: lot.quantity.to_s, shown_quantity: nil, shown_location: nil)
     super(copies:)
-    @lot, @to = lot, to
+    @lot, @to, @shown_quantity, @shown_location = lot, to, shown_quantity, shown_location
   end
 
   def count = Integer(copies.to_s.strip, 10, exception: false)
@@ -24,7 +26,8 @@ class Lot::Move
   def location_id = to&.id.to_s # the To select's value
 
   # Returns the lot that now holds the copies. Raises ActiveRecord::RecordInvalid, with the reason on this form, and changes
-  # nothing, when the copies or the destination are wrong or the result would pass the cap, and
+  # nothing, when what was shown no longer holds ({Lot::StaleSend}, the one reason then given), the copies or the destination
+  # are wrong or the result would pass the cap, and
   # ActiveRecord::RecordNotFound when the lot is gone or is no longer the account's.
   def call!
     # SQLite opens the transaction IMMEDIATE, so this is the only writer. The lot is read again under that lock and the move is
@@ -37,6 +40,7 @@ class Lot::Move
       lot.reload
       raise ActiveRecord::RecordNotFound unless lot.account_id == owner
 
+      refuse_a_stale_send
       raise ActiveRecord::RecordInvalid, self unless valid?
 
       count == lot.quantity ? move_whole : split
@@ -50,6 +54,15 @@ class Lot::Move
   end
 
   private
+    # Before the validations: what was typed for a lot that changed is not judged against the lot it has become.
+    def refuse_a_stale_send
+      stale = Lot::StaleSend.sentence(lot, quantity: @shown_quantity, location: @shown_location)
+      return unless stale
+
+      errors.add(:copies, stale)
+      raise ActiveRecord::RecordInvalid, self
+    end
+
     def move_whole
       other = twin
       return lot.tap { |moved| moved.update!(location: to) } unless other

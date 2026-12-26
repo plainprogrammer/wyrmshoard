@@ -7,15 +7,19 @@
       <p class="c-pagehead__stats"><%= lot_line(@lot) %> · <%= lot_place(@lot) %> · ×<%= number_with_delimiter(@lot.quantity) %></p>
     </div>
   </div>
+  <% copies_errors = @move.errors[:copies] %>
   <% if !@offered %>
+    <%# A send refused because the lot moved, with no place left to move to: there is no field, but the refusal is said. %>
+    <%= render "shared/field_errors", messages: copies_errors, id: "move_copies-error" %>
     <p class="c-empty"><%= Lot::BulkMove.no_locations_message(Current.account) %> <%= link_to "Add a location", locations_path %></p>
     <div class="c-form__actions">
       <%= link_to "Cancel", catalog_entry_path(@lot.entry, **card_params), class: "c-btn c-btn--secondary" %>
     </div>
   <% else %>
-    <% copies_errors = @move.errors[:copies] %>
     <% place_errors = @move.errors[:location_id] %>
     <%= form_with model: @move, scope: :move, url: lot_move_path(@lot, **card_params), method: :post, class: "c-form" do |form| %>
+      <%= hidden_field_tag :shown_quantity, @lot.quantity, id: nil %>
+      <%= hidden_field_tag :shown_location, @lot.location_id.to_s, id: nil %>
       <div class="c-field<%= " c-field--invalid" if copies_errors.any? %>">
         <%= form.label :copies, "Copies", class: "c-field__label" %>
         <label class="c-input"><%= form.number_field :copies, min: 1, max: @lot.quantity, step: 1, inputmode: "numeric", required: true, "aria-describedby": field_error_describedby("move_copies-error", copies_errors) %></label>
@@ -23,7 +27,7 @@
       </div>
       <div class="c-field<%= " c-field--invalid" if place_errors.any? %>">
         <%= form.label :location_id, "To", class: "c-field__label" %>
-        <%= form.select :location_id, location_options(@choices, selected: @move.location_id, leading: @leading, except: @lot.location_id), {}, { "aria-describedby": field_error_describedby("move_location_id-error", place_errors) } %>
+        <%= form.select :location_id, location_options(@choices, selected: @move.location_id, leading: @leading, except: @except), {}, { "aria-describedby": field_error_describedby("move_location_id-error", place_errors) } %>
         <%= render "shared/field_errors", messages: place_errors, id: "move_location_id-error" %>
       </div>
       <div class="c-form__actions">

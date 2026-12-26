@@ -123,8 +123,8 @@ class Lot < ApplicationRecord
       raise ActiveRecord::RecordNotFound unless account_id == owner
 
       errors.clear
-      errors.add(:quantity, :stale, message: CHANGED) if shown_quantity.present? && shown_quantity.to_s != quantity.to_s
-      errors.add(:location, :stale, message: MOVED) if !shown_location.nil? && shown_location.to_s != location_id.to_s
+      errors.add(:quantity, :stale, message: CHANGED) if shows_other_quantity?(shown_quantity)
+      errors.add(:location, :stale, message: MOVED) if shows_other_place?(shown_location)
       raise ActiveRecord::RecordInvalid, self if errors.any?
 
       assign_attributes(attributes.merge(more))
@@ -141,6 +141,21 @@ class Lot < ApplicationRecord
     errors.merge!(error.record.errors) unless error.record == self
     raise ActiveRecord::RecordInvalid, self
   end
+
+  # Whether +shown+, the quantity a page showed, is no longer this lot's. What a write of a lot asks, on the lot as it read it,
+  # before it acts on a form (spec 139 decision 10, spec 154). A blank value shows nothing and is not checked; any other text
+  # that is not the quantity is another one.
+  #
+  # @param shown [String, Integer, nil]
+  # @return [Boolean]
+  def shows_other_quantity?(shown) = shown.present? && shown.to_s != quantity.to_s
+
+  # Whether +shown+, the id of the place a page showed this lot in, is no longer its place, as {#shows_other_quantity?}. `""`
+  # shows no place and is checked; only nil shows nothing.
+  #
+  # @param shown [String, Integer, nil]
+  # @return [Boolean]
+  def shows_other_place?(shown) = !shown.nil? && shown.to_s != location_id.to_s
 
   # Removes the whole lot as it is now: it is read again inside the write, so a lot that has lost copies since the caller
   # read it gives up only what is left (spec 139 decision 10, AC-6.3).
