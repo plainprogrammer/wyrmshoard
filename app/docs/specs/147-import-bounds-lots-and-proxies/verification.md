@@ -60,7 +60,7 @@ Three earlier runs on a loaded machine (1-minute load 6 to 41) missed some bars 
 
 ## Implementation review
 
-SPEC-ALIGNED after its one fix pass. The reviewer's own verdict, before the fixes, was NOT ALIGNED; there was no second review.
+SPEC-ALIGNED after its one fix pass. The reviewer's own verdict, before the fixes, was NOT ALIGNED; there was no second review, only the narrow read below.
 
 A read-only reviewer on `opus`, high effort, over the branch against `origin/main` at `59af6d2a`, 2026-12-26. One Critical and one Important finding, both fixed in `69bf180b`:
 
@@ -70,3 +70,8 @@ A read-only reviewer on `opus`, high effort, over the branch against `origin/mai
 Ten Minor findings. Seven were corrections to this branch's own comments, area doc, index row and fault reproduction, made in `69bf180b` and `9dd84166`. Three are left as they are: M1 (above); M2, a lot in a 501st place is also reported `unknown_location` on a file already refused as over the limit; M8, the version 2 over-limit example passes without the change.
 
 The reviewer compared the old and new rules over the format's examples and 6,000 random changes to them, found no fault in the number scan, and ran no suite.
+
+**Narrow read**, by the same reviewer, of the commits made after that review (`69bf180b`, `9dd84166` and the allocation change `ea2fcc4c`): C1 and I1 are closed, and no behaviour or bound is broken. Over 8,000 mutated files the bounded copy was identical to `69bf180b`'s; the memo holds only what comes from a schema; nothing mutates an object returned as it is. Two Minor notes:
+
+- **N1**, left as it is: a value that is long somewhere inside an object is bounded again for each level above it, up to eight times. The factor is fixed, so the cost stays linear, and a file with nothing long pays nothing.
+- **N2**, corrected: the area doc said no name the schema failed is normalised; a failed name of a name's length is.
