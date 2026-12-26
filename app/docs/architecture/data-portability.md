@@ -384,4 +384,4 @@ Measured bars, not constants (recorded in each spec's `verification.md`): the ba
 | 2026-12-25 | Spec 127 (the household reading of the import page, preview, refusals, applied line and currency line; #384): invariants, the preview, the apply, constants and sources | #569 |
 | 2026-12-25 | Spec 142 decisions 8, 13, 14 and 16 (borrowed lots in a household's file, the refusals of an apply while copies are lent, the loans an apply makes; #388): the export, reading a file and sources | #591 |
 | 2026-12-26 | Spec 147 (bounds on a file's numbers, strings, keys, lookups, lines, objects and rows; a lot's `changed_at` written no earlier than `added_at`; #560): reading a file, row problems, the export, constants and sources | #602 |
-| 2026-12-26 | Fix of #601 (an empty key in a proxy refused the whole file): row problems and sources | #601's pull request |
+| 2026-12-26 | Fix of #601 (an empty key in a proxy refused the whole file): row problems and sources | #605 |
