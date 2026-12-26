@@ -47,3 +47,7 @@ No migration, job, route or export format changed.
 ## Found beside it
 
 Add to deck sent twice takes the free copies twice: reproduced with a request example on `57827077`'s code, filed as [#604](https://github.com/plainprogrammer/wyrmshoard/issues/604), and left out of this work (the run's coordinator, 2026-12-26).
+
+## Distillation
+
+2026-12-26, before the pull request: the rules are in [collection and lots](../../architecture/collection-and-lots.md) ("Sending a move or return twice", the re-read invariant, moving copies, moving to the other collection, returning, the named constants, sources and the distillation log) and the two design-system pages `MoveBetweenCollections` and `BorrowedCopies`. The specs index row is frozen, with what it supersedes in specs 032, 139 and 142. `CLAUDE.md` restates none of it. No plan was written, and no decision needs an ADR.
