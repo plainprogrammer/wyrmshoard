@@ -18,3 +18,4 @@ Phase: review — complete — 2026-12-26 — evidence FAIL
 Ruling: the review line reads evidence FAIL only because the project declares no coverage command — the gate asks for a measured figure — the verdict and the test evidence are in verification.md
 Handoff: review — done: built, reviewed, fixed, verified — next: merge origin/main, distill, push once with a slot, draft PR — open: a ruling owed by the maintainer
 Ruling: the same reviewer read the post-review commits and its N1 is left as it is — the cost is a fixed factor on oversized values only and a change now would be unread code — a hostile file takes under a second longer
+Ruling: spec MINOR v1.1.0: added AC-1.16 and AC-1.17 for the two row bounds on the maintainer ruling of 2026-12-26 — the number of rows was out of scope before — a file over either limit is refused whole where it was previewed row by row
