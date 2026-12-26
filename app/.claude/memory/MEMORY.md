@@ -89,7 +89,7 @@
 - [Lint plan code with `bin/rubocop --stdin`](rubocop-stdin-lint.md) — extract the plan's Ruby to a scratch file and lint it with the repo path (+ `ruby -c`): the project's RSpec cops apply and nothing runs; redo after each plan patch
 - [No git stash or sqlite3 in briefs](no-git-stash-in-briefs.md) — forbid git stash/reset/checkout and the sqlite3 command (it prompts the maintainer) in every subagent brief (except restoring a mutation-tested file); a stash/pop on a clean tree applied an unrelated old stash in spec 080
 - [Unset `config.x` answers nil](rails-config-x-unset.md) — an unset `Rails.configuration.x` key is an empty OrderedOptions; assert a boot reading's class, not only nil attributes
-- [Mutation proof in place of failing-first](mutation-proof-when-behaviour-already-built.md) — only where an earlier task already built the behaviour; each mutation and its failure go in the commit body (coordinator, spec 085 Gate B)
+- [Mutation proof in place of failing-first](mutation-proof-when-behaviour-already-built.md) — only where an earlier task already built the behaviour; each mutation and its failure go in the commit body (coordinator, spec 085 Gate B); also how a bug already fixed on main is delivered (#548)
 - [Re-review a changed data-loss step](rereview-changed-data-loss-steps.md) — after a plan changes a step that can lose data (a table copy, a delete), run the read-only review again on that step before its batch (spec 090 phase 6)
 - [Harness changes the model mid-run](harness-changes-the-model-mid-run.md) — a worker's main session can change model without being asked; state the model per commit at gates, answer from what the harness reports
 - [Auto-mode refusal is not an ask rule](auto-mode-refusal-is-not-an-ask-rule.md) — a refused script write to an ask-rule file must not be redone with the Edit tool without asking; "no prompt" in auto mode proves nothing about a rule matching
@@ -116,3 +116,4 @@
 - [Check a changed table at 820px](check-a-changed-table-at-820px.md) — phone and desktop widths missed words broken mid-column between them (spec 131)
 - [Implementers leave instruction files alone](implementers-leave-instruction-files-alone.md) — edit CLAUDE.md and .claude/rules in the supervising session, not in an implementer's task (spec 130)
 - [Narrow read after post-review fixes](narrow-read-after-post-review-fixes.md) — behaviour added by the fix pass is read by the same reviewer, and recorded (spec 139)
+- [A household write in a request spec needs kind](request-spec-household-write-needs-kind.md) — without it a member of two gets a 303 and nothing is written, which reads as success by status (#548)
