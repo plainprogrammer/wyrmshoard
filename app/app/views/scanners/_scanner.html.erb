@@ -64,12 +64,14 @@
            data-action="turbo:submit-start->scanner-reading#lock turbo:submit-end->scanner-reading#unlock turbo:before-fetch-response->scanner-reading#inspect turbo:frame-missing->scanner-reading#printingsMissing turbo:fetch-request-error->scanner-reading#printingsErrored turbo:frame-load->scanner-reading#printingsLoaded"></div>
     </div>
   </div>
-  <%= tag.div class: [ "c-scan__bottom", ("c-scan__bottom--measure" if measurement) ] do %>
+  <div class="c-scan__bottom<%= " c-scan__bottom--measure" if measurement %>">
     <%= render "scanners/count", count: entries.size %>
-    <%= render "scanner/measurements/retake", **measurement if measurement %>
+    <% if measurement %>
+      <%= render "scanner/measurements/retake", **measurement %>
+    <% end %>
     <button type="button" class="c-btn c-btn--primary c-scan__main" data-card-reader-target="main" data-action="card-reader#main" data-scan-main disabled aria-busy="true">Capture</button>
     <button type="button" class="c-btn c-btn--secondary c-scan__torch" aria-label="Torch" aria-pressed="false" data-camera-target="torch" data-action="camera#toggleTorch" hidden><%= render "icons/torch" %></button>
-  <% end %>
+  </div>
   <%= render "scanners/destination_sheet", sitting:, conditions:, choices:, art: %>
   <%= render "scanners/list_sheet", sitting:, entries:, conditions:, added_any: %>
   <%= render "scanner/measurements/run_sheet", **measurement if measurement %>
