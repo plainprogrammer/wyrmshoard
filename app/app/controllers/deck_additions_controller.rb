@@ -7,9 +7,6 @@
 class DeckAdditionsController < ApplicationController
   before_action :set_entry
 
-  # A zone removed while the form was open: the foreign key refused the proxy path's insert. This is that path's backstop; the
-  # take's own lookup of the zone raises `RecordNotFound` itself and never reaches this handler.
-  rescue_from(ActiveRecord::InvalidForeignKey) { raise ActiveRecord::RecordNotFound }
   # A borrow the crossing refused: a member who has left, or a page drawn for another household.
   rescue_from Household::Crossing::Refused do
     redirect_to collection_landing(request.fullpath, account: Current.account), status: :see_other, alert: DrawnForCollection::RELOAD
