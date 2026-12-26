@@ -2,7 +2,7 @@
 
 **Type:** bounded
 **Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-26 (one review round)
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-26
 **Branch:** `148-names-of-white-space-only`
 **Issue:** [#584](https://github.com/plainprogrammer/wyrmshoard/issues/584)
@@ -105,6 +105,7 @@ In part:
 ## Documents that change
 
 - [Tenancy and accounts](../../architecture/tenancy-and-accounts.md): the name rule, the named constant and the household-of-one name.
+- [The design system's household page](../../design-system/components/HouseholdPage.md): the Rename form's sentences.
 - [The specs index](../README.md): this row, and both directions of the supersessions.
 
 ## Out of Scope
@@ -124,3 +125,7 @@ Test-first, one commit a task.
 2. The three paste leftovers (decision 3; Story 4, AC-6.3).
 3. The direction controls (decision 6; Story 5, and their cases in Story 6).
 4. The area doc and the specs index.
+
+## Changelog
+
+- 1.0.1 (2026-12-26): "Documents that change" lists the household page's design note (implementation review).

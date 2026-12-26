@@ -23,7 +23,9 @@ class Household < ApplicationRecord
 
   before_destroy :refuse_while_held, prepend: true
 
-  # The name a household of one gets (spec 090 decision 2): the user's first 88 characters and "'s household", at most 100.
+  # The form of the name a household of one gets (spec 090 decision 2): the user's first 88 characters and "'s household",
+  # at most 100. To build such a household use {.of_one}, which first leaves out of +user_name+ what no name is written with
+  # (spec 148); this form stays as it was, since what follows repeats it in SQL.
   # `script/upgrade/households.rb` and the backfill migration build the same name in SQL with `substr`:
   # `spec/migrations/backfill_households_spec.rb` holds the backfill's SQL equal to this method, and
   # `spec/script/upgrade/households_spec.rb` builds its fixture names with it, against the check's SQL.

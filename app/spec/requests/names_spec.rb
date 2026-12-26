@@ -4,6 +4,10 @@ require "rails_helper"
 RSpec.describe "Names that can be seen", type: :request do
   let(:password) { AuthenticationHelpers::PASSWORD }
 
+  # Names that show something and hold invisible characters: an emoji joined with U+200D, a Persian name with U+200C, a
+  # zero-width space between letters and a direction mark at an end.
+  let(:kept_names) { [ "\u{1F468}\u200D\u{1F4BB}", "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645", "A\u200Bda \u2764\uFE0F", "Ada\u200E" ] }
+
   def html = Nokogiri::HTML5(response.body)
   def name_error(id = "name-error") = html.at_css("##{id}")&.text&.squish
   def rows = [ User, Account, Membership, Household ].map { |model| model.order(:id).map(&:attributes) }
@@ -25,6 +29,12 @@ RSpec.describe "Names that can be seen", type: :request do
       sign_up(name: "\uFEFF\u00A0Ann\u3000\u200B")
 
       expect([ User.sole.name, Household.sole.name ]).to eq([ "Ann", "Ann's household" ])
+    end
+
+    it "stores a name with invisible characters in it as typed (AC-2.3, AC-4.2, AC-5.3)" do
+      sign_up(name: kept_names.first)
+
+      expect(User.sole.name).to eq(kept_names.first)
     end
 
     { "a name that shows nothing (AC-2.1)" => [ { name: "\u200B\u3164" }, "Name can't be blank" ],
@@ -66,10 +76,16 @@ RSpec.describe "Names that can be seen", type: :request do
 
     { "\u{E0020}" => "Name can't be blank", "A\tda" => "Name can't contain control characters",
       "A\u2066da" => "Name can't contain hidden text direction characters. Type it again rather than pasting." }.each do |name, message|
-      it "answers 422 to renaming a user to #{name.inspect}, and writes nothing (AC-2.1, AC-3.1)", :aggregate_failures do
+      it "answers 422 to renaming a user to #{name.inspect}, and writes nothing (AC-2.1, AC-3.1, AC-5.1)", :aggregate_failures do
         expect { edit(ada, name:) }.not_to change { rows }
         expect([ response.status, name_error ]).to eq([ 422, message ])
       end
+    end
+
+    it "stores an edited name with invisible characters in it as typed (AC-2.3, AC-4.2, AC-5.3)" do
+      stored = kept_names.map { |name| edit(ada, name:).then { stored_name(ada) } }
+
+      expect(stored).to eq(kept_names)
     end
 
     it "saves a stored name the rule would refuse with a new password, the name as it was (AC-6.2)", :aggregate_failures do
@@ -105,10 +121,11 @@ RSpec.describe "Names that can be seen", type: :request do
       expect(household_collection_of(ada).loans.sole.location.name).to eq("Grace")
     end
 
-    it "deletes a user whose stored name the rule would refuse (AC-6.8)" do
+    it "deletes a user whose stored name, and whose household's, the rule would refuse (AC-6.8)", :aggregate_failures do
       store_name(ada, "\u3164")
+      store_name(ada.membership.household, "\u3164")
 
-      expect { delete admin_user_path(ada) }.to change(User, :count).by(-1)
+      expect { delete admin_user_path(ada) }.to change(User, :count).by(-1).and change(Household, :count).by(-1)
     end
   end
 
@@ -122,6 +139,12 @@ RSpec.describe "Names that can be seen", type: :request do
     end
 
     def rename(name) = patch(household_path, params: { household: { name: } })
+
+    it "stores a name with invisible characters in it as typed (AC-2.3, AC-4.2, AC-5.3)" do
+      stored = kept_names.map { |name| rename(name).then { stored_name(household) } }
+
+      expect(stored).to eq(kept_names)
+    end
 
     it "stores the name without the spaces at its ends (AC-1.1)" do
       rename("\u3000The shelf\u00A0")
@@ -148,12 +171,19 @@ RSpec.describe "Names that can be seen", type: :request do
   end
 
   describe "the operator's command (AC-2.5)" do
-    it "refuses an address whose local part the rule refuses, and writes nothing, on an instance with no users", :aggregate_failures do
-      setting = InstanceSetting.current.sign_up_open?
+    def command = User::Command.call(email: "\u200B@example.test", password:)
 
-      expect { User::Command.call(email: "\u200B@example.test", password:) }
-        .to raise_error(ActiveRecord::RecordInvalid, /Name can't be blank/)
-      expect([ User.count, Household.count, InstanceSetting.current.sign_up_open? ]).to eq([ 0, 0, setting ])
+    it "refuses an address whose local part the rule refuses, and writes nothing, on an instance with no users", :aggregate_failures do
+      InstanceSetting.current.update!(sign_up_open: true) # a first run that succeeds closes it
+
+      expect { command }.to raise_error(ActiveRecord::RecordInvalid, /Name can't be blank/)
+      expect([ User.count, Household.count, InstanceSetting.current.sign_up_open? ]).to eq([ 0, 0, true ])
+    end
+
+    it "refuses it on an instance with users, and writes nothing", :aggregate_failures do
+      create(:admin)
+
+      expect { expect { command }.to raise_error(ActiveRecord::RecordInvalid, /Name can't be blank/) }.not_to change { rows }
     end
   end
 
@@ -206,6 +236,13 @@ RSpec.describe "Names that can be seen", type: :request do
       end
     end
 
+    # Applies a file whose profile asks for the table view, which saves the user as the apply's last step.
+    def import_changing_the_view(user)
+      profile = { "name" => "Sam", "email_address" => user.email_address, "collection_view" => "table" }
+      upload = store_import!(account: user.account, data: import_file(user, [ import_row(import_printing) ], profile:))
+      CollectionImport::Apply.new(account: user.account, fingerprint: upload.fingerprint, confirmed: true).call
+    end
+
     # The saves that must go on working: a join, a promotion, a return, an import that changes the view and an export.
     it "joins, is promoted, returns a copy, imports and exports, in a household with such a name (AC-6.8)", :aggregate_failures do
       ada = store_name(create(:user), "\u3164")
@@ -216,15 +253,14 @@ RSpec.describe "Names that can be seen", type: :request do
       lend_to_zone(sam, create(:deck, account: sam.account), "main")
       shared = household_collection_of(ada)
       Loan::Returning.new(household: shared, picks: [ [ shared.lots.borrowed.sole, 1 ] ]).call!
-      account = User.find(sam.id).account
-      upload = store_import!(account:, data: import_file(sam, [ import_row(import_printing) ],
-        profile: { "name" => "Sam", "email_address" => sam.email_address, "collection_view" => "table" }))
-      CollectionImport::Apply.new(account:, fingerprint: upload.fingerprint, confirmed: true).call
+      import_changing_the_view(User.find(sam.id))
       switch_to(User.find(sam.id))
-      get collection_export_path, params: drawn_for_own
+      use_household_collection(sam)
+      get collection_export_path, params: drawn_for_household
 
       expect(User.find(sam.id)).to have_attributes(collection_view: "table", name: "\u3164")
       expect([ Membership.find_by!(user: sam).role, shared.lots.borrowed.count, response.status ]).to eq([ "manager", 0, 200 ])
+      expect(JSON.parse(response.body).dig("profile", "household_name")).to eq("\u3164")
     end
   end
 end

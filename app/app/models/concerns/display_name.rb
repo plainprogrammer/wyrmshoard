@@ -8,6 +8,8 @@
 module DisplayName
   extend ActiveSupport::Concern
 
+  # The longest name, in code points: a user's since spec 004 AC-4.3, and a household's (spec 143). The households'
+  # `households_name_length` check says it too, and `Location::LOAN_NAME_LIMIT`, a borrower's copied name, must hold it.
   MAX_LENGTH = 100
   # What is taken off both ends: white space of any script; U+0000, which is not white space but which `String#strip` took
   # off before this rule, and at which SQLite's `length()`, asked by the households' check constraint, stops; and the
