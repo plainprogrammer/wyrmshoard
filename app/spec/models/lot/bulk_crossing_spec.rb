@@ -218,7 +218,20 @@ RSpec.describe Lot::BulkCrossing, type: :model do
     few = statements.call(3)
     expect(few).to eq(2)
     expect(statements.call(6)).to eq(few)
-    expect(statements.call(3, 2)).to eq(few + 2)
+    expect(statements.call(3, 2)).to eq(few + 1) # both destination lots end with 2, so one statement sets them
+  end
+
+  it "gives each destination lot its own total, one statement for each total", :aggregate_failures do
+    twins = [ 1, 1, 3 ].each_with_index.map do |held, price|
+      lot_in(own, quantity: 2, price_paid_cents: price)
+      lot_in(shared, quantity: held, price_paid_cents: price, location: shelf)
+    end
+    select_all
+
+    writes = write_statements_to("lots") { move }
+
+    expect(twins.map { it.reload.quantity }).to eq([ 3, 3, 5 ])
+    expect(writes.grep(/\A\s*UPDATE/).size).to eq(2)
   end
 
   # The count of a new read of the selection under +limit+, and the statements it took.

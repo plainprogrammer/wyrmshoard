@@ -91,8 +91,9 @@ class Lot::BulkCrossing
   end
 
   # Moves the copies in one write of both collections, or nothing. It reads the selection, the place and the destination's
-  # lots inside the write, and refuses in the order of spec 140 decision 12 before it writes anything. It joins a caller's transaction, under {Household::Crossing}'s rule: the caller lets an error leave it. It
-  # doesn't restart the selection, which by then resolves to no lot.
+  # lots inside the write, and refuses in the order of spec 140 decision 12 before it writes anything. It
+  # joins a caller's transaction, under {Household::Crossing}'s rule: the caller lets an error leave it. It doesn't restart
+  # the selection, which by then resolves to no lot.
   #
   # @return [Result]
   # @raise [Lot::BulkMove::NoLotsLeft] when the session has no selection in the source, or one that selects no lot
@@ -182,10 +183,13 @@ class Lot::BulkCrossing
       rows.each_slice(BATCH) { |slice| destination.lots.insert_all!(slice) } # Safe: tenant-scoped; the place was looked up through the destination
     end
 
-    # One statement for each lot that gains copies; it keeps its id and the time it was added.
+    # A lot that gains copies keeps its id and the time it was added. Lots that end with the same total share a statement:
+    # a statement for each lot was nearly half of the mover's processor time at {LIMIT}, all of it under the write lock.
     def add!(destination, targets, groups, now)
-      targets.each do |key, target|
-        destination.lots.where(id: target.id).update_all(quantity: target.quantity + groups[key].sum(&:quantity), updated_at: now) # Safe: tenant-scoped, bound values; read in this transaction
+      targets.group_by { |key, target| target.quantity + groups[key].sum(&:quantity) }.each do |quantity, held|
+        held.map { |_, target| target.id }.each_slice(BATCH) do |slice|
+          destination.lots.where(id: slice).update_all(quantity:, updated_at: now) # Safe: tenant-scoped, bound values; each total was summed from lots read in this transaction
+        end
       end
     end
 
