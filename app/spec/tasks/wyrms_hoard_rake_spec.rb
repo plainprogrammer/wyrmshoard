@@ -46,6 +46,13 @@ RSpec.describe "wyrms_hoard:user", type: :task do
     expect(User.find_by(email_address: "owner@example.test").authenticate(password)).to be_truthy
   end
 
+  it "exits non-zero for an address whose local part no name can be made of, saying why (spec 148 AC-2.5)", :aggregate_failures do
+    task = Rake::Task["wyrms_hoard:user"] # not through run_task, which keeps stderr to itself
+    expect { expect { task.invoke("\u200B@example.test") }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) } }
+      .to output(/Name can't be blank/).to_stderr
+    expect(User.count).to eq(0)
+  end
+
   it "exits non-zero for a malformed email, creating nobody", :aggregate_failures do
     expect { run_task("nope") }.to raise_error(SystemExit) { |error| expect(error.status).to eq(1) }
     expect(User.count).to eq(0)

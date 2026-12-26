@@ -29,7 +29,8 @@ module CollectionLanding
 
       case route[:controller]
       when "collections" then collection_path(query.slice("q", "sort", "dir", "view").symbolize_keys)
-      when "collections/selections", "collections/condition_changes", "collections/moves", "collections/bulk_removals"
+      when "collections/selections", "collections/condition_changes", "collections/moves", "collections/crossings",
+        "collections/bulk_removals"
         bulk_table_landing(account)
       when %r{\Adecks(/|\z)} then decks_path
       when %r{\Alocations(/|\z)} then locations_path

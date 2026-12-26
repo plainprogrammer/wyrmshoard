@@ -25,6 +25,25 @@ module CollectionsHelper
     "#{message} #{items_count(result.already_there)} #{result.already_there == 1 ? "was" : "were"} already there."
   end
 
+  # The line of a bulk move to the member's other collection (spec 140 decision 10). The session stays where the copies
+  # were, so the line names the collection they went to, which is the other of the request's two, and the place there.
+  #
+  # @param result [Lot::BulkCrossing::Result]
+  # @return [String]
+  def crossed_message(result)
+    line = "Moved #{items_count(result.moved)} to #{by_collection("the household collection", "your collection")}"
+    line = "#{line}, #{result.place.label}" if result.place
+    "#{line}."
+  end
+
+  # Why a bulk move to the other collection was refused over one lot (spec 140 decision 7).
+  #
+  # @param lot [Lot] with its entry and set loaded
+  # @return [String]
+  def unsaveable_message(lot)
+    "Nothing moved. #{lot.entry.name} (#{set_number(lot.entry)}) has a finish or condition that isn't offered any more. Edit that copy first."
+  end
+
   # Spec 032 P5: saved lots whose location was removed meanwhile come back in none.
   def restored_without_location(count) = count.positive? ? " #{pluralize(count, "lot")} came back without a location." : ""
 

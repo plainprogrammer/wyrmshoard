@@ -22,6 +22,7 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "collections/selections#update" => "records ticks; a borrowed lot has no checkbox and is never selected",
     "collections/condition_changes#create" => "leaves it out of the selection",
     "collections/moves#create" => "leaves it out of the selection (Lot::BulkMove)",
+    "collections/crossings#create" => "leaves it out of the selection (Lot::BulkCrossing; bulk_crossings_spec.rb)",
     "collections/bulk_removals#create" => "leaves it out of the selection",
     "collections/bulk_removals/undos#create" => "restores only what was removed, so no borrowed lot",
     "collections/imports#create" => "refused in a household collection while anything is borrowed",

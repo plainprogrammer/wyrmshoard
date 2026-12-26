@@ -1,5 +1,14 @@
 class User < ApplicationRecord
+  include DisplayName
+
   PASSWORD_MINIMUM = 12
+  # What follows "Name" under the field (spec 148).
+  NAME_ERRORS = {
+    blank: :blank,
+    control: "can't contain control characters",
+    direction: "can't contain hidden text direction characters. Type it again rather than pasting.",
+    too_long: :too_long
+  }.freeze
   # One "@" with text on both sides and no whitespace (spec 004 AC-4.3).
   EMAIL_FORMAT = /\A[^@\s]+@[^@\s]+\z/
   COLLECTION_VIEWS = %w[grid table].freeze
@@ -17,9 +26,7 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :delete_all
 
   normalizes :email_address, with: ->(email) { email.strip.downcase }
-  normalizes :name, with: ->(name) { name.strip }
 
-  validates :name, presence: true, length: { maximum: 100 }
   validates :email_address, presence: true, uniqueness: { message: "is already used" },
     format: { with: EMAIL_FORMAT, message: "must look like name@example.com", allow_blank: true }
   validates :password, length: { minimum: PASSWORD_MINIMUM, message: "must be at least #{PASSWORD_MINIMUM} characters" },

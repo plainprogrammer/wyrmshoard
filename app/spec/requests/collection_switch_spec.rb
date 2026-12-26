@@ -138,6 +138,11 @@ RSpec.describe "The collection switch", type: :request do
       )
     end
 
+    it "sends the move of a selection to the collection table (spec 140)", :aggregate_failures do
+      expect_landings(new_collection_crossing_path => collection_path(view: "table"),
+        new_collection_crossing_path(page: 2) => collection_path(view: "table"))
+    end
+
     it "empties number entry, Currency and the import, and lands every other address on the collection", :aggregate_failures do
       expect_landings(
         collection_number_entry_path(set: "abc", type: "mtg") => collection_number_entry_path,

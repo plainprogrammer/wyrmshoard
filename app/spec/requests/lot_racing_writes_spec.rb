@@ -72,6 +72,27 @@ RSpec.describe "Sending a lot's page after copies moved", type: :request do
     end
   end
 
+  it "says the lot was moved when no place is left to choose (#586)", :aggregate_failures do
+    lot.update!(location: box)
+    get edit_lot_path(lot)
+    Lot::Move.new(lot: account.lots.find(lot.id), to: nil).call!
+    box.destroy!
+
+    save(shown_quantity: "3", shown_location: box.id.to_s, location_id: "")
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(page_html.at_css("#lot_location_id-error")&.text&.squish).to eq(Lot::MOVED)
+    expect(page_html.at_css('select[name="lot[location_id]"]')).to be_nil
+    expect(page_html.at_css(".c-field__hint a[href='#{locations_path}']")).to be_present
+    expect(field("shown_location")).to eq("")
+
+    patch lot_path(lot), params: { lot: { quantity: "3", finish: "nonfoil", condition: "near_mint", price_paid: "1.50" },
+      shown_quantity: "3", shown_location: "" } # the redrawn form has no Location field
+
+    expect(response).to have_http_status(:see_other)
+    expect(lot.reload).to have_attributes(location: nil, price_paid_cents: 150)
+  end
+
   it "keeps the shown place through another refusal", :aggregate_failures do
     lot.update!(location: box)
     move_all_with_move_copies(create(:location, account:, name: "Shelf"))

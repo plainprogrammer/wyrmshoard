@@ -18,6 +18,7 @@
       <div class="c-bulkbar__extra">
         <%= button_tag "Set condition…", type: "submit", form: "bulk", name: "go", value: "set_condition", class: "c-btn c-btn--secondary c-btn--sm" %>
         <% if table.choices? %><%= button_tag "Move to…", type: "submit", form: "bulk", name: "go", value: "move", class: "c-btn c-btn--secondary c-btn--sm" %><% end %>
+        <% if Current.households_show? %><%= button_tag by_collection("Move to household…", "Move to my collection…"), type: "submit", form: "bulk", name: "go", value: "move_collection", class: "c-btn c-btn--secondary c-btn--sm" %><% end %>
         <%= button_tag "Remove", type: "submit", form: "bulk", name: "go", value: "remove", class: "c-btn c-btn--danger c-btn--sm" %>
       </div>
       <details class="c-menu c-bulkbar__more" data-controller="menu">
@@ -25,6 +26,7 @@
         <div class="c-menu__list">
           <%= button_tag "Set condition…", type: "submit", form: "bulk", name: "go", value: "set_condition", class: "c-menu__item" %>
           <% if table.choices? %><%= button_tag "Move to…", type: "submit", form: "bulk", name: "go", value: "move", class: "c-menu__item" %><% end %>
+          <% if Current.households_show? %><%= button_tag by_collection("Move to household…", "Move to my collection…"), type: "submit", form: "bulk", name: "go", value: "move_collection", class: "c-menu__item" %><% end %>
           <div class="c-menu__sep"></div>
           <%= button_tag "Remove", type: "submit", form: "bulk", name: "go", value: "remove", class: "c-menu__item c-menu__item--danger" %>
         </div>

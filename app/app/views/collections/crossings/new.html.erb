@@ -1,0 +1,30 @@
+<% content_for :title, "Move items · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: :collection, detail: true, back_path: @bulk_path %>
+<main class="c-main c-page c-household">
+  <div class="c-pagehead"><div><h1 class="c-pagehead__title">Move <%= items_count(@counted.copies) %> to <%= by_collection("the household collection", "your collection") %></h1></div></div>
+  <% if @over_limit %>
+    <div class="c-form__actions"><%= link_to "Cancel", @bulk_path, class: "c-btn c-btn--secondary" %></div>
+  <% else %>
+    <%= form_with url: collection_crossing_path(page: params[:page]), scope: :move, class: "c-form" do |form| %>
+      <%= hidden_field_tag :direction, other_kind, id: nil %>
+      <%= hidden_field_tag :household_stamp, household_stamp, id: nil %>
+      <%= hidden_field_tag :counted, @counted.digest, id: nil %>
+      <div class="c-field">
+        <%= form.label :location_id, by_collection("Place in the household collection", "Place in your collection"), class: "c-field__label" %>
+        <%= form.select :location_id, location_options(@choices, selected: @location_id, leading: [ [ "No location", "" ] ]) %>
+      </div>
+      <p class="c-field__hint"><%= by_collection("Everyone in the household can see, change and remove them there.", "Only you can see them there.") %></p>
+      <% if @counted.placed %>
+        <p class="c-field__hint">They leave their places and decks here.</p>
+      <% end %>
+      <% if @counted.priced && Current.account.currency != other_collection.currency %>
+        <p class="c-field__hint">Prices paid stay as written and are read in <%= other_collection.currency %> there.</p>
+      <% end %>
+      <div class="c-form__actions">
+        <%= form.submit by_collection("Move to household", "Move to my collection"), class: "c-btn c-btn--primary" %>
+        <%= link_to "Cancel", @bulk_path, class: "c-btn c-btn--secondary" %>
+      </div>
+    <% end %>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: :collection %>

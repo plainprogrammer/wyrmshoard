@@ -150,6 +150,24 @@ RSpec.describe "Deck proxies", type: :request do
         expect(Deck::Proxy.count).to eq(0)
       end
 
+      it "says the finish isn't available when a refresh left the printing none to choose", :aggregate_failures do
+        entry = printing
+        get new_deck_zone_proxy_path(deck, "main", entry: entry.external_key)
+        MTG::Printing.find_by!(catalog_entry_id: entry.id).update!(finishes: []) # a refresh took them while the form was open
+
+        add(entry)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(html.css("#proxy_finish-error").map { it.text.squish }).to eq([ Deck::Proxy::FINISH_UNAVAILABLE ])
+        expect(html.at_css("select[name='proxy[finish]']")).to be_nil
+        expect(Deck::Proxy.count).to eq(0)
+
+        post deck_zone_proxies_path(deck, "main"), params: { proxy: { entry: entry.external_key, quantity: "2" } } # the redrawn form
+
+        expect(response).to have_http_status(:see_other)
+        expect(Deck::Proxy.sole).to have_attributes(finish: nil, quantity: 2)
+      end
+
       it "refuses an add past 9,999 with the cap sentence and changes nothing", :aggregate_failures do
         entry = printing
         add(entry, quantity: "9990")

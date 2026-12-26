@@ -72,6 +72,25 @@ RSpec.describe "A write of a lot that copies have moved from", type: :model do
     end
   end
 
+  # Spec 140: a bulk move takes whole lots and removes their rows, so neither table above fits it.
+  def move_all_in_bulk
+    session = member.sessions.create!
+    BulkSelection.for(session, account).restart!(query: "", sort: CollectionTable::Sort.parse(nil, nil), all: true)
+    Lot::BulkCrossing.new(user: member, session:, to: "shared", stamp: Household::Crossing.stamp(shared), location_id: "",
+      counted: Lot::BulkCrossing.count(BulkSelection.of(session, account).lots).digest).call!
+  end
+
+  it "leaves a page drawn before the move unable to put a moved lot back", :aggregate_failures do
+    edited, removed = read, read
+    move_all_in_bulk
+    before = state
+
+    expect(Lot.exists?(lot.id)).to be(false)
+    expect { edited.revise!(quantity: 3) }.to raise_error(ActiveRecord::RecordNotFound)
+    expect { removed.remove! }.to raise_error(ActiveRecord::RecordNotFound)
+    expect(state).to eq(before)
+  end
+
   def move_all_with_move_copies(to) = Lot::Move.new(lot: read, to:).call!
 
   def move_all_with_move_to(to)

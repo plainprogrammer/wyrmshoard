@@ -18,6 +18,13 @@
               (@finishes.one? ? {} : { include_blank: "Choose…" }), { required: true, "aria-describedby": field_error_describedby("proxy_finish-error", finish_errors) } %>
         <%= render "shared/field_errors", messages: finish_errors, id: "proxy_finish-error" %>
       </div>
+    <% elsif finish_errors.any? %>
+      <%# A finish was sent for a printing that now lists none, as when a refresh took them: there is no field to choose in, but
+          the refusal is still said. Sending the form again sends no finish. %>
+      <div class="c-field c-field--invalid">
+        <p class="c-field__label">Finish</p>
+        <%= render "shared/field_errors", messages: finish_errors, id: "proxy_finish-error" %>
+      </div>
     <% end %>
     <div class="c-field<%= " c-field--invalid" if quantity_errors.any? %>">
       <%= form.label :quantity, "Quantity", class: "c-field__label" %>
