@@ -133,7 +133,7 @@ With a code, the Invitation code section holds the code, its expiry and "Withdra
 
 ## Rename
 
-Live since spec 143: a one-field `Form` in the lot form's shape at `/household/edit`, a detail page whose back arrow and "Cancel" go to the household page, titled "Rename · Wyrm's Hoard" and headed "Rename" with the household's stored name under it. The field "Name" holds that name, or what was sent when it is refused. White space at either end is removed, and the errors, under the field with a 422, are "Enter a name." and "A name can be at most 100 characters." (spec 113 decision 8; spec 143 decisions 2, 4).
+Live since spec 143: a one-field `Form` in the lot form's shape at `/household/edit`, a detail page whose back arrow and "Cancel" go to the household page, titled "Rename · Wyrm's Hoard" and headed "Rename" with the household's stored name under it. The field "Name" holds that name, or what was sent when it is refused. The name follows the rule for names ([tenancy and accounts](../../architecture/tenancy-and-accounts.md)), and the errors, one at a time under the field with a 422, are "Enter a name.", "A name can't contain control characters.", "A name can't contain hidden text direction characters. Type it again rather than pasting." and "A name can be at most 100 characters." (spec 113 decision 8; spec 143 decisions 2, 4; spec 148).
 
 ```html
 <main class="c-main c-page c-household">
