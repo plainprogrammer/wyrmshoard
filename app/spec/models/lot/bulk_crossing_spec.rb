@@ -27,8 +27,22 @@ RSpec.describe Lot::BulkCrossing, type: :model do
 
   def counted(account = own) = described_class.count(BulkSelection.of(session, account)&.lots || Lot.none)
 
-  def move(to: "shared", location_id: shelf.id.to_s, from: own, digest: counted(from).digest)
-    described_class.new(user: member, session:, to:, stamp: Household::Crossing.stamp(shared), location_id:, counted: digest).call!
+  def crossing(to: "shared", location_id: shelf.id.to_s, from: own, digest: counted(from).digest, stamp: Household::Crossing.stamp(shared))
+    described_class.new(user: member, session:, to:, stamp:, location_id:, counted: digest)
+  end
+
+  def move(**fields) = crossing(**fields).call!
+
+  # The error a move raises, which must change nothing.
+  def refusal(**fields)
+    shelf # made before the snapshot, not by the move's default argument
+    before = state
+    move(**fields)
+    raise "the move was not refused"
+  rescue Lot::BulkMove::NoLotsLeft, Lot::CapExceeded, Household::Crossing::Refused, ActiveRecord::RecordNotFound,
+      described_class::TooMany, described_class::Changed, described_class::Unsaveable => error
+    expect(state).to eq(before)
+    error
   end
 
   it "moves the selected lots into the destination place", :aggregate_failures do
@@ -256,16 +270,32 @@ RSpec.describe Lot::BulkCrossing, type: :model do
   end
 
   describe "a household lot partly borrowed" do
+    # +copies+ of a household lot borrowed by the member into a deck of their own.
+    def lend(lot, copies)
+      zone = create(:deck, account: own, name: "Mine").zone("main")
+      Loan::Borrowing.new(household: shared, borrower: member, zone:, picks: [ [ lot, copies ] ]).call!
+    end
+
     # Five household copies in a place, two of them lent to the member, and one more lot; answers the borrowed lot.
     def lend_part
-      zone = create(:deck, account: own, name: "Mine").zone("main")
-      source = lot_in(shared, quantity: 5, location: shelf)
-      Loan::Borrowing.new(household: shared, borrower: member, zone:, picks: [ [ source, 2 ] ]).call!
+      lend(lot_in(shared, quantity: 5, location: shelf), 2)
       lot_in(shared, finish: "foil", quantity: 1)
       shared.lots.borrowed.sole
     end
 
     def loan_of(lot) = [ lot.reload.attributes, lot.location.reload.attributes, Loan.order(:id).map(&:attributes) ]
+
+    it "refuses when copies of a counted lot were borrowed since", :aggregate_failures do
+      source = lot_in(shared, quantity: 5, location: shelf)
+      select_all(shared)
+      digest = counted(shared).digest
+      lend(source, 2)
+
+      expect(refusal(to: "personal", from: shared, location_id: "", digest:)).to be_a(described_class::Changed)
+      expect(move(to: "personal", from: shared, location_id: "").moved).to eq(3)
+      expect(own.lots.sum(:quantity)).to eq(3)
+      expect(shared.lots.borrowed.sum(:quantity)).to eq(2)
+    end
 
     it "leaves borrowed copies behind when everything is selected", :aggregate_failures do
       borrowed = lend_part
@@ -289,5 +319,235 @@ RSpec.describe Lot::BulkCrossing, type: :model do
 
     expect { move }.to raise_error(ActiveRecord::RecordNotUnique)
     expect(state).to eq(before)
+  end
+
+  it "refuses a selection of no lot", :aggregate_failures do
+    mine, theirs = lot_in(own), lot_in(shared)
+    expect(refusal).to have_attributes(class: Lot::BulkMove::NoLotsLeft, message: BulkSelection::NONE_LEFT)
+
+    select_all(shared) # a selection made in the destination is none of the source's
+    expect(refusal).to be_a(Lot::BulkMove::NoLotsLeft)
+
+    select_all
+    mine.destroy!
+    expect(refusal).to have_attributes(class: Lot::BulkMove::NoLotsLeft, message: BulkSelection::NONE_LEFT)
+
+    select_all(shared)
+    theirs.destroy!
+    expect(refusal(to: "personal", from: shared, location_id: ""))
+      .to have_attributes(class: Lot::BulkMove::NoLotsLeft, message: BulkSelection::HOUSEHOLD_NONE_LEFT)
+  end
+
+  describe "the first refusal, in the spec's order" do
+    # Two lots, one of which will be past the cap where it goes, and both selected.
+    def selected_pair
+      stuck = lot_in(own)
+      lot_in(own, finish: "foil", quantity: 2)
+      lot_in(shared, finish: "foil", quantity: 9_999, location: shelf)
+      select_all
+      stuck.tap { it.update_columns(finish: "etched") }
+    end
+
+    it "answers the first refusal in the spec's order", :aggregate_failures do
+      foreign = place_of(own).id.to_s
+      expect(refusal(location_id: foreign, digest: "stale")).to be_a(Lot::BulkMove::NoLotsLeft)
+
+      stuck = selected_pair
+      stub_const("Lot::BulkCrossing::LIMIT", 1)
+      expect(refusal(location_id: foreign, digest: "stale")).to be_a(ActiveRecord::RecordNotFound)
+      expect(refusal(digest: "stale")).to be_a(described_class::TooMany)
+      stub_const("Lot::BulkCrossing::LIMIT", 2)
+      expect(refusal(digest: "stale")).to be_a(described_class::Changed)
+      expect(refusal).to be_a(described_class::Unsaveable)
+      stuck.update_columns(finish: "nonfoil")
+      expect(refusal).to be_a(Lot::CapExceeded)
+    end
+  end
+
+  it "refuses a place that is not the destination's", :aggregate_failures do
+    lot_in(own)
+    select_all
+    ids = [ place_of(own), place_of(create(:user).account), create(:deck, account: shared).location ].map { it.id.to_s }
+
+    [ *ids, "none", "12abc", "#{shelf.id}abc" ].each do |id|
+      expect(refusal(location_id: id)).to be_a(ActiveRecord::RecordNotFound), "for #{id.inspect}"
+    end
+  end
+
+  it "refuses more than the limit and allows exactly it", :aggregate_failures do
+    lots = [ lot_in(own), lot_in(own, finish: "foil"), lot_in(own, condition: "damaged") ]
+    select_all
+    stub_const("Lot::BulkCrossing::LIMIT", 2)
+
+    expect(refusal.message)
+      .to eq("This selection has 3 lots. At most 2 can move at once. Filter the collection and move it in parts.")
+    lots.last.destroy!
+    expect(move.moved).to eq(2)
+  end
+
+  it "says the counts of a selection over the limit delimited" do
+    expect(described_class.too_many(8210)).to have_attributes(class: described_class::TooMany,
+      message: "This selection has 8,210 lots. At most 5,000 can move at once. Filter the collection and move it in parts.")
+  end
+
+  it "refuses more than the limit without reading the lots", :aggregate_failures do
+    lot_in(own)
+    lot_in(own, finish: "foil")
+    select_all
+    stub_const("Lot::BulkCrossing::LIMIT", 1)
+    attempt = crossing
+    statements = []
+    record = ->(*, payload) { statements << payload[:sql] }
+
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") do
+      expect { attempt.call! }.to raise_error(described_class::TooMany)
+    end
+
+    expect(statements.grep(/COUNT/)).not_to be_empty
+    expect(statements.grep(/SELECT "lots"\.\*/)).to eq([])
+  end
+
+  it "refuses a selection that changed since it was counted", :aggregate_failures do
+    first = lot_in(own, quantity: 2)
+    select_all
+    digest = counted.digest
+    added = lot_in(own, finish: "foil")
+    expect(refusal(digest:)).to have_attributes(class: described_class::Changed,
+      message: "The selection changed since this page opened. Check the count and move again.")
+
+    digest = counted.digest
+    added.destroy!
+    expect(refusal(digest:)).to be_a(described_class::Changed)
+
+    digest = counted.digest
+    first.update!(quantity: 3)
+    expect(refusal(digest:)).to be_a(described_class::Changed)
+    expect(refusal(digest: "")).to be_a(described_class::Changed)
+    expect(move.moved).to eq(3)
+  end
+
+  describe "a lot that can no longer be saved" do
+    # A finish the printing no longer lists; named to come last in the table though made first.
+    def withdrawn_finish
+      lot = lot_in(own, entry: named("Zap"))
+      MTG::Printing.find_by!(catalog_entry_id: lot.catalog_entry_id).update!(finishes: %w[foil])
+      lot
+    end
+
+    def unknown_condition
+      lot_in(own, entry: named("Abrade")).tap { it.update_column(:condition, "worn") }
+    end
+
+    def named_by_refusal
+      error = refusal
+      expect(error).to be_a(described_class::Unsaveable)
+      expect(error.lot.association(:entry)).to be_loaded
+      expect(error.lot.entry.association(:set)).to be_loaded
+      error.lot
+    end
+
+    it "refuses a lot that can no longer be saved", :aggregate_failures do
+      lot_in(own)
+      first_made = withdrawn_finish
+      select_all
+
+      expect(named_by_refusal).to eq(first_made)
+      later_made = unknown_condition
+      expect(named_by_refusal).to eq(later_made) # the first in the table's order, not the first made
+      [ first_made, later_made ].each { expect(Lot.find(it.id)).not_to be_valid }
+    end
+
+    it "takes a finish as not offered when the printing has no record of its finishes", :aggregate_failures do
+      bare = create(:catalog_entry)
+      lot = lot_in(own, entry: bare, finish: nil)
+      select_all
+      lot.update_columns(finish: "nonfoil")
+      expect(refusal).to be_a(described_class::Unsaveable)
+
+      lot.update_columns(finish: nil)
+      expect(move.moved).to eq(1)
+    end
+
+    it "asks each lot's own vocabulary", :aggregate_failures, :other_collecting do
+      other = create(:catalog_entry, collectible_type: "other")
+      lot = lot_in(own, entry: other, finish: nil, condition: "mint")
+      select_all
+      lot.update_columns(condition: "near_mint")
+      expect(refusal).to be_a(described_class::Unsaveable)
+
+      lot.update_columns(condition: "mint")
+      expect(move.moved).to eq(1)
+    end
+  end
+
+  describe "the cap of 9,999 copies" do
+    it "refuses past 9,999, counting the destination's lot", :aggregate_failures do
+      lot = lot_in(own, quantity: 2)
+      lot_in(shared, quantity: 9_998, location: shelf)
+      select_all
+
+      error = refusal
+      expect(error).to have_attributes(class: Lot::CapExceeded, lot:)
+      expect(error.lot.association(:entry)).to be_loaded
+      expect(error.lot.entry.association(:set)).to be_loaded
+      lot.update!(quantity: 1)
+      expect(move.moved).to eq(1)
+    end
+
+    it "refuses past 9,999, counting selected lots that merge, naming the first in the table's order", :aggregate_failures do
+      first_made, table_first = [ "Zap", "Abrade" ].map do |name|
+        entry = named(name)
+        lot_in(own, entry:, quantity: 5_000, location: place_of(own))
+      end
+      [ first_made, table_first ].each { lot_in(own, entry: it.entry, quantity: 5_000, location: place_of(own)) }
+      select_all
+
+      expect(refusal).to have_attributes(class: Lot::CapExceeded, lot: table_first)
+    end
+  end
+
+  it "is refused for a departed member or a stale stamp", :aggregate_failures do
+    lot_in(own)
+    select_all
+    stamp = Household::Crossing.stamp(shared)
+    expect(refusal(stamp: "0" * 64)).to be_a(Household::Crossing::Refused)
+
+    expect(Household::Leaving.new(user: member).leave!).to eq(:left)
+    expect(refusal(stamp:)).to be_a(Household::Crossing::Refused)
+  end
+
+  describe "when the source delete fails" do
+    def forbid_deletes_of(account)
+      ActiveRecord::Base.lease_connection.execute(
+        "CREATE TEMP TRIGGER keep_lots BEFORE DELETE ON lots WHEN OLD.account_id = #{account.id.to_i} BEGIN SELECT RAISE(ABORT, 'no'); END")
+    end
+
+    after { ActiveRecord::Base.lease_connection.execute("DROP TRIGGER IF EXISTS keep_lots") }
+
+    it "rolls both collections back when the source delete fails", :aggregate_failures do
+      lot_in(own, quantity: 2)
+      lot_in(own, finish: "foil")
+      lot_in(shared, quantity: 3, location: shelf)
+      select_all
+      forbid_deletes_of(own)
+      before = state
+
+      writes = write_statements_to("lots") { expect { move }.to raise_error(ActiveRecord::StatementInvalid) }
+
+      expect(writes.map { it[/\A\s*(\w+)/, 1] }).to eq(%w[INSERT UPDATE DELETE])
+      expect(state).to eq(before)
+    end
+  end
+
+  it "ignores the other accounts' lot ids among the marks", :aggregate_failures do
+    mine = lot_in(own, quantity: 2)
+    theirs = lot_in(create(:user).account)
+    there = lot_in(shared, finish: "foil", quantity: 4)
+    selection = BulkSelection.for(session, own)
+    [ mine, theirs, there ].each { selection.marks.create!(lot_id: it.id, account_id: own.id) }
+
+    expect(move.moved).to eq(2)
+    expect([ theirs, there ].map { it.reload.attributes.values_at("account_id", "quantity") })
+      .to eq([ [ theirs.account_id, 1 ], [ shared.id, 4 ] ])
   end
 end

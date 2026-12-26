@@ -24,6 +24,38 @@ class Lot::BulkCrossing
   # What a move did: the copies that crossed, and the destination's place or zone that holds them, nil for none.
   Result = Data.define(:moved, :place)
 
+  # More than {LIMIT} lots are selected; build it with {.too_many}. Its message is what the page says.
+  class TooMany < StandardError; end
+
+  # The selection is not the one the page counted: a lot was added or removed, or its quantity changed (decision 6). Its
+  # message is what the page says.
+  class Changed < StandardError
+    MESSAGE = "The selection changed since this page opened. Check the count and move again.".freeze
+
+    def initialize = super(MESSAGE)
+  end
+
+  # A selected lot's finish or condition is no longer offered, so it may not be saved where it would go (decision 7).
+  class Unsaveable < StandardError
+    # The first such lot in the bulk table's order, its entry and set loaded.
+    attr_reader :lot
+
+    # @param lot [Lot] with its entry and set loaded
+    def initialize(lot)
+      @lot = lot
+      super("#{lot.entry.name} has a finish or condition that isn't offered any more")
+    end
+  end
+
+  # The refusal of a selection over {LIMIT}, built here so that the page can say it on a GET as the move says it.
+  #
+  # @param count [Integer] the lots selected
+  # @return [TooMany]
+  def self.too_many(count)
+    lots, limit = [ count, LIMIT ].map { ActiveSupport::NumberHelper.number_to_delimited(it) }
+    TooMany.new("This selection has #{lots} lots. At most #{limit} can move at once. Filter the collection and move it in parts.")
+  end
+
   # Counts a selection without writing: two statements, and a third that reads the lots only at or under {LIMIT}.
   #
   # @param relation [ActiveRecord::Relation<Lot>] a selection's lots (`BulkSelection#lots`), or `Lot.none`
@@ -58,12 +90,17 @@ class Lot::BulkCrossing
     @user, @session, @to, @stamp, @location_id, @counted = user, session, to, stamp, location_id, counted
   end
 
-  # Moves the copies in one write of both collections. It reads the selection, the place and the destination's lots inside
-  # the write. It joins a caller's transaction, under {Household::Crossing}'s rule: the caller lets an error leave it. It
+  # Moves the copies in one write of both collections, or nothing. It reads the selection, the place and the destination's
+  # lots inside the write, and refuses in the order of spec 140 decision 12 before it writes anything. It joins a caller's transaction, under {Household::Crossing}'s rule: the caller lets an error leave it. It
   # doesn't restart the selection, which by then resolves to no lot.
   #
   # @return [Result]
+  # @raise [Lot::BulkMove::NoLotsLeft] when the session has no selection in the source, or one that selects no lot
   # @raise [ActiveRecord::RecordNotFound] when the location is no place or zone of the destination
+  # @raise [TooMany] when more than {LIMIT} lots are selected
+  # @raise [Changed] when the selection is not what the page counted
+  # @raise [Unsaveable] when a selected lot's finish or condition is no longer offered
+  # @raise [Lot::CapExceeded] when a lot of the destination would pass 9,999 copies
   # @raise [ActiveRecord::RecordNotUnique] when a row to be added is already there, so that no copy is lost
   # @raise [Household::Crossing::Refused] when the user may not make this crossing
   def call!
@@ -72,16 +109,59 @@ class Lot::BulkCrossing
 
   private
     def move(source, destination)
+      selection = BulkSelection.of(@session, source)
+      selected = selection&.lots
+      raise Lot::BulkMove::NoLotsLeft.new(source) unless selected&.exists?
+
       place = destination.locations.find_placeable!(@location_id) if @location_id.present?
-      lots = BulkSelection.of(@session, source).lots.to_a
+      total = selected.count # before any lot is loaded: the write lock is held
+      raise self.class.too_many(total) if total > LIMIT
+
+      lots = selected.to_a
+      raise Changed unless self.class.digest(lots.map { |lot| [ lot.id, lot.quantity ] }) == @counted
+
+      unsaveable = unsaveable_among(lots)
+      raise Unsaveable, first_in_table(source, selection, unsaveable) if unsaveable.any?
+
       groups = lots.group_by { |lot| [ lot.catalog_entry_id, Lot.key_for(lot.finish, lot.condition, lot.price_paid_cents, place&.id) ] }
       targets = targets_in(destination, place, groups.keys)
+      over = over_the_cap(groups, targets)
+      raise Lot::CapExceeded, first_in_table(source, selection, over) if over.any?
+
       now = Time.current
       # The destination first, then the source: all in one transaction, so a failure of either leaves both as they were.
       insert!(destination, place, groups.except(*targets.keys), now)
       add!(destination, targets, groups, now)
       delete!(source, lots.map(&:id))
       Result.new(moved: lots.sum(&:quantity), place:)
+    end
+
+    # The lots that {Lot}'s finish and condition validations would refuse, which the rows written here skip. Each
+    # collectible type's vocabulary is asked once; a printing it lists no finishes for offers none.
+    def unsaveable_among(lots)
+      offered = {}
+      entries = Catalog::Entry.where(id: lots.map(&:catalog_entry_id).uniq).pluck(:collectible_type, :id)
+      entries.group_by(&:first).each do |type, pairs|
+        vocabulary = Catalog.collecting_for(type)
+        finishes = vocabulary.finishes_by_entry(pairs.map(&:last))
+        pairs.each { |_, id| offered[id] = [ finishes.fetch(id, []), vocabulary.conditions ] }
+      end
+
+      lots.reject do |lot|
+        finishes, conditions = offered.fetch(lot.catalog_entry_id)
+        (lot.finish.nil? || finishes.include?(lot.finish)) && (lot.condition.nil? || conditions.key?(lot.condition))
+      end
+    end
+
+    # The selected lots of every identity that would pass the cap where it goes, counting the destination's lot.
+    def over_the_cap(groups, targets)
+      groups.select { |key, group| group.sum(&:quantity) + (targets[key]&.quantity || 0) > Lot::MAX_QUANTITY }.values.flatten
+    end
+
+    # The lot a refusal names: the first of +lots+ in the bulk table's order, which is asked of the database for these ids
+    # alone, as {Lot::BulkMove} does. Its entry and set are loaded.
+    def first_in_table(source, selection, lots)
+      selection.sort.apply(source.lots.joins(entry: :set).where(id: lots.map(&:id))).preload(entry: :set).first
     end
 
     # The destination's lots of the identities that are arriving. Only the entry and the place are filtered in SQL, as
