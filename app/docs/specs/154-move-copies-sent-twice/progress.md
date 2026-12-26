@@ -12,3 +12,8 @@ Task 2: complete — commits b5004927..b9994f31 — tests: crossing and neighbou
 Task 3: complete — commits b9994f31..bbe50718 — tests: return and neighbouring specs, 201 examples, 0 failures
 Phase: review — started — 2026-12-26
 Ruling: Fix the review's minors 1 to 5 although the fix-pass rules defer minors — each is a gap in this branch's own tests or documents — a test-and-document commit to revert
+Fix: minor-1 — the three area doc sections point at the new rule — a document, read
+Fix: minor-2 — To on the already-there refusal is asserted — red against the earlier code, green
+Fix: minor-3 — the return sentence said once for two changed lots — red without the dedupe, green
+Fix: minor-4 — the stub's comment says what each controller has read — 100 related examples green
+Fix: minor-5 — the specs assert the sentences' one place — 100 related examples green
