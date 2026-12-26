@@ -36,6 +36,8 @@ A `Form` page in `Move copies`' shape, whose `main` carries `c-household`. It is
     <input type="hidden" name="kind" value="personal">
     <input type="hidden" name="direction" value="shared">
     <input type="hidden" name="household_stamp" value="…">
+    <input type="hidden" name="shown_quantity" value="3">
+    <input type="hidden" name="shown_location" value="4">
     <div class="c-field">
       <label class="c-field__label" for="move_copies">Copies</label>
       <label class="c-input"><input type="number" id="move_copies" name="move[copies]" min="1" max="3" value="2" inputmode="numeric" required></label>
@@ -174,6 +176,8 @@ Under "Copies" on the move page, as any `Form` error:
 
 | Error | When |
 |---|---|
+| "This lot changed. Check the quantity and try again." | The lot no longer holds the quantity the page showed (`shown_quantity`), as after the same form was sent once already (spec 154). The page is drawn with the lot's quantity now and the number typed kept |
+| "This lot was moved. Check its location and try again." | The lot is no longer where the page showed it (`shown_location`, blank for no location), its quantity unchanged |
 | "Choose from 1 to N copies." | The number is not one the lot holds; N is the lot's copies |
 | "One lot can hold at most 9,999 copies." | The lot at the destination would pass 9,999 |
 

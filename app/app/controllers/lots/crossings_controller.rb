@@ -13,7 +13,8 @@ class Lots::CrossingsController < ApplicationController
   def create
     fields = params.expect(move: %i[copies location_id])
     @move = Lot::Crossing.new(user: Current.user, to: params[:direction], stamp: params[:household_stamp], lot_id: params[:lot_id],
-      location_id: fields[:location_id], copies: fields[:copies].to_s) # an absent field is blank and refused, never "all"
+      location_id: fields[:location_id], copies: fields[:copies].to_s, # an absent field is blank and refused, never "all"
+      shown_quantity: params[:shown_quantity], shown_location: params[:shown_location])
     @move.call!
     redirect_to catalog_entry_path(@move.lot.entry, **card_params), status: :see_other, notice: moved_line(@move)
   rescue ActiveRecord::RecordInvalid

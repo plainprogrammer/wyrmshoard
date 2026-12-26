@@ -25,6 +25,7 @@
             <%= number_field_tag "lots[#{row.lot.id}]", row.typed, id: "lot_#{row.lot.id}", min: 0, max: row.lot.quantity, step: 1, inputmode: "numeric",
                   "aria-describedby": field_error_describedby("lot_#{row.lot.id}-error", row.errors) %>
           </label>
+          <%= hidden_field_tag "shown[#{row.lot.id}]", row.lot.quantity, id: nil %>
           <%= render "shared/field_errors", messages: row.errors, id: "lot_#{row.lot.id}-error" %>
         </div>
       <% end %>

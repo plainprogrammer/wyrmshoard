@@ -8,7 +8,8 @@ class Lots::ReturnsController < ApplicationController
 
   def create
     @return = Lot::Return.new(account: Current.account, lot_id: params[:lot_id],
-      copies: params.expect(return: %i[copies])[:copies].to_s) # an absent field is blank and refused, never "all"
+      copies: params.expect(return: %i[copies])[:copies].to_s, # an absent field is blank and refused, never "all"
+      shown_quantity: params[:shown_quantity])
     @return.call!
     redirect_to catalog_entry_path(@return.lot.entry, **card_params), status: :see_other, notice: returned_line(@return)
   rescue ActiveRecord::RecordInvalid
