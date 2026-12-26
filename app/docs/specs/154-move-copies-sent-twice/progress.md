@@ -10,3 +10,5 @@ Phase: execute — started — 2026-12-26
 Task 1: complete — commits bb4e14d0..b5004927 — tests: move model, request and neighbouring edit specs, 133 examples, 0 failures
 Task 2: complete — commits b5004927..b9994f31 — tests: crossing and neighbouring specs, 233 examples, 0 failures
 Task 3: complete — commits b9994f31..bbe50718 — tests: return and neighbouring specs, 201 examples, 0 failures
+Phase: review — started — 2026-12-26
+Ruling: Fix the review's minors 1 to 5 although the fix-pass rules defer minors — each is a gap in this branch's own tests or documents — a test-and-document commit to revert

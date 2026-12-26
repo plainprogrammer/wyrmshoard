@@ -103,6 +103,7 @@ RSpec.describe "Lot moves", type: :request do
       move(copies: "1", to: box.id)
       expect(response).to have_http_status(:unprocessable_content)
       expect(html.at_css("#move_location_id-error").text).to eq("Those copies are already there.")
+      expect(html.at_css('select[name="move[location_id]"] option[selected]').text).to eq("Long box") # spec 154 decision 4
       expect(html.css(".field_with_errors")).to be_empty
     end
 

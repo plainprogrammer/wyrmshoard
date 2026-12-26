@@ -28,7 +28,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
   def send_form((action, fields)) = post(action, params: fields)
 
   # Runs the block once, after the request has read what it reads and before its write: the controller builds its form object
-  # between the two.
+  # between the two. Move copies' controller has read the lot by then; the other three read it only inside their write.
   def between_read_and_write(form_class)
     ran = false
     allow(form_class).to receive(:new).and_wrap_original do |original, **attributes|
@@ -81,7 +81,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
       expect(response).to have_http_status(:see_other)
       send_form(again)
 
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect(held).to contain_exactly([ nil, 1 ], [ "Long box", 4 ])
     end
 
@@ -108,7 +108,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
       2.times { send_form(form) }
 
-      expect(errors).to eq([ Lot::MOVED ])
+      expect(errors).to eq([ Lot::StaleSend::MOVED ])
       expect(chosen).to eq("No location")
       expect(held).to eq([ [ nil, 5 ] ])
     end
@@ -118,7 +118,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
       2.times { send_form(form) }
 
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect(held).to contain_exactly([ nil, 2 ], [ "Long box", 3 ])
     end
 
@@ -148,7 +148,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
       send_form(form)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(errors).to eq([ Lot::MOVED ])
+      expect(errors).to eq([ Lot::StaleSend::MOVED ])
       expect(html.at_css("main").text).to include("You have no locations yet.")
       expect(html.at_css("main form.c-form")).to be_nil
     end
@@ -160,7 +160,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
       send_form(form)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect(stats).to include("×3")
       expect(held).to contain_exactly([ nil, 3 ], [ "Long box", 2 ])
     end
@@ -188,7 +188,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
       send_form(form)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect([ held(own), held(shared) ]).to eq([ [ [ nil, 3 ] ], [ [ "Shelf", 2 ] ] ])
     end
 
@@ -200,7 +200,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
       2.times { send_form(form) }
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect([ held(shared), held(own) ]).to eq([ [ [ nil, 3 ] ], [ [ nil, 2 ] ] ])
     end
 
@@ -226,7 +226,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
       send_form(form)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(errors).to eq([ Lot::MOVED ])
+      expect(errors).to eq([ Lot::StaleSend::MOVED ])
       expect([ held(own), held(shared) ]).to eq([ [ [ "Binder", 5 ] ], [] ])
     end
 
@@ -235,7 +235,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
       2.times { send_form(form) }
 
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect(held(own)).to eq([ [ nil, 2 ] ])
     end
 
@@ -258,7 +258,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
       send_form(form)
 
-      expect(errors).to eq([ Lot::CHANGED ])
+      expect(errors).to eq([ Lot::StaleSend::CHANGED ])
       expect([ held(own), held(shared) ]).to eq([ [ [ nil, 3 ] ], [ [ nil, 2 ] ] ])
     end
   end
@@ -324,7 +324,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
         2.times { send_form(form) }
 
-        expect(errors).to eq([ Lot::CHANGED ])
+        expect(errors).to eq([ Lot::StaleSend::CHANGED ])
         expect([ still_borrowed, returned ]).to eq([ [ 2 ], 3 ])
       end
 
@@ -341,7 +341,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
         send_form(form)
 
-        expect(errors).to eq([ Lot::CHANGED ])
+        expect(errors).to eq([ Lot::StaleSend::CHANGED ])
         expect([ still_borrowed, returned ]).to eq([ [ 3 ], 2 ])
       end
     end
@@ -377,8 +377,19 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
         send_form(form)
 
-        expect(errors).to eq([ Deck::Proxy::UseCopies::CHANGED ])
+        expect(errors).to eq([ Lot::StaleSend::SEVERAL_CHANGED ])
         expect(still_borrowed).to eq([ 5, 2 ])
+      end
+
+      it "says the sentence once when several chosen lots changed (decision 5)", :aggregate_failures do
+        other = borrowed(3, finish: "foil")
+        form = page(lot => "1", other => "1")
+        [ lot, other ].each { Lot::Return.new(account: shared, lot_id: it.id, copies: "1").call! }
+
+        send_form(form)
+
+        expect(errors).to eq([ Lot::StaleSend::SEVERAL_CHANGED ])
+        expect(still_borrowed).to eq([ 4, 2 ])
       end
 
       it "returns when the lot that changed was left at 0 (AC-4.3)", :aggregate_failures do
@@ -407,7 +418,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
         2.times { send_form(form) }
 
-        expect(errors).to eq([ "Choose from 1 to 1 copies.", Deck::Proxy::UseCopies::CHANGED ])
+        expect(errors).to eq([ "Choose from 1 to 1 copies.", Lot::StaleSend::SEVERAL_CHANGED ])
         expect([ still_borrowed, returned ]).to eq([ [ 1 ], 4 ])
       end
 
@@ -437,7 +448,7 @@ RSpec.describe "Sending a move or return twice", type: :request do
 
         send_form(form)
 
-        expect(errors).to eq([ Deck::Proxy::UseCopies::CHANGED ])
+        expect(errors).to eq([ Lot::StaleSend::SEVERAL_CHANGED ])
         expect([ still_borrowed, returned ]).to eq([ [ 3 ], 2 ])
       end
     end

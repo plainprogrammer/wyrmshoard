@@ -33,16 +33,16 @@ RSpec.describe Lot::Move, type: :model do
     end
 
     it "refuses a quantity or a place that is no longer the lot's, writing nothing", :aggregate_failures do
-      expect(errors_of(shown(lot, blue, quantity: "5", location: box.id.to_s))).to eq(copies: [ Lot::CHANGED ])
-      expect(errors_of(shown(lot, blue, quantity: "4", location: ""))).to eq(copies: [ Lot::MOVED ])
-      expect(errors_of(shown(lot, blue, quantity: "5", location: ""))).to eq(copies: [ Lot::CHANGED ])
-      expect(errors_of(shown(lot, blue, quantity: "x", location: nil))).to eq(copies: [ Lot::CHANGED ])
+      expect(errors_of(shown(lot, blue, quantity: "5", location: box.id.to_s))).to eq(copies: [ Lot::StaleSend::CHANGED ])
+      expect(errors_of(shown(lot, blue, quantity: "4", location: ""))).to eq(copies: [ Lot::StaleSend::MOVED ])
+      expect(errors_of(shown(lot, blue, quantity: "5", location: ""))).to eq(copies: [ Lot::StaleSend::CHANGED ])
+      expect(errors_of(shown(lot, blue, quantity: "x", location: nil))).to eq(copies: [ Lot::StaleSend::CHANGED ])
       expect(account.lots.pluck(:location_id, :quantity)).to eq([ [ box.id, 4 ] ])
     end
 
     it "says only that, when the number or the destination is wrong too", :aggregate_failures do
-      expect(errors_of(shown(lot, blue, quantity: "5", location: box.id.to_s, copies: "9"))).to eq(copies: [ Lot::CHANGED ])
-      expect(errors_of(shown(lot, box, quantity: "4", location: ""))).to eq(copies: [ Lot::MOVED ])
+      expect(errors_of(shown(lot, blue, quantity: "5", location: box.id.to_s, copies: "9"))).to eq(copies: [ Lot::StaleSend::CHANGED ])
+      expect(errors_of(shown(lot, box, quantity: "4", location: ""))).to eq(copies: [ Lot::StaleSend::MOVED ])
     end
 
     it "does not check a blank quantity or an absent place" do
