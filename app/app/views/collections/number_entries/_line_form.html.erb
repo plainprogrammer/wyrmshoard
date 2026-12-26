@@ -3,6 +3,9 @@
     error takes the focus, the number otherwise, unless a choice between matches is showing (it takes the focus). A wish has
     no place, so a wish line has no Location field and passes the one chosen before along (spec 118 decision 4). %>
 <% focus = (%i[number quantity finish location] & line.errors.attribute_names).first || :number %>
+<%# With no Location field to take the focus, the number does, and is described by the sentence so it is read out (#589). %>
+<% fieldless = line.errors[:location].any? && !line.choices.any? %>
+<% focus = :number if focus == :location && fieldless %>
 <%# novalidate: the server's messages (AC-4.2) show, not the browser's own bubbles. %>
 <%= form_with url: collection_number_entry_lines_path, class: "c-numentry__line", html: { novalidate: true }, data: { controller: "number-entry" } do %>
   <% { **choice.to_params, **number_entry_destination_params(line.destination) }.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
@@ -11,7 +14,8 @@
   <div class="c-field<%= " c-field--invalid" if line.errors[:number].any? %>">
     <label class="c-field__label" for="line_number">Number</label>
     <label class="c-input"><%= text_field_tag "line[number]", line.number, id: "line_number", class: "c-numentry__data-input", autocomplete: "off", spellcheck: false,
-          autofocus: (focus == :number && !line.choice?), "aria-describedby": ("line_number_error" if line.errors[:number].any?),
+          autofocus: (focus == :number && !line.choice?),
+          "aria-describedby": [ ("line_number_error" if line.errors[:number].any?), ("line_location_error" if fieldless) ].compact.join(" ").presence,
           data: { number_entry_target: "number", select: line.errors[:number].any? } %></label>
     <% line.errors[:number].each do |message| %><p class="c-field__error" id="line_number_error"><%= message %></p><% end %>
   </div>
@@ -39,6 +43,13 @@
       <%= select_tag "line[location]", location_options(line.choices, selected: line.location_record&.id.to_s, leading: [ [ "No location", "" ] ]),
             id: "line_location", autofocus: focus == :location, "aria-describedby": ("line_location_error" if line.errors[:location].any?),
             data: { action: "keydown.enter->number-entry#submit" } %>
+      <% line.errors[:location].each do |message| %><p class="c-field__error" id="line_location_error"><%= message %></p><% end %>
+    </div>
+  <% elsif line.errors[:location].any? %>
+    <%# The location named has gone and no other is left to choose (#589): there is no field, but the refusal is still said.
+        Sending the line again sends no location. %>
+    <div class="c-field c-field--invalid">
+      <span class="c-field__label">Location</span>
       <% line.errors[:location].each do |message| %><p class="c-field__error" id="line_location_error"><%= message %></p><% end %>
     </div>
   <% end %>

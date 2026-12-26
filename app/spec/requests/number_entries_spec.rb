@@ -272,6 +272,27 @@ RSpec.describe "Number entry", type: :request do
         expect(Lot.count).to eq(0)
       end
 
+      it "says the location has gone when no other is left, and focuses the number (#589)", :aggregate_failures do # rubocop:disable RSpec/ExampleLength -- one page, sent twice
+        entry
+        box.destroy!
+        get collection_number_entry_path(**page_params)
+        blue.destroy!
+
+        add("47", quantity: "3", location: blue.id)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.css("#line_location_error").map(&:text)).to eq([ Location::GONE ])
+        expect(response.parsed_body.at_css("select#line_location")).to be_nil
+        expect(response.parsed_body.at_css("#line_number")["autofocus"]).to be_present
+        expect(response.parsed_body.at_css("#line_number")["aria-describedby"]).to eq("line_location_error")
+        expect(Lot.count).to eq(0)
+
+        add("47", quantity: "3") # the redrawn form has no Location field
+
+        expect(response).to have_http_status(:see_other)
+        expect(user.account.lots.sole).to have_attributes(location: nil, quantity: 3)
+      end
+
       it "shows No location for a link naming a location that is gone (AC-4.2)", :aggregate_failures do
         entry
         get collection_number_entry_path(**page_params, location: 0)
