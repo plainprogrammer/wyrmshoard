@@ -11,3 +11,5 @@ Fix: I1 — no name over Location::Name::MAX_LENGTH is normalised for a label or
 Finding: M1 a proxy with an empty key refuses the whole file (predates the branch) — deferred
 Finding: M2 a lot in a 501st place also reports unknown_location on a file already refused as over the limit — deferred
 Finding: M8 the version 2 over-limit example passes without the change — deferred
+Ruling: no coverage command is declared and the project records its review in verification.md — that file stands for the skill's evidence.md — a changed branch with no test would go unnoticed by the gate
+Ruling: two wish rules read one example each of BORROWED_KEYS and version gating beyond the review's fix — the spec says a field is read only in a version that defines it — a version 4 lot with a borrower is a problem row either way
