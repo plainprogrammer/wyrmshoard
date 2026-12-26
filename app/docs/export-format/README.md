@@ -17,7 +17,7 @@ Two words are used throughout. A **writer** is any program that produces a file,
 
 A file is a single JSON document ([RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)): one object, encoded as UTF-8 with no byte order mark. No object in it holds the same key twice.
 
-Wyrm's Hoard reads no number written with more than 1,000 characters, its sign, point and exponent among them: it refuses such a file as not readable JSON. No field of the format needs a number that long.
+Wyrm's Hoard reads no number written with more than 1,000 characters, its sign, point and exponent among them: it refuses such a file as not readable JSON. No field of the format needs a number that long. It has two more limits of its own, neither a rule of the format: it refuses a file holding more than 1,000,000 objects and arrays, and a file with more than 1,000 lots, proxies and wishes together that the version's schema refuses. An export Wyrm's Hoard writes is within both.
 
 A file describes exactly one account's collection at one moment. It needs no other file to be read, and nothing in it is an internal id of the instance that wrote it.
 
