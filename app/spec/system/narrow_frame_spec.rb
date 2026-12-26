@@ -11,8 +11,11 @@ class LateAssetSite
     "/late-stylesheet" => <<~HTML,
       <style>.wide { width: 2000px; height: 1px }</style><link rel="stylesheet" href="/late.css"><main><div class="wide"></div></main>
     HTML
+    # The font is asked for only once the page has loaded: one asked for earlier holds the load event back in Firefox, and the
+    # readyState half of the wait would then cover for the fonts half.
     "/late-font" => <<~HTML
-      <style>@font-face { font-family: Late; src: url("/late.woff2"); font-display: swap } main { font-family: Late, serif }</style><main>Late</main>
+      <style>@font-face { font-family: Late; src: url("/late.woff2"); font-display: swap } .late { font-family: Late, serif }</style>
+      <body onload="document.querySelector('main').className = 'late'"><main>Late</main></body>
     HTML
   }.freeze
 
@@ -98,9 +101,8 @@ RSpec.describe "The narrow-frame helper", type: :system do
     end
 
     it "is not measured while a font is loading: the helper raises when its wait runs out" do
-      # Either readyState: Firefox holds the load event back for a font it asked for before the load.
       expect { open_in_narrow_frame("/late-font", width: 360, ready: "main", wait: 1) }
-        .to raise_error(Capybara::ExpectationNotMet, %r{\A/late-font had not settled after 1 s: readyState \w+, fonts loading\z})
+        .to raise_error(Capybara::ExpectationNotMet, "/late-font had not settled after 1 s: readyState complete, fonts loading")
     end
   end
 

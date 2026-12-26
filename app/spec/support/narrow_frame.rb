@@ -2,7 +2,8 @@
 # the page in a fixed-width same-origin iframe (id "narrow") on top of the current page.
 module NarrowFrame
   # arguments: none. Lays the frame's page out, which starts the loads of the fonts its text needs, then reads how far the
-  # page has got. A synchronous script: the suite's helpers avoid evaluate_async_script (#127), so no document.fonts.ready.
+  # page has got. A synchronous script, polled, and not document.fonts.ready through evaluate_async_script, which the card
+  # image helpers gave up after it dropped replies (#127).
   SETTLE_STATE = <<~JS.freeze
     (() => {
       const doc = document.getElementById("narrow").contentDocument
