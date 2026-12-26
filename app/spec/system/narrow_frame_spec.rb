@@ -1,5 +1,41 @@
 require "rails_helper"
 
+# Pages of their own, served on a port of their own, with a stylesheet or a font that is still on its way once their content
+# has been parsed: the app serves neither late, so the helper's wait (#544) can't be tried on the app's pages.
+class LateAssetSite
+  # The stylesheet comes this late, long after the frame's content is there to be found and short enough for one example.
+  STYLESHEET_DELAY = 1 # seconds
+  PAGES = {
+    "/" => "<main>Top page</main>",
+    # 2000px wide until the late sheet, so measured too early it scrolls sideways.
+    "/late-stylesheet" => <<~HTML,
+      <style>.wide { width: 2000px; height: 1px }</style><link rel="stylesheet" href="/late.css"><main><div class="wide"></div></main>
+    HTML
+    "/late-font" => <<~HTML
+      <style>@font-face { font-family: Late; src: url("/late.woff2"); font-display: swap } main { font-family: Late, serif }</style><main>Late</main>
+    HTML
+  }.freeze
+
+  def initialize
+    @font = Thread::Queue.new
+  end
+
+  def call(env)
+    case env["PATH_INFO"]
+    when "/late.css"
+      sleep STYLESHEET_DELAY
+      [ 200, { "content-type" => "text/css" }, [ ".wide { width: auto }" ] ]
+    when "/late.woff2"
+      @font.pop(timeout: 30) # held until the example releases it, so it is still loading whenever the helper looks
+      [ 404, {}, [] ]
+    else
+      [ 200, { "content-type" => "text/html" }, [ %(<!DOCTYPE html><link rel="icon" href="data:,">#{PAGES.fetch(env["PATH_INFO"])}) ] ]
+    end
+  end
+
+  def release_font = @font.close
+end
+
 # The narrow-frame helper (spec/support/narrow_frame.rb) is what every phone-width example trusts to say a page doesn't
 # scroll sideways (#318), so it is checked against a page it can make overflow.
 RSpec.describe "The narrow-frame helper", type: :system do
@@ -48,6 +84,24 @@ RSpec.describe "The narrow-frame helper", type: :system do
       expect(page.evaluate_script("window.innerWidth")).to be > 360 # the scrollbar is drawn, and sits outside the viewport asked for
     end
     expect(narrow_frame_fits?).to be(true)
+  end
+
+  describe "a frame that has not settled" do # #544
+    let(:site) { LateAssetSite.new }
+
+    before { visit "#{Capybara::Server.new(site).boot.base_url}/" }
+
+    after { site.release_font }
+
+    it "is measured only once a late stylesheet applies" do
+      expect(open_in_narrow_frame("/late-stylesheet", width: 360, ready: "main")).to eq([ 360, true ])
+    end
+
+    it "is not measured while a font is loading: the helper raises when its wait runs out" do
+      # Either readyState: Firefox holds the load event back for a font it asked for before the load.
+      expect { open_in_narrow_frame("/late-font", width: 360, ready: "main", wait: 1) }
+        .to raise_error(Capybara::ExpectationNotMet, %r{\A/late-font had not settled after 1 s: readyState \w+, fonts loading\z})
+    end
   end
 
   # The same trap for the checks that run inside within_narrow_frame, or on the top page, and measure the page they are in.
