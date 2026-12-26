@@ -7,6 +7,7 @@
 **Branch:** `154-move-copies-sent-twice`
 **Issue:** [#594](https://github.com/plainprogrammer/wyrmshoard/issues/594)
 **Area docs that change:** [collection and lots](../../architecture/collection-and-lots.md)
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md) (whole spec); see the [specs index](../README.md)
 
 ## Problem
 
