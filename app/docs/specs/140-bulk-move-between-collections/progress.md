@@ -18,3 +18,5 @@ Ruling: borrowed copies stay behind with no extra line on the move page — the 
 Task T0: complete — commits 4d78c26b..4e6773cb — tests: committed with T1
 Task T1: complete — commits 4d78c26b..4e6773cb — tests: 65 examples, 0 failures over the four T2 files (implementer run)
 Task T2: complete — commits 4e6773cb..52ae7bf7 — tests: 65 examples, 0 failures (implementer run); RED seen for insert_all, limit after load and no not_borrowed
+Task T3: complete — commits a3ee5295..d0732006 — tests: standing specs 216 examples, 0 failures (implementer run)
+Task T4: complete — commits d0732006..3202ccac — tests: bulk-bar specs and design-system files 172 examples, 0 failures (implementer run); system specs not run yet
