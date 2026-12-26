@@ -32,12 +32,13 @@ Each fault was seen failing on the code before the fix, 2026-12-26: the applicat
 | Run | Result |
 |---|---|
 | `bin/ci checks` at `3b7f2fa1` | passed |
+| The targeted runs below again, after the allocation change | 726 examples, 0 failures |
 | Targeted `bin/rspec`: import and export models, format examples and document, the preview helper, the import request specs | 685 examples, 0 failures |
 | Targeted `bin/rspec`: the export and household request specs, before the review's fixes | 141 examples, 0 failures (with the other import request specs) |
 
 `bin/ci fast` was not run on its own, on the coordinator's instruction while sibling pushes queued for the machine: the push hook runs the whole suite (`bin/ci`), and its result and GitHub's run are in the pull request's body.
 
-**Timing: no measurement.** `SCANNER_TIMING=1` on the three import timing specs, on a machine at 1-minute load 8 to 41. In the run at the lower load (8 to 15) every preview and apply of 50,000 lots was under its 30 s bar, and two changed-file applies were over the 4 s write-transaction bar (5.68 s with proxies, 4.19 s with wishes). The first run, at load up to 41, missed more bars. In CPU time, on a 27 MB file of 50,000 lots, the number scan takes 0.43 s and the bounded copy 0.5 s of the format check's 6.5 s, both outside the write transaction; the one change inside it, a held lot's `changed_at`, takes 0.01 s for 50,000 lots.
+**Timing: no measurement.** `SCANNER_TIMING=1` on the three import timing specs, on a machine at 1-minute load 8 to 41. In the run at the lower load (8 to 15) every preview and apply of 50,000 lots was under its 30 s bar, and two changed-file applies were over the 4 s write-transaction bar (5.68 s with proxies, 4.19 s with wishes). The first run, at load up to 41, missed more bars. A third run started at load 6 and ended at 22: every preview and apply was under 30 s again, two changed-file applies were over the 4 s transaction bar (4.42 s with decks, 5.20 s with wishes). In CPU time, on a 27 MB file of 50,000 lots, the number scan takes 0.41 s and the bounded copy 0.2 s of the format check's 6.6 s, both outside the write transaction (the copy was 0.6 s and 4 million allocations until it copied only what changes; now 400,000); the one change inside it, a held lot's `changed_at`, takes 0.01 s for 50,000 lots.
 
 ## Not covered
 
