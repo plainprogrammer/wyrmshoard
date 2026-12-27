@@ -25,7 +25,8 @@ class Decks::ProxiesController < ApplicationController
   # Adds the quantity to the zone's proxy of that printing and finish, or makes one (decision 4).
   def create
     entry = find_entry(proxy_params[:entry])
-    @addition = Deck::Proxy::Addition.new(account: Current.account, zone: @zone, entry:, finish: proxy_params[:finish], quantity: proxy_params[:quantity])
+    @addition = Deck::Proxy::Addition.new(account: Current.account, zone: @zone, entry:, finish: proxy_params[:finish], quantity: proxy_params[:quantity],
+      shown: proxy_params[:shown])
     if @addition.save
       added = helpers.pluralize(helpers.number_with_delimiter(Deck::Proxy.parse_quantity(@addition.quantity)), "proxy", "proxies")
       redirect_to deck_path(@deck), status: :see_other,
@@ -77,6 +78,7 @@ class Decks::ProxiesController < ApplicationController
       @addition = addition
       vocabulary = Catalog.collecting_for(addition.entry.collectible_type)
       @finishes = vocabulary.finishes_for(addition.entry).map { [ vocabulary.finish_label(it), it ] }
+      @shown = addition.shown_fields
       render :new, status:
     end
 
@@ -88,5 +90,5 @@ class Decks::ProxiesController < ApplicationController
 
     def search_params = params.permit(:q, :set, :page)
 
-    def proxy_params = params.expect(proxy: %i[entry finish quantity])
+    def proxy_params = params.expect(proxy: [ :entry, :finish, :quantity, { shown: {} } ])
 end
