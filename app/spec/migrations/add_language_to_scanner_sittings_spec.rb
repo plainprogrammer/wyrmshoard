@@ -1,7 +1,7 @@
 require "rails_helper"
 require Rails.root.join("db/migrate/20261226180000_add_language_to_scanner_sittings")
 
-# Spec 163 decision 5 (Data Model): the migration changes no sitting and loses no entry, going up and down, whatever the
+# Spec 163 (Data Model): the migration changes no sitting and loses no entry, going up and down, whatever the
 # sitting holds. It runs outside a transaction (disable_ddl_transaction!), so the examples commit their rows (:committed
 # empties the database around them). Down and up go through the Migrator (MigrationContext#run), which wraps a migration in
 # a transaction unless it turns that off, exactly as db:rollback does

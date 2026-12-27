@@ -12,3 +12,6 @@ Ruling: Plan review, read-only Opus, two rounds — round 1 0 blocking, 2 major,
 Ruling: Gate B approved the plan at 69024666 and spec patches 1.0.1 and 1.0.2, the coordinator under the maintainer's delegation, 2026-12-26; only the two forced spec edits and the support line may touch existing specs, a third is asked first; tell the coordinator at once of any departure from the spec — the maintainer approved merging the pull request once CI is green — a departure merged unseen
 Phase: plan — complete — 2026-12-26
 Phase: execute — started — 2026-12-26
+Task T0: complete — commits 560cacf9..560cacf9 — tests: 8 failing with the stub, as planned
+Task T1: complete — commits b923364a..cde3ff39 — tests: 445 examples, 0 failures; bin/ci checks passed
+Task T2: complete — commits 33da5af3..33da5af3 — tests: 301 examples, 0 failures; bin/ci fast 1889, 0 failures
