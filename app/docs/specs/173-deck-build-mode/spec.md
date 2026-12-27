@@ -1,7 +1,7 @@
 # Feature 173: Build mode — whittle a deck on its page
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved
 **Version:** 1.0.0
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
@@ -96,6 +96,7 @@ A collector who cuts a deck down to size does it from the reading deck page toda
 - [ ] **AC-2.13** Given two decks, or two members building one household deck When one sets a cuts place Then the other sitting's cuts place is unchanged.
 - [ ] **AC-2.14** Given a row holding a copy whose stored finish or condition its collectible no longer offers When the collector takes Cut, a move or "One fewer" Then the copy moves as it is, with that finish and condition.
 - [ ] **AC-2.15** Given a deck of a collectible that answers nothing for build mode When build mode is drawn Then rows have Cut and move and no stepper, and the count is the first zone's with no target.
+- [ ] **AC-2.16** Given scripting is on and an action has just changed the rows When a second press by pointer or touch lands, within a short moment of the change, on a row other than the one acted on (or on "Undo") Then nothing is sent. Presses on the surviving row that was acted on act at once, so the stepper can be pressed repeatedly; a keyboard press is never held back; after the moment every press acts.
 
 ### Story 3: Step a row's copies
 
