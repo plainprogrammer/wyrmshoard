@@ -237,6 +237,109 @@ RSpec.describe "Design system: the deck builder", type: :system do
     end
   end
 
+  describe "the build row" do
+    let(:sage) { { name: "Evolution Sage", set: "WAR · 159" } }
+
+    # A build screen whose Considering holds one group of rows.
+    def rows_screen(*rows, **screen) = shell_parts(build_group("Creatures", rows.size, rows), **screen)
+
+    # The accessible name of every button in the rows, as Firefox computes it, less the space it puts before the words of
+    # a positioned span ("Cut : …").
+    def button_names = all(".c-buildrow button").map { it.native.accessible_name.sub(" : ", ": ") }
+
+    # The move button's words as displayed, the card's name left out.
+    def move_label
+      evaluate(<<~JS)
+        const shown = (node) => node.nodeType === 3 || (!node.classList.contains("c-sr") && getComputedStyle(node).display !== "none")
+        return [...document.querySelector(".c-buildrow__move").childNodes].filter(shown).map((node) => node.textContent).join("").trim()
+      JS
+    end
+
+    # The boxes of the stepper, Cut and the move button.
+    def action_boxes = [ ".c-stepper", ".c-stepper + button", ".c-buildrow__move" ].map { box(".c-buildrow__actions #{it}") }
+
+    # What reaches past the right edge of the row that holds it.
+    def overflowing
+      evaluate(<<~JS)
+        return [...document.querySelectorAll(".c-buildrow")].filter((row) => row.getClientRects().length > 0).flatMap((row) => {
+          const right = row.getBoundingClientRect().right + 0.5
+          return [...row.querySelectorAll("*")].filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > right)
+            .map((el) => el.getAttribute("class") ?? el.tagName)
+        })
+      JS
+    end
+
+    it "draws Cut and the move button, and a stepper only where there are several copies", :aggregate_failures do
+      in_build(360, 640, **rows_screen(build_row(**sage), build_row(**sage, stepper: 4))) do
+        rows = all(".c-buildrow")
+        expect(rows.map { it.all(".c-buildrow__actions > button", text: "Cut").size }).to eq([ 1, 1 ])
+        expect(rows.map { it.all(".c-buildrow__move").size }).to eq([ 1, 1 ])
+        expect(rows.map { it.all(".c-stepper").size }).to eq([ 0, 1 ])
+      end
+    end
+
+    it "names the card and printing in every button", :aggregate_failures do
+      in_build(360, 640, **rows_screen(build_row(**sage, stepper: 4))) do
+        card = "Evolution Sage, WAR · 159"
+        expect(button_names).to eq([ "One fewer: #{card}", "One more: #{card}", "Cut: #{card}", "Move to Main: #{card}" ])
+        expect(find(".c-stepper[role=group]")["aria-label"]).to eq("Copies of #{card}")
+      end
+    end
+
+    it "shows one move label per layout, filled under 992px", :aggregate_failures do
+      [ [ 360, "Move to Main", "--brand" ], [ 1280, "To Main", "--surface-raised" ] ].each do |viewport, words, fill|
+        in_build(viewport, 800, **rows_screen(build_row(**sage))) do
+          expect(move_label).to eq(words)
+          expect(computed(".c-buildrow__move", "background-color")).to eq([ token(fill) ])
+        end
+      end
+    end
+
+    it "puts the stepper on its own line in a narrow list and beside the buttons in a wide one", :aggregate_failures do
+      in_build(360, 640, **rows_screen(build_row(**sage, stepper: 4))) do
+        stepper, cut, move = action_boxes
+        expect(cut["top"]).to eq(move["top"])
+        expect(stepper["bottom"]).to be <= cut["top"]
+      end
+      in_build(1280, 800, **rows_screen(build_row(**sage, stepper: 4))) do
+        expect(action_boxes.map { (it["top"] + it["bottom"]) / 2 }.uniq.size).to eq(1)
+      end
+    end
+
+    [ 360, 1072 ].each do |viewport|
+      it "shows every part of the worst-case row and overflows nowhere at #{viewport}px", :aggregate_failures do
+        in_build(viewport, 800, **rows_screen(worst_case_row)) do
+          expect(shown(".c-buildrow :is(.c-proxy, .c-topull, .c-toget, .c-borrowed, .c-legal, .c-buildrow__free, .c-cost, .c-stepper)")).to eq(8)
+          expect(page_fits_sideways?).to be(true)
+          expect(overflowing).to eq([])
+        end
+      end
+    end
+
+    it "shows the worst-case row in a 300px column with nothing overflowing", :aggregate_failures do
+      in_build(640, 800, main: %(<div style="width:300px">#{build_group("Creatures", 1, worst_case_row)}</div>)) do
+        expect(box(".c-buildrow")["width"]).to eq(300)
+        expect(overflowing).to eq([])
+      end
+    end
+
+    it "can fail: a row that cannot wrap overflows" do
+      in_build(640, 800, main: %(<div style="width:300px">#{build_group("Creatures", 1, worst_case_row)}</div>)) do
+        add_style(".c-buildrow__actions { flex-wrap:nowrap }")
+        expect(overflowing).not_to be_empty
+      end
+    end
+
+    [ 360, 640, 1072 ].each do |viewport|
+      it "keeps a 60-character deck and place name and 1,234 of 99 inside the page at #{viewport}px" do
+        long = "x" * 60
+        in_build(viewport, 800, **rows_screen(worst_case_row, deck: long, place: long, summary: build_summary(count: "1,234", togo: "1,135 over"))) do
+          expect(page_fits_sideways?).to be(true)
+        end
+      end
+    end
+  end
+
   describe "keyboard focus" do
     # A key press as a keyboard makes it: WebDriver's element keys would scroll the element into view first.
     def press_tab(back: false)
@@ -299,6 +402,22 @@ RSpec.describe "Design system: the deck builder", type: :system do
           expect(found.map { it["name"] }.uniq).to eq([ "Target" ])
           expect(hidden(found)).to eq([])
         end
+      end
+    end
+
+    # A row's controls in the order Tab reaches them, by their text.
+    def row_controls(name)
+      of = ": #{name}, WAR · 159"
+      [ name, "−One fewer#{of}", "+One more#{of}", "Cut#{of}", "Move toTo Considering#{of}" ]
+    end
+
+    it "keeps every control of the fullest rows clear of the summary and the foot bar", :aggregate_failures do
+      rows = build_group("Creatures", 4, Array.new(4) { worst_case_row })
+      in_build(360, 640, **shell_parts(rows, action: "Cut #{"x" * 60} to #{"x" * 60}.")) do
+        walked = walk_the_rows(20)
+        expect(walked[:forward].map { it["name"] }).to eq(row_controls("x" * 60) * 4)
+        expect(hidden(walked[:forward])).to eq([])
+        expect(hidden(walked[:back])).to eq([])
       end
     end
 

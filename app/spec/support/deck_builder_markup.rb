@@ -10,6 +10,8 @@ module DeckBuilderMarkup
     c-buildsum c-buildsum--compact c-buildsum__count c-buildsum__more c-buildsum__text c-buildsum__split c-buildsum__facts c-buildsum__other c-curve--mini
     c-zonetabs c-zonetabs__count c-buildzone c-buildzone__head c-buildzone__title c-buildzone__count c-buildzone__add
     c-buildbar c-buildbar__card c-buildbar__cuts c-lastaction c-lastaction__text
+    c-buildgroup c-buildrows c-buildrow c-buildrow__top c-buildrow__who c-buildrow__name c-buildrow__meta c-buildrow__set c-buildrow__free
+    c-buildrow__actions c-buildrow__move c-buildrow__long c-buildrow__short c-stepper c-stepper__count
   ].freeze
 
   # The icons the markup draws, as the previews write them.
@@ -17,6 +19,9 @@ module DeckBuilderMarkup
     %(stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>)
   PLUS_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
     %(stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>)
+
+  CROSS_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
+    %(stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>)
 
   # The sample curve, [owned, not held] for mana value 0 to 6+: 51 owned and 11 not held (4 proxy, 7 planned).
   CURVE = [ [ 2, 0 ], [ 8, 1 ], [ 14, 2 ], [ 12, 3 ], [ 7, 2 ], [ 4, 2 ], [ 4, 1 ] ].freeze
@@ -248,6 +253,86 @@ module DeckBuilderMarkup
     %(<div class="c-buildbar"><div class="c-lastaction" role="status">#{last}</div>#{buttons}#{cuts_line(place) if cuts}</div>)
   end
 
+  # The tag for the household's copies a deck has borrowed, as `ProxyTag` draws it.
+  #
+  # @param count [Integer, String] how many, as shown
+  # @return [String] the tag's markup
+  def borrowed_tag(count) = %(<span class="c-borrowed">Borrowed <b>#{count}</b></span>)
+
+  # One card of the List view (`BuildRow`). Every button's name ends with the card, its set and its number.
+  #
+  # @param name [String] the card's name
+  # @param set [String] its set and number ("WAR · 159")
+  # @param move [String] the zone the move button moves to
+  # @param stepper [Integer, String, nil] the count of a several-copies format, or nil for a one-copy format
+  # @param tags [String] the plan, proxy and borrowed tags, or ""
+  # @param free [String, nil] where a free copy is, or nil
+  # @param cost [String] the collectible's cost ({#mana_cost}), or ""
+  # @param legal [String] the collectible's legality marker ({#legality_marker}), or ""
+  # @return [String] the `li.c-buildrow`
+  def build_row(name:, set:, move: "Main", stepper: nil, tags: "", free: nil, cost: "", legal: "")
+    <<~HTML
+      <li class="c-buildrow">
+        <div class="c-buildrow__top">
+          <div class="c-buildrow__who">
+            <a class="c-buildrow__name" href="#">#{name}</a>
+            <p class="c-buildrow__meta"><span class="c-buildrow__set">#{set}</span> #{tags} #{legal}</p>
+            #{%(<p class="c-buildrow__free">#{free}</p>) if free}
+          </div>
+          #{cost}
+        </div>
+        <div class="c-buildrow__actions">#{stepper(name, set, stepper) if stepper}#{cut_button(name, set)}#{move_button(name, set, move)}</div>
+      </li>
+    HTML
+  end
+
+  # The count of one card in a zone with a button either side, for a format that allows several copies (`BuildRow`).
+  #
+  # @param name [String] the card's name
+  # @param set [String] its set and number
+  # @param count [Integer, String] how many, as shown
+  # @param at_end [Boolean] whether no more can be added, so "One more" is disabled
+  # @return [String] the `div.c-stepper`
+  def stepper(name, set, count, at_end: false)
+    %(<div class="c-stepper" role="group" aria-label="Copies of #{name}, #{set}">#{step_button("−", "One fewer: #{name}, #{set}")}) +
+      %(<span class="c-stepper__count">#{count}</span>#{step_button("+", "One more: #{name}, #{set}", disabled: at_end)}</div>)
+  end
+
+  # A group of rows under its heading, the groups being the collectible's (`BuildRow`).
+  #
+  # @param title [String] the group's name
+  # @param count [Integer, String] how many cards it holds
+  # @param rows [Array<String>, String] the rows ({#build_row})
+  # @return [String] the `h3.c-buildgroup` and the `ul.c-buildrows`
+  def build_group(title, count, rows)
+    %(<h3 class="c-buildgroup">#{title} <span>#{count}</span></h3><ul class="c-buildrows">#{Array(rows).join}</ul>)
+  end
+
+  # The fullest row there can be: a 60-character name and place with no space, every tag at 1,234, the marker, a long cost and
+  # a stepper at the cap.
+  #
+  # @return [String] the `li.c-buildrow`
+  def worst_case_row
+    build_row(name: "x" * 60, set: "WAR · 159", move: "Considering", stepper: "9,999", cost: mana_cost(*%w[6 G G U U U]),
+      tags: [ proxy_tag("1,234"), topull_tag("1,234"), toget_tag("1,234"), borrowed_tag("1,234") ].join(" "),
+      legal: legality_marker("Not legal"), free: "1,234 free in #{"y" * 60}")
+  end
+
+  # A collectible's cost, as `ManaCost` draws it.
+  #
+  # @param symbols [Array<String>] a number or one of W, U, B, R, G for each pip
+  # @return [String] the `span.c-cost`
+  def mana_cost(*symbols)
+    pips = symbols.map { %(<span class="c-mana#{" c-mana--#{it.downcase}" unless it.match?(/\A\d/)}" aria-hidden="true">#{it}</span>) }
+    %(<span class="c-cost" role="img" aria-label="Mana cost: #{symbols.join(", ")}">#{pips.join}</span>)
+  end
+
+  # A collectible's marker for a card the deck's format doesn't allow, as `DeckPage` draws it.
+  #
+  # @param word [String] "Banned", "Not legal"
+  # @return [String] the `span.c-legal`
+  def legality_marker(word) = %(<span class="c-legal c-legal--no">#{CROSS_ICON}#{word}</span>)
+
   # The WCAG contrast ratio of two computed colours.
   #
   # @param first [String] "rgb(r, g, b)"
@@ -259,6 +344,22 @@ module DeckBuilderMarkup
   end
 
   private
+
+  # The words after a button's visible ones, so two printings of one card differ.
+  def of_card(name, set) = %(<span class="c-sr">: #{name}, #{set}</span>)
+
+  def cut_button(name, set) = %(<button type="button" class="c-btn c-btn--secondary">Cut#{of_card(name, set)}</button>)
+
+  # A row's move button holds its short and long labels; the layout shows one.
+  def move_button(name, set, zone)
+    %(<button type="button" class="c-btn c-btn--secondary c-buildrow__move"><span class="c-buildrow__long">Move to</span>) +
+      %(<span class="c-buildrow__short">To</span> #{zone}#{of_card(name, set)}</button>)
+  end
+
+  def step_button(glyph, label, disabled: false)
+    %(<button type="button" class="c-btn c-btn--secondary c-btn--icon"#{" disabled" if disabled}>) +
+      %(<span aria-hidden="true">#{glyph}</span><span class="c-sr">#{label}</span></button>)
+  end
 
   def appbar_brand
     logos = %w[mark mark-reversed].zip(%w[light dark]).map do |file, theme|

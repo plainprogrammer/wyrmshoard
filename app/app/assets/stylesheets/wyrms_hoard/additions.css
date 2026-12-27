@@ -1386,6 +1386,38 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 @media (min-height: 560px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:268px; } }
 @media (max-width: 639px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-bottom:278px; } }
 
+/* ---------- Build row (spec 164): one card of the List view, its group heading and the count stepper ---------- */
+/* The list is a container of its own, so the stepper answers to the column it is in: on a line of its own in a narrow list,
+   beside Cut and the move button from 360px. The zone's box has no side padding; its rows pad themselves. */
+.c-buildgroup { margin:0; padding:var(--space-2) var(--space-3); background:var(--surface-sunken); font:600 12px/16px var(--font-sans); color:var(--ink); }
+.c-buildgroup span { font-family:var(--font-mono); font-weight:400; color:var(--ink-muted); }
+.c-buildrows { container:buildrows / inline-size; list-style:none; margin:0; padding:0; }
+.c-buildrow { min-width:0; padding:var(--space-3); border-top:1px solid var(--line); }
+.c-buildrow__top { display:flex; align-items:flex-start; gap:var(--space-3); }
+.c-buildrow__who { flex:1; min-width:0; }
+.c-buildrow__name { font:600 15px/22px var(--font-sans); color:var(--brand); text-decoration:none; overflow-wrap:anywhere; }
+.c-buildrow__name:hover { text-decoration:underline; }
+.c-buildrow__name:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+.c-buildrow__meta { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin:0; }
+.c-buildrow__set { font:400 12px/16px var(--font-mono); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-buildrow__free { margin:0; font:400 12px/16px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+/* A long cost wraps rather than taking the name's room. */
+.c-buildrow__top > .c-cost { box-sizing:border-box; max-width:50%; flex-wrap:wrap; justify-content:flex-end; }
+.c-buildrow__actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:var(--space-2); }
+/* The gap is the space between "To" and the zone: a button lays its words out as flex items. */
+.c-buildrow__move { margin-left:auto; gap:var(--space-1); }
+.c-stepper { display:inline-flex; align-items:center; gap:var(--space-1); }
+.c-stepper__count { box-sizing:border-box; min-width:2.5rem; text-align:center; font:400 14px/20px var(--font-mono); color:var(--ink); }
+.c-buildrow__actions .c-stepper { flex-basis:100%; }
+@container buildrows (min-width: 360px) { .c-buildrow__actions .c-stepper { flex-basis:auto; } }
+/* Under 992px the move button reads "Move to …" and is filled; in columns it reads "To …" and keeps the secondary look. */
+@container page (max-width: 991px) {
+  .c-buildrow__short { display:none; }
+  .c-build .c-buildrow__move { background:var(--brand); border-color:var(--brand); color:var(--on-brand); }
+  .c-build .c-buildrow__move:hover { background:var(--brand-hover); border-color:var(--brand-hover); }
+}
+@container page (min-width: 992px) { .c-buildrow__long { display:none; } }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations
