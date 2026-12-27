@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.1
+**Version:** 1.0.2
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
 **Branch:** `163-sitting-language`
@@ -250,7 +250,7 @@ In the criteria, "Japanese set" means an open sitting on Japanese, in a catalog 
 
 - **`PATCH /scanner/sitting`** also takes `sitting[language]`: a held language, the sitting's own, or empty. Anything else: 422 (AC-1.6). It also takes `shown`, which the selection on screen sends with the form (decision 8).
 - **`POST /scanner/sitting/entries`** is unchanged.
-- **`GET /scanner/printings`** also takes `read`, the line's language as the reading saw it; a code the collectible doesn't know is ignored. The page sends it only while the sitting has a language, so with none the frame's addresses are today's. The sitting's language is read from the sitting, never from the request. The frame applies decision 3 to `match` as to a read printing, and decision 7 with `band` as the evidence's state and `read` as the line's language. An item whose printing is not the twin, in either kind of row, hands on the band state of a guess, which `band` already carries.
+- **`GET /scanner/printings`** also takes `read`, the line's language as the reading saw it; a code the collectible doesn't know is ignored. The page sends it only while the sitting has a language, so with none the frame's addresses are today's. The sitting's language is read from the sitting, never from the request. The frame applies decision 3 to `match` as to a read printing, and decision 7 with `band` as the evidence's state and `read` as the line's language. An item whose printing is the card's first in the language rather than the twin, in either kind of row, hands on the band state of a guess, which `band` already carries. With no printing the read printing is offered unchanged and keeps its state, so its evidence shows again if the language returns.
 - **Held languages** of a collectible type: the `languages` of its last applied refresh run.
 - **Collecting vocabulary** gains a language's name for people, its language tag for markup (or none: Phyrexian has none) and the order languages are listed in; `Catalog.collecting`'s comment states it. Magic's names every code its catalog source accepts. A code with no name shows as its code in capitals.
 - No new route, gem, export field or instance setting.
@@ -304,3 +304,4 @@ Each in part, and only while a sitting has a language, except where said:
 |---------|------|--------|
 | 1.0.0 | 2026-12-26 | Initial draft |
 | 1.0.1 | 2026-12-26 | Decision 8 and `PATCH /scanner/sitting`: the drop and "Scan the card again." apply while a selection shows, which the selection reports as `shown`; decision 8 and AC-1.2 disagreed for a change with no result on screen |
+| 1.0.2 | 2026-12-26 | `GET /scanner/printings`: the guess state goes to the first-in-language printing, not to the read printing offered with no printing (wording) |

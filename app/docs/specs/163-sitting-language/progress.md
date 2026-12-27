@@ -8,3 +8,4 @@ Ruling: Gate A approved spec v1.0.0 at 47a51e1a, the coordinator under the maint
 Phase: plan — started — 2026-12-26
 Ruling: Spec 1.0.1, the drop and Scan the card again apply while a selection shows, sent as a shown field tied to the sheet's form — decision 8 and AC-1.2 disagreed when no result is on screen — the server cannot otherwise know that a result shows without script-held state
 Ruling: Execution mode Native — every wave is one task and the tasks share the helper, the views and the scanner controllers; Sonnet implementer subagents take them in batches of consecutive tasks, as the run sets — a batch with a wrong contract is redone
+Ruling: Plan review, read-only Opus, two rounds — round 1 0 blocking, 2 major, closed; round 2 0 blocking, 0 major, 2 minor, closed in the plan; spec 1.0.2 rewords one frame sentence — a fix that introduced an error shows at execution or the implementation review

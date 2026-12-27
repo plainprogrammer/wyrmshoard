@@ -1,7 +1,7 @@
 # Implementation Plan: A language for a scanner sitting
 
 **Goal:** A collector sets a language for a scanner sitting, and the scanner offers and adds printings in it, saying so when it can't.
-**Spec:** docs/specs/163-sitting-language/spec.md (v1.0.1)
+**Spec:** docs/specs/163-sitting-language/spec.md (v1.0.2)
 **Created:** 2026-12-26
 
 ## Global Constraints
@@ -196,9 +196,12 @@ Run both files and confirm they FAIL. Commit: `test(scanner): add contract tests
 - `spec/scanner_sitting_core_spec.rb`: the glob's `app/models/scanner/selection.rb` becomes `app/models/scanner/{selection,languages,other_printings}.rb`, and the count 20 becomes 22 (forced edit 1).
 
 **Test cases:**
+
+The migration spec is tagged `:backup, :committed` and goes down and up through `migration_context.run`, as `spec/migrations/add_condition_to_scanner_sittings_spec.rb` does: foreign keys can't be turned off inside an example's transaction.
+
 - T0's two files pass.
 - `spec/models/mtg/collector_line_spec.rb` (existing) passes unchanged.
-- `keeps every sitting and entry going down and up` — Given a sitting with a place, a condition, a kept and an undone entry, when the migration goes down then up, then the sittings' other columns and the entries are row for row the same, the foreign keys and both indexes are as before, and every `language` is null.
+- `keeps every sitting and entry going down and up` — Given a sitting with a place, a condition, a kept and an undone entry, when the migration goes down then up, then the sittings' other columns and the entries are row for row the same, all three indexes (account and member, unique; location; member) and all three foreign keys (accounts cascade, locations nullify, users) are as before, and every `language` is null.
 - `goes down while a sitting holds a language` — Given `language = 'ja'`, when it goes down, then the column is gone and the sitting and entries are kept.
 - `runs twice without harm` — Given the column exists, when `up` runs again, then no error and one `language` column.
 - `turns the migration's transaction off` — `described_class.disable_ddl_transaction` is true.
@@ -251,6 +254,7 @@ Run both files and confirm they FAIL. Commit: `test(scanner): add contract tests
 - `params.expect(sitting: %i[condition location_id language])`. The update reads the sitting's language once, before the write and without `member_sitting` (which memoizes): `previous = Current.account.scanner_sitting(Current.user)&.language`.
 - The language is judged after the condition and the location: `scanner_languages.allow?(value, current: previous)`, else `refuse(UNKNOWN_LANGUAGE)` with `UNKNOWN_LANGUAGE = "That language isn't in this catalog. Choose again."`; an empty value clears.
 - `chosen_message` adds `scanner_languages.name(sitting.language)` after the condition when the sitting holds one.
+- Comments that become false are corrected: the controller's header ("both values"), the comment above `chosen_message` ("neither choice") and `current_sitting`'s in the concern.
 - A result is dropped when `params[:shown].present?` and the language after the write (nil for a destroyed or absent sitting) differs from `previous`: the answer adds `turbo_stream.update("scanner_result", "")` and `turbo_stream.update("status", "")`, and the sentence ends ` Scan the card again.`.
 
 **Test cases:**
@@ -262,6 +266,7 @@ The catalog holds `en,de,ja` unless said (`create(:catalog_refresh_run, language
 - `says nothing about a language not set` — when PATCH `condition=near_mint&language=`, then the sentence has no language words.
 - `refuses an unknown or unheld language` — when PATCH `language=xx`, or `language=fr`, then 422, "That language isn't in this catalog. Choose again.", nothing written (AC-1.6).
 - `says the condition's message first` — when PATCH `condition=nope&language=xx`, then the condition's sentence; `location_id=999999&language=xx`, then the location's.
+- `clears the only choice` — Given a sitting holding only a language, when PATCH `language=`, then no sitting, the redrawn bar has no code and no Done (AC-1.4).
 - `answers 400 with none of the three keys`.
 - `has no field with one held language and none set`, and `none with no applied refresh` (AC-4.1).
 - `accepts the sitting's dropped language sent back` — Given a sitting on `ja` and a newer applied run `en`, then GET shows "Japanese (not in the catalog)" selected (AC-4.2); PATCH `condition=near_mint&language=ja` answers 200 and keeps `ja` (AC-4.3); PATCH `language=` clears it and the field is gone (AC-4.5).
@@ -324,7 +329,10 @@ The catalog holds `en,de,ja` unless said (`create(:catalog_refresh_run, language
   - `Scanner::Selection::Item#notes -> Array<String>` (default `[]`)
 
 **Contract:**
-- `offer(entry)`: `[entry, :twin]` when `entry.language` is the object's; else the first, in newest-first catalog order, of its printings with the same `catalog_set_id` and `number` (compared as stored) as `[it, :twin]`; else `[entries.first, :first]`; else `[entry, :none]`.
+- `offer(entry)`: `[entry, :twin]` when `entry` is itself one of the object's printings (so a retired one is not); else the first, in newest-first catalog order, of its printings with the same `catalog_set_id` and `number` (compared as stored) as `[it, :twin]`; else `[entries.first, :first]` (the grouped order, not the newest-first one); else `[entry, :none]`.
+- The object sets `identity` on the printings it loads to the one it was given, so that `printings_params` costs no query per card.
+- On `:none` with a retired `match`, `for_card` puts the first of today's row in its place, when there is one, before the other items are taken from that row (so `total` and `link_params` follow it), and the state becomes `:guess`: that printing never had the evidence.
+- The headers of `OtherPrintings` ("English printings") and `Selection` are corrected.
 - `for_reading` reads `reading.collector_line.language` only when `language` is given (today's doubles don't answer it), and hands `language` and `read` on.
 - `for_card` with a language: `match` becomes `offer(match)`'s printing; the row is that language's printings, or, on `:none`, today's (`OtherPrintings` with no language argument). The state becomes `:guess` on `:first` and is otherwise the one given. The first item's band is the first that holds: `:none` => "No ‹Name› printing of this card."; `read` present and not the language => "Read as ‹Read›, not ‹Name›. Check before you add."; else `BANDS.fetch(state)`. Both new bands are `Band.new(:warning, :alert, …)`. With no language the code path is today's.
 - A cards row maps each candidate's printing by `offer`, with `set`, `number` and the candidate's `artwork_id`; its state is `:guess` on `:first`; its band stays `:unsure`; its `notes` are "No ‹Name› printing of this card." on `:none` and "Read as ‹Read›, not ‹Name›." when the line read another language, each where it holds.
@@ -336,7 +344,9 @@ The catalog holds `en,de,ja` unless said (`create(:catalog_refresh_run, language
 One card with `mom 123` in en and ja, `m10 146` in en and ja, `2x2 117` in en only; a candidate on the English `mom 123`.
 
 - `offers the twin, the row in the language, the evidence's band` (AC-2.1): first is ja `mom 123`, items are the two Japanese, `total` 2, band "Matched by its collector line", state `:collector_line`.
-- `offers the first in the language for a printing with no twin, as a guess` (AC-2.2): candidate on en `2x2 117`; first is a Japanese printing, band "Printing not confirmed. Swipe to check.".
+- `offers the first in the language for a printing with no twin, as a guess` (AC-2.2): candidate on en `2x2 117`, three Japanese printings of which the newest is neither expected answer; with the collector line reading `m10`, first is exactly ja `m10 146`; with a shared artwork on the oldest, first is exactly that one; band "Printing not confirmed. Swipe to check.", state `:guess`.
+- `keeps the evidence's state with no printing` — language `de`, candidate with collector-line evidence, line read with no language: the item's state is `:collector_line`, so it returns if German does.
+- `never offers a retired printing as its own twin` — a Japanese `match` retired: `for_card` with `ja` puts first a searchable Japanese printing, or, with none, the first English one in state `:guess` (FR-2).
 - `offers today's row with a warning for a card with no printing` (AC-2.3): language `de`, collector line read `en`; the row is the English three, band "No German printing of this card.".
 - `warns when the line read another language` (AC-2.4, AC-2.7): read `en` with language `ja`; read `ja` with language `en`; read a language the catalog lacks (`fr`) warns too.
 - `maps each possible card and notes what holds` (AC-2.5): unsure reading, one card with a Japanese printing and one without, line read `en`: codes, notes per item, band unchanged, `printings_params` carry the mapped `match`, `band` and `read`.
@@ -365,6 +375,8 @@ One card with `mom 123` in en and ja, `m10 146` in en and ja, `2x2 117` in en on
 - `_selection` renders, inside the frame, `hidden_field_tag "shown", "1", form: "scanner_sitting_form", id: nil`.
 - `_panel`, only while `selection.language`: the name heading gets `lang` (the entry's language's tag) when `display_name` differs from `name` and there is a tag; a second `c-tag` with `entry.language.upcase` follows the set number; each of `item.notes` is a `<p class="c-scanpane__note">` with the alert icon in the details block.
 - `selection_tail` with `selection.language` ends the sentence with the printing's language name before the stop, then each note, space separated: "Printing 2 of 3: ‹name›, ‹set›, ‹SET · number›, Japanese." The more item's tail is unchanged.
+- The details line can't hold a second tag at 360px (spec FR-3): with a language set its `p` also gets `c-scanpane__meta--language`, and nothing changes without it. CSS: `.c-scanpane__meta--language { flex-wrap:wrap; }`, so the position and "All printings" move to a second line rather than past the edge. With a language set the possible-cards line therefore wraps at 360px and 390px, about 30px more, and the pane's body scrolls a little on a short screen: a departure from spec 088 AC-5.2 that only a set language makes. The CSS comment above `.c-scanpane__meta--cards .c-scanpane__position` says so.
+- The comment of `PrintingsController`'s parameters names `read`.
 - CSS: `.c-scanpane__note { display:flex; align-items:flex-start; gap:var(--space-1); margin:0; font:400 14px/20px var(--font-sans); color:var(--ink); }` and `.c-scanpane__note svg { box-sizing:border-box; flex:none; width:16px; height:16px; margin-top:2px; }`.
 
 **Test cases:**
@@ -372,6 +384,8 @@ One card with `mom 123` in en and ja, `m10 146` in en and ja, `2x2 117` in en on
 - `says a card has no printing` — German sitting: band "No German printing of this card.", English row (AC-2.3).
 - `notes each possible card, and says it in its hidden sentence` — an unsure reading under `ja` (AC-2.5, AC-2.8).
 - `the frame keeps the warnings` — follow "Show 20 more" and "All printings" addresses from the answer (with over 20 Japanese printings for the former): same first band; a non-twin item opens with "Printing not confirmed. Swipe to check." (AC-2.6).
+- `takes the same statements for 2 and 25 printings` — POST a reading under `ja` for a card with 2 and with 25 Japanese printings, counted with `spec/support/query_counting.rb`: equal (AC-2.9).
+- `the frame leaves out a retired printing` — after the Japanese printings are retired, the frame for the old `match` shows English under "No Japanese printing of this card." (AC-4.2).
 - `ignores an unknown read and takes no language from the request` — `read=zz&language=en` on a Japanese sitting: no read warning, Japanese row.
 - `offers English under a dropped language, and Japanese again when it returns` (AC-4.2, AC-4.4).
 - `with no language set the answer is today's` — catalog `en,ja`, card with both, line with no language code: English printings only, today's band, one `c-tag` per panel, no `lang`, no `.c-scanpane__note`, no `read=` in any address, the tail as today (AC-5.1); line "MOM • JP": Japanese first, then English (AC-5.2).
@@ -397,11 +411,12 @@ One card with `mom 123` in en and ja, `m10 146` in en and ja, `2x2 117` in en on
 A card with a Japanese and an English `mom 123`, catalog `en,ja`, name index rebuilt.
 
 - `sets a language and adds a printing in it` — open the destination sheet, choose "Japanese", "Set"; top bar shows "· JA"; close; show a synthetic card with "MOM • JP"; Capture; tap the foil add; then the lot is the Japanese entry, the after-add line has no language words, the list shows the copy (AC-1.2, AC-3.1).
-- `drops the result when the language changes` — capture under Japanese, open the sheet, choose "English", "Set": no `.c-scan--result`, the main button reads "Capture", the sheet's region ends "Scan the card again.", no lot (AC-3.3).
+- `drops the result when the language changes` — capture under Japanese, open the sheet, choose "English", "Set": no `.c-scan--result`, `canvas.c-scan__frozen[hidden]`, the main button reads "Capture", the sheet's region ends "Scan the card again.", no lot (AC-3.3).
 - `keeps the result when only the condition changes` (AC-3.4).
 - `adds the printing on the button after a change elsewhere` — capture under Japanese, set the sitting to `en` in the test, tap add: the Japanese copy, the line ends ", Japanese" (AC-3.5).
 - `keeps the code whole at 360px` — long place name, condition and Japanese; in a 360px frame `.c-scan__dest-lang` lies wholly inside `.c-scan__dest` and the document's `scrollWidth <= clientWidth` (AC-1.8).
-- Screenshots at 390px, light and dark, set with `data-theme`: the destination sheet with the field, the top bar with "JA", a result with a note. Follow the project's screenshot workflow (narrow frame; pause 0.6s after a theme switch). The script that takes them is temporary and not committed.
+- `keeps the pane and the sheet inside 360px` — in a 360 × 640 frame, with a catalog holding `zhs`, a long set code and number and more than 9 printings: `.c-scanpane__body` has `scrollWidth <= clientWidth` for a printings row and for a possible-cards row whose panel has both notes, and so has the open destination sheet with the field (FR-3). The document's width cannot show this, since the pane scrolls inside itself. For the possible cards, the add buttons are also in view once the body is scrolled to its end, as `spec/system/scanner_selection_spec.rb` asserts for the not-sure pane.
+- Screenshots at 360px, light and dark, set with `data-theme`: the destination sheet with the field, the top bar with "JA", a result with a note. Follow the project's screenshot workflow (narrow frame; pause 0.6s after a theme switch). The script that takes them is temporary and not committed.
 
 **Implements:** FR-3 | **Satisfies:** AC-1.2, AC-1.8, AC-3.1, AC-3.3, AC-3.4, AC-3.5
 **Depends on:** Wave 6
@@ -418,7 +433,7 @@ A card with a Japanese and an English `mom 123`, catalog `en,ja`, name index reb
 - Consumes: the shipped behaviour of T1 to T7.
 - Produces: nothing.
 
-**Contract:** the area doc gains the sitting's language, the held languages, the language step, the bands' order, "Set"'s drop and `shown`, the `read` param, the constant rows (`LANGUAGE_TABLE` in place of the parser's own list) and the pre-#55 limit and #54 note (spec decisions 1, 2), each with its source; the design docs gain the field, the top bar code, the two bands, the panel tag and note, and `c-scan__dest-lang` and `c-scanpane__note`. No root file changes. No RSpec checks these documents; they are verified by reading.
+**Contract:** the area doc gains the sitting's language, the held languages, the language step, the bands' order, "Set"'s drop and `shown`, the `read` param, the constant rows (`LANGUAGE_TABLE` in place of the parser's own list) and the pre-#55 limit and #54 note (spec decisions 1, 2), each with its source; the design docs gain the field, the top bar code, the two bands, the panel tag and note, the possible-cards line that wraps while a language is set, and `c-scan__dest-lang` and `c-scanpane__note`. No root file changes. No RSpec checks these documents; they are verified by reading.
 
 **Test cases:**
 - `documents read true` — Given the diff of T1 to T6, when each statement added is compared with the code, then each matches; `bin/ci checks` passes.
