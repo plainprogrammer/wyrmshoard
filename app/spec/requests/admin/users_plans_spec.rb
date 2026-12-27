@@ -73,6 +73,8 @@ RSpec.describe "Setting a household's plan", type: :request do
       [ "Izzet Tempo", "Shelf box", lot.entry.name, wish.entry.name, "1,204", "1204" ].each do |word|
         expect(main.text).not_to include(word), "the page shows #{word.inspect}"
       end
+      # The one paragraph is the household's name and members, so a count of anything would have to be added to it.
+      expect(main.css("p").map { it.text.squish }).to eq([ "Ada's household · Ada and Sam" ])
     end
 
     it "shows an unknown stored key and stores a known one over it", :aggregate_failures do
@@ -177,6 +179,10 @@ RSpec.describe "Setting a household's plan", type: :request do
       expect(flash[:alert]).to eq(stale_alert)
       expect(stored).to eq(before)
       expect([ key_of(sam), key_of(ada) ]).to eq(%w[free free])
+
+      follow_redirect!
+      expect(main.text.squish).to include("Sam's household · Sam")
+      expect(response.body).to include(stale_alert.gsub("'", "&#39;"), household_of(sam).plan_stamp)
     end
 
     it "changes nothing without the page's stamp", :aggregate_failures do

@@ -277,17 +277,17 @@ In hosted mode every household is on a plan. The figures, keys and names are the
 
 | Key | Name | Members | Distinct catalog entries | AI quota |
 |---|---|---|---|---|
-| `free` | read from the registry | 1 | 500 | none |
-| `collector` | read from the registry | 1 | unlimited | none |
-| `family` | read from the registry | 6 | unlimited | none |
-| `collector_plus` | read from the registry | 1 | unlimited | not yet decided |
-| `family_plus` | read from the registry | 6 | unlimited | not yet decided |
+| `free` | Free | 1 | 500 | none |
+| `collector` | Collector | 1 | unlimited | none |
+| `family` | Family | 6 | unlimited | none |
+| `collector_plus` | Collector Plus | 1 | unlimited | not yet decided |
+| `family_plus` | Family Plus | 6 | unlimited | not yet decided |
 
 - **Every household starts on Free:** the ones the migration found, and every one made later, by sign-up, the admin's form, the operator's command, a leave or a removal, in either mode. A join takes the receiving household's plan; the household left behind is destroyed with the plan it had, and a household departed from keeps its own (spec 162 decisions 3, 5, AC-3.1 to AC-3.3).
 - **Switching the mode writes nothing.** Off, every household is unlimited and no page names a plan; on again, each has the plan it had (spec 162 decision 6, AC-3.4, AC-4.1).
 - **An unknown stored key** reads as no plan and unlimited. The users page shows "Unknown" and the plan page says "The stored plan isn't one this version knows, so this household has no limits.", with no plan chosen; saving a known plan stores it (spec 162 decision 7, AC-1.13, AC-2.4).
 - **A household of several may be on a plan for fewer,** Free included: nothing refuses or warns until #394 (spec 162 decision 4).
-- **No file holds a plan.** An export says nothing of it, a backup holds it with the primary database, and no page a collector sees names it (spec 162 decision 10, AC-4.3).
+- **No export holds a plan.** A backup holds it with the primary database, and no page a collector sees names it (spec 162 decision 10, AC-4.3).
 
 ### The household collection
 
@@ -405,8 +405,8 @@ Deleting a user first refuses the two cases above, then removes, in this order, 
 - **Joining means leaving your own household,** so only a person who is alone joins (spec 120 decision 8, ruling P4).
 - **A manager goes by their own act.** No one removes or demotes a manager (spec 122 decision 3, ruling P1; spec 113 decision 7). The only manager of a household with others can't leave or stop being one; they see the Leave section, whose link leads to the refusal that says what to do first (spec 130 decision 6, ruling P1, ruled by the maintainer, 2026-12-25, superseding the page under spec 122's ruling P2). The step-down refusal has no link and answers the confirmation's address, since only a race or a delete brings an only manager there (spec 130 decision 7, ruling P3, ruled by the maintainer, 2026-12-25).
 - **A role change takes a confirmation, and a promotion's says it can't be taken back.** The sentence also gives the date the member joined, since two members with one name are told apart by it (spec 130 decision 4, ruling P2, ruled by the maintainer, 2026-12-25). A second send of a promotion is answered quietly, not with a 404 after a promotion that succeeded (spec 130 decision 2). There is no single hand-over and no limit on managers (spec 130 Non-Goals; spec 113 ruling 4).
-- **A plan is a key and the registry is code,** not a table: the plans change with a release, a limit is read with no query and no network call, and an instance with hosted mode off carries one unused column. No ADR: the household-level plan is the design's decision 1 (spec 162 decisions 1, 2, 11).
-- **A key the registry lacks limits nothing,** so that a downgrade or a hand edit never takes anything from a household (spec 162 decision 7, ruling P6).
+- **A plan is a key and the registry is code,** not a table: the plans change with a release, a limit is read with no query and no network call, and an instance with hosted mode off carries one unused column. No ADR: the household-level plan is the design's decision 18 and hosted mode its decision 17 (spec 162 decisions 1, 2, 11).
+- **A key the registry lacks limits nothing,** so that an older image or a hand edit never takes anything from a household (spec 162 decision 7, ruling P6).
 - **The plan page is reached from a user row and names the user,** so that no request has to name a household (spec 162 decision 9, ruling P7).
 - **The alert is a column on `users`, not a table,** because the signed-in user is loaded on every request anyway and the notice must outlive a sign-out. It is cleared by a bare conditional update that skips the model: only one of two requests gets the name, and `updated_at` is not touched (spec 122, Data Model).
 - **The household collection is an account, and a session holds a choice of kind, never an account.** So every page that reads and writes through `Current.account` works in either collection with nothing added to it, and a person who departs resolves to their own with nothing to clear ([ADR 0036](../adr/0036-a-session-works-in-one-collection.md); spec 123 decisions 1 to 3).
@@ -485,7 +485,7 @@ Deleting a user first refuses the two cases above, then removes, in this order, 
 - [Spec 131](../specs/131-households-on-admin-users/spec.md) (issue [#389](https://github.com/plainprogrammer/wyrmshoard/issues/389)): the whole of it (households on the admin users page, "User" for a user without the admin flag, and the household's sentence on the delete confirmation).
 - [Spec 142](../specs/142-borrow-household-copies/spec.md) (issue [#388](https://github.com/plainprogrammer/wyrmshoard/issues/388)): decisions 1, 2, 4, 7, 9, 10, 11; Story 6 and AC-4.6, AC-8.1, AC-8.2; FR-1, FR-3; [ADR 0039](../adr/0039-a-borrowed-copy-is-in-a-loan-location.md).
 - [Spec 148](../specs/148-names-of-white-space-only/spec.md) (issue [#584](https://github.com/plainprogrammer/wyrmshoard/issues/584)): the whole of it (the rule for a user's and a household's name). It supersedes in part specs 004, 090 and 143, as its Supersedes list says.
-- [spec 162](../specs/162-household-plan/spec.md) (issue [#393](https://github.com/plainprogrammer/wyrmshoard/issues/393)): the whole of it (the plan registry, a household's plan and limits, the admin's plan column and page). It supersedes in part specs 102 and 131, as its Supersedes list says.
+- [Spec 162](../specs/162-household-plan/spec.md) (issue [#393](https://github.com/plainprogrammer/wyrmshoard/issues/393)): the whole of it (the plan registry, a household's plan and limits, the admin's plan column and page). It supersedes in part specs 102 and 131, as its Supersedes list says.
 
 ## Distillation log
 

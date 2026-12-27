@@ -1240,8 +1240,10 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
    in one box beside the radio, so they wrap as a sentence; as two boxes in the row, the name broke inside a word. */
 .c-household .c-pick .is-muted { color:var(--ink-muted); }
 .c-household .c-pick .c-check > span { min-width:0; }
-/* The sentence about an unknown stored key stands in the form, so it takes the form's gap and not a paragraph's margins. */
-.c-household .c-form > p { margin:0; font:400 15px/22px var(--font-sans); }
+.c-household .c-pick .c-check input { flex:none; } /* a wrapped label would squeeze its radio */
+/* The sentence about an unknown stored key stands in the form, so it takes the form's gap and not a paragraph's margins.
+   Only a plain paragraph: other household pages' forms hold hints as paragraphs, which this would outrank (as at #188). */
+.c-household .c-form > p:not([class]) { margin:0; font:400 15px/22px var(--font-sans); }
 @media (pointer: coarse) { .c-household .c-pick .c-check { min-height:var(--touch-floor); } }
 /* With the Plan column the users table is one column wider, and up to about 915px of container a role and an address still
    break in the middle, so its narrow layout runs on to 959px (from 640px by the admin tables' block above). */

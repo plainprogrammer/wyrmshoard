@@ -96,6 +96,26 @@ RSpec.describe "A household's plan on the admin pages", :hosted, type: :system d
       expect(lines.map(&:first).max).to be > 1 # a phone's width wraps at least one plan
       expect(lines.map(&:last)).to all(eq(1)) # and every line of a label starts at the same edge
     end
+
+    it "draws every plan's radio at one size at 360px" do
+      open_in_narrow_frame(edit_admin_user_plan_path(owner), width: 360, ready: "main")
+
+      widths = within_narrow_frame { page.evaluate_script("Array.from(document.querySelectorAll('label.c-check input'), (radio) => radio.getBoundingClientRect().width)") }
+      expect(widths.uniq.size).to eq(1), "radios of #{widths}px"
+    end
+  end
+
+  # The move page is drawn in the household page's layout too, with hints as paragraphs of its form: the plan page's rule for a
+  # plain paragraph there must not reach them (the implementation review).
+  it "leaves a hint of the move page at its own size", hosted: false do
+    member = join_household(create(:user, name: "Sam"), of: create(:user, name: "Ada"))
+    member.account.update!(currency: "EUR")
+    lot = owned_printing(account: member.account, price_paid_cents: 210)
+    system_sign_in_as(member)
+    visit new_lot_crossing_path(lot)
+
+    hint = find("form.c-form > p.c-field__hint", text: "Price paid")
+    expect(page.evaluate_script("getComputedStyle(arguments[0]).fontSize", hint)).to eq("12px")
   end
 
   # The Plan column is one more than spec 131 measured the table with, so no word or address may break from 700px up, in
