@@ -1,12 +1,19 @@
 # Evidence: spec 163, a language for a scanner sitting
 
-**Status:** FAIL
-**SHA:** 55a8ceeb6df72ffe68ceb2d7e82e42b427afe4d0
+**Status:** PASS
+**SHA:** 3595ef3877e9fb3e9c50689b69f8a6989ed05542
 
-FAIL only because the full `bin/ci` on the head to be pushed is outstanding.
+The full `bin/ci`, at `3595ef38`: exit 0, `8524 examples, 0 failures, 2 pending` over four workers (1872, 2277, 2103, 2272;
+seed 45864), checks included.
 
 One read-only `code-reviewer` on Opus reviewed `6b310de5..d1eae5ef`: SPEC-ALIGNED, no Critical or Important finding, six
 Minor (`verification.md`, "Implementation review").
+
+## Changes after the reviewed head
+
+After `d1eae5ef` this branch changed two request examples, documents, `.claude/memory/` and the spec folder, and merged
+`main` once more (spec 162); it changed no product code of its own. The commands below ran at `55a8ceeb`, and the
+full `bin/ci` above ran both groups again at the SHA.
 
 ## Acceptance Criteria
 
