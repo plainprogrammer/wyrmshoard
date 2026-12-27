@@ -14,8 +14,9 @@ module ScannerSitting
       @member_sitting = Current.account.scanner_sitting(Current.user)
     end
 
-    # The open sitting for a page render, less one with no entries at all and no place, which says nothing and is dropped
-    # (spec 040 AC-3.2): what a removed location leaves of a sitting opened only by choosing it.
+    # The open sitting for a page render, less one with no entries at all, no place, no condition and no language, which says
+    # nothing and is dropped (spec 040 AC-3.2, spec 163 AC-1.5): what a removed location leaves of a sitting opened only by
+    # choosing it.
     def current_sitting
       sitting = member_sitting
       sitting unless sitting&.drop_if_pointless! # {#member_sitting} keeps a destroyed record, so the page is given nil
@@ -26,13 +27,18 @@ module ScannerSitting
     # the association loaded and reading nil: right, since the foreign key already nulled the column.
     def sitting_locals(sitting = member_sitting)
       sitting.association(:location).target = account_choices.find(sitting.location_id) if sitting&.location_id
-      { sitting:, entries: sitting ? sitting.kept_entries.to_a : [], conditions: scanner_conditions, choices: account_choices,
-        added_any: sitting.present? && sitting.entries.exists? }
+      { sitting:, entries: sitting ? sitting.kept_entries.to_a : [], conditions: scanner_conditions, languages: scanner_languages,
+        choices: account_choices, added_any: sitting.present? && sitting.entries.exists? }
     end
 
-    # The scale of the collectible the scanner reads (spec 042 decision 5): condition key => [ long label, short label ]. The one
-    # place the scanner's controllers name that type for the sitting's choices; the model and the views are handed what they need.
+    # The scale of the collectible the scanner reads (spec 042 decision 5): condition key => [ long label, short label ]. With
+    # {#scanner_languages}, the one place the scanner's controllers name that type for the sitting's choices; the model and the
+    # views are handed what they need.
     def scanner_conditions = Catalog.collecting_for(MTG::Reading::COLLECTIBLE_TYPE).conditions
+
+    # The languages that collectible's sitting can be set to (spec 163 decisions 4, 5), once a request, so that the catalog's
+    # held languages are read once however often they are asked for.
+    def scanner_languages = @scanner_languages ||= Scanner::Languages.of(MTG::Reading::COLLECTIBLE_TYPE)
 
     # What the sitting's Location select offers, read once per request (spec 065 decision 8): the account's places and zones.
     # A sitting's adds go to one of them or to none, never to a deck's own row.
@@ -43,9 +49,10 @@ module ScannerSitting
     # (spec 047 decision 2; spec 082 decision 15). Texts go through html_escape: a stream's string is used as HTML.
     def sitting_redraw(focus: nil)
       locals = sitting_locals
-      [ turbo_stream.replace("scanner_sitting", partial: "scanners/sitting", locals: locals.slice(:sitting, :entries, :conditions, :added_any).merge(focus:)),
-        turbo_stream.update("scanner-sitting-heading", ERB::Util.html_escape(helpers.sitting_title(locals[:sitting], locals[:entries], locals[:conditions]))),
-        turbo_stream.replace("scanner_sitting_bar", partial: "scanners/sitting_bar", locals: locals.slice(:sitting, :conditions)),
+      title = helpers.sitting_title(*locals.values_at(:sitting, :entries, :conditions, :languages))
+      [ turbo_stream.replace("scanner_sitting", partial: "scanners/sitting", locals: locals.slice(:sitting, :entries, :conditions, :languages, :added_any).merge(focus:)),
+        turbo_stream.update("scanner-sitting-heading", ERB::Util.html_escape(title)),
+        turbo_stream.replace("scanner_sitting_bar", partial: "scanners/sitting_bar", locals: locals.slice(:sitting, :conditions, :languages)),
         turbo_stream.replace("scanner_count", partial: "scanners/count", locals: { count: locals[:entries].size }) ]
     end
 
@@ -53,7 +60,8 @@ module ScannerSitting
     def picker_redraw(focus: :set)
       sitting = member_sitting
       turbo_stream.replace("scanner_picker", partial: "scanners/picker",
-        locals: { condition: sitting&.condition, location_id: sitting&.location_id, conditions: scanner_conditions, choices: account_choices, focus: })
+        locals: { condition: sitting&.condition, location_id: sitting&.location_id, language: sitting&.language,
+                  conditions: scanner_conditions, languages: scanner_languages, choices: account_choices, focus: })
     end
 
     # A sentence in one of the page's live regions (spec 082 decision 10's table): never empty, so every redraw is announced

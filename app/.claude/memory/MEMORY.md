@@ -122,3 +122,4 @@
 - [A skip hides an aggregated failure](rspec-skip-hides-aggregated-failure.md) — in an `:aggregate_failures` example a failed expectation then a runtime `skip` ends as pending; check nothing failed first (#553)
 - [An inline element has no scroll width](inline-elements-have-no-scroll-width.md) — a "not cut" assertion on an inline span always passes (spec 157)
 - [sdd has no spec lint](sdd-has-no-spec-lint.md) — `sdd lint` on a spec prints usage and exits 2, which is not a pass (spec 167)
+- [Plan stubs need summaries](plan-stubs-need-summaries.md) — tags alone fail the comment ratchet, so a plan stub without summary lines breaks `bin/ci checks` at execution (spec 163)

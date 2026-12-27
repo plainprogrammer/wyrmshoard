@@ -1,11 +1,11 @@
-<%# locals: (sitting:, entries:, conditions:, added_any:, focus: nil) %>
+<%# locals: (sitting:, entries:, conditions:, languages:, added_any:, focus: nil) %>
 <%# The open sitting's adds, newest first: the 10 newest, the rest behind "Show all" (spec 009 AC-3.2), in the list sheet (spec
     082 decision 9), whose title is the heading. Always present, so an answer can replace it. %>
 <%= tag.section id: "scanner_sitting", class: "c-scanner__sitting", aria: { labelledby: "scanner-sitting-heading" }, data: sitting_focus_data(focus) do %>
   <% if entries.empty? %>
     <%# Four states (spec 042 decision 3): entries all undone keep spec 009's copy; a sitting with none says what cards get,
         naming only what is set; with neither it says nothing was added. %>
-    <% words = sitting ? sitting_choices(sitting, conditions) : [] %>
+    <% words = sitting ? sitting_choices(sitting, conditions, languages) : [] %>
     <% if added_any %>
       <p class="c-empty">Everything added in this sitting was undone.</p>
     <% elsif words.any? %>

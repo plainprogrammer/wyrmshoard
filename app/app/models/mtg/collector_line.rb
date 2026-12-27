@@ -6,8 +6,8 @@
 module MTG::CollectorLine
   Result = Data.define(:set_code, :number, :language, :foil, :format)
 
-  LANGUAGES = { "EN" => "en", "JP" => "ja", "DE" => "de", "FR" => "fr", "IT" => "it", "ES" => "es",
-                "PT" => "pt", "RU" => "ru", "KO" => "ko", "CS" => "zhs", "CT" => "zht" }.freeze
+  # The printed codes it reads, to the catalog's (`MTG::Collecting::PRINTED_LANGUAGES`, spec 163).
+  LANGUAGES = MTG::Collecting::PRINTED_LANGUAGES
   # Set codes that are also English words. The loose fallback skips them, because rules and flavour
   # text ("Add one") would otherwise read as a set; the SET • LANG shape still accepts them (AC-3.7).
   WORD_SET_CODES = %w[one war all ice big who mid].freeze

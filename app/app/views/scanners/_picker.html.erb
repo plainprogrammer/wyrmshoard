@@ -1,11 +1,13 @@
-<%# locals: (condition:, location_id:, conditions:, choices:, focus: nil) %>
+<%# locals: (condition:, location_id:, language:, conditions:, languages:, choices:, focus: nil) %>
 <%# The sitting's one control (spec 042 decision 2, spec 040 decision 3): native selects and "Set" in one form, grouped under a
     legend, in the destination sheet (spec 082 decision 9), answered by a Turbo Stream that redraws it, so it works by keyboard and without script (AC-7.1; a small
     controller only puts focus back on "Set" after the redraw, spec 047, from the sheet's `sitting_focus_data`). The
-    fieldset is the choice page's c-choices (a flex column, no border): the two fields stack, as spec 040's did. When households
-    show, the form starts with a read-only Collection line (spec 113 decision 2): the scanner is switched from a page with a bar. %>
+    fieldset is the choice page's c-choices (a flex column, no border): the fields stack, as spec 040's did. Language follows
+    Location, and only where there is something to choose or clear (spec 163 decision 4). The form's id lets the selection in the
+    pane send `shown` with it (spec 163 decision 8). When households show, the form starts with a read-only Collection line
+    (spec 113 decision 2): the scanner is switched from a page with a bar. %>
 <%= tag.div id: "scanner_picker", data: sitting_focus_data(focus) do %>
-  <%= form_with url: scanner_sitting_path, method: :patch, scope: :sitting, class: "c-form c-scanner__place" do |form| %>
+  <%= form_with url: scanner_sitting_path, method: :patch, scope: :sitting, id: "scanner_sitting_form", class: "c-form c-scanner__place" do |form| %>
     <% if Current.households_show? %><p class="c-scanner__hint">Collection: <%= collection_name %></p><% end %>
     <fieldset class="c-choices">
       <legend class="c-field__label">This sitting's cards</legend>
@@ -17,6 +19,12 @@
         <div class="c-field">
           <%= form.label :location_id, "Location", class: "c-field__label" %>
           <%= form.select :location_id, location_options(choices, selected: location_id.to_s, leading: [ [ "No location", "" ] ]) %>
+        </div>
+      <% end %>
+      <% if languages.offer?(language) %>
+        <div class="c-field">
+          <%= form.label :language, "Language", class: "c-field__label" %>
+          <%= form.select :language, options_for_select(languages.options(language), language.to_s) %>
         </div>
       <% end %>
     </fieldset>

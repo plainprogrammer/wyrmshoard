@@ -1,6 +1,6 @@
 # A member's run of scanner adds into one collection, open until "Done" (spec 009 Story 3, FR-2; spec 123 decision 9). A
-# member has at most one per collection, with its own place and condition: adding opens it, and ending it deletes it with
-# its entries, which are workflow state rather than collection data (not exported).
+# member has at most one per collection, with its own place, condition and language (spec 163): adding opens it, and ending
+# it deletes it with its entries, which are workflow state rather than collection data (not exported).
 # SQLite's IMMEDIATE transactions serialise writers, so two adds can't both open a sitting or reuse a key.
 class Scanner::Sitting < ApplicationRecord
   KEY_FORMAT = /\A[0-9a-f]{32}\z/
@@ -63,15 +63,17 @@ class Scanner::Sitting < ApplicationRecord
     finishes.empty? ? finish.nil? : finishes.include?(finish)
   end
 
-  CHOICES = %i[condition location].freeze
+  CHOICES = %i[condition location language].freeze
 
-  # Sets, changes or clears a member's sitting choices (spec 042 decisions 4, 8; spec 040 decision 2): a condition (a
-  # vocabulary key the caller has checked) and a place. A choice left out is kept; one given as nil is cleared. Choosing opens
-  # a sitting as an add does; a sitting left with no kept card, no condition and no place is deleted, so the page is as before
-  # any sitting (AC-1.8), the check and the delete in one write transaction. Returns the sitting (destroyed when it was
-  # deleted), or nil when there was none to clear. +user+ is whose sitting it is, the account's own user unless given.
+  # Sets, changes or clears a member's sitting choices (spec 042 decisions 4, 8; spec 040 decision 2; spec 163 FR-1): a
+  # condition (a vocabulary key the caller has checked), a place and a language (a code the caller has checked, as the model
+  # judges none: it may be one the catalog no longer holds, spec 163 decision 5). A choice left out is kept; one given as nil
+  # is cleared. Choosing opens a sitting as an add does; a sitting left with no kept card, no condition, no place and no
+  # language is deleted, so the page is as before any sitting (AC-1.8), the check and the delete in one write transaction.
+  # Returns the sitting (destroyed when it was deleted), or nil when there was none to clear. +user+ is whose sitting it is,
+  # the account's own user unless given.
   def self.choose!(account:, user: account.user, **choices)
-    raise ArgumentError, "give :condition, :location or both" if choices.empty? || (choices.keys - CHOICES).any?
+    raise ArgumentError, "give one or more of :condition, :location and :language" if choices.empty? || (choices.keys - CHOICES).any?
 
     transaction do
       sitting = find_by(account:, user:)
@@ -79,14 +81,15 @@ class Scanner::Sitting < ApplicationRecord
 
       sitting ||= create!(account:, user:)
       sitting.update!(choices)
-      sitting.destroy! if sitting.condition.nil? && sitting.location_id.nil? && !sitting.entries.kept.exists?
+      sitting.destroy! if sitting.condition.nil? && sitting.location_id.nil? && sitting.language.nil? && !sitting.entries.kept.exists?
       sitting
     end
   end
 
-  # A sitting with no entries at all, no place and no condition says nothing, so the scanner drops it before it renders (spec 040
-  # AC-3.2, spec 042 AC-3.3): what a removed location leaves of a sitting that was only opened by choosing that place.
-  def pointless? = location_id.nil? && condition.nil? && !entries.exists?
+  # A sitting with no entries at all, no place, no condition and no language says nothing, so the scanner drops it before it
+  # renders (spec 040 AC-3.2, spec 042 AC-3.3, spec 163 AC-1.5): what a removed location leaves of a sitting that was only
+  # opened by choosing that place.
+  def pointless? = location_id.nil? && condition.nil? && language.nil? && !entries.exists?
 
   # Deletes this sitting if it is pointless, reading it again in the write transaction so an add or a place from another
   # tab since it was loaded keeps it. Returns whether it went.

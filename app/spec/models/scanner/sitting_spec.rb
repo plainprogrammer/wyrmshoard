@@ -246,9 +246,9 @@ RSpec.describe Scanner::Sitting, type: :model do
       expect(described_class.count).to eq(0)
     end
 
-    it "needs at least one of the two choices and no other key", :aggregate_failures do
+    it "needs a choice and no other key", :aggregate_failures do
       expect { described_class.choose!(account:) }.to raise_error(ArgumentError)
-      expect { described_class.choose!(account:, language: "en") }.to raise_error(ArgumentError)
+      expect { described_class.choose!(account:, colour: "red") }.to raise_error(ArgumentError)
     end
 
     it "changes only the given account's sitting" do
@@ -256,6 +256,50 @@ RSpec.describe Scanner::Sitting, type: :model do
       described_class.choose!(account: other, condition: "damaged")
       choose(condition: "near_mint")
       expect(described_class.where(account: other).sole.condition).to eq("damaged")
+    end
+  end
+
+  describe "a sitting's language (spec 163)" do
+    let(:blue) { create(:location, account:, name: "Blue binder") }
+
+    def choose(**choices) = described_class.choose!(account:, **choices)
+
+    it "opens a sitting holding a language" do
+      expect(choose(language: "ja")).to have_attributes(account:, language: "ja", condition: nil, location: nil, persisted?: true)
+    end
+
+    it "keeps the other choices", :aggregate_failures do
+      choose(condition: "near_mint", location: blue)
+      expect(choose(language: "ja")).to have_attributes(condition: "near_mint", location: blue, language: "ja")
+      expect(choose(condition: nil)).to have_attributes(condition: nil, location: blue, language: "ja")
+    end
+
+    it "deletes a sitting left with nothing", :aggregate_failures do
+      choose(language: "ja")
+      expect(choose(language: nil)).to be_destroyed
+      expect(described_class.count).to eq(0)
+    end
+
+    it "keeps a sitting holding only a language", :aggregate_failures do
+      sitting = choose(language: "ja")
+      expect(sitting.drop_if_pointless!).to be(false)
+      expect(described_class.find_by!(account:).language).to eq("ja")
+    end
+
+    it "keeps each member's language their own", :aggregate_failures do
+      owner, member = household_of_two
+      shared = household_collection_of(owner)
+      described_class.choose!(account: shared, user: member, condition: "damaged")
+      described_class.choose!(account: shared, user: owner, language: "ja")
+      expect(described_class.find_by!(account: shared, user: member)).to have_attributes(condition: "damaged", language: nil)
+      expect(described_class.find_by!(account: shared, user: owner)).to have_attributes(condition: nil, language: "ja")
+    end
+
+    it "adds into a sitting with a language", :aggregate_failures do
+      choose(language: "ja")
+      added = add
+      expect(added.entry.lot).to have_attributes(entry: printing, quantity: 1)
+      expect(added.entry.printing.language).to eq("en")
     end
   end
 

@@ -1,7 +1,10 @@
 <%# locals: (selection:, focus: false) %>
 <%# The selection (spec 088 decisions 3, 4, 15): the swipe row of card images and one panel per image, as one Turbo Frame the server
-    renders whole; the `selection` controller notes which is centred. `focus` (a frame request) asks it to put focus on Next. %>
+    renders whole; the `selection` controller notes which is centred. `focus` (a frame request) asks it to put focus on Next. The
+    hidden `shown` field belongs to the sitting's form in the destination sheet, so that a "Set" knows a result is on screen with
+    no state held in a script (spec 163 decision 8). %>
 <%= turbo_frame_tag "scanner_selection", class: "c-scanpane__body" do %>
+  <%= hidden_field_tag "shown", "1", form: "scanner_sitting_form", id: nil %>
   <% cards = selection.kind == :cards %>
   <div class="c-scanpane__rowwrap" role="group" aria-label="<%= cards ? "Possible cards" : "Printings" %>">
     <%= tag.ul class: "c-scanpane__row", tabindex: 0,

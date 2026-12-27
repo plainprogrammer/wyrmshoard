@@ -10,11 +10,31 @@ module MTG::Collecting
   SPECIAL_FINISHES = %w[foil etched].freeze
   FINISH_ORDER = %w[nonfoil foil etched].freeze
 
+  # code => [name, markup tag, the code printed on a collector line], in the order of `MTG::Scryfall::Source::LANGUAGES`,
+  # which is the order they are listed in (spec 163). Phyrexian has no markup tag; a language with no printed code is one
+  # the collector line parser doesn't read.
+  LANGUAGE_TABLE = {
+    "en" => [ "English", "en", "EN" ], "es" => [ "Spanish", "es", "ES" ], "fr" => [ "French", "fr", "FR" ],
+    "de" => [ "German", "de", "DE" ], "it" => [ "Italian", "it", "IT" ], "pt" => [ "Portuguese", "pt", "PT" ],
+    "ja" => [ "Japanese", "ja", "JP" ], "ko" => [ "Korean", "ko", "KO" ], "ru" => [ "Russian", "ru", "RU" ],
+    "zhs" => [ "Simplified Chinese", "zh-Hans", "CS" ], "zht" => [ "Traditional Chinese", "zh-Hant", "CT" ],
+    "he" => [ "Hebrew", "he", nil ], "la" => [ "Latin", "la", nil ], "grc" => [ "Ancient Greek", "grc", nil ],
+    "ar" => [ "Arabic", "ar", nil ], "sa" => [ "Sanskrit", "sa", nil ], "ph" => [ "Phyrexian", nil, nil ],
+    "qya" => [ "Quenya", "qya", nil ]
+  }.freeze
+  # The codes printed on a collector line, to the catalog's: the one table `MTG::CollectorLine` reads them from.
+  PRINTED_LANGUAGES = LANGUAGE_TABLE.filter_map { |code, (_, _, printed)| [ printed, code ] if printed }.to_h.freeze
+
   def self.category_name = CATEGORY_NAME
   def self.conditions = CONDITIONS
   def self.special_finishes = SPECIAL_FINISHES
   def self.finish_order = FINISH_ORDER
   def self.finish_label(finish) = finish.to_s.humanize
+
+  # The languages' names and markup tags (spec 163; the contract is `Catalog.collecting`'s).
+  #
+  # @return [Hash{String => Array(String, String)}] code => [name, markup tag or nil], in listing order
+  def self.languages = LANGUAGE_TABLE.transform_values { |row| row.first(2) }
 
   # The finishes one printing comes in (the contract is `Catalog.collecting`'s). Loads the printing's extension record when
   # the entry has none yet, one query.

@@ -2,8 +2,11 @@
 # one first, 20 at a time, for "All printings" from a possible-cards row and "Show 20 more". The same partial the reading's answer
 # renders, so the camera and the scanner stay on the page. Params: card (the identity's external key), key (the reading key),
 # set, number, finish_hint, artwork (as the reading's candidates carry them), match (the printing that goes first), band (its
-# band state, a closed list), limit and current (the printing to centre).
+# band state, a closed list), read (the language the collector line read, a code the collectible knows), limit and current (the
+# printing to centre). The sitting's language is read from the sitting, never from the request (spec 163, Interface Contracts).
 class Scanner::PrintingsController < ApplicationController
+  include ScannerSitting
+
   # A GET, but its add buttons would file into the collection the session works in now, so it is checked as a write is
   # (spec 123 decision 7).
   drawn_for_reads :index
@@ -19,8 +22,10 @@ class Scanner::PrintingsController < ApplicationController
     return head(:not_found) unless match
 
     Catalog::Entry.preload_extensions([ match ])
+    read = params[:read].to_s.presence_in(Catalog.collecting_for(MTG::Reading::COLLECTIBLE_TYPE).languages.keys)
     @selection = Scanner::Selection.for_card(identity:, match:, state: params[:band], key:, set: params[:set].to_s.presence, number: params[:number].to_s.presence,
-      finish_hint: params[:finish_hint].to_s.presence, artwork:, limit: params[:limit], current: params[:current].to_s.presence)
+      finish_hint: params[:finish_hint].to_s.presence, artwork:, limit: params[:limit], current: params[:current].to_s.presence,
+      language: member_sitting&.language, read:)
   end
 
   private

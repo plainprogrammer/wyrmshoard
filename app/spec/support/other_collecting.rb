@@ -15,6 +15,9 @@ module OtherCollecting
   # No finishes in any order: this vocabulary's collectible has none.
   def self.finish_order = []
 
+  # It names no language (spec 163).
+  def self.languages = {}
+
   # No card of this vocabulary's collectible comes in a finish.
   def self.finishes_across(_identity) = []
 

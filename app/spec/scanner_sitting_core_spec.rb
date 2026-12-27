@@ -8,12 +8,12 @@ require "rails_helper"
 RSpec.describe "The scanner sitting's code" do
   let(:files) do
     Rails.root.glob("{app/models/scanner/sitting{,_entry}.rb,app/views/scanners/_{sitting,sitting_entry,picker,sitting_bar,count,added_line,added_action,destination_sheet,list_sheet}.html.erb," \
-      "app/helpers/scanners_helper.rb,app/models/scanner/selection.rb," \
+      "app/helpers/scanners_helper.rb,app/models/scanner/{selection,languages,other_printings}.rb," \
       "app/views/scanners/_{selection,item,more_item,panel,more_panel,band_content,add_buttons}.html.erb}")
   end
 
   it "covers every file of the feature" do
-    expect(files.size).to eq(20)
+    expect(files.size).to eq(22)
   end
 
   it "never names a collectible type or a source" do
