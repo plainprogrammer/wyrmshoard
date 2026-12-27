@@ -20,3 +20,6 @@ Task T4: complete — commits 7f13e156..7f13e156 — tests: bin/ci fast 7513 exa
 Ruling: Spec 1.0.3, a read printing already in the sitting's language and not retired is kept with its evidence band, searchable or not — a token or art card read by its collector line would otherwise say there is no English printing of an English card — a PATCH and a few lines in OtherPrintings#offer to undo
 Task T5: complete — commits 6352a742..6352a742 — tests: scanner spec set 394 examples, 0 failures
 Task T6: complete — commits fa9e7622..fa9e7622 — tests: bin/ci fast 7550 examples over four workers, 0 failures, 1 pending; four scanner system specs 95 examples, 0 failures
+Task T7: complete — commits 8a55c5ce..8a55c5ce — tests: 6 system examples, 0 failures; scanner system specs 164, 0 failures
+Task T8: complete — commits 565b5bc1..565b5bc1 — tests: documents, verified by reading; bin/ci fast 7556 examples, 0 failures, 1 pending
+Finding: a token or art card read by its collector line shows add buttons the add refuses, issue #623, predating this branch — deferred
