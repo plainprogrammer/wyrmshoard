@@ -13,3 +13,6 @@ Ruling: the users table with the Plan column keeps its narrow layout up to 959px
 Ruling: T4, the documents, is written in this session and not by an implementer — it is one task and needs the area docs already read here — rework of prose if wrong
 Ruling: the implementation review is recorded in verification.md and no evidence.md or coverage gate is used — the brief and .claude/rules/documentation.md say so and the project declares no coverage command — a later reviewer may want evidence.md
 Ruling: spec/requests/hosted_mode_spec.rb gets a comment-only edit — the spec's verification plan says the file stays green, and its comment had become untrue — none
+Fix: M1 — the plan page's plain-paragraph rule scoped to p:not([class]), it outranked the move pages' hints in every mode — system example read 15px before, 262 examples of the affected files, 0 failures after
+Phase: execute — complete — 2026-12-26
+Phase: review — complete — 2026-12-26
