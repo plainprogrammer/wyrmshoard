@@ -15,7 +15,7 @@ class Catalog::RefreshRun < ApplicationRecord
   COUNTS = %i[seen inserted updated retired restored malformed].freeze
   STAGES = %w[download sync retire index].freeze
   # The stages from which a run may have changed the catalog: a failed run that reached one may have written or retired
-  # rows, and one that stopped in download wrote none (.holds?).
+  # rows, and one that stopped in download wrote none (.current?).
   WRITING_STAGES = %w[sync retire index].freeze
   ALREADY_RUNNING = "already running".freeze
   # Another job for the type waits in the queue to run again (a rate limit, issue #78): it will do the work, and asking
@@ -82,7 +82,7 @@ class Catalog::RefreshRun < ApplicationRecord
   # @param languages [String] the sorted language set, comma-joined, as a run stores it
   # @return [Boolean]
   # @see file:catalog-operations.md
-  def self.holds?(collectible_type, source_version:, languages:)
+  def self.current?(collectible_type, source_version:, languages:)
     runs = for_type(collectible_type)
     last = runs.applied.or(runs.failed.where(stage: WRITING_STAGES)).order(finished_at: :desc, id: :desc).first
     last.present? && last.applied? && last.source_version == source_version && last.languages == languages
