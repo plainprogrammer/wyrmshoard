@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.4
+**Version:** 1.0.5
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
 **Branch:** `163-sitting-language`
@@ -126,6 +126,8 @@ An add always adds the printing its button was drawn for, whatever the sitting's
 - The twin takes the evidence's success band. Neither a line with no language read nor the art says anything about language, so an English card in a Japanese pile is offered as Japanese with no warning; the top bar and the code tag are what show it.
 - A printing that exists only in the sitting's language is found by its collector line only when the language code is read too, as today.
 - After the language is changed in another tab or device, "Show 20 more" or "All printings" draws the row in the new language while this page's top bar still shows the old code, until the page is loaded again.
+- A selection says that it shows, not which language it was drawn in. A result drawn in Japanese stays, with no "Scan the card again.", when another tab or device sets English and this page then sets English; its code tag and the after-add line still name Japanese.
+- A token or art card read in another language than the sitting's is said to have no printing in the sitting's, even where the catalog holds one, because only searchable printings are chosen from a language. Its add is refused today ([#623](https://github.com/plainprogrammer/wyrmshoard/issues/623)).
 
 ## User Stories
 
@@ -308,3 +310,4 @@ Each in part, and only while a sitting has a language, except where said:
 | 1.0.2 | 2026-12-26 | `GET /scanner/printings`: the guess state goes to the first-in-language printing, not to the read printing offered with no printing (wording) |
 | 1.0.3 | 2026-12-26 | Terms: a read printing already in the sitting's language is kept, searchable or not, so an English token or art card read by its collector line is not said to have no English printing |
 | 1.0.4 | 2026-12-26 | Supersedes: names spec 088 AC-5.2, the layout departure accepted at Gate B |
+| 1.0.5 | 2026-12-26 | Accepted limits: two the implementation review found (a result drawn before a change made elsewhere; a token or art card with a printing in the language that is not searchable) |
