@@ -1,7 +1,7 @@
 # A named group of accounts (spec 090, ADR 0030). It starts as one user's, others come in by joining
 # (`Household::Joining`, spec 120) and go by leaving or being removed (`Household::Leaving`, spec 122), and a manager of it
-# renames it ({.rename_by}, spec 143). It is the household's, not the collector's, so it is never scoped through
-# `Current.account` and no request names one.
+# renames it ({.rename_by}, spec 143). It stores the key of its plan (spec 162), read through {#plan} and {#limits}. It is
+# the household's, not the collector's, so it is never scoped through `Current.account` and no request names one.
 class Household < ApplicationRecord
   include DisplayName
 
@@ -20,6 +20,10 @@ class Household < ApplicationRecord
   has_many :users, through: :memberships
   has_many :accounts, dependent: nil # likewise, so a delete can never reach an account and, through its cascades, a collection
   has_one :invitation, class_name: "Household::Invitation", dependent: :delete # a code goes with its household (spec 120)
+
+  # Only when it changes: a stored key this version's registry lacks must not stop another change to the household
+  # (spec 162 decision 7).
+  validates :plan_key, inclusion: { in: Household::Plan::ALL.map(&:key) }, if: :plan_key_changed?
 
   before_destroy :refuse_while_held, prepend: true
 
@@ -54,6 +58,21 @@ class Household < ApplicationRecord
       end
     end
   end
+
+  # The plan the household is on: its stored key, looked up in the registry. It asks the mode at each call (spec 162
+  # decision 8), and makes no query on a loaded household.
+  #
+  # @return [Household::Plan, nil] nil with hosted mode off, where there are no plans, and for a key this version's
+  #   registry lacks
+  def plan
+    Household::Plan.find(plan_key) if Hosted.on?
+  end
+
+  # The limits that apply to the household now: what anything that limits it asks. No query on a loaded household.
+  #
+  # @return [Household::Plan::Limits] {Household::Plan::UNLIMITED} whenever {#plan} is nil, so that an unknown key never
+  #   refuses a household anything (spec 162 decision 7)
+  def limits = plan&.limits || Household::Plan::UNLIMITED
 
   # The household collection: its account of kind shared (spec 123 decision 1). Read from the database at each call.
   #

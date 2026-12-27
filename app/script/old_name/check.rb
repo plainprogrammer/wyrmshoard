@@ -76,6 +76,8 @@ module OldName
       reason: "the examples that an old backup restores and an old temporary is removed (decision 12)"),
     Exclusion.new(path: "spec/factories/accounts.rb", pattern: /"Collector #\{n\}"/, reason: "a person's name (decision 10)"),
     Exclusion.new(path: "spec/migrations/backfill_households_spec.rb", pattern: /"Collector #\{i\}"/, reason: "a person's name (decision 10)"),
+    Exclusion.new(path: "app/models/household/plan.rb", pattern: /"Collector(?: Plus)?"/, reason: "a plan's name (spec 162 decision 12)"),
+    Exclusion.new(path: "spec/models/household/plan_spec.rb", pattern: /"Collector(?: Plus)?"/, reason: "a plan's name (spec 162 decision 12)"),
     Exclusion.new(path: "spec/system/card_page_spec.rb", pattern: /Collector Showcase/, reason: "a card set's name (decision 10)"),
     Exclusion.new(path: "spec/tasks/wyrms_hoard_rake_spec.rb", pattern: /collector:user/,
       reason: "the example that proves the old command is gone (AC-3.4)"),
