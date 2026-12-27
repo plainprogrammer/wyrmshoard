@@ -7,9 +7,9 @@ import { sayFailure, unanswered } from "scanner/answers"
 // One refused with a client error that isn't the app's stream (a forgery token that no longer matches) keeps the reading too,
 // but asks for a reload, since the page's token would be refused again (#612). "Scan again", a photo or "All printings" can
 // take the button off the page while its answer is on the way, and Turbo then dispatches on the document element, so the
-// answer is listened for on the document and known by its address. An add is never said not to have happened once a try
-// for the same reading may have saved it: a rescan has a new key, which would add a second copy.
-// The selection frame's links ("All printings", "Show 20 more") that fail say so in the pane's region and leave the row as it was
+// answer is listened for on the document and known by its address. A refused retry doesn't say the card wasn't added once
+// an earlier try for the same reading may have saved it: a rescan has a new key, which would add a second copy.
+// The selection frame's links ("All printings", "Show 20 more") that fail say so (`sayFailure`) and leave the row as it was
 // (spec 088 AC-3.11); `remember` notes which link was used, since a failed frame request does not say.
 const ADD_FAILED = "That card wasn't added. Check your connection, then tap its add button again."
 const ADD_REFUSED = "That card wasn't added. Reload the page, then scan it again."

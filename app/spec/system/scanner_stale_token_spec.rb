@@ -210,6 +210,20 @@ RSpec.describe "The scanner's forms when the app doesn't answer", type: :system 
       expect_no_reload
     end
 
+    it "leaves no Undo of another add beside a sentence on that line", :aggregate_failures do
+      add_card
+      add_card
+      expect(page).to have_css("#scanner_added_action button", text: "Undo")
+      open_sitting_list
+      make_the_token_stale
+      hold_posts
+      within("dialog#scanner_list_sheet") { all(".c-scanner__undo button").last.click }
+      find("dialog[open]").send_keys(:escape)
+      held(:release)
+      expect(page).to have_css("#scanner_added_text", text: "That add wasn't undone.")
+      expect(page).to have_no_css("#scanner_added_action button")
+    end
+
     it "says that an add was refused after Scan again took its button away", :aggregate_failures do
       read_card
       make_the_token_stale

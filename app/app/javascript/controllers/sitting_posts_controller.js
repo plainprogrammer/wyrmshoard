@@ -46,6 +46,6 @@ export default class extends Controller {
 
   say(form, failure) {
     this.failedForm = form
-    sayFailure(SENTENCES[this.kindOf(form)][failure])
+    sayFailure(SENTENCES[this.kindOf(form)][failure], form)
   }
 }
