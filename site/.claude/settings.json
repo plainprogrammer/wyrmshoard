@@ -8,7 +8,11 @@
       "Bash(git commit -n*)",
       "Bash(git commit * -n*)",
       "Bash(git push *--no-verify*)",
-      "Bash(git *hooksPath*)"
+      "Bash(git *hooksPath *)",
+      "Bash(git *hooksPath=*)",
+      "Bash(git *hooksPath\" *)",
+      "Bash(git *hooksPath' *)",
+      "Bash(git *unset*hooksPath*)"
     ],
     "deny": [
       "Read(//**/config/master.key)",
