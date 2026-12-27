@@ -1235,6 +1235,13 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
   .c-runlog__run p > a { display:inline-flex; align-items:center; min-height:var(--touch-floor); }
 }
 
+/* ---------- Household plan (spec 162) ---------- */
+/* The plan page's choices: each radio's label is the plan's name and, muted, what it allows. */
+.c-household .c-pick .is-muted { color:var(--ink-muted); }
+/* The sentence about an unknown stored key stands in the form, so it takes the form's gap and not a paragraph's margins. */
+.c-household .c-form > p { margin:0; font:400 15px/22px var(--font-sans); }
+@media (pointer: coarse) { .c-household .c-pick .c-check { min-height:var(--touch-floor); } }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

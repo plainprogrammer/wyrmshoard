@@ -86,6 +86,17 @@ module HouseholdsHelper
       "#{copies == 1 ? "It stays" : "They stay"} marked as borrowed until someone marks #{them(copies)} returned."
   end
 
+  # What a plan allows, for the plan page's choices (spec 162 AC-1.3): the member limit and the entry limit, and no
+  # price or AI quota.
+  #
+  # @param limits [Household::Plan::Limits] of a plan of the registry
+  # @return [String]
+  def plan_limits_sentence(limits)
+    members = limits.members == 1 ? "1 member" : "up to #{counted(limits.members, "member")}"
+    entries = limits.entries ? "#{number_with_delimiter(limits.entries)} different catalog entries" : "unlimited catalog entries"
+    "#{members}, #{entries}"
+  end
+
   # What a manager is told before they make a member a manager (spec 130 decision 4, ruling P2): what a manager can do,
   # that the reader can't take the role back, and since when the member was in, which tells two members with one name apart.
   #

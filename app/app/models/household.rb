@@ -59,6 +59,43 @@ class Household < ApplicationRecord
     end
   end
 
+  # Sets the plan of the household +user+ is in (spec 162 AC-1.6, AC-1.7), with the membership read in the transaction
+  # that writes and past the query cache: a user who has left the household the page was drawn for changes neither one.
+  # Writes the plan key and `updated_at` of that one household, and nothing when the key is the one it had or is refused.
+  # No caller names a household: it is the one the user is in when this runs.
+  #
+  # @param user [User]
+  # @param plan_key [Object] as sent; only a key of {Household::Plan::ALL} is taken, the stored one judged like any other
+  # @param stamp [Object] as sent; must be the {#plan_stamp} of the user's household
+  # @return [Household, nil] nil, with nothing written, when the user has no membership or the stamp is not that
+  #   household's; else the household, with the sentence on `errors[:plan_key]` when the key is refused
+  # @raise [ActiveRecord::ActiveRecordError] when the write fails, with nothing changed
+  def self.set_plan_of(user, plan_key:, stamp:)
+    ActiveRecord::Base.uncached do
+      transaction do
+        household = Membership.find_by(user_id: user.id)&.household
+        next unless household && stamp.is_a?(String) && ActiveSupport::SecurityUtils.secure_compare(stamp, household.plan_stamp)
+
+        if Household::Plan.find(plan_key)
+          household.update(plan_key:)
+        else
+          household.errors.add(:plan_key, "Choose a plan.")
+        end
+        household
+      end
+    end
+  end
+
+  # The opaque text the plan page's form carries, as `household_stamp`, for the household it was drawn for (spec 162): a
+  # form drawn for a household the user has since left matches no other. The same household always gives the same text,
+  # and it shows no id. Its key is its own, so no crossing's stamp ({Household::Crossing.stamp}) passes for it. Reads
+  # and writes nothing.
+  #
+  # @return [String] 64 hex digits
+  def plan_stamp
+    OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key("household/plan"), id.to_s)
+  end
+
   # The plan the household is on: its stored key, looked up in the registry. It asks the mode at each call (spec 162
   # decision 8), and makes no query on a loaded household.
   #
