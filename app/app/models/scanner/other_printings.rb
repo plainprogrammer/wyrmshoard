@@ -24,14 +24,16 @@ class Scanner::OtherPrintings
     @entries ||= newest_first.each_with_index.sort_by { |entry, index| [ group(entry), index ] }.map(&:first)
   end
 
-  # The printing the scanner offers in place of a read one, in the object's language (spec 163 decision 3): the printing
-  # itself when it is one of these (a retired one is not), else the newest with its set and number, else the first of
-  # `entries`, else, with none in the language, the printing itself. No query beyond the one read of `entries`.
+  # The printing the scanner offers in place of a read one, in the object's language (spec 163 decision 3): the read
+  # printing itself when it is already in the language and not retired, searchable or not, because a token or an art card
+  # can be read by its collector line and must not be said to have no printing in its own language (spec 163 Terms); else
+  # the newest of `entries` with its set and number, else the first of `entries`, else, with none in the language, the read
+  # printing itself. No query beyond the one read of `entries`.
   #
   # @param entry [Catalog::Entry] a printing of the card
   # @return [Array(Catalog::Entry, Symbol)] the printing and :twin, :first (not the read one's twin) or :none
   def offer(entry)
-    if newest_first.any? { it.id == entry.id }
+    if entry.language == @language && !entry.retired?
       [ entry, :twin ]
     elsif (twin = newest_first.find { it.catalog_set_id == entry.catalog_set_id && it.number == entry.number })
       [ twin, :twin ]

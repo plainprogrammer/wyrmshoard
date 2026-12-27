@@ -18,9 +18,9 @@ RSpec.describe Scanner::Selection, type: :model do
     { "lea" => Date.new(1993, 8, 5), "m10" => Date.new(2009, 7, 17), "2x2" => Date.new(2022, 7, 8), "mom" => Date.new(2023, 4, 21) }.fetch(code, Date.new(2020, 1, 1))
   end
 
-  def printing(code, number, language = "en", identity: self.identity)
+  def printing(code, number, language = "en", identity: self.identity, kind: "card")
     set = Catalog::Set.find_by(code:) || create(:catalog_set, code:, name: code.upcase, released_on: released(code))
-    create(:mtg_printing, entry: create(:catalog_entry, identity:, name: identity.name, set:, number:, language:)).entry
+    create(:mtg_printing, entry: create(:catalog_entry, identity:, name: identity.name, set:, number:, language:, kind:)).entry
   end
 
   def candidate(entry, evidence = %i[collector_line], **rest)
@@ -98,6 +98,60 @@ RSpec.describe Scanner::Selection, type: :model do
       expect([ selection.total, selection.match, selection.state ]).to eq([ 3, m10_en, :guess ])
       expect(selection.link_params).to include(match: m10_en.external_key, band: :guess)
       expect(selection.items.first.band).to warning("No Japanese printing of this card.")
+    end
+  end
+
+  # A token is not searchable, yet its collector line reads it (spec 163 Terms: its own twin, searchable or not).
+  describe "a read printing that is not searchable, already in the sitting's language" do
+    def soldier = @soldier ||= create(:catalog_identity, name: "Soldier")
+    def token = @token ||= printing("tmom", "3", identity: soldier, kind: "token")
+    def helix = @helix ||= printing("mom", "7", identity: create(:catalog_identity, name: "Lightning Helix"))
+
+    def of_token(language) = answer(candidate(token), language:, read: "en", set: "tmom", number: "3")
+
+    # A real reading never ranks a collector-line candidate behind an unsure one; the selection takes what it is given.
+    def among_cards(language) = answer(candidate(helix, %i[name]), candidate(token, name_rank: 1), language:, read: "en")
+
+    it "keeps its evidence band and rank in a printings row, with no note", :aggregate_failures do
+      selection = of_token("en")
+      expect(entries(selection)).to eq([ token ])
+      expect([ selection.kind, selection.state, selection.items.first.rank ]).to eq([ :printings, :collector_line, 1 ])
+      expect(selection.items.first.band.sentence).to eq("Matched by its collector line")
+    end
+
+    it "goes first, ahead of the card's searchable printings in the language", :aggregate_failures do
+      other = printing("m10", "20", identity: soldier)
+      selection = of_token("en")
+      expect(entries(selection)).to eq([ token, other ])
+      expect([ selection.match, selection.state, selection.items.first.rank ]).to eq([ token, :collector_line, 1 ])
+    end
+
+    it "keeps its evidence and rank in a row of possible cards, with no note", :aggregate_failures do
+      printing("m10", "20", identity: soldier)
+      selection = among_cards("en")
+      item = selection.items.last
+      expect([ selection.kind, item.entry, item.rank, item.state, item.notes ]).to eq([ :cards, token, 2, :collector_line, [] ])
+    end
+
+    it "still says there is no printing in a language it lacks", :aggregate_failures do
+      expect(of_token("de").items.first.band).to warning("No German printing of this card.")
+      expect(among_cards("de").items.last.notes).to eq([ "No German printing of this card.", "Read as English, not German." ])
+    end
+
+    describe "once retired" do
+      before { token.update!(retired_at: 1.day.ago) }
+
+      def card = described_class.for_card(identity: soldier, match: token, state: "collector_line", key:, language: "en")
+
+      it "is not its own twin, with no other printing" do
+        expect(card.items.first.band).to warning("No English printing of this card.")
+      end
+
+      it "is not its own twin, with a searchable one to offer instead", :aggregate_failures do
+        other = printing("m10", "20", identity: soldier)
+        expect(entries(card)).to eq([ other ])
+        expect(card.state).to eq(:guess)
+      end
     end
   end
 
