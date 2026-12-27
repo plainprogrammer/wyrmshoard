@@ -5,3 +5,5 @@ Ruling: Gate A approved by the coordinator under the maintainer delegation, D3-D
 Phase: specify — complete — 2026-12-27
 Phase: plan — started — 2026-12-27
 Ruling: Execution mode Native — the tasks are sequential on the same views, routes and guard lists, built by Sonnet implementers 2 to 4 at a time as the brief sets — slower than parallel waves, no other cost
+Ruling: plan review by Opus, two rounds — 3 blocking, 6 major and the minors of round 1 taken; round 2 found nothing open — a wrong trace shows at the failing test of its task
+Phase: plan — complete — 2026-12-27
