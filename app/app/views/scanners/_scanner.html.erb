@@ -10,7 +10,7 @@
      card_reader_kind_value: Current.account.kind,
      card_reader_art_index_url_value: (scanner_art_index_path(art[:name]) if art), card_reader_art_settings_value: (art[:settings].to_json if art),
      camera_framing_value: framing,
-     action: "camera:ready->card-reader#cameraReady camera:stopped->card-reader#cameraStopped camera:unavailable->card-reader#cameraUnavailable scan-shell:changed->card-reader#shellChanged turbo:before-fetch-response->sitting-posts#inspect turbo:fetch-request-error->sitting-posts#errored" } %>
+     action: "camera:ready->card-reader#cameraReady camera:stopped->card-reader#cameraStopped camera:unavailable->card-reader#cameraUnavailable scan-shell:changed->card-reader#shellChanged turbo:before-fetch-response->sitting-posts#inspect turbo:fetch-request-error->sitting-posts#errored turbo:submit-end->sitting-posts#refocus" } %>
 <%# Measurement mode's controller sits on the shell, so the top bar's button, the bottom bar's Retake and the sheet's panel are
     all its targets (spec 157). The collector's scanner names none of it (AC-4.1). %>
 <% if measurement
@@ -61,7 +61,7 @@
         <%= link_to "Sign in", new_session_path, class: "c-btn c-btn--primary", data: { card_reader_target: "signIn", turbo: false }, hidden: true %>
       </div>
       <div id="scanner_result" class="c-scanpane__result" data-card-reader-target="result" data-scan-shell-target="result" data-controller="scanner-reading"
-           data-action="turbo:submit-start->scanner-reading#lock turbo:submit-end->scanner-reading#unlock turbo:before-fetch-response->scanner-reading#inspect turbo:frame-missing->scanner-reading#printingsMissing turbo:fetch-request-error->scanner-reading#printingsErrored turbo:frame-load->scanner-reading#printingsLoaded"></div>
+           data-action="turbo:submit-start->scanner-reading#lock turbo:submit-end->scanner-reading#unlock turbo:before-fetch-response@document->scanner-reading#inspect turbo:frame-missing->scanner-reading#printingsMissing turbo:fetch-request-error@document->scanner-reading#errored turbo:frame-load->scanner-reading#printingsLoaded"></div>
     </div>
   </div>
   <div class="c-scan__bottom<%= " c-scan__bottom--measure" if measurement %>">

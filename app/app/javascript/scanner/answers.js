@@ -8,7 +8,18 @@ export function unanswered(fetchResponse) {
   return fetchResponse.clientError ? "refused" : "unknown"
 }
 
-// A sentence as a live region holds it.
-export function statusMessage(text, { alert = false } = {}) {
-  return Object.assign(document.createElement("p"), { className: `c-status__message${alert ? " c-status__message--alert" : ""}`, textContent: text })
+// Says a failure's sentence where it can be seen and heard when it arrives, which may not be where the tap was: in the
+// open sheet (a modal makes the rest of the page inert), else in the pane while a result shows, else on the after-add line
+// over the camera. A child of the pane marked `data-pane-keep` (measurement mode's note) stays. Returns the paragraph in a
+// region, or nothing on the line.
+export function sayFailure(sentence) {
+  const sheet = document.querySelector("dialog[open] [data-sheet-status]")
+  const region = sheet || document.querySelector(".c-scan--result #status")
+  if (!region) {
+    document.getElementById("scanner_added_text").textContent = sentence
+    return null
+  }
+  const paragraph = Object.assign(document.createElement("p"), { className: "c-status__message c-status__message--alert", textContent: sentence })
+  region.replaceChildren(...[ ...region.children ].filter((child) => child.hasAttribute("data-pane-keep")), paragraph)
+  return paragraph
 }

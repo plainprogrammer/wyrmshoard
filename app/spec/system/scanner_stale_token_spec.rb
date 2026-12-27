@@ -63,6 +63,22 @@ RSpec.describe "The scanner's forms when the app doesn't answer", type: :system 
     JS
   end
 
+  # Holds the next POST until window.__release() sends it on, or window.__drop() fails it as a lost connection would.
+  def hold_posts
+    page.execute_script(<<~JS)
+      const send = window.fetch
+      window.__unheld = send
+      window.__marker ||= "still here"
+      window.fetch = (url, options = {}) => String(options.method).toUpperCase() !== "POST" ? send(url, options)
+        : new Promise((resolve, reject) => { window.__release = () => resolve(send(url, options)); window.__drop = () => reject(new TypeError("offline")) })
+    JS
+  end
+
+  def held(action)
+    eventually("typeof window.__release === 'function'")
+    page.execute_script("window.__#{action}()")
+  end
+
   def choose_near_mint
     show_synthetic_card
     open_destination
@@ -105,6 +121,7 @@ RSpec.describe "The scanner's forms when the app doesn't answer", type: :system 
       click_on "Set"
       expect(page).to have_css(destination_status, text: "That wasn't set. Reload the page and set it again.")
       expect(page).to have_select("Condition", selected: "Near mint (NM)")
+      expect(page.evaluate_script("document.activeElement.value")).to eq("Set")
       expect_no_reload
       expect(user.account.scanner_sitting).to be_nil
     end
@@ -156,6 +173,78 @@ RSpec.describe "The scanner's forms when the app doesn't answer", type: :system 
         expect_no_reload
       end
     end
+  end
+
+  context "with a page the app didn't send at 200" do
+    it "says that an add may have failed and hands the buttons back", :aggregate_failures do
+      read_card
+      page.execute_script("const send = window.fetch; window.fetch = (url, options = {}) => String(options.method).toUpperCase() !== 'POST' ? send(url, options) : Promise.resolve(new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }))")
+      find(foil_button).click
+      expect(page).to have_css("#status", text: "That card wasn't added. Check your connection, then tap its add button again.")
+      expect(page).to have_css("#{foil_button}:not([disabled])")
+    end
+  end
+
+  # The answer can arrive after the collector has moved on; the sentence is then said where they are.
+  context "when the collector has moved on before the answer" do
+    it "says that Set failed on the line over the camera, once its sheet is closed", :aggregate_failures do
+      choose_near_mint
+      make_the_token_stale
+      hold_posts
+      click_on "Set"
+      find("dialog[open]").send_keys(:escape)
+      held(:release)
+      expect(page).to have_css("#scanner_added_text", text: "That wasn't set. Reload the page and set it again.")
+      expect_no_reload
+    end
+
+    it "says that an Undo from the list failed on the line over the camera, once its sheet is closed", :aggregate_failures do
+      add_card
+      open_sitting_list
+      make_the_token_stale
+      hold_posts
+      undo_in_sheet
+      find("dialog[open]").send_keys(:escape)
+      held(:release)
+      expect(page).to have_css("#scanner_added_text", text: "That add wasn't undone. Reload the page and try again.")
+      expect_no_reload
+    end
+
+    it "says that an add was refused after Scan again took its button away", :aggregate_failures do
+      read_card
+      make_the_token_stale
+      hold_posts
+      find(foil_button).click
+      click_on "Scan again"
+      held(:release)
+      expect(page).to have_css("#scanner_added_text", text: "That card wasn't added. Reload the page, then scan it again.")
+      expect_no_reload
+      expect(user.account.lots).to be_empty
+    end
+
+    it "asks for a check before a rescan when the connection drops after Scan again", :aggregate_failures do
+      read_card
+      hold_posts
+      find(foil_button).click
+      click_on "Scan again"
+      held(:drop)
+      expect(page).to have_css("#scanner_added_text", text: "That card may not have been added. Check your list before you scan it again.")
+      expect_no_reload
+    end
+  end
+
+  # An add can be saved and its answer lost; a refusal of the retry then speaks for the retry alone.
+  it "doesn't say a card wasn't added when an earlier tap for the same reading may have saved it", :aggregate_failures do
+    read_card
+    hold_posts
+    find(foil_button).click
+    held(:drop)
+    expect(page).to have_css("#status", text: "That card wasn't added. Check your connection")
+    page.execute_script("window.fetch = window.__unheld")
+    make_the_token_stale
+    find(foil_button).click
+    expect(page).to have_css("#status", text: "That card may not have been added. Reload the page, then check your list before you scan it again.")
+    expect_no_reload
   end
 
   # The answers that already worked, which saying a failure must not take over (#612).
