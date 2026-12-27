@@ -62,8 +62,8 @@ RSpec.describe "Design system: the deck builder", type: :system do
   end
 
   # The parts of a build screen whose Considering holds `body` and whose other zones hold `rest`.
-  def shell_parts(body = placeholder_rows(12), action: "", deck: "Atraxa counters", place: "Bulk box 2", rest: zone_empty("Main"), **screen)
-    { appbar: build_appbar(deck:, sub: "Building · Commander"), bar: build_bar(action:, place:),
+  def shell_parts(body = placeholder_rows(12), action: "", card: "", deck: "Atraxa counters", place: "Bulk box 2", rest: zone_empty("Main"), **screen)
+    { appbar: build_appbar(deck:, sub: "Building · Commander"), bar: build_bar(action:, card:, place:),
       main: build_screen(deck:, place:, zones: sample_zones(body, rest:), current: "considering", **screen) }
   end
 
@@ -457,6 +457,165 @@ RSpec.describe "Design system: the deck builder", type: :system do
         add_style(".c-buildgrid { grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)) }")
         first, second = tile_places
         expect(second[1]).to be > first[1]
+      end
+    end
+  end
+
+  describe "the One card view" do
+    let(:sage) { { name: "Evolution Sage", set: "WAR · 159" } }
+
+    # A build screen in the One card view: the head, the compact count, the tabs, the tools, the card and its buttons.
+    def card_screen(action: "", stepper: nil, **card)
+      body = one_card(**sage, tags: topull_tag(1), where: "1 free in Binder 2 · card 12 of 48", **card)
+      shell_parts(body, action:, card: card_actions(sage[:name], sage[:set], stepper:), mods: "c-build--one",
+        tools: build_tools(pressed: "One card"), summary: build_summary(compact: true))
+    end
+
+    # The parts that have to be seen together: those on the page, then the buttons in the foot bar.
+    def current_card = ".c-onecard__item.is-current .c-onecard__media"
+    def page_parts = [ current_card, *%w[prev next name meta where].map { ".c-onecard__#{it}" } ]
+    def bar_parts = [ ".c-buildbar__card > :first-child", ".c-buildbar__card > :last-child" ]
+
+    # The parts not wholly in view: a part of the page between the count block and the foot bar, a button of the bar above
+    # the tab bar.
+    def out_of_view
+      evaluate(<<~JS)
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect()
+        const within = (selector, top, bottom) => {
+          const at = rect(selector)
+          return at.width > 0 && at.left >= 0 && at.right <= window.innerWidth && at.top >= top && at.bottom <= bottom
+        }
+        const under = rect(".c-build__side").bottom, bar = rect(".c-buildbar").top, tabs = rect(".c-tabbar").top
+        return [...#{page_parts.to_json}.filter((s) => !within(s, under, bar)), ...#{bar_parts.to_json}.filter((s) => !within(s, bar, tabs))]
+      JS
+    end
+
+    # How much of each neighbour's width the row shows.
+    def neighbours_shown
+      evaluate(<<~JS)
+        const row = document.querySelector(".c-onecard__row").getBoundingClientRect()
+        return [...document.querySelectorAll(".c-onecard__item:not(.is-current) .c-onecard__media")].map((el) => {
+          const at = el.getBoundingClientRect()
+          return Math.round(Math.min(at.right, row.right) - Math.max(at.left, row.left))
+        })
+      JS
+    end
+
+    # Scrolls until the card is just under the count block, or as far as the page goes.
+    def bring_card_up
+      page.execute_script(<<~JS)
+        const media = document.querySelector(#{current_card.to_json}).getBoundingClientRect()
+        window.scrollBy(0, media.top - document.querySelector(".c-build__side").getBoundingClientRect().bottom - 8)
+      JS
+    end
+
+    # How far the current card's centre is from its row's.
+    def off_centre
+      card, row = [ ".c-onecard__item.is-current", ".c-onecard__row" ].map { box(it) }
+      ((card["left"] + card["right"]) - (row["left"] + row["right"])).abs / 2
+    end
+
+    it "shows the card, its neighbours, its buttons and position at once", :aggregate_failures do
+      in_build(390, 844, **card_screen) do
+        expect(out_of_view).to eq([])
+        expect(neighbours_shown).to all(be_between(20, box(current_card)["width"] - 1))
+        expect(find(".c-onecard__where").text).to eq("1 free in Binder 2 · card 12 of 48")
+      end
+    end
+
+    [ [ 360, 640, "" ], [ 390, 844, "Cut Evolution Sage to Bulk box 2." ] ].each do |viewport, height, action|
+      it "fits them together at #{viewport} by #{height} once the card is under the count block", :aggregate_failures do
+        in_build(viewport, height, **card_screen(action:)) do
+          bring_card_up
+          expect(out_of_view).to eq([])
+          expect(box(current_card)["width"]).to be >= 140
+          expect(page_fits_sideways?).to be(true)
+        end
+      end
+    end
+
+    it "can fail: a card too big for the screen cannot be seen with its buttons" do
+      in_build(360, 640, **card_screen) do
+        add_style(".c-onecard { --onecard-card:300px }")
+        bring_card_up
+        expect(out_of_view).not_to be_empty
+      end
+    end
+
+    it "gives the card way to the screen: 220px at most, smaller on a short one, never under 140px" do
+      widths = [ [ 390, 960 ], [ 390, 844 ], [ 390, 700 ] ].map do |viewport, height|
+        in_build(viewport, height, **card_screen) { box(current_card)["width"].round }
+      end
+      expect(widths).to eq([ 220, 203, 140 ])
+    end
+
+    { "with a card either side" => {}, "at the first card" => { before: nil } }.each do |how, card|
+      it "does not scroll the card row as served, the card centred #{how}", :aggregate_failures do
+        in_build(360, 640, **card_screen(**card)) do
+          expect(computed(".c-onecard__row", "overflow-x", "scroll-snap-type")).to eq(%w[hidden none])
+          expect(off_centre).to be <= 1
+        end
+      end
+    end
+
+    it "draws a disabled button in place of the link at an end", :aggregate_failures do
+      in_build(360, 640, **card_screen(before: nil)) do
+        expect(page).to have_css("button.c-onecard__prev[disabled][aria-label='Previous card']")
+        expect(page).to have_css("a.c-onecard__next[aria-label='Next card']")
+        expect(shown(".c-onecard__item--none")).to eq(1)
+        expect(computed(".c-onecard__item--none", "visibility")).to eq([ "hidden" ])
+      end
+    end
+
+    it "snaps one card at a time once script turns scrolling on", :aggregate_failures do
+      in_build(360, 640, **card_screen(swipe: true)) do
+        expect(computed(".c-onecard__row", "scroll-snap-type", "overscroll-behavior-x", "scroll-behavior", "overflow-x"))
+          .to eq([ "x mandatory", "contain", "auto", "auto" ])
+        expect(computed(".c-onecard__item", "scroll-snap-align", "scroll-snap-stop")).to eq(%w[center always])
+      end
+    end
+
+    it "can bring the first and the last card to the middle once it scrolls", :aggregate_failures do
+      in_build(360, 640, **card_screen(swipe: true)) do
+        row = "document.querySelector('.c-onecard__row')"
+        { 0 => "first", "#{row}.scrollWidth" => "last" }.each do |left, which|
+          page.execute_script("#{row}.scrollLeft = #{left}")
+          card, holder = [ ".c-onecard__item:#{which}-child", ".c-onecard__row" ].map { box(it) }
+          expect(card["left"] + card["right"]).to be_within(2).of(holder["left"] + holder["right"])
+        end
+      end
+    end
+
+    it "keeps the bar's buttons on one line with a stepper at 360px", :aggregate_failures do
+      in_build(360, 640, **card_screen(stepper: "9,999")) do
+        middles = evaluate("return [...document.querySelectorAll('.c-buildbar__card > *')].map((el) => { const at = el.getBoundingClientRect(); return (at.top + at.bottom) / 2 })")
+        expect([ middles.size, middles.uniq.size ]).to eq([ 3, 1 ])
+        expect(overflowing(".c-buildbar__card")).to eq([])
+        expect(box(".c-buildbar__card > :first-child")["width"]).to be > 60
+      end
+    end
+
+    it "lets the two buttons share the bar on a phone", :aggregate_failures do
+      in_build(360, 640, **card_screen) do
+        cut, move = [ ":first-child", ":last-child" ].map { box(".c-buildbar__card > #{it}") }
+        expect(move["right"] - cut["left"]).to eq(box(".c-buildbar__card")["width"] - 32)
+      end
+    end
+
+    it "keeps the two buttons a button's width, centred, from 640px", :aggregate_failures do
+      in_build(1280, 800, **card_screen) do
+        cut, move, holder = [ " > :first-child", " > :last-child", "" ].map { box(".c-buildbar__card#{it}") }
+        expect([ cut["width"], move["width"] ]).to all(be <= 224)
+        expect(cut["left"] + move["right"]).to be_within(1).of(holder["left"] + holder["right"])
+      end
+    end
+
+    it "stands the card in the column beside the panel from 992px", :aggregate_failures do
+      in_build(1280, 800, **card_screen) do
+        expect(off_centre).to be <= 1
+        expect(box(".c-onecard")["right"]).to be <= box(".c-build__side")["left"]
+        expect(page_fits_sideways?).to be(true)
+        expect(overflowing(".c-onecard__caption")).to eq([])
       end
     end
   end

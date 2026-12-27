@@ -14,11 +14,15 @@ module DeckBuilderMarkup
     c-buildrow__actions c-buildrow__move c-buildrow__long c-buildrow__short c-stepper c-stepper__count
     c-buildfind c-buildfind__zone c-buildfind__deck c-buildgrid c-buildtile c-buildtile__media c-buildtile__name c-buildtile__meta
     c-buildtile__actions
+    c-onecard c-onecard--swipe c-onecard__row c-onecard__item c-onecard__item--none c-onecard__media c-onecard__caption
+    c-onecard__prev c-onecard__next c-onecard__text c-onecard__name c-onecard__meta c-onecard__where
   ].freeze
 
   # The icons the markup draws, as the previews write them.
   BACK_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
     %(stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>)
+  NEXT_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
+    %(stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>)
   PLUS_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
     %(stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>)
 
@@ -326,6 +330,44 @@ module DeckBuilderMarkup
   # @return [String] the `ul.c-buildgrid`
   def card_grid(tiles) = %(<ul class="c-buildgrid">#{Array(tiles).join}</ul>)
 
+  # The One card view's content (`OneCard`): the card between its neighbours, then Previous, the name, set, tags and
+  # position, and Next. The row does not scroll until the building feature's script turns `c-onecard--swipe` on, so until
+  # then Previous and Next are links to the neighbouring card, each a disabled button at its end.
+  #
+  # @param name [String] the card's name
+  # @param set [String] its set and number
+  # @param tags [String] the plan, proxy and borrowed tags, or ""
+  # @param where [String] the position, after where a free copy is when there is one ("card 12 of 48")
+  # @param before [String, nil] the name of the card before, or nil at the start
+  # @param after [String, nil] the name of the card after, or nil at the end
+  # @param zone [String] the name of the zone on screen
+  # @param swipe [Boolean] whether script has turned scrolling on
+  # @return [String] the `div.c-onecard`
+  def one_card(name:, set:, tags:, where:, before: "Eternal Witness", after: "Doubling Season", zone: "Considering", swipe: false)
+    current = %(<li class="c-onecard__item is-current">#{card_face(name)}</li>)
+    <<~HTML
+      <div class="c-onecard#{" c-onecard--swipe" if swipe}">
+        <ul class="c-onecard__row" aria-label="Cards in #{zone}">#{neighbour(before)}#{current}#{neighbour(after)}</ul>
+        <div class="c-onecard__caption">
+          #{card_step("prev", "Previous card", BACK_ICON, at_end: before.nil?)}
+          <div class="c-onecard__text"><h3 class="c-onecard__name">#{name}</h3><p class="c-onecard__meta"><span>#{set}</span> #{tags}</p><p class="c-onecard__where">#{where}</p></div>
+          #{card_step("next", "Next card", NEXT_ICON, at_end: after.nil?)}
+        </div>
+      </div>
+    HTML
+  end
+
+  # The buttons for the card on screen in One card, which {#build_bar} takes as `card:`.
+  #
+  # @param name [String] the card's name
+  # @param set [String] its set and number
+  # @param stepper [Integer, String, nil] the count of a several-copies format, or nil for a one-copy format
+  # @return [String] Cut, the stepper and the move button
+  def card_actions(name, set, stepper: nil)
+    move = %(<button type="button" class="c-btn c-btn--primary">To Main#{of_card(name, set)}</button>)
+    [ cut_button(name, set), (stepper(name, set, stepper) if stepper), move ].compact.join
+  end
+
   # The count of one card in a zone with a button either side, for a format that allows several copies (`BuildRow`).
   #
   # @param name [String] the card's name
@@ -384,6 +426,22 @@ module DeckBuilderMarkup
   end
 
   private
+
+  def card_face(name) = %(<div class="c-tile__media c-onecard__media"><span class="c-tile__missing">#{name}</span></div>)
+
+  # A card beside the one on screen: seen, and out of reach. At an end its place stays, empty, so the card stays centred.
+  def neighbour(name)
+    return %(<li class="c-onecard__item c-onecard__item--none" aria-hidden="true" inert></li>) unless name
+
+    %(<li class="c-onecard__item" aria-hidden="true" inert>#{card_face(name)}</li>)
+  end
+
+  def card_step(way, label, icon, at_end:)
+    css = "c-btn c-btn--secondary c-btn--icon c-onecard__#{way}"
+    return %(<button type="button" class="#{css}" aria-label="#{label}" disabled>#{icon}</button>) if at_end
+
+    %(<a class="#{css}" href="#" aria-label="#{label}">#{icon}</a>)
+  end
 
   def find_form(css, label) = %(<form class="#{css}"><label class="c-input"><input type="search" aria-label="#{label}" placeholder="#{label}"></label></form>)
 

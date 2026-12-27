@@ -1452,6 +1452,39 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 /* A column is a box with no side padding of its own; the tiles stand off its edges. */
 @container page (min-width: 992px) { .c-buildgrid { padding:var(--space-3); } }
 
+/* ---------- One card (spec 164): the card between its neighbours, Previous and Next beside its name ---------- */
+/* The card gives way to a short screen, so its buttons are in view with it: 220px at most, never under 140px. The 560px is
+   what stands around the card on a phone. The row does not scroll until script adds the swipe modifier, so a swipe can
+   never leave the buttons on another card; then it snaps one card at a time and keeps the swipe to itself, with no smooth
+   scrolling. Its padding holds the current card's outline. */
+.c-onecard { --onecard-card:clamp(140px, calc((100dvh - 560px) * 0.716), 220px); }
+.c-onecard__row { display:flex; justify-content:center; gap:var(--space-3); overflow:hidden; list-style:none; margin:0; padding:var(--space-2) 0; }
+.c-onecard__item { flex:0 0 var(--onecard-card); box-sizing:border-box; opacity:.45; }
+.c-onecard__item.is-current { opacity:1; }
+.c-onecard__item.is-current .c-onecard__media { outline:3px solid var(--brand); outline-offset:3px; }
+.c-onecard__item--none { visibility:hidden; }
+.c-onecard--swipe .c-onecard__row { justify-content:flex-start; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain;
+  padding-inline:calc(50% - var(--onecard-card) / 2); }
+.c-onecard--swipe .c-onecard__item { scroll-snap-align:center; scroll-snap-stop:always; }
+.c-onecard__caption { display:flex; align-items:center; gap:var(--space-2); }
+.c-onecard__text { flex:1; min-width:0; text-align:center; }
+.c-onecard__name, .c-onecard__meta, .c-onecard__where { margin:0; overflow-wrap:anywhere; }
+.c-onecard__name { font:600 18px/24px var(--font-sans); color:var(--ink); }
+.c-onecard__meta { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:var(--space-1) var(--space-2);
+  font:400 12px/16px var(--font-mono); color:var(--ink-muted); }
+.c-onecard__where { font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+/* The bar's buttons stay on one line, the stepper at its own width and the others sharing the rest. */
+.c-buildbar__card { flex-wrap:nowrap; }
+.c-buildbar__card > .c-btn { flex:1 1 auto; }
+.c-buildbar__card > .c-stepper { flex:none; }
+/* Where the bar is as wide as a desk's screen, a button that shared all of it would be hundreds of pixels long. */
+@media (min-width: 640px) {
+  .c-buildbar__card { justify-content:center; }
+  .c-buildbar__card > .c-btn { box-sizing:border-box; flex:0 1 14rem; }
+}
+/* A column is a box with no side padding of its own. */
+@container page (min-width: 992px) { .c-onecard__caption { padding:0 var(--space-3) var(--space-3); } }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations
