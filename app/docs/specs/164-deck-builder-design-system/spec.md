@@ -8,6 +8,7 @@
 **Depends on:** spec 060 (the deck components), spec 080 (the reduced-motion block), spec 113 (households and their words), spec 142 (borrowed copies)
 **Branch:** `164-deck-builder-design-system`
 **Issue:** [#347](https://github.com/plainprogrammer/Collector/issues/347)
+**Plan:** retired in `81aa0a285742e2e2606ea2e5664aa4bab669c0e9`; read it with `git show 81aa0a285742e2e2606ea2e5664aa4bab669c0e9^:./docs/specs/164-deck-builder-design-system/plan.md`
 **Frozen:** the current rules are in the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---

@@ -8,6 +8,7 @@
 **Branch:** `163-sitting-language`
 **Issue:** [#58](https://github.com/plainprogrammer/wyrmshoard/issues/58) (roadmap item 21c)
 **Area docs that change:** [scanner](../../architecture/scanner.md); the design system's [Scanner](../../design-system/components/Scanner.md) and [StatusBand](../../design-system/components/StatusBand.md)
+**Plan:** retired in `1698db4b0732270ea93a231c3b0004e3e47ff69e`; read it with `git show 1698db4b0732270ea93a231c3b0004e3e47ff69e^:./docs/specs/163-sitting-language/plan.md`
 **Frozen:** the current rules are in [`scanner.md`](../../architecture/scanner.md), [`catalog-core.md`](../../architecture/catalog-core.md) and [`catalog-operations.md`](../../architecture/catalog-operations.md) (whole spec); see the [specs index](../README.md)
 
 ---

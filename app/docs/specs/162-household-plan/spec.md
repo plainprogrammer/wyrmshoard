@@ -8,6 +8,7 @@
 **Branch:** `162-household-plan`
 **Issue:** [#393](https://github.com/plainprogrammer/wyrmshoard/issues/393), hosted lane
 **Depends on:** [spec 102](../102-hosted-mode-setting/spec.md) (hosted mode, `Hosted.on?`), [spec 090](../090-every-user-has-a-household/spec.md) and [ADR 0030](../../adr/0030-a-household-is-a-group-of-accounts.md) (households), [spec 131](../131-households-on-admin-users/spec.md) (households on the admin users page), the [households and hosted service design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 1, 6, 17, 18, "Plans", "Limits")
+**Plan:** retired in `1e3c0d54df3783d117b38736e6fe95c04787e53e`; read it with `git show 1e3c0d54df3783d117b38736e6fe95c04787e53e^:./docs/specs/162-household-plan/plan.md`
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
 
 ---
