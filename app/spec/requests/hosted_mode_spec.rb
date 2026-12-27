@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Spec 102 AC-3.1: nothing reads Hosted.on? yet, so an instance answers the same with the mode on and off. A smoke
-# guard that later specs replace with their own mode examples.
+# Spec 102 AC-3.1: a smoke guard that signing in and the health check answer the same with the mode on and off. What the
+# mode does change has its own examples beside each feature (spec 119's price history, spec 162's plan pages).
 RSpec.describe "Hosted mode", type: :request do
   before { create(:user) }
 

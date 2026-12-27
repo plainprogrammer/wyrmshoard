@@ -1,4 +1,6 @@
 <% content_for :title, "Users and sign-up · Wyrm's Hoard" %>
+<%# Spec 162 AC-1.1, AC-4.1: plans exist only when hosted; with the mode off the page holds nothing of them. %>
+<% hosted = Hosted.on? %>
 <%= render "layouts/appbar", section: nil %>
 <main class="c-main">
   <div class="c-pagehead">
@@ -14,24 +16,30 @@
   </section>
 
   <div class="c-collection">
-    <table class="c-table c-admin__table c-admin__users">
-      <thead><tr><th>Name</th><th class="is-opt">Email</th><th class="is-opt">Role</th><th class="is-opt">Household</th><th class="is-num">Copies</th><th><span class="c-sr">Actions</span></th></tr></thead>
+    <table class="c-table c-admin__table c-admin__users<%= " c-admin__users--plans" if hosted %>">
+      <thead><tr><th>Name</th><th class="is-opt">Email</th><th class="is-opt">Role</th><th class="is-opt">Household</th><% if hosted %><th class="is-opt">Plan</th><% end %><th class="is-num">Copies</th><th><span class="c-sr">Actions</span></th></tr></thead>
       <tbody>
         <% @users.each do |user| %>
           <%# "Member" is a household's role (spec 113 ruling 7), so a user without the admin flag is a "User". %>
           <% role = user.admin? ? "Admin" : "User" %>
           <% alone = @household_sizes[user.membership.household_id] == 1 %>
           <tr>
-            <td><div><%= user.name %><span class="c-table__sub"><%= user.email_address %> · <%= role %> · <%= user.membership.household.name %><%= " · only member" if alone %></span></div></td>
+            <td><div><%= user.name %><span class="c-table__sub"><%= user.email_address %> · <%= role %> · <%= user.membership.household.name %><%= " · only member" if alone %><%= " · #{plan_name(user.membership.household)} plan" if hosted %></span></div></td>
             <td class="is-opt is-data"><%= user.email_address %></td>
             <td class="is-opt c-admin__role"><%= role %></td>
             <td class="is-opt"><%= user.membership.household.name %><% if alone %> <span class="is-muted">· only member</span><% end %></td>
+            <% if hosted %>
+              <td class="is-opt"><%= plan_name(user.membership.household) %></td>
+            <% end %>
             <td class="is-num"><%= number_with_delimiter(@copies.fetch(user.account_id, 0)) %></td>
             <td class="c-table__actions">
               <details class="c-menu" data-controller="menu">
                 <summary class="c-btn c-btn--ghost c-btn--sm c-btn--icon" aria-label="Actions for <%= user.name %>"><%= render "icons/more" %></summary>
                 <div class="c-menu__list">
                   <%= link_to "Edit", edit_admin_user_path(user), class: "c-menu__item" %>
+                  <% if hosted %>
+                    <%= link_to "Change plan…", edit_admin_user_plan_path(user), class: "c-menu__item" %>
+                  <% end %>
                   <% unless user == Current.user %>
                     <div class="c-menu__sep"></div>
                     <%= link_to "Delete…", new_admin_user_deletion_path(user), class: "c-menu__item c-menu__item--danger" %>

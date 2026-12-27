@@ -368,8 +368,12 @@ not a collector's or an admin's: no page changes it, and no account or household
 
 Without it, which is how you self-host, the instance has no plans, no limits and no billing: every household is
 unlimited, no billing page exists, and nothing a self-hosted instance does is held back. Leave it off unless you run a
-hosted service, because later releases apply plans and limits to an instance that has it on. Today it turns on nothing:
-an instance behaves the same with it on or off.
+hosted service, because later releases apply the plans' limits to an instance that has it on.
+
+With it on, every household is on a plan, Free until an admin sets another. The "Users and sign-up" page shows the plan
+of each user's household, and "Change plan…" in a user's row sets it for the whole household; the page it opens says
+what each plan allows. Nothing is limited or billed yet, and only an admin sees a plan. Turning the setting off and on
+again changes no household's stored plan.
 
 A hosted service also opens the catalog, since Scryfall's terms ask that its data be publicly accessible (see
 [Open catalog](#open-catalog)); the two settings are separate, and this one doesn't set the other.
