@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.3
+**Version:** 1.0.4
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
 **Branch:** `163-sitting-language`
@@ -297,6 +297,7 @@ Each in part, and only while a sitting has a language, except where said:
 - Spec 042 decision 3: the words of the list sheet's title, its empty line and "Set"'s answer.
 - Spec 082 decisions 7, 9 and 12: the destination's forms, the sheet's fields and the after-add line.
 - Spec 088 decisions 2, 3, 10 and 15: the band states, the row's printings (which were English), the panel's details line and the frame's parameters.
+- Spec 088 AC-5.2: the details line of a possible card wraps, so the not-sure pane's images are shorter and its body can scroll. At 360 × 640 with both notes the add buttons need a scroll (`verification.md`).
 
 ## Changelog
 
@@ -306,3 +307,4 @@ Each in part, and only while a sitting has a language, except where said:
 | 1.0.1 | 2026-12-26 | Decision 8 and `PATCH /scanner/sitting`: the drop and "Scan the card again." apply while a selection shows, which the selection reports as `shown`; decision 8 and AC-1.2 disagreed for a change with no result on screen |
 | 1.0.2 | 2026-12-26 | `GET /scanner/printings`: the guess state goes to the first-in-language printing, not to the read printing offered with no printing (wording) |
 | 1.0.3 | 2026-12-26 | Terms: a read printing already in the sitting's language is kept, searchable or not, so an English token or art card read by its collector line is not said to have no English printing |
+| 1.0.4 | 2026-12-26 | Supersedes: names spec 088 AC-5.2, the layout departure accepted at Gate B |

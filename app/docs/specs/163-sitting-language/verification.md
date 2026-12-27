@@ -43,4 +43,4 @@ Measured on the not-sure pane, images' height and how far the pane's body scroll
 | 390 × 844 | 288px, 0 | 266px, 0 | 218px, 0 |
 | 360 × 640 | 122px, 0 | 96px, 2px | 96px, 50px |
 
-The details line is 72px with a language and 44px without one. AC-5.2 asks for 278px or 288px images at 390 × 844, and 122px with no scrolling in the pane at 360 × 640; with a language set neither holds. Spec 163's "Supersedes" list doesn't name AC-5.2. With no language set the pane is unchanged.
+The details line is 72px with a language and 44px without one. AC-5.2 asks for 278px or 288px images at 390 × 844, and 122px with no scrolling in the pane at 360 × 640; with a language set neither holds. Spec 163 supersedes AC-5.2 while a language is set; the wrap was accepted at Gate B (2026-12-26). With no language set the pane is unchanged.
