@@ -10,8 +10,8 @@
 ## Global Constraints
 
 - Every command runs from `app/`. One test run at a time in this worktree. Targeted specs: `bin/rspec <files>`; checks: `bin/ci checks` (expected: every step passes). A full `bin/ci` needs a system-suite slot from the coordinator.
-- Hosted mode is asked only through `Hosted.on?`, at run time: never in a class body, initializer or at route-draw time. Specs use `:hosted`, `hosted: false` or `in_both_hosted_modes` and never set the configuration key.
-- The capitalised words `Collector` and `Collector Plus` appear only in `app/models/household/plan.rb` and `spec/models/household/plan_spec.rb`. Everywhere else under `app/` (comments, other specs' names and examples, `CLAUDE.md`, CSS) say the key (`collector`, `collector_plus`) or read `Household::Plan.find("collector").name`.
+- Hosted mode is asked only through `Hosted.on?`, at run time: never in a class body, initializer or at route-draw time. Specs use `:hosted`, `hosted: false` or `in_both_hosted_modes` and never set the configuration key; the two examples that compare both modes in one example stub `Hosted.on?` (T1, AC-3.4; T3, AC-1.11).
+- The capitalised words `Collector` and `Collector Plus` appear only in `app/models/household/plan.rb` and `spec/models/household/plan_spec.rb`. Everywhere else under `app/` (comments, other specs' names and examples, `CLAUDE.md`, CSS) say the key (`collector`, `collector_plus`) or read `Household::Plan.find("collector").name`. In the two excused files they appear only as double-quoted literals, `"Collector"` and `"Collector Plus"`: no `%w[]`, no single quotes, and no bare name in a comment, YARD line or example description.
 - Registry: keys `free`, `collector`, `family`, `collector_plus`, `family_plus`; members 1, 1, 6, 1, 6; entries 500 then `nil` ×4; AI quota 0, 0, 0, `nil`, `nil`. No price.
 - Nothing is refused, warned about or counted (#394). No page a collector sees names a plan.
 - An admin sees no collection contents. A request names a user, never a household id.
@@ -37,6 +37,7 @@
 - Create: `db/migrate/20261226130000_add_plan_key_to_households.rb`
 - Create: `spec/migrations/add_plan_key_to_households_spec.rb`
 - Modify: `db/schema.rb` (by `bin/rails db:migrate`; the diff is the column and the version only)
+- Modify: `spec/migrations/create_households_and_memberships_spec.rb`, which this column would otherwise break, and which would then leave the test database without it: append `2026_12_26_130000` to `versions` (and say in its comment that the plan column comes down with the table it is on), add `plan_key` to the end of the expected `households` column names, and add `Household.reset_column_information` beside `Account.reset_column_information` in the `around`
 - Modify: `script/upgrade/seeds/next.rb` (after Grace's invitation: `grace.membership.household.update!(plan_key: "family")`, with a comment that it makes the next release's upgrade proof carry the column)
 
 **Interfaces:**
@@ -127,7 +128,7 @@ RSpec.describe AddPlanKeyToHouseholds, :backup, :committed, type: :model do
 end
 ```
 
-Steps: write the spec, see it fail (no migration file); add the migration; `bin/rails db:migrate`; `bin/rspec spec/migrations/add_plan_key_to_households_spec.rb spec/script/upgrade/seeds_spec.rb` passes. **Mutation check:** change `down` to `remove_column :households, :plan_key`, run the spec, see it fail on `household_invitations`, restore, and record the failure in `verification.md`. Commit: `feat(162): give every household a plan key`.
+Steps: write the spec, see it fail (no migration file); add the migration; `bin/rails db:migrate`; `bin/rspec spec/migrations spec/script/upgrade/seeds_spec.rb` passes. **Mutation check:** change `down` to `remove_column :households, :plan_key`, run the spec, see it fail on `household_invitations`, restore, and record the failure in `verification.md`. Commit: `feat(162): give every household a plan key`.
 
 ## Wave 1: The registry and the reading
 
@@ -158,9 +159,11 @@ Steps: write the spec, see it fail (no migration file); add the migration; `bin/
 - "lets a household with an unknown key be renamed" (AC-2.4): `update(name: "New")` returns true and the key stays "gold".
 - "refuses a change to a key the registry lacks" (AC-2.6): `update(plan_key: "gold")`, `update(plan_key: nil)` return false; the stored key is unchanged.
 - "reads plan and limits with no query and no request" (AC-2.5, `:hosted`): on a loaded household `count_queries { household.plan; household.limits }` is 0 (WebMock blocks any request).
-- "keeps the stored key across a switch of the mode" (AC-3.4): `plan_key: "family"`; inside one example tagged `:hosted` read Family's limits; in a `hosted: false` example the same stored row reads UNLIMITED; `updated_at` and `plan_key` unchanged by reading.
+- "keeps the stored key across a switch of the mode" (AC-3.4): one example with `plan_key: "family"` and `allow(Hosted).to receive(:on?).and_return(true)`, then `false`, then `true`: Family's limits, `UNLIMITED`, Family's limits; `plan_key` and `updated_at` unchanged.
 
-**Steps:** specs red (`uninitialized constant Household::Plan`), implement, `bin/rspec spec/models/household spec/models/household_spec.rb spec/script/old_name/check_spec.rb spec/hosted_reads_spec.rb`, then `ruby script/old_name/check.rb` passes. Commit: `feat(162): add the plan registry`.
+The reading's spec file describes a string with `type: :model` (as `spec/models/collection_import/round_trip_spec.rb` does), not `Household`, for `RSpec/SpecFilePathFormat`; so does T2's.
+
+**Steps:** specs red (`uninitialized constant Household::Plan`), implement, then `git add` the new files (the old-name check reads tracked files, and an exclusion that matches none of them fails as stale), then `bin/rspec spec/models/household spec/models/household_spec.rb spec/script/old_name/check_spec.rb spec/hosted_reads_spec.rb` and `ruby script/old_name/check.rb`, both passing. Commit: `feat(162): add the plan registry`.
 
 **Implements:** FR-1, FR-2 | **Satisfies:** AC-2.1, AC-2.2, AC-2.3, AC-2.4, AC-2.5, AC-2.6, AC-3.4
 **Depends on:** T0
@@ -172,7 +175,7 @@ Steps: write the spec, see it fail (no migration file); add the migration; `bin/
 
 **Files:**
 - Create: `app/controllers/admin/users/plans_controller.rb`, `app/views/admin/users/plans/edit.html.erb`, `spec/models/household/plan_change_spec.rb`, `spec/requests/admin/users_plans_spec.rb`
-- Modify: `config/routes.rb`, `app/models/household.rb`, `app/helpers/households_helper.rb`, `spec/requests/drawn_for_spec.rb` (add `Admin::Users::PlansController` to the list of unchecked controllers, in sorted order)
+- Modify: `config/routes.rb`, `app/models/household.rb`, `app/helpers/households_helper.rb`, `app/assets/stylesheets/wyrms_hoard/additions.css`, `spec/requests/drawn_for_spec.rb` (add `Admin::Users::PlansController` to the list of unchecked controllers, in sorted order), `spec/routing/routes_spec.rb` (the user administration routes) and `spec/requests/drawn_for_forms_spec.rb` (the plan page among the admin paths, in a `:hosted` example)
 
 **Interfaces:**
 - Consumes: T1's `Household#plan`, `Household::Plan.find`, `Household::Plan::ALL`; `HouseholdsHelper#members_list(members)`.
@@ -182,7 +185,8 @@ Steps: write the spec, see it fail (no migration file); add the migration; `bin/
   - Routes, inside `resources :users` of the `admin` namespace, wrapped in `constraints(->(_request) { Hosted.on? }) do … end`: `resource :plan, only: %i[edit update], module: :users` (helpers `edit_admin_user_plan_path(user)`, `admin_user_plan_path(user)`)
   - `HouseholdsHelper#plan_limits_sentence(limits) -> String`: "1 member, 500 different catalog entries", "1 member, unlimited catalog entries", "up to 6 members, unlimited catalog entries" (numbers through `number_with_delimiter`)
 - Controller: `include AdminOnly`; `before_action` sets `User.find(params[:user_id])`; `edit` sets `@household = @user.membership.household`; `update` calls `set_plan_of(@user, plan_key: params[:plan_key], stamp: params[:household_stamp])`: nil → 303 to `edit_admin_user_plan_path(@user)` with the stale alert; errors → render `:edit`, 422; else 303 to `admin_users_path` with the changed notice.
-- View: `main.c-main.c-page.c-household`; `c-pagehead` with `h1` "Change plan" and a stats line "<household name> · <members_list>", members ordered by membership `created_at`, `id`; `form_with url: admin_user_plan_path(@user), method: :patch, class: "c-form"` holding hidden `household_stamp`; the unknown-key sentence when `@household.plan` is nil; `fieldset.c-choices` with legend "Plan" (class `c-field__label`), one `label.c-check` per plan: `radio_button_tag :plan_key, plan.key, plan == @household.plan, required: true`, the name, then `span.is-muted` "· <limits sentence>"; the error under the fieldset with `render "shared/field_errors", messages:, id: "plan-error"` inside a `c-field--invalid` wrapper; "Save" (`c-btn c-btn--primary`) and "Cancel" (`c-btn c-btn--secondary`) to `admin_users_path`. `appbar` and `tabbar` with `section: nil`; title "Change plan · Wyrm's Hoard". No price, no AI quota, no count, place, deck, wish or card.
+- View: `main.c-main.c-page.c-household`; `c-pagehead` with `h1` "Change plan" and a stats line "<household name> · <members_list>", members ordered by membership `created_at`, `id`; `form_with url: admin_user_plan_path(@user), method: :patch, class: "c-form"` holding hidden `household_stamp`; the unknown-key sentence when `@household.plan` is nil; `fieldset.c-choices.c-pick` with legend "Plan" (class `c-field__label`), one `label.c-check` per plan: `radio_button_tag :plan_key, plan.key, plan == @household.plan, required: true`, the name, then `span.is-muted` "· <limits sentence>"; the error wired as `app/views/deck_additions/new.html.erb` wires its radios: `aria-describedby: field_error_describedby("plan-error", messages)` and `c-field--invalid` on the fieldset, with `render "shared/field_errors", messages:, id: "plan-error"` inside it; "Save" (`c-btn c-btn--primary`) and "Cancel" (`c-btn c-btn--secondary`) to `admin_users_path`. `appbar` and `tabbar` with `section: nil`; title "Change plan · Wyrm's Hoard". No price, no AI quota, no count, place, deck, wish or card.
+- CSS: a "Household plan (spec 162)" block in `additions.css`, before the reduced-motion block (which stays last): `.c-household .c-pick .is-muted { color:var(--ink-muted); }` and, under `@media (pointer: coarse)`, `.c-household .c-pick .c-check { min-height:var(--touch-floor); }` (design system: every touch target at least 44px).
 
 **Test cases:** (request spec; `:hosted` unless said)
 - "shows the household, its members and the five plans with the stored one chosen" (AC-1.3): Ada, Sam, Noor; from Sam's page: stats line "Ada's household · Ada, Sam and Noor", five radios in registry order with their limit sentences, `free` checked; `main` has no "$" and no "quota".
@@ -200,9 +204,9 @@ Steps: write the spec, see it fail (no migration file); add the migration; `bin/
 - "takes a plan key from no other write" (AC-3.5): `plan_key: "family"` (top level and nested) sent with `PATCH household_path` (rename), `POST household_membership_path` (join), `POST registration_path` (sign-up, sign-up open), `POST admin_users_path` and `PATCH admin_user_path` → every household's key still `free`.
 - "gives every new household Free" (AC-3.2, `in_both_hosted_modes`): sign-up, admin create, `User::Command.call`, a leave and a removal (`Household::Leaving`) → new households' `plan_key` is `free`; the household left keeps `family`.
 - "takes the joined household's plan, and Free on leaving" (AC-3.3, `:hosted`): `set` family on the joiner-to-be and `collector_plus` on the owner's; after joining, `limits` are collector_plus's; after leaving, `free`.
-- Model spec: `set_plan_of` returns nil for a stale stamp and a user with no membership; reads the membership past the query cache (inside `ActiveRecord::Base.cache`, move the user, then call with the old stamp → nil).
+- Model spec: `set_plan_of` returns nil for a stale stamp and for a user with no membership. "sets nothing for a user moved since the membership was read" (tagged `:backup, :committed`, in the shape of the `rename_by` examples in `spec/models/household_spec.rb`): inside `ActiveRecord::Base.cache`, read the membership, move it with `sqlite(instance_database) { it.execute("UPDATE memberships SET household_id = ? WHERE user_id = ?", …) }` (a write through Active Record would clear the cache and prove nothing), then call with the old stamp → nil.
 
-**Steps:** specs red (routing error), implement, `bin/rspec spec/requests/admin spec/models/household spec/requests/drawn_for_spec.rb spec/requests/households_reads_spec.rb spec/hosted_reads_spec.rb`. Commit: `feat(162): let an admin set a household's plan`.
+**Steps:** specs red (routing error), implement, `bin/rspec spec/requests/admin spec/models/household spec/requests/drawn_for_spec.rb spec/requests/drawn_for_forms_spec.rb spec/routing spec/requests/households_reads_spec.rb spec/design_system_files_spec.rb spec/hosted_reads_spec.rb`. Commit: `feat(162): let an admin set a household's plan`.
 
 **Implements:** FR-3, FR-2 | **Satisfies:** AC-1.3 to AC-1.10, AC-1.13 (plan page), AC-3.2, AC-3.3, AC-3.5, AC-4.2
 **Depends on:** T1
@@ -223,16 +227,17 @@ Steps: write the spec, see it fail (no migration file); add the migration; `bin/
 
 **Test cases:**
 - "names each user's plan" (AC-1.1, `:hosted`): households on `free` and `family`: the "Plan" cells and the sub lines' endings; the headers are Name, Email, Role, Household, Plan, Copies, Actions.
-- "offers Change plan on every row, the admin's included" (AC-1.2, `:hosted`).
+- "offers Change plan on every row, the admin's included" (AC-1.2, AC-1.3, `:hosted`): each row's link is `edit_admin_user_plan_path` of that row's user.
+- "shows a changed plan on every member's row" (AC-1.4, `:hosted`): a household of three, PATCH `family` from one member's page, then the users page shows Family on all three rows.
 - "shows Unknown for a key the registry lacks" (AC-1.13, `:hosted`): cell "Unknown", sub line "Unknown plan".
-- "shows no plan with hosted mode off" (AC-4.1, `hosted: false`): stored `family` and "gold": no "Plan" header, no "Change plan", no plan name in `main`.
-- "runs no more queries for plans, however many households" (AC-1.11, `in_both_hosted_modes`): `count_queries` for one household and for four households of several is equal; and the hosted count equals the not-hosted count for the same data (one example that reads both is not possible across tags, so assert each mode's count against the same literal measured in the spec's `hosted: false` run).
+- "shows no plan with hosted mode off" (AC-4.1, `hosted: false`): stored `family` and "gold", every user named in the example (the factory's default names would match a plan name): no "Plan" header, no "Change plan", no plan name in `main`.
+- "runs no more queries for plans, however many households" (AC-1.11): one GET first (it makes the instance's settings row); `count_queries` for one household and for four households of several is equal with `Hosted.on?` stubbed true, and equal to the count with it stubbed false.
 - "says nothing of a plan in an export or on the household page" (AC-4.3, `in_both_hosted_modes`): with `family_plus` stored, the own export, the household collection's export and `GET /household` include neither `plan_key`, `family_plus` nor the plan's name.
 - System (`:hosted`, AC-1.12): names of 100 characters; `open_in_narrow_frame` fits for the users page at 360, 375, 700, 900, 1000, 1280 and the plan page at 360, 375; at 360 each radio label's name and limits are visible.
 
 **Steps:** specs red (no "Plan" header), implement, `bin/rspec spec/requests/admin spec/system/admin_users_plans_spec.rb spec/system/admin_users_households_spec.rb spec/system/narrow_admin_pages_spec.rb spec/design_system_files_spec.rb`. If a word breaks or the page scrolls between 900 and 1100px, give the hosted table a modifier class `c-admin__users--plans` and widen only its narrow-layout container range; say which in the commit body. `AdminUsers.md` gains the Plan column, the row action and the plan page's markup. Commit: `feat(162): show each household's plan on the users page`.
 
-**Implements:** FR-3 | **Satisfies:** AC-1.1, AC-1.2, AC-1.11, AC-1.12, AC-1.13, AC-4.1, AC-4.3
+**Implements:** FR-3 | **Satisfies:** AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-1.11, AC-1.12, AC-1.13, AC-4.1, AC-4.3
 **Depends on:** T2
 **Wave:** 3
 
