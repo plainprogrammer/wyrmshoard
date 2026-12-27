@@ -166,6 +166,68 @@ RSpec.describe Catalog::Refresh, type: :model do
     it "never skips a manual run" do
       expect(refresh(trigger: "manual")).to be_applied
     end
+
+    it "applies a scheduled run when a language was removed and added back at the same version (#630)", :aggregate_failures do
+      source.entries = [ entry_record("a"), entry_record("ja-1", language: "ja") ]
+      source.languages_result = %w[en ja]
+      refresh
+      source.languages_result = [ "en" ]
+      refresh
+      source.languages_result = %w[en ja]
+
+      run = refresh(trigger: "scheduled")
+
+      expect(run).to have_attributes(status: "applied", languages: "en,ja", restored_count: 1)
+      expect(Catalog::Entry.find_by(external_key: "ja-1")).not_to be_retired
+    end
+
+    it "applies a scheduled run after a run that failed once it had retired a language's entries (#630)", :aggregate_failures do
+      source.entries = [ entry_record("a"), entry_record("ja-1", language: "ja") ]
+      source.languages_result = %w[en ja]
+      refresh
+      source.languages_result = [ "en" ]
+      broken_index = instance_double(Catalog::NameIndex)
+      allow(broken_index).to receive(:rebuild).and_raise("index failed")
+      allow(Catalog::NameIndex).to receive(:new).and_return(broken_index)
+      expect { refresh }.to raise_error("index failed")
+      allow(Catalog::NameIndex).to receive(:new).and_call_original
+      source.languages_result = %w[en ja]
+
+      run = refresh(trigger: "scheduled")
+
+      expect(run).to have_attributes(status: "applied", restored_count: 1)
+      expect(Catalog::Entry.find_by(external_key: "ja-1")).not_to be_retired
+    end
+
+    it "applies a scheduled run after a run closed as interrupted once it had reached sync (#630)", :aggregate_failures do
+      left = create(:catalog_refresh_run, :running, collectible_type: "fake", stage: "sync")
+
+      travel Catalog::RefreshRun::STALL_AFTER + 1.minute do
+        expect(refresh(trigger: "scheduled")).to be_applied
+      end
+      expect(left.reload).to have_attributes(status: "failed", message: "interrupted")
+    end
+
+    it "still skips, downloading nothing, after a run that failed in download (#630)", :aggregate_failures do
+      source.languages_result = %w[en ja]
+      allow(source).to receive(:download).and_raise("download failed")
+      expect { refresh }.to raise_error("download failed")
+      allow(source).to receive(:download).and_call_original
+      source.languages_result = [ "en" ]
+
+      run = refresh(trigger: "scheduled")
+
+      expect(run).to have_attributes(status: "skipped", message: "v1 already applied")
+      expect(source.downloads).to eq([ "v1" ])
+    end
+
+    it "ignores skipped runs when it looks for the last one (#630)", :aggregate_failures do
+      create(:catalog_refresh_run, collectible_type: "fake", status: "skipped", message: "already running",
+        source_version: nil, languages: nil, finished_at: Time.current)
+
+      expect(refresh(trigger: "scheduled")).to be_skipped
+      expect(source.downloads).to eq([ "v1" ])
+    end
   end
 
   it "fails before downloading when the language setting is invalid", :aggregate_failures do

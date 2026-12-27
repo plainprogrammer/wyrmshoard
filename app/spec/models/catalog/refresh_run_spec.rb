@@ -202,12 +202,54 @@ RSpec.describe Catalog::RefreshRun, type: :model do
     end
   end
 
-  describe ".applied?" do
-    it "matches source version and language set", :aggregate_failures do
-      create(:catalog_refresh_run, source_version: "v1", languages: "en")
+  describe ".holds?" do
+    def run(finished, **attributes)
+      create(:catalog_refresh_run, source_version: "v1", languages: "en", finished_at: finished.minutes.ago, **attributes)
+    end
 
-      expect(described_class.applied?("mtg", source_version: "v1", languages: "en")).to be(true)
-      expect(described_class.applied?("mtg", source_version: "v1", languages: "en,ja")).to be(false)
+    def holds?(languages = "en") = described_class.holds?("mtg", source_version: "v1", languages:)
+
+    it "matches the latest applied run's source version and language set", :aggregate_failures do
+      run(30)
+
+      expect(holds?).to be(true)
+      expect(holds?("en,ja")).to be(false)
+      expect(described_class.holds?("mtg", source_version: "v2", languages: "en")).to be(false)
+    end
+
+    it "is false before any run, and for another type's run", :aggregate_failures do
+      expect(holds?).to be(false)
+
+      run(30, collectible_type: "other")
+
+      expect(holds?).to be(false)
+    end
+
+    it "is false for a set applied before the latest applied run (#630)", :aggregate_failures do
+      run(30, languages: "en,ja")
+      run(20)
+
+      expect(holds?("en,ja")).to be(false)
+      expect(holds?).to be(true)
+    end
+
+    it "is false after a later run that failed in a stage that writes (#630)" do
+      run(30)
+
+      described_class::WRITING_STAGES.each.with_index do |stage, index|
+        run(20 - index, status: "failed", stage:, languages: "en,ja")
+        expect(holds?).to be(false), stage
+      end
+    end
+
+    it "passes over runs that wrote nothing: skipped, running, and failed in or before download (#630)" do
+      run(30)
+      run(20, status: "skipped", source_version: nil, languages: nil)
+      run(10, status: "failed", stage: "download", languages: "en,ja")
+      run(5, status: "failed", stage: nil, source_version: nil, languages: nil)
+      create(:catalog_refresh_run, :running, stage: "sync")
+
+      expect(holds?).to be(true)
     end
   end
 
