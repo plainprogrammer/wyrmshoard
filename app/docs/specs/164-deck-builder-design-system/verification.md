@@ -101,3 +101,7 @@ The same pass fixed two failures from a test run: four helpers without a comment
 - Nothing was tried on a real phone or in a browser other than headless Firefox.
 - Focus is not promised under 320px of height.
 - On a real app page the browser's 8px body margin stays outside One card's row.
+
+## Distillation
+
+2026-12-26. No area doc under `docs/architecture/` covers the design system, so none was written. The feature's rules and words are in the [design system](../../design-system/README.md) and its component documents, which this branch wrote; the specs index marks the spec Frozen there, and its plan's retirement is owed after the merge.
