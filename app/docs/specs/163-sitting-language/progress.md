@@ -23,3 +23,5 @@ Task T6: complete — commits fa9e7622..fa9e7622 — tests: bin/ci fast 7550 exa
 Task T7: complete — commits 8a55c5ce..8a55c5ce — tests: 6 system examples, 0 failures; scanner system specs 164, 0 failures
 Task T8: complete — commits 565b5bc1..565b5bc1 — tests: documents, verified by reading; bin/ci fast 7556 examples, 0 failures, 1 pending
 Finding: a token or art card read by its collector line shows add buttons the add refuses, issue #623, predating this branch — deferred
+Phase: review — started — 2026-12-26
+Ruling: the layout cost is accepted as built by the coordinator, 2026-12-26, with the supersession of spec 088 AC-5.2 limited to a sitting with a language; the pull request states it under known limits with the possible-cards 360 screenshot — a shorter single line would save about 24 of the 50px and not lift the buttons above the fold — the maintainer may still ask for a change
