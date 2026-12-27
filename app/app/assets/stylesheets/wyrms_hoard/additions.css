@@ -1418,6 +1418,38 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 }
 @container page (min-width: 992px) { .c-buildrow__long { display:none; } }
 
+/* ---------- Build tools (spec 164): the find box and the view switch ---------- */
+/* The find box is drawn twice, for the zone on screen and for the whole deck, and the layout shows one. It and the switch,
+   the design system's own, wrap onto two lines where they don't fit one: at 12rem the box still shows "Find in Considering"
+   whole. */
+.c-buildfind { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.c-buildfind form { flex:1 1 12rem; min-width:0; margin:0; }
+.c-buildfind label.c-input { box-sizing:border-box; width:100%; max-width:none; }
+.c-buildfind .c-seg button { white-space:nowrap; }
+@container page (max-width: 991px) { .c-buildfind__deck { display:none; } }
+@container page (min-width: 992px) {
+  .c-buildfind__zone { display:none; }
+  /* A set width, so the head row's column is as wide as the box and the switch side by side. */
+  .c-buildfind form { box-sizing:border-box; width:14rem; flex:0 1 auto; }
+}
+
+/* ---------- Deck card tiles (spec 164): the Cards view, the image or the name over the card's buttons ---------- */
+/* At least two across, however narrow: a column of 300px has no room for two tiles of 136px and its own padding. The buttons
+   pad less than elsewhere, so the longest move fits the narrowest tile. */
+.c-buildgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(136px, calc(50% - var(--space-3) / 2)), 1fr)); gap:var(--space-3);
+  list-style:none; margin:0; padding:var(--space-3) 0; }
+.c-buildtile { display:flex; flex-direction:column; min-width:0; gap:var(--space-1); }
+.c-buildtile__name { font:600 14px/20px var(--font-sans); color:var(--brand); text-decoration:none; overflow-wrap:anywhere; }
+.c-buildtile__name:hover { text-decoration:underline; }
+.c-buildtile__name:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+/* As tall as a tag with or without one, so neighbouring tiles' buttons stay level. */
+.c-buildtile__meta { box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-2); min-height:22px; margin:0;
+  font:400 12px/16px var(--font-mono); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-buildtile__actions { display:flex; flex-wrap:wrap; gap:var(--space-1); }
+.c-buildtile__actions > .c-btn { flex:1 1 auto; padding-inline:var(--space-2); }
+/* A column is a box with no side padding of its own; the tiles stand off its edges. */
+@container page (min-width: 992px) { .c-buildgrid { padding:var(--space-3); } }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

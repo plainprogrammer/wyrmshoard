@@ -1,6 +1,6 @@
 # BuildMode
 
-The mode of the deck page in which a deck is changed, entered with "Build" and left with "Done": the app bar or page head, the count against the target, one zone at a time or zones in columns, and the bar at the foot with the last action and the cuts line. Drawn by spec 164; no view renders it yet (#260 is the first). The rows are `BuildRow`'s.
+The mode of the deck page in which a deck is changed, entered with "Build" and left with "Done": the app bar or page head, the count against the target, one zone at a time or zones in columns, and the bar at the foot with the last action and the cuts line. Drawn by spec 164; no view renders it yet (#260 is the first). The rows are `BuildRow`'s, the tiles `DeckCardTile`'s.
 
 **Markup.** The building feature puts `c-shell--build` on `<body>`, as `c-shell--focused` is put there. The bar at the foot is a child of the body between `<main>` and the footer. Indentation is nesting; the app bar, the count block, a tab, a zone and the bar are shown below.
 
@@ -60,7 +60,7 @@ The mode of the deck page in which a deck is changed, entered with "Build" and l
 </body>
 ```
 
-The find box and view switch (`c-build__tools`) stand after the tabs.
+The find box and view switch (`c-build__tools`, `BuildTools`) stand after the tabs.
 
 **Modifiers of `c-build`.**
 

@@ -12,6 +12,8 @@ module DeckBuilderMarkup
     c-buildbar c-buildbar__card c-buildbar__cuts c-lastaction c-lastaction__text
     c-buildgroup c-buildrows c-buildrow c-buildrow__top c-buildrow__who c-buildrow__name c-buildrow__meta c-buildrow__set c-buildrow__free
     c-buildrow__actions c-buildrow__move c-buildrow__long c-buildrow__short c-stepper c-stepper__count
+    c-buildfind c-buildfind__zone c-buildfind__deck c-buildgrid c-buildtile c-buildtile__media c-buildtile__name c-buildtile__meta
+    c-buildtile__actions
   ].freeze
 
   # The icons the markup draws, as the previews write them.
@@ -286,6 +288,44 @@ module DeckBuilderMarkup
     HTML
   end
 
+  # The find box and the view switch (`BuildTools`). The box is drawn twice and the layout shows one: it searches the zone
+  # on screen under 992px of the page container, the whole deck from it.
+  #
+  # @param pressed [String] the view shown: "List", "Cards" or "One card"
+  # @param zone [String] the name of the zone on screen
+  # @return [String] the `div.c-buildfind`
+  def build_tools(pressed: "List", zone: "Considering")
+    views = [ "List", "Cards", "One card" ].map { %(<button type="button" aria-pressed="#{it == pressed}">#{it}</button>) }
+    %(<div class="c-buildfind">#{find_form("c-buildfind__zone", "Find in #{zone}")}#{find_form("c-buildfind__deck", "Find in this deck")}) +
+      %(<div class="c-seg" role="group" aria-label="View">#{views.join}</div></div>)
+  end
+
+  # One card of the Cards view (`DeckCardTile`). The image's place holds the card's name where there is no image.
+  #
+  # @param name [String] the card's name
+  # @param set [String] its set and number
+  # @param move [String] the zone the move button moves to
+  # @param stepper [Integer, String, nil] the count of a several-copies format, or nil for a one-copy format
+  # @param tags [String] the plan, proxy and borrowed tags, or ""
+  # @return [String] the `li.c-buildtile`
+  def card_tile(name:, set:, move:, stepper: nil, tags: "")
+    <<~HTML
+      <li class="c-buildtile">
+        <div class="c-tile__media c-buildtile__media" aria-hidden="true"><span class="c-tile__missing">#{name}</span></div>
+        <a class="c-buildtile__name" href="#">#{name}</a>
+        <p class="c-buildtile__meta"><span>#{set}</span> #{tags}</p>
+        #{stepper(name, set, stepper) if stepper}
+        <div class="c-buildtile__actions">#{cut_button(name, set)}<button type="button" class="c-btn c-btn--secondary">To #{move}#{of_card(name, set)}</button></div>
+      </li>
+    HTML
+  end
+
+  # A zone's tiles.
+  #
+  # @param tiles [Array<String>, String] the tiles ({#card_tile})
+  # @return [String] the `ul.c-buildgrid`
+  def card_grid(tiles) = %(<ul class="c-buildgrid">#{Array(tiles).join}</ul>)
+
   # The count of one card in a zone with a button either side, for a format that allows several copies (`BuildRow`).
   #
   # @param name [String] the card's name
@@ -344,6 +384,8 @@ module DeckBuilderMarkup
   end
 
   private
+
+  def find_form(css, label) = %(<form class="#{css}"><label class="c-input"><input type="search" aria-label="#{label}" placeholder="#{label}"></label></form>)
 
   # The words after a button's visible ones, so two printings of one card differ.
   def of_card(name, set) = %(<span class="c-sr">: #{name}, #{set}</span>)

@@ -82,6 +82,17 @@ RSpec.describe "Design system: the deck builder", type: :system do
     %(<div style="position:relative;height:3000px">#{link.call("before", 0)}#{target}#{link.call("after", 220)}</div>)
   end
 
+  # What reaches past the right edge of the row or tile that holds it, for every one that is displayed.
+  def overflowing(selector)
+    evaluate(<<~JS)
+      return [...document.querySelectorAll(#{selector.to_json})].filter((holder) => holder.getClientRects().length > 0).flatMap((holder) => {
+        const right = holder.getBoundingClientRect().right + 0.5
+        return [...holder.querySelectorAll("*")].filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > right)
+          .map((el) => el.getAttribute("class") ?? el.tagName)
+      })
+    JS
+  end
+
   describe "the shell under 992px" do
     # Each zone tab: its words, whether it is the current one, and how it shows that without colour.
     def tabs
@@ -258,17 +269,6 @@ RSpec.describe "Design system: the deck builder", type: :system do
     # The boxes of the stepper, Cut and the move button.
     def action_boxes = [ ".c-stepper", ".c-stepper + button", ".c-buildrow__move" ].map { box(".c-buildrow__actions #{it}") }
 
-    # What reaches past the right edge of the row that holds it.
-    def overflowing
-      evaluate(<<~JS)
-        return [...document.querySelectorAll(".c-buildrow")].filter((row) => row.getClientRects().length > 0).flatMap((row) => {
-          const right = row.getBoundingClientRect().right + 0.5
-          return [...row.querySelectorAll("*")].filter((el) => el.getClientRects().length > 0 && el.getBoundingClientRect().right > right)
-            .map((el) => el.getAttribute("class") ?? el.tagName)
-        })
-      JS
-    end
-
     it "draws Cut and the move button, and a stepper only where there are several copies", :aggregate_failures do
       in_build(360, 640, **rows_screen(build_row(**sage), build_row(**sage, stepper: 4))) do
         rows = all(".c-buildrow")
@@ -311,7 +311,7 @@ RSpec.describe "Design system: the deck builder", type: :system do
         in_build(viewport, 800, **rows_screen(worst_case_row)) do
           expect(shown(".c-buildrow :is(.c-proxy, .c-topull, .c-toget, .c-borrowed, .c-legal, .c-buildrow__free, .c-cost, .c-stepper)")).to eq(8)
           expect(page_fits_sideways?).to be(true)
-          expect(overflowing).to eq([])
+          expect(overflowing(".c-buildrow")).to eq([])
         end
       end
     end
@@ -319,14 +319,14 @@ RSpec.describe "Design system: the deck builder", type: :system do
     it "shows the worst-case row in a 300px column with nothing overflowing", :aggregate_failures do
       in_build(640, 800, main: %(<div style="width:300px">#{build_group("Creatures", 1, worst_case_row)}</div>)) do
         expect(box(".c-buildrow")["width"]).to eq(300)
-        expect(overflowing).to eq([])
+        expect(overflowing(".c-buildrow")).to eq([])
       end
     end
 
     it "can fail: a row that cannot wrap overflows" do
       in_build(640, 800, main: %(<div style="width:300px">#{build_group("Creatures", 1, worst_case_row)}</div>)) do
         add_style(".c-buildrow__actions { flex-wrap:nowrap }")
-        expect(overflowing).not_to be_empty
+        expect(overflowing(".c-buildrow")).not_to be_empty
       end
     end
 
@@ -336,6 +336,120 @@ RSpec.describe "Design system: the deck builder", type: :system do
         in_build(viewport, 800, **rows_screen(worst_case_row, deck: long, place: long, summary: build_summary(count: "1,234", togo: "1,135 over"))) do
           expect(page_fits_sideways?).to be(true)
         end
+      end
+    end
+  end
+
+  describe "the view switch and the find box" do
+    # A build screen with the tools above an empty zone.
+    def tools_screen = shell_parts(zone_empty("Considering"), tools: build_tools)
+
+    # The labels of the find fields that are displayed.
+    def find_fields
+      evaluate("return [...document.querySelectorAll('.c-buildfind input')].filter((el) => el.getClientRects().length > 0).map((el) => el.ariaLabel)")
+    end
+
+    { 360 => "Find in Considering", 1280 => "Find in this deck" }.each do |viewport, label|
+      it "offers List, Cards and One card with one pressed, and \"#{label}\" at #{viewport}px", :aggregate_failures do
+        in_build(viewport, 800, **tools_screen) do
+          expect(all(".c-buildfind .c-seg button").map(&:text)).to eq([ "List", "Cards", "One card" ])
+          expect(all(".c-buildfind .c-seg button[aria-pressed=true]").map(&:text)).to eq([ "List" ])
+          expect(find_fields).to eq([ label ])
+          expect(page_fits_sideways?).to be(true)
+          expect(overflowing(".c-buildfind")).to eq([])
+        end
+      end
+    end
+
+    # With the three views the box cannot share a phone's line with the switch and still show its words.
+    it "gives the find box a line wide enough to read on a phone", :aggregate_failures do
+      in_build(390, 844, **tools_screen) do
+        expect(box(".c-buildfind__zone")["width"]).to be >= 192
+        expect(box(".c-buildfind .c-seg")["top"]).to be >= box(".c-buildfind__zone")["bottom"]
+      end
+    end
+
+    it "sits in the page head's row from 992px, the box beside the switch", :aggregate_failures do
+      in_build(1280, 800, **tools_screen) do
+        expect(box(".c-build__tools")["top"]).to eq(box(".c-build__head")["top"])
+        find, switch = [ ".c-buildfind__deck", ".c-buildfind .c-seg" ].map { box(it) }
+        expect(switch["left"]).to be >= find["right"]
+        expect(switch["top"]).to be < find["bottom"]
+      end
+    end
+  end
+
+  describe "the Cards view" do
+    # A tile with the fullest content there can be.
+    def worst_case_tile
+      card_tile(name: "x" * 60, set: "WAR · 159", move: "Considering", stepper: "9,999",
+        tags: [ proxy_tag("1,234"), topull_tag("1,234"), toget_tag("1,234"), borrowed_tag("1,234") ].join(" "))
+    end
+
+    # A build screen in the Cards view whose Considering holds three tiles, the first as full as it can be.
+    def cards_screen(**screen)
+      tiles = [ worst_case_tile, card_tile(name: "Eternal Witness", set: "UMA · 163", move: "Main"),
+        card_tile(name: "Deepglow Skate", set: "CM2 · 39", move: "Main", tags: proxy_tag(1)) ]
+      shell_parts(card_grid(tiles), tools: build_tools(pressed: "Cards"), summary: build_summary(compact: true), **screen)
+    end
+
+    # The [left, top] of each tile on screen.
+    def tile_places
+      evaluate("return [...document.querySelectorAll('.c-buildtile')].filter((el) => el.getClientRects().length > 0).map((el) => [el.getBoundingClientRect().left, el.getBoundingClientRect().top])")
+    end
+
+    it "stands two tiles across at 360px with nothing overflowing", :aggregate_failures do
+      in_build(360, 640, **cards_screen) do
+        first, second, third = tile_places
+        expect(second[1]).to eq(first[1])
+        expect(second[0]).to be > first[0]
+        expect(third[1]).to be > first[1]
+        expect(page_fits_sideways?).to be(true)
+        expect(overflowing(".c-buildtile")).to eq([])
+      end
+    end
+
+    it "keeps the buttons of neighbouring tiles level, with a tag or without" do
+      in_build(360, 640, **shell_parts(card_grid([ card_tile(name: "Deepglow Skate", set: "CM2 · 39", move: "Main", tags: proxy_tag(1)),
+        card_tile(name: "Eternal Witness", set: "UMA · 163", move: "Main") ]), tools: build_tools(pressed: "Cards"))) do
+        expect(evaluate("return [...document.querySelectorAll('.c-buildtile__actions')].map((el) => el.getBoundingClientRect().top)").uniq.size).to eq(1)
+      end
+    end
+
+    it "gives each tile its name, set, tags and buttons, named for the card", :aggregate_failures do
+      in_build(360, 640, **cards_screen) do
+        tile = all(".c-buildtile")[2]
+        expect(tile).to have_css(".c-tile__missing", text: "Deepglow Skate").and have_css(".c-buildtile__meta .c-proxy")
+        expect(tile).to have_css(".c-buildtile__meta", text: "CM2 · 39")
+        expect(tile.all("button").map { it.native.accessible_name.sub(" : ", ": ") })
+          .to eq([ "Cut: Deepglow Skate, CM2 · 39", "To Main: Deepglow Skate, CM2 · 39" ])
+      end
+    end
+
+    # A column is at least 300px: the narrowest still holds two tiles and their longest button.
+    [ 300, 316 ].each do |width|
+      it "stands two tiles across in a #{width}px column with nothing overflowing", :aggregate_failures do
+        column = %(<div class="c-build"><div class="c-build__zones" style="display:block;width:#{width}px">#{card_grid([ worst_case_tile ] * 2)}</div></div>)
+        in_build(1280, 800, main: column) do
+          expect(tile_places.map(&:last).uniq.size).to eq(1)
+          expect(overflowing(".c-buildtile")).to eq([])
+        end
+      end
+    end
+
+    it "lays the tiles in the zones' columns at 1072px with nothing overflowing", :aggregate_failures do
+      in_build(1072, 800, **cards_screen) do
+        expect(page_fits_sideways?).to be(true)
+        expect(overflowing(".c-buildtile")).to eq([])
+        expect(box(".c-buildtile")["left"] - box(".c-buildzone")["left"]).to be >= 12
+      end
+    end
+
+    it "can fail: tiles with a wide floor stand one across" do
+      in_build(360, 640, **cards_screen) do
+        add_style(".c-buildgrid { grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)) }")
+        first, second = tile_places
+        expect(second[1]).to be > first[1]
       end
     end
   end
