@@ -1,11 +1,15 @@
 import { Controller } from "@hotwired/stimulus"
+import { statusMessage, unanswered } from "scanner/answers"
 
 // Holds a reading's add buttons while one of its adds is in flight, so one reading adds one copy (spec 009 AC-1.4). The answer
 // clears the reading when the add goes through; a refusal hands the buttons back. An add that fails on the network or the server
 // keeps the reading and says so, and its button is the retry: the same reading key makes a retry safe (AC-1.5, Error Scenarios).
+// One refused with a client error that isn't the app's stream (a forgery token that no longer matches) keeps the reading too,
+// but asks for a reload, since the page's token would be refused again (#612).
 // The selection frame's links ("All printings", "Show 20 more") that fail say so in the pane's region and leave the row as it was
 // (spec 088 AC-3.11); `remember` notes which link was used, since a failed frame request does not say.
 const ADD_FAILED = "That card wasn't added. Check your connection, then tap its add button again."
+const ADD_REFUSED = "That card wasn't added. Reload the page, then scan it again."
 const PRINTINGS_FAILED = "The card's printings couldn't be loaded. Tap “All printings” again."
 const SIGN_IN_PATH = "/session/new"
 const ADD = ".c-scanpane__add"
@@ -16,10 +20,11 @@ export default class extends Controller {
   }
 
   // success is undefined when Turbo cancelled this submission for a newer one, which is still in flight: keep the lock.
-  unlock({ target, detail: { success, error } }) {
+  // A wrong page at 200 counts as a success to Turbo, so what came back is looked at too.
+  unlock({ target, detail: { success, error, fetchResponse } }) {
     if (!target.matches(ADD)) return
     if (error) this.announce(ADD_FAILED, { alert: true })
-    if (success === false) this.buttons.forEach((button) => { button.disabled = false })
+    if (success === false || (fetchResponse && unanswered(fetchResponse))) this.buttons.forEach((button) => { button.disabled = false })
   }
 
   // The link the collector used, so a failure can name its button.
@@ -27,14 +32,16 @@ export default class extends Controller {
     this.failureMessage = currentTarget.dataset.failureMessage
   }
 
-  // A server error's HTML page would otherwise replace the scanner, camera and all; for the selection frame, one whose body isn't
-  // HTML would leave the frame silently unchanged.
+  // An error page would otherwise reload the scanner (at 422) or replace it, camera and all (a server's); for the selection
+  // frame, a server error whose body isn't HTML would leave the frame silently unchanged.
   inspect(event) {
-    if (!event.detail.fetchResponse.serverError) return
+    const { fetchResponse } = event.detail
     if (event.target.matches?.(ADD)) {
+      const failure = unanswered(fetchResponse)
+      if (!failure) return
       event.preventDefault()
-      this.announce(ADD_FAILED, { alert: true })
-    } else if (event.target.id === "scanner_selection") {
+      this.announce(failure === "refused" ? ADD_REFUSED : ADD_FAILED, { alert: true })
+    } else if (event.target.id === "scanner_selection" && fetchResponse.serverError) {
       event.preventDefault()
       this.printingsFailed()
     }
@@ -69,13 +76,9 @@ export default class extends Controller {
     const region = document.getElementById("status")
     if (!region) return
     const kept = [ ...region.children ].filter((child) => child.hasAttribute("data-pane-keep"))
-    const paragraph = this.message(text, { alert })
+    const paragraph = statusMessage(text, { alert })
     if (printings) paragraph.setAttribute("data-printings-failed", "")
     region.replaceChildren(...kept, paragraph)
-  }
-
-  message(text, { alert }) {
-    return Object.assign(document.createElement("p"), { className: `c-status__message${alert ? " c-status__message--alert" : ""}`, textContent: text })
   }
 
   get buttons() {
