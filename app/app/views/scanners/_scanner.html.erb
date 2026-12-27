@@ -1,4 +1,4 @@
-<%# locals: (sitting:, entries:, conditions:, choices:, added_any:, heading:, line: nil, unloaded: [], named: false, measurement: nil, framing: "full") %>
+<%# locals: (sitting:, entries:, conditions:, languages:, choices:, added_any:, heading:, line: nil, unloaded: [], named: false, measurement: nil, framing: "full") %>
 <%# The one-screen scanner (spec 082; the shell is spec 080's `c-scan`): a top bar with the sitting's destination, the camera's
     stage, a bottom bar whose main button is always in view, the pane a result opens in, and the two sheets that keep the camera
     running (decision 9). State is in the markup (decision 19): `scan-shell` sets `c-scan--result` and the lines' `hidden` from
@@ -72,7 +72,7 @@
     <button type="button" class="c-btn c-btn--primary c-scan__main" data-card-reader-target="main" data-action="card-reader#main" data-scan-main disabled aria-busy="true">Capture</button>
     <button type="button" class="c-btn c-btn--secondary c-scan__torch" aria-label="Torch" aria-pressed="false" data-camera-target="torch" data-action="camera#toggleTorch" hidden><%= render "icons/torch" %></button>
   </div>
-  <%= render "scanners/destination_sheet", sitting:, conditions:, choices:, art: %>
+  <%= render "scanners/destination_sheet", sitting:, conditions:, languages:, choices:, art: %>
   <%= render "scanners/list_sheet", sitting:, entries:, conditions:, added_any: %>
   <%= render "scanner/measurements/run_sheet", **measurement if measurement %>
 <% end %>
