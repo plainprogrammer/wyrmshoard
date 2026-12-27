@@ -66,7 +66,7 @@ class Catalog::Refresh
 
     def already_applied?(version)
       @trigger == "scheduled" &&
-        Catalog::RefreshRun.applied?(@collectible_type, source_version: version, languages: @run.languages)
+        Catalog::RefreshRun.current?(@collectible_type, source_version: version, languages: @run.languages)
     end
 
     def skip(version)

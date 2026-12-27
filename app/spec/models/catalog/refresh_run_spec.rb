@@ -202,12 +202,61 @@ RSpec.describe Catalog::RefreshRun, type: :model do
     end
   end
 
-  describe ".applied?" do
-    it "matches source version and language set", :aggregate_failures do
-      create(:catalog_refresh_run, source_version: "v1", languages: "en")
+  describe ".current?" do
+    def run(finished, **attributes)
+      create(:catalog_refresh_run, source_version: "v1", languages: "en", finished_at: finished.minutes.ago, **attributes)
+    end
 
-      expect(described_class.applied?("mtg", source_version: "v1", languages: "en")).to be(true)
-      expect(described_class.applied?("mtg", source_version: "v1", languages: "en,ja")).to be(false)
+    def current?(languages = "en") = described_class.current?("mtg", source_version: "v1", languages:)
+
+    it "matches the latest applied run's source version and language set", :aggregate_failures do
+      run(30)
+
+      expect(current?).to be(true)
+      expect(current?("en,ja")).to be(false)
+      expect(described_class.current?("mtg", source_version: "v2", languages: "en")).to be(false)
+    end
+
+    it "is false before any run, and for another type's run", :aggregate_failures do
+      expect(current?).to be(false)
+
+      run(30, collectible_type: "other")
+
+      expect(current?).to be(false)
+    end
+
+    it "is false for a set applied before the latest applied run (#630)", :aggregate_failures do
+      run(30, languages: "en,ja")
+      run(20)
+
+      expect(current?("en,ja")).to be(false)
+      expect(current?).to be(true)
+    end
+
+    %w[sync retire index].each do |stage|
+      it "is false after a later run that failed in #{stage} (#630)" do
+        run(30)
+        run(20, status: "failed", stage:, languages: "en,ja")
+
+        expect(current?).to be(false)
+      end
+    end
+
+    it "takes the run that finished last, not the one recorded last (#630)" do
+      run(10)
+      run(20, languages: "en,ja")
+
+      expect(current?).to be(true)
+    end
+
+    it "passes over runs that wrote nothing: skipped, running, and failed in or before download (#630)" do
+      run(30)
+      run(20, status: "skipped", source_version: nil, languages: nil)
+      run(10, status: "failed", stage: "download", languages: "en,ja")
+      run(5, status: "failed", stage: nil, source_version: nil, languages: nil)
+      create(:catalog_refresh_run, :running, stage: "sync")
+
+      expect(current?).to be(true)
     end
   end
 
