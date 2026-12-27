@@ -40,7 +40,8 @@ Wave 0 is the only place fenced code is allowed: real interface stubs and failin
 **Implements:** FR-1
 **Files:**
 - Create: `db/migrate/20261227120000_add_entry_counts.rb`, `app/models/household/entry_count.rb`, `app/models/household/entry_limit.rb`
-- Modify: `app/models/household/plan.rb`, `db/schema.rb` (by running `bin/rails db:migrate`), `script/upgrade/seeds/next.rb`
+- Modify: `app/models/household/plan.rb`, `db/schema.rb` (by running `bin/rails db:migrate`), `script/upgrade/seeds/next.rb`, `spec/migrations/create_households_and_memberships_spec.rb`, `spec/support/household_helpers.rb`
+- Create: `spec/support/entry_limit_helpers.rb` (`fill_printings(account, n)`: n distinct new printings owned, by `insert_all`)
 - Test: `spec/migrations/add_entry_counts_spec.rb`, `spec/models/household/plan_spec.rb`, `spec/models/household/entry_count_spec.rb`, `spec/models/household/entry_limit_spec.rb`
 
 **Interfaces:**
@@ -50,6 +51,8 @@ Wave 0 is the only place fenced code is allowed: real interface stubs and failin
 **Test cases:**
 - `adds both columns and reverses without losing a row` — Given households with members, codes and a bulk removal, when the migration goes down and up (as `spec/migrations/add_plan_key_to_households_spec.rb` does, `:backup, :committed`), then every row of `households`, `memberships`, `accounts`, `household_invitations` and `bulk_removals` is as before and both columns are nullable integers with no default. A second `up` changes nothing.
 - `gives Free a margin of 50 and a ceiling of 550, and no ceiling to a plan without a limit` — `Household::Plan.find("free").limits.margin == 50`, `.ceiling == 550`; `find("family").limits` has `margin` nil and `ceiling` nil; `UNLIMITED.ceiling` nil.
+- Existing specs: append `2026_12_27_120000` to `versions` in `create_households_and_memberships_spec.rb`, with its comment, add `entry_count` to the expected `households` columns (line 75), and reset `BulkRemoval`'s columns in its `around`; `plan_spec.rb`'s `UNLIMITED.to_h` gains `margin: nil`.
+- `join_household` keeps working in hosted examples once a full household takes no one (T6): when `Hosted.on?`, it puts the joined household on "family" with `update_columns` for the join and then puts its key back, so `updated_at` and the plan under test are as before. Examples that need a Free household of several set the plan after the join.
 - `counts distinct printings across every account of the household` — Given a household of two with a shared account, the same printing in all three, one more in the member's own, quantity 7, two finishes, a wish and a proxy of other printings, then `live` is 2. Borrowed copies of a third printing make it 3 (still one when lent).
 - `says whether a printing is held` — true for a printing any member holds, false for a wished or proxied one and for another household's.
 
@@ -141,14 +144,14 @@ Run the new specs and confirm that the `EntryLimit` ones fail and the rest pass.
 
 **Interfaces:**
 - Consumes: `Household::EntryCount.live`, `.holds?`; `Household#plan`; `Household::Plan::Limits#ceiling`.
-- Produces: `Household::EntryLimit.for(account) → EntryLimit | nil` (reads the household past the query cache, only when `Hosted.on?`); `EntryLimit#admit!(entry) → nil`, raising `Reached` (with the live count) when the household does not hold `entry` and the live count is at least the ceiling. `Lot.add!` calls `Household::EntryLimit.for(account)&.admit!(entry)` inside its transaction, only when the lot it found is a new record.
+- Produces: `Household::EntryLimit.for(account) → EntryLimit | nil` (only when `Hosted.on?`: one uncached `Household.joins(:accounts).find_by(accounts: { id: account.id })`, never `account.household_id`, which was loaded with the session and can predate a join or departure; nil when no household is found); `EntryLimit#admit!(entry) → nil`, raising `Reached` (with the live count) when the household does not hold `entry` and the live count is at least the ceiling. `Lot.add!` calls `Household::EntryLimit.for(account)&.admit!(entry)` inside its transaction, only when the lot it found is a new record.
 
 **Test cases:**
 - `admits a new printing at 500 and 549 and refuses it at 550 and 560` — `:hosted`, Free; `Lot.add!` at each count; a refusal raises `Reached` with `count` the live count and `plan_name` "Free" and writes no row. (Make counts with `insert_all` of distinct entries, not 550 calls of `add!`; a helper in `spec/support/entry_limit_helpers.rb`: `fill_printings(account, n)`.)
 - `admits a held printing at any count` — same printing in another finish, condition, price or place, and a printing only another member's own collection holds, added to the shared account at 600.
 - `never refuses a plan without a limit, a key the registry lacks, or with hosted mode off` — and with hosted mode off `add!` runs no statement naming `households`.
 - `never reads the stored count` — `entry_count` set to 0 at a live 550 still refuses; set to 9999 at a live 10 still admits.
-- `admits one of two different new printings added at once at 549` — `:hosted, :committed` in the racing spec: thread A, on its own connection (`ActiveRecord::Base.connection_pool.with_connection`), opens a transaction, calls `add!` and holds it for a short while after signalling; thread B then calls `add!` for another printing. Exactly A's succeeds, B raises `Reached` (not a busy error), the count is 550. The spec must fail if the gate is moved outside the transaction.
+- `admits one of two different new printings added at once at 549` — `:hosted, :backup, :committed` in the racing spec (`:backup` brings `clear_instance!`, as `crossing_spec.rb` does): thread A, on its own connection (`ActiveRecord::Base.connection_pool.with_connection`), opens a transaction, calls `add!`, then signals and holds the transaction for a short while; only after that signal does thread B call `add!` for another printing. Exactly A's succeeds, B raises `Reached` (not a busy error), the count is 550. The spec must fail if the gate is moved outside the transaction.
 
 **Implements:** FR-1, FR-2 | **Satisfies:** AC-2.7, AC-2.8, AC-2.13
 **Depends on:** Wave 0
@@ -161,14 +164,14 @@ Run the new specs and confirm that the `EntryLimit` ones fail and the rest pass.
 **Files:**
 - Modify: `app/models/household/entry_count.rb`, `app/models/household.rb` (`admit!`), `app/models/user.rb` (`remove_an_empty_household`), `app/controllers/application_controller.rb`
 - Create: `app/controllers/concerns/keeps_entry_count.rb`, `lib/tasks/households.rake`
-- Test: `spec/models/household/entry_count_spec.rb`, `spec/requests/entry_count_spec.rb`, `spec/lib/tasks/households_rake_spec.rb` (load tasks as `spec/script` or an existing rake spec does)
+- Test: `spec/models/household/entry_count_spec.rb`, `spec/requests/entry_count_spec.rb`, `spec/tasks/households_rake_spec.rb` (as `spec/tasks/catalog_rake_spec.rb` does)
 
 **Interfaces:**
 - Consumes: T0's `EntryCount`.
 - Produces, all on `Household::EntryCount`:
   - `Standing = Data.define(:count, :limits, :plan_name)`
-  - `standing(household_id) → Standing | nil` — callers ask `Hosted.on?` first. One read of `plan_key` and `entry_count`; nil for an unlimited plan; when the stored count is nil it runs one `UPDATE … SET entry_count = (count) WHERE id = ? AND entry_count IS NULL` and reads again (spec decision 6). A busy database skips the store, logs, and returns the live count.
-  - `refresh!(household_id) → void` — one read giving `plan_key`, `entry_count` and, for a limited plan key only (`CASE WHEN plan_key IN (…)`), the live count. Limited and different: one `UPDATE households SET entry_count = (count subquery) WHERE id = ?`, which counts and writes together. Not limited and stored: one update to NULL. `ActiveRecord::ActiveRecordError` is logged and swallowed.
+  - `standing(household_id) → Standing | nil` — callers ask `Hosted.on?` first. One read of `plan_key` and `entry_count`; nil for an unlimited plan; when the stored count is nil it runs one `UPDATE … SET entry_count = (count) WHERE id = ? AND entry_count IS NULL` and reads again (spec decision 6). A busy database (`ActiveRecord::StatementTimeout` or `SQLite3::BusyException`) skips the store, logs, and returns the live count. A household that is gone gives nil.
+  - `refresh!(household_id) → void` — one read giving `plan_key`, `entry_count` and, for a limited plan key only (`CASE WHEN plan_key IN (…)`), the live count. Limited and different: one `UPDATE households SET entry_count = (count subquery) WHERE id = ?`, which counts and writes together. Not limited and stored: one update to NULL. `ActiveRecord::ActiveRecordError` and `SQLite3::BusyException` are logged and swallowed, so a committed write is never answered 500.
   - `forget!(*household_ids) → void` — nothing with hosted mode off.
   - `recount!(household_id) → void`, `recount_all! → Integer` — one household per statement.
   - All writes are `update_all` with SQL strings, so `updated_at` is untouched.
@@ -183,7 +186,7 @@ Run the new specs and confirm that the `EntryLimit` ones fail and the rest pass.
 - `skips the write on a busy database and logs it` — stub `Household.where(...).update_all` to raise `ActiveRecord::StatementTimeout` through a small seam, not Active Record internals; the request still succeeds.
 - `recounts every household and says how many` — wrong stored counts and a nil one; output "Recounted 2 households."; `updated_at` unchanged; no other column changes.
 
-**Implements:** FR-3 | **Satisfies:** AC-5.1, AC-5.2, AC-5.3, AC-6.3
+**Implements:** FR-3 | **Satisfies:** AC-5.1, AC-5.3, AC-6.3
 **Depends on:** T1
 **Wave:** 2
 
@@ -202,7 +205,7 @@ Run the new specs and confirm that the `EntryLimit` ones fail and the rest pass.
   - `EntryLimitHelper#entry_limit_refusal(reached) → String`: "Nothing was added. You have N different printings, and the Free plan takes no new one past 550. Remove some, or ask whoever runs this site for a larger plan."
   - `#entry_limit_import_refusal(reached) → String`: "This file can't be applied: you would have N different printings, and the Free plan takes no new one past 550. Remove some, or ask whoever runs this site for a larger plan."
   - `#entry_limit_undo_refusal(reached) → String`: "Nothing restored. You would have N different printings, and the Free plan takes no new one past 550."
-  - `ApplicationController`: `rescue_from Household::EntryLimit::Reached` → `redirect_back_or_to(collection_path, allow_other_host: false, alert: entry_limit_refusal(error), status: :see_other)`.
+  - `ApplicationController`: `rescue_from Household::EntryLimit::Reached` → `redirect_back_or_to(collection_path, allow_other_host: false, alert: helpers.entry_limit_refusal(error), status: :see_other)`.
 
 Where each says it (422 everywhere): Add a copy, Got it and Add a new copy put it in the form's `quantity` errors (`@form.errors.add(:quantity, …)`), Got it with `shown: write.seen`, Add a new copy with `@shown_quantity` from the reloaded proxy; the quick add answers as its cap refusal does (turbo stream into `status`, else the card page with `flash.now[:alert]`); the scanner through `refuse`; number entry through `flash.now[:alert]` and `render_page`. No model rescues the error: every transaction rolls back.
 
@@ -212,12 +215,13 @@ All `:hosted` on Free unless said, household counts made with `fill_printings`.
 
 - For each of the six, `adds a new printing at 549 and refuses it at 550 with 422 and the sentence`, and `adds a held printing at 600`; plus `adds at 500` in one shared example. A refusal writes nothing to `lots`, `number_entries`, `number_entry_lines`, `scanner_sittings`, `wishes`, `wish_acquisitions`, `deck_proxies`.
 - `draws the add form again with what was typed`; `draws the card page with the sentence without scripting`; `keeps the scanner's selection open with the sentence`; `answers a replayed reading as before at 600`; `opens no sitting for a refused first scan`; `opens no list for a refused first line`; `never refuses a wishlist line`; `leaves the wish as it was`; `leaves an earlier Got it undoable`; `keeps the proxy's count`.
+- `leaves the stored count equal to the live one after every way` — driven from the same table as the ways above, plus the scanner's and number entry's undo and Got it's undo (AC-5.1).
 - `says the household has when households show` (household of two, on Free by `update!(plan_key: "free")`).
 - `refuses nothing with hosted mode off` for each of the six at 600 on stored key "free" (`hosted: false`).
 - `entry_limit_ways_spec`: a guard listing the files of `app/` that call `Lot.add!(` (`lots_controller`, `quick_adds_controller`, `number_entry`, `wish/got_it`, `scanner/sitting`, `deck/proxy/add_copy`, `bulk_removal`), failing on a new caller with a message that says to add its refusal and its row; and `answers a refusal no way handled with the page it came from`, driven through an anonymous controller spec or a request whose own rescue is absent.
 
-**Implements:** FR-2 | **Satisfies:** AC-2.1 to AC-2.7, AC-2.13, AC-6.1
-**Depends on:** T1
+**Implements:** FR-2 | **Satisfies:** AC-2.1 to AC-2.7, AC-2.13, AC-5.1, AC-6.1
+**Depends on:** T1, T2
 **Wave:** 3
 
 ## Wave 4: The import
@@ -225,14 +229,14 @@ All `:hosted` on Free unless said, household counts made with `fill_printings`.
 ### Task T4: The import's verdict
 
 **Files:**
-- Modify: `app/models/household/entry_limit.rb` (`refused_import`), `app/models/collection_import.rb`, `app/models/collection_import/apply.rb`, `app/controllers/collections/imports_controller.rb`, `app/controllers/collections/import_previews_controller.rb`, `app/views/collections/import_previews/show.html.erb`
+- Modify: `app/models/household/entry_limit.rb` (`refused_import`), `app/models/collection_import.rb`, `app/models/collection_import/apply.rb`, `app/controllers/collections/imports_controller.rb`, `app/controllers/collections/import_previews_controller.rb`, `app/views/collections/import_previews/show.html.erb`, `docs/design-system/components/ImportPreview.md`
 - Test: `spec/requests/entry_limit_import_spec.rb`, `spec/models/household/entry_limit_spec.rb`
 
 **Interfaces:**
 - Consumes: `EntryLimit.for`, `EntryCount.lots_of`, `entry_limit_import_refusal`.
-- Produces: `EntryLimit#refused_import(removing: Array<lot id>, adding: Array<entry id>) → Reached | nil` — one read, `lots_of(household).pluck(:id, :catalog_entry_id)`; refused only when `adding` has a printing the household does not hold now **and** the distinct printings afterwards (kept lots' plus `adding`) exceed the ceiling. `CollectionImport#entry_limit_refusal(plan = self.plan) → Reached | nil` (passes `plan.removed_lots.map(&:id)` and the added rows' `entry_id`). `Apply::Result` gains `over_limit` (default nil) and the outcome `:over_limit`, judged after `:nothing_to_change` and before the stale and unconfirmed checks; it removes the stored upload.
+- Produces: `EntryLimit#refused_import(removing: Array<lot id>, adding: Array<entry id>) → Reached | nil` — one read, `lots_of(household).pluck(:id, :catalog_entry_id)`; refused only when `adding` has a printing the household does not hold now **and** the distinct printings afterwards (kept lots' plus `adding`) exceed the ceiling. `CollectionImport#entry_limit_refusal(plan = self.plan) → Reached | nil` (passes `plan.removed_lots.map(&:id)` and the added rows' `entry_id`). `Apply::Result` gains `over_limit` (nil unless given: an `initialize` with that default, and the private `result` helper takes the keyword) and the outcome `:over_limit`, judged after `:nothing_to_change` and before the stale and unconfirmed checks; it removes the stored upload.
 
-The preview answers 200, stores no upload, shows the sentence as an alert in place of "This file can be applied…" and no Apply; apply's `:over_limit` renders the same page at 422. The page's `@over_limit` holds the `Reached`.
+The preview answers 200, stores no upload, shows the sentence as an alert in place of "This file can be applied…" and no Apply; apply's `:over_limit` is a new `when` in `respond_to_result` that calls `render_preview(result.import, nil, :unprocessable_content)`, never `preview`, which would say the sentence twice. The page's `@over_limit` holds the `Reached`.
 
 **Test cases:**
 - `previews a file that would reach 560 with the sentence, no Apply and no stored upload` (AC-2.9), and the rest of the preview as before.
@@ -272,7 +276,7 @@ All `:hosted`.
 ### Task T6: A full household takes no one
 
 **Files:**
-- Modify: `app/models/household.rb` (`full?`), `app/models/household/joining.rb`, `app/controllers/concerns/join_answers.rb`, `app/controllers/concerns/shows_household.rb`, `app/controllers/households/invitations_controller.rb`, `app/views/households/_invitation.html.erb`, `app/views/households/show.html.erb`, `app/helpers/households_helper.rb`
+- Modify: `app/models/household.rb` (`full?`), `app/models/household/joining.rb`, `app/controllers/concerns/join_answers.rb`, `app/controllers/concerns/shows_household.rb`, `app/controllers/households/invitations_controller.rb`, `app/views/households/_invitation.html.erb`, `app/views/households/show.html.erb`, `app/helpers/households_helper.rb`, `docs/design-system/components/HouseholdPage.md`, `spec/requests/admin/users_plans_spec.rb`
 - Test: `spec/requests/entry_limit_members_spec.rb`, `spec/models/household/joining_spec.rb`, `spec/models/household/plan_reading_spec.rb`
 
 **Interfaces:**
@@ -287,6 +291,7 @@ All `:hosted` unless said.
 - `refuses a join at both steps with 422 under the field, changing neither household and keeping the code` (AC-4.2); `refuses a confirmation of a household that filled meanwhile` (AC-4.3); a refused join counts toward the attempt limit like any step.
 - `shows a live code and Withdraw beside the sentence` (AC-4.4); `removes nobody from a household over its limit` (AC-4.5); `joins as before when there is room, whatever the printing counts` (AC-4.6); `lets a member leave, a manager remove and an admin delete as before` (AC-4.7).
 - `says That code is for your own household. before it says full`.
+- Existing specs: `joining_spec.rb`'s "takes an eighth member" (line 314) becomes `hosted: false` with a hosted refusal beside it; in `users_plans_spec.rb` the join by a real request (`join_and_rename_with_a_plan`) needs an owner on Family, so that example's `every_key` expectation changes. Then run every spec that both is `:hosted` and joins: `users_plans_spec.rb`, `users_plan_column_spec.rb`, `drawn_for_forms_spec.rb`, `spec/system/admin_users_plans_spec.rb` (targeted files need no suite slot).
 - `joins and draws the household page as before with hosted mode off` (AC-6.2).
 
 **Implements:** FR-4 | **Satisfies:** AC-4.1 to AC-4.7, AC-6.2
@@ -309,10 +314,11 @@ The layout draws it after the collection switch and before `#status`, as an inli
 - `shows the first sentence at 501 and 549 and the second at 550 and 600` on the collection, card search, card page, decks, places, wishlist, number entry, import and More (AC-1.1, AC-1.2).
 - `says The household has in both collections when households show` (AC-1.3).
 - `shows none at 500, for a plan without a limit at 600, or to a visitor` (AC-1.4); `shows none on an admin page, the household page, the licences page or a scanner page` (AC-1.5); `goes once removals bring the count to 500` (AC-1.6); `shows none with hosted mode off` (AC-6.1).
+- `shows each household's count as it is now on its next page` — after a join, a leave, a removal, a deleted user, and a set plan followed by a write (AC-5.2).
 - `reads no lot for the banner when the count is stored` (AC-5.4): the statements of a page with a stored count include none that counts `lots` for the household.
 - System spec `:hosted`: with `entry_count: 123_456` and one lot, at 360px and 375px (`open_in_viewport_frame`), in both themes (`data-theme`), the page fits sideways and the whole sentence is visible (AC-1.7).
 
-**Implements:** FR-2, FR-3 | **Satisfies:** AC-1.1 to AC-1.7, AC-5.4
+**Implements:** FR-2, FR-3 | **Satisfies:** AC-1.1 to AC-1.7, AC-5.2, AC-5.4
 **Depends on:** T2, T3
 **Wave:** 5
 
