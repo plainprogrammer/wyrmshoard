@@ -5,7 +5,7 @@ module DeckBuilderMarkup
   CLASSES = %w[
     c-topull c-toget
     c-shell--build c-appbar--build c-appbar__title c-appbar__heading c-appbar__sub c-appbar__done
-    c-build c-build--one c-build--bare c-build__head c-build__title c-build__sub c-build__headcuts c-build__actions c-build__side
+    c-build c-build--one c-build--bare c-build--adding c-build__head c-build__title c-build__sub c-build__headcuts c-build__actions c-build__side
     c-build__shape c-build__tools c-build__zones c-build__pull c-build__needed c-cuts
     c-buildsum c-buildsum--compact c-buildsum__count c-buildsum__more c-buildsum__text c-buildsum__split c-buildsum__facts c-buildsum__other c-curve--mini
     c-zonetabs c-zonetabs__count c-buildzone c-buildzone__head c-buildzone__title c-buildzone__count c-buildzone__add
@@ -16,6 +16,9 @@ module DeckBuilderMarkup
     c-buildtile__actions
     c-onecard c-onecard--swipe c-onecard__row c-onecard__item c-onecard__item--none c-onecard__media c-onecard__caption
     c-onecard__prev c-onecard__next c-onecard__text c-onecard__name c-onecard__meta c-onecard__where
+    c-addcards c-addcards__head c-addcards__title c-addcards__close c-addcards__dest c-addcards__search c-addcards__group
+    c-addcards__results c-result c-result__media c-result__body c-result__name c-result__set c-result__has c-result__actions
+    c-result__dots c-result__more
   ].freeze
 
   # The icons the markup draws, as the previews write them.
@@ -102,11 +105,12 @@ module DeckBuilderMarkup
   # @param deck [String] the deck's name, or a sub-page's title
   # @param sub [String] the line under it ("Building · Commander")
   # @param done [Boolean] false on a sub-page, whose way out is the back arrow
+  # @param back [String] where the back arrow leads, for its name: the deck, on a sub-page too
   # @return [String] a whole `header.c-appbar`
-  def build_appbar(deck:, sub:, done: true)
+  def build_appbar(deck:, sub:, done: true, back: deck)
     <<~HTML
       <header class="c-appbar c-appbar--detail c-appbar--build">
-        <a class="c-btn c-btn--ghost c-btn--icon c-appbar__back" href="#" aria-label="Back to #{deck}">#{BACK_ICON}</a>
+        <a class="c-btn c-btn--ghost c-btn--icon c-appbar__back" href="#" aria-label="Back to #{back}">#{BACK_ICON}</a>
         #{appbar_brand}
         <div class="c-appbar__title" aria-hidden="true"><span class="c-appbar__heading">#{deck}</span><span class="c-appbar__sub">#{sub}</span></div>
         <nav class="c-appbar__nav" aria-label="Main"><a href="#">Collection</a><a href="#" aria-current="page">Decks</a><a href="#">Search</a><a href="#">Scan</a><a href="#">Locations</a><a href="#">Wishlist</a></nav>
@@ -368,6 +372,50 @@ module DeckBuilderMarkup
     [ cut_button(name, set), (stepper(name, set, stepper) if stepper), move ].compact.join
   end
 
+  # The Add cards section (`AddCards`): where cards go, the search field and its two scopes, then what was found in two
+  # groups, each with its count and drawn only when it holds a result. It stands before `div.c-build__zones` in a
+  # `c-build--adding` screen.
+  #
+  # @param free [Array<String>] the results with a free copy ({#result})
+  # @param other [Array<String>] the results with none, or none owned
+  # @param zone [String] the zone cards are added to
+  # @param scope [String] the scope pressed: "My free copies" or "All cards"
+  # @param query [String] what was searched for; with no result at all it is named in the sentence that says so
+  # @return [String] the `section.c-addcards`
+  def add_cards(free:, other:, zone: "Considering", scope: "All cards", query: "")
+    scopes = [ "My free copies", "All cards" ].map { %(<button type="button" aria-pressed="#{it == scope}">#{it}</button>) }
+    found = result_group("Free in your collection", free) + result_group("Not free or not owned", other)
+    found = %(<p class="c-zone__empty">No cards match “#{query}”.</p>) if found.empty?
+    <<~HTML
+      <section class="c-addcards" aria-labelledby="addcards-title">
+        <div class="c-addcards__head"><h2 class="c-addcards__title" id="addcards-title">Add cards</h2><button type="button" class="c-btn c-btn--ghost c-btn--sm c-addcards__close">Close</button></div>
+        <p class="c-addcards__dest">Adding to <b>#{zone}</b> <button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button></p>
+        <form class="c-addcards__search"><label class="c-input"><input type="search" aria-label="Search cards" placeholder="Search cards" value="#{query}"></label></form>
+        <div class="c-seg" role="group" aria-label="Search in">#{scopes.join}</div>
+        #{found}
+      </section>
+    HTML
+  end
+
+  # One result of Add cards: the card, what the collector has of it, one first action and the others behind a menu.
+  #
+  # @param name [String] the card's name
+  # @param set [String] its set and number
+  # @param has [String] what the collector has of it ("1 free in Binder 2", "You own none.")
+  # @param first [String] the first action: "Add my copy" where a copy is free, else "Plan it"
+  # @param cost [String] the collectible's cost ({#mana_cost}), or ""
+  # @return [String] the `li.c-result`
+  def result(name:, set:, has:, first:, cost: "")
+    <<~HTML
+      <li class="c-result">
+        <span class="c-result__media" aria-hidden="true"></span>
+        <div class="c-result__body"><a class="c-result__name" href="#">#{name}</a><p class="c-result__set">#{set}</p><p class="c-result__has">#{has}</p></div>
+        #{cost}
+        <div class="c-result__actions">#{result_menu(name, set)}<button type="button" class="c-btn c-btn--primary">#{first}#{of_card(name, set)}</button></div>
+      </li>
+    HTML
+  end
+
   # The count of one card in a zone with a button either side, for a format that allows several copies (`BuildRow`).
   #
   # @param name [String] the card's name
@@ -441,6 +489,20 @@ module DeckBuilderMarkup
     return %(<button type="button" class="#{css}" aria-label="#{label}" disabled>#{icon}</button>) if at_end
 
     %(<a class="#{css}" href="#" aria-label="#{label}">#{icon}</a>)
+  end
+
+  def result_group(title, results)
+    return "" if results.empty?
+
+    %(<h3 class="c-addcards__group">#{title} <span>#{results.size}</span></h3><ul class="c-addcards__results">#{results.join}</ul>)
+  end
+
+  def result_menu(name, set)
+    items = [ "Add a proxy", "Add a new copy" ].map { %(<button type="button" class="c-menu__item">#{it}</button>) }
+    <<~HTML.strip
+      <details class="c-menu" data-controller="menu"><summary class="c-btn c-btn--secondary" aria-label="More for #{name}, #{set}"><span class="c-result__dots" aria-hidden="true">…</span><span class="c-result__more" aria-hidden="true">More</span></summary>
+        <div class="c-menu__list">#{items.join}</div></details>
+    HTML
   end
 
   def find_form(css, label) = %(<form class="#{css}"><label class="c-input"><input type="search" aria-label="#{label}" placeholder="#{label}"></label></form>)

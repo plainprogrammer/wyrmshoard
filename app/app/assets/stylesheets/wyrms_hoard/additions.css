@@ -1386,7 +1386,7 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:108px; scroll-margin-bottom:154px; }
 @media (min-height: 560px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:268px; } }
 @media (max-width: 639px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-bottom:278px; } }
-@media (min-height: 560px) { .c-shell--build .c-main :is(.c-buildrow__name, .c-buildtile__name) { scroll-margin-top:312px; } }
+@media (min-height: 560px) { .c-shell--build .c-main :is(.c-buildrow__name, .c-buildtile__name, .c-result__name) { scroll-margin-top:312px; } }
 
 /* ---------- Build row (spec 164): one card of the List view, its group heading and the count stepper ---------- */
 /* The list is a container of its own, so the stepper answers to the column it is in: on a line of its own in a narrow list,
@@ -1484,6 +1484,79 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 }
 /* A column is a box with no side padding of its own. */
 @container page (min-width: 992px) { .c-onecard__caption { padding:0 var(--space-3) var(--space-3); } }
+
+/* ---------- Add cards (spec 164): a page of its own under 992px, from 992px a panel left of the zones ---------- */
+.c-addcards { min-width:0; }
+.c-addcards__head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.c-addcards__title, .c-addcards__dest, .c-addcards__search, .c-result__set, .c-result__has { margin:0; }
+.c-addcards__title { font:600 20px/28px var(--font-sans); color:var(--ink); }
+.c-addcards__close { margin-left:auto; }
+.c-addcards__dest { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1); margin-top:var(--space-2);
+  font:400 14px/20px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-addcards__dest b { min-width:0; color:var(--ink); }
+.c-addcards__dest .c-btn { margin-left:auto; }
+.c-addcards__search { margin-top:var(--space-2); }
+.c-addcards__search label.c-input { box-sizing:border-box; width:100%; max-width:none; }
+.c-addcards .c-seg { display:flex; margin-top:var(--space-2); }
+.c-addcards .c-seg button { flex:1 1 auto; justify-content:center; }
+.c-addcards__group { margin:var(--space-3) 0 0; padding:var(--space-2) var(--space-3); background:var(--surface-sunken);
+  font:600 12px/16px var(--font-sans); color:var(--ink); }
+.c-addcards__group span { font-family:var(--font-mono); font-weight:400; color:var(--ink-muted); }
+.c-addcards__results { list-style:none; margin:0; padding:0; }
+.c-addcards .c-zone__empty { margin-top:var(--space-3); overflow-wrap:anywhere; }
+/* A blank thumbnail, the name beside it. The actions go to a line of their own where they don't fit beside the name. */
+.c-result { display:flex; flex-wrap:wrap; align-items:flex-start; gap:var(--space-3); padding:var(--space-3); border-top:1px solid var(--line); }
+.c-result__media { box-sizing:border-box; width:44px; height:61px; flex:none; background:var(--surface-sunken); border:1px solid var(--line);
+  border-radius:var(--radius-sm); }
+.c-result__body { flex:1 1 9rem; min-width:0; overflow-wrap:anywhere; }
+.c-result__name { font:600 15px/22px var(--font-sans); color:var(--brand); text-decoration:none; }
+.c-result__name:hover { text-decoration:underline; }
+.c-result__name:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+.c-result__set { font:400 12px/16px var(--font-mono); color:var(--ink-muted); }
+.c-result__has { font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+/* A long cost wraps rather than taking the name's room. */
+.c-result > .c-cost { box-sizing:border-box; max-width:4.5rem; flex-wrap:wrap; justify-content:flex-end; }
+/* The menu's list hangs from the actions, not from its button, so it ends at the row's right edge and stays on screen. */
+.c-result__actions { position:relative; display:flex; gap:var(--space-2); margin-left:auto; }
+.c-result .c-menu { position:static; }
+@media (min-width: 640px) { .c-result__dots { display:none; } }
+@media (max-width: 639px) {
+  .c-result__more { display:none; }
+  /* The app bar's back arrow is the way out, and the bar names the page: the heading stays for assistive technology. */
+  .c-build--adding .c-addcards__title { box-sizing:border-box; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .c-build--adding .c-addcards__close { display:none; }
+  /* Spec 074's clearance, for this shell: the list ends above the foot bar's three lines as well as the tab bar. */
+  .c-shell--build:not(.c-shell--untabbed) .c-menu__list { scroll-margin-top:65px; scroll-margin-bottom:234px; }
+  .c-shell--build:not(.c-shell--untabbed) .c-menu[open] > .c-menu__list::after { box-sizing:border-box; height:236px; }
+  /* At the end of the page the bar stands right under the last row, so no scroll can lift that row's list off it: while a
+     menu is open the section makes room below for the list. */
+  .c-build--adding .c-addcards:has(.c-menu[open]) { padding-bottom:7rem; }
+}
+/* Under 992px a page of its own: the zones and what stands over them are not drawn, and the head is for assistive
+   technology, so the page keeps its h1. Its button and links are not displayed, so nothing unseen takes focus. */
+@container page (max-width: 991px) {
+  .c-build--adding .c-build__side, .c-build--adding .c-zonetabs, .c-build--adding .c-build__tools, .c-build--adding .c-build__zones,
+  .c-build--adding .c-build__pull, .c-build--adding .c-build__sub, .c-build--adding .c-build__actions { display:none; }
+  .c-build--adding .c-build__head { box-sizing:border-box; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+}
+/* From 992px: the head's row, the count in one line across the page, then the panel beside the zones. The count block
+   keeps the position it has under 992px, stuck under the app bar unless the screen is short. */
+@container page (min-width: 992px) {
+  .c-build--adding { display:flex; flex-wrap:wrap; align-items:flex-start; gap:var(--space-4); }
+  .c-build--adding .c-build__head { order:0; flex:1 1 auto; }
+  .c-build--adding .c-build__tools { order:1; }
+  .c-build--adding .c-build__actions { order:2; }
+  .c-build--adding .c-build__side { order:3; flex:1 0 100%; top:57px; padding:var(--space-2) 0; background:var(--surface); border:0; border-radius:0; }
+  .c-build--adding .c-buildsum { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-4); }
+  .c-build--adding :is(.c-buildsum__more, .c-buildsum__text) { display:contents; }
+  .c-build--adding :is(.c-curve--mini, .c-build__shape) { display:none; }
+  .c-build--adding .c-addcards { order:4; box-sizing:border-box; flex:0 0 360px; background:var(--surface-raised); border:1px solid var(--brand);
+    border-radius:var(--radius-md); }
+  .c-build--adding .c-build__zones { order:5; flex:1 1 0; }
+  .c-addcards__head, .c-addcards__dest, .c-addcards__search { padding:0 var(--space-3); }
+  .c-addcards__head { padding-top:var(--space-3); }
+  .c-addcards .c-seg { margin:var(--space-2) var(--space-3) 0; }
+}
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal

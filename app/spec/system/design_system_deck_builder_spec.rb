@@ -620,6 +620,186 @@ RSpec.describe "Design system: the deck builder", type: :system do
     end
   end
 
+  # The two results with a free copy and the two with none.
+  def free_results
+    [ result(name: "Evolution Sage", set: "WAR · 159", has: "1 free in Binder 2", first: "Add my copy", cost: mana_cost("2", "G")),
+      result(name: "Flux Channeler", set: "WAR · 52", has: "2 free in Bulk box 1", first: "Add my copy", cost: mana_cost("2", "U")) ]
+  end
+
+  def other_results
+    [ result(name: "Thrummingbird", set: "C16 · 100", has: "Your 1 copy is in Izzet Tempo › Considering.", first: "Plan it", cost: mana_cost("1", "U")),
+      result(name: "Contagion Engine", set: "SOM · 145", has: "You own none.", first: "Plan it", cost: mana_cost("6")) ]
+  end
+
+  # A result with the longest strings there can be.
+  def worst_case_result
+    result(name: "x" * 60, set: "WAR · 159", has: "1,234 free in #{"y" * 60}", first: "Add my copy", cost: mana_cost(*%w[6 G G U U U]))
+  end
+
+  # The parts of a build screen with Add cards open.
+  def adding_screen(section = nil, rest: placeholder_rows(3), **found)
+    deck = "Atraxa counters"
+    section ||= add_cards(free: free_results, other: other_results, **found)
+    { appbar: build_appbar(deck: "Add cards", sub: "#{deck} · Building", done: false, back: deck),
+      bar: build_bar(action: "Added Karn's Bastion to Considering.", cuts: false),
+      main: build_screen(deck:, place: "Bulk box 2", zones: sample_zones(rest), current: "considering", mods: "c-build--adding",
+        tools: build_tools, add_cards: section) }
+  end
+
+  describe "Add cards" do
+    # How many of the parts the panel stands in place of are displayed.
+    def page_behind = %w[.c-build__side .c-zonetabs .c-build__tools .c-build__zones .c-build__pull].sum { shown(it) }
+
+    def head_controls = shown(".c-build__head :is(a, button, input, summary)")
+
+    it "is a page of its own under 992px, with Close from 640px", :aggregate_failures do
+      in_build(360, 640, **adding_screen) do
+        expect([ page_behind, shown(".c-addcards__close"), head_controls ]).to eq([ 0, 0, 0 ])
+        expect([ box(".c-addcards__title")["width"], box(".c-build__title")["width"] ]).to eq([ 1, 1 ])
+        expect(find(".c-appbar__back")["aria-label"]).to eq("Back to Atraxa counters")
+      end
+      [ 640, 1071 ].each do |viewport|
+        in_build(viewport, 800, **adding_screen) do
+          expect([ page_behind, shown(".c-addcards__close"), head_controls ]).to eq([ 0, 1, 0 ])
+          expect(box(".c-build__title")["width"]).to eq(1)
+          expect(box(".c-addcards__title")["width"]).to be > 1
+        end
+      end
+    end
+
+    [ 1072, 1280 ].each do |viewport|
+      it "is a panel left of the zones at #{viewport}px, the count in one line above", :aggregate_failures do
+        in_build(viewport, 800, **adding_screen(rest: placeholder_rows(60))) do
+          expect(box(".c-addcards")["right"]).to be <= box(".c-build__zones")["left"]
+          expect([ shown(".c-build__shape"), shown(".c-curve--mini"), shown(".c-addcards__close") ]).to eq([ 0, 0, 1 ])
+          expect(box(".c-build__side")["top"]).to be < box(".c-addcards")["top"]
+          expect(box(".c-build__side")["height"]).to be <= 60
+          expect(box(".c-build__head")["width"]).to be > 1
+          expect(page_fits_sideways?).to be(true)
+        end
+      end
+
+      it "keeps the one-line count in view as the page scrolls at #{viewport}px", :aggregate_failures do
+        in_build(viewport, 800, **adding_screen(rest: placeholder_rows(60))) do
+          scroll_down(0.5)
+          expect(box(".c-build__side")["top"]).to eq(box(".c-appbar")["bottom"])
+          expect(box(".c-buildsum__count")["bottom"]).to be <= box(".c-build__side")["bottom"]
+        end
+      end
+    end
+
+    it "names where cards go, the field, the two scopes and each group's count", :aggregate_failures do
+      in_build(360, 640, **adding_screen) do
+        expect(find(".c-addcards__dest")).to have_text("Adding to Considering", normalize_ws: true).and have_button("Change")
+        expect(page).to have_css(".c-addcards__search input[type=search][aria-label='Search cards']")
+        expect(all(".c-addcards [role=group][aria-label='Search in'] button").map(&:text)).to eq([ "My free copies", "All cards" ])
+        expect(all(".c-addcards__group").map(&:text)).to eq([ "Free in your collection 2", "Not free or not owned 2" ])
+      end
+    end
+
+    it "says where each card is and gives one first action", :aggregate_failures do
+      in_build(360, 640, **adding_screen) do
+        expect(all(".c-result__has").map(&:text)).to eq([ "1 free in Binder 2", "2 free in Bulk box 1",
+          "Your 1 copy is in Izzet Tempo › Considering.", "You own none." ])
+        firsts = all(".c-result__actions > button").map { it.native.accessible_name.sub(" : ", ": ") }
+        expect(firsts).to eq([ "Add my copy: Evolution Sage, WAR · 159", "Add my copy: Flux Channeler, WAR · 52",
+          "Plan it: Thrummingbird, C16 · 100", "Plan it: Contagion Engine, SOM · 145" ])
+        expect(all(".c-result summary").map { it["aria-label"] }.first).to eq("More for Evolution Sage, WAR · 159")
+        expect(all(".c-result").map { it.all(".c-menu__item", visible: :all).map { |item| item.text(:all) } }.uniq)
+          .to eq([ [ "Add a proxy", "Add a new copy" ] ])
+      end
+    end
+
+    { 360 => [ 4, 0 ], 640 => [ 0, 4 ] }.each do |viewport, marks|
+      it "draws the other actions' button as #{marks.first.zero? ? "\"More\"" : "\"…\""} at #{viewport}px" do
+        in_build(viewport, 800, **adding_screen) do
+          expect([ shown(".c-result__dots"), shown(".c-result__more") ]).to eq(marks)
+        end
+      end
+    end
+
+    it "says that nothing matched, and keeps the field and the switch", :aggregate_failures do
+      in_build(360, 640, **adding_screen(free: [], other: [], query: "proliferate")) do
+        expect(find(".c-addcards .c-zone__empty").text).to eq("No cards match “proliferate”.")
+        expect([ shown(".c-addcards__search"), shown(".c-addcards .c-seg"), shown(".c-addcards__group") ]).to eq([ 1, 1, 0 ])
+      end
+    end
+
+    # Puts the last result's menu trigger just above the foot bar, without asking the page to reveal anything.
+    def trigger_above_bar
+      page.execute_script(<<~JS)
+        const trigger = [...document.querySelectorAll(".c-result summary")].at(-1)
+        window.scrollBy(0, trigger.getBoundingClientRect().bottom - document.querySelector(".c-buildbar").getBoundingClientRect().top + 4)
+      JS
+    end
+
+    # Clicks the last result's trigger once its menu's controller has connected (spec/system/menu_tab_bar_clearance_spec.rb:
+    # a click before then opens the menu with nothing listening).
+    def open_last_menu
+      connected = page.evaluate_async_script(<<~JS)
+        const done = arguments[arguments.length - 1], started = Date.now()
+        const details = [...document.querySelectorAll(".c-result details.c-menu")].at(-1)
+        const tick = () => {
+          if (window.Stimulus?.getControllerForElementAndIdentifier(details, "menu")) { details.querySelector("summary").click(); done(true) }
+          else if (Date.now() - started > 5000) done(false)
+          else setTimeout(tick, 50)
+        }
+        tick()
+      JS
+      expect(connected).to be(true), "the menu's controller didn't connect within 5 s"
+    end
+
+    # Waits, with no sleep in Ruby, until the scroll position has held for 300ms: the controller's scroll is smooth.
+    def settle
+      page.evaluate_async_script(<<~JS)
+        const done = arguments[arguments.length - 1]
+        let last = null, same = 0
+        const tick = () => {
+          if (window.scrollY === last) same += 1; else { same = 0; last = window.scrollY }
+          if (same >= 6) done(last); else setTimeout(tick, 50)
+        }
+        tick()
+      JS
+    end
+
+    def open_menu_above_bar
+      trigger_above_bar
+      open_last_menu
+      expect(page).to have_css(".c-result details[open] .c-menu__list")
+      settle
+    end
+
+    it "clears the foot bar with an opened menu", :aggregate_failures do
+      in_build(360, 640, **adding_screen) do
+        open_menu_above_bar
+        list = box(".c-result details[open] .c-menu__list")
+        expect(list["bottom"]).to be <= box(".c-buildbar")["top"]
+        expect(list["top"]).to be >= box(".c-appbar")["bottom"]
+        expect([ list["left"] >= 0, list["right"] <= 360 ]).to eq([ true, true ])
+      end
+    end
+
+    it "can fail: with no clearance the opened list stays behind the foot bar" do
+      in_build(360, 640, **adding_screen) do
+        add_style(".c-shell--build:not(.c-shell--untabbed) .c-menu__list { scroll-margin-bottom:0 }")
+        open_menu_above_bar
+        expect(box(".c-result details[open] .c-menu__list")["bottom"]).to be > box(".c-buildbar")["top"]
+      end
+    end
+
+    [ 360, 1072 ].each do |viewport|
+      it "overflows nowhere at #{viewport}px with 60-character names", :aggregate_failures do
+        long = "x" * 60
+        section = add_cards(free: [ worst_case_result ], other: [ worst_case_result ], zone: long, query: long)
+        in_build(viewport, 800, **adding_screen(section)) do
+          expect(page_fits_sideways?).to be(true)
+          expect(overflowing(".c-result")).to eq([])
+          expect(overflowing(".c-addcards")).to eq([])
+        end
+      end
+    end
+  end
+
   describe "keyboard focus" do
     # A key press as a keyboard makes it: WebDriver's element keys would scroll the element into view first.
     def press_tab(back: false)
@@ -635,7 +815,8 @@ RSpec.describe "Design system: the deck builder", type: :system do
       evaluate(<<~JS)
         const rect = (el) => el.getBoundingClientRect(), at = rect(document.activeElement)
         return { name: document.activeElement.textContent.trim(), top: at.top, bottom: at.bottom,
-          under: rect(document.querySelector(".c-build__side")).bottom, over: rect(document.querySelector(".c-buildbar")).top }
+          under: Math.max(...["header.c-appbar", ".c-build__side"].map((part) => rect(document.querySelector(part)).bottom)),
+          over: rect(document.querySelector(".c-buildbar")).top }
       JS
     end
 
@@ -690,16 +871,16 @@ RSpec.describe "Design system: the deck builder", type: :system do
       %(<a href="#" id="before">before</a><div style="height:1500px"></div>#{item}<div style="height:1500px"></div>)
     end
 
-    # Where the card's name link ends up when focus reaches it from each starting height, forwards from the link above the
-    # zone and backwards from the first button after it.
-    def name_landings(name_selector, height)
+    # Where the card's name link ends up when focus reaches it from each starting height, forwards from the control before
+    # it (the link above the zone) and backwards from the first button after it.
+    def name_landings(name_selector, height, before: "#before")
       [ false, true ].flat_map do |back|
         (0..height).step(6).map do |start|
-          page.execute_script(<<~JS, name_selector, start, back)
-            const [selector, start, back] = arguments
+          page.execute_script(<<~JS, name_selector, start, back, before)
+            const [selector, start, back, before] = arguments
             const link = document.querySelector(selector)
             window.scrollTo(0, link.getBoundingClientRect().top + window.scrollY - start)
-            const from = back ? link.closest("li").querySelector("button") : document.getElementById("before")
+            const from = back ? link.closest("li").querySelector("summary, button") : document.querySelector(before)
             from.focus({ preventScroll: true })
           JS
           press_tab(back:)
@@ -726,6 +907,19 @@ RSpec.describe "Design system: the deck builder", type: :system do
             expect(found.map { it["name"] }.uniq).to eq([ long ])
             expect(hidden(found).map { it.values_at("back", "start", "top", "bottom", "under", "over") }).to eq([])
           end
+        end
+      end
+    end
+
+    [ 640, 560 ].each do |height|
+      it "keeps a four-line result name clear of the stuck parts at 360 by #{height}, wherever it starts from", :aggregate_failures do
+        long = "x" * 60
+        section = add_cards(free: [ result(name: long, set: "WAR · 159", has: "1 free in Binder 2", first: "Add my copy", cost: mana_cost(*%w[6 G G U U U])) ], other: [])
+        in_build(360, height, **adding_screen(name_body(section))) do
+          expect(box(".c-result__name")["height"]).to be >= 80
+          found = name_landings(".c-result__name", height, before: ".c-addcards .c-seg button:last-child")
+          expect(found.map { it["name"] }.uniq).to eq([ long ])
+          expect(hidden(found).map { it.values_at("back", "start", "top", "bottom", "under", "over") }).to eq([])
         end
       end
     end
