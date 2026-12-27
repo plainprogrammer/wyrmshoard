@@ -170,6 +170,11 @@ Rails.application.routes.draw do
   namespace :admin do
     resources :users, except: :show do
       resource :deletion, only: :new, module: :users
+      # Spec 162: the plan of the household this user is in. It exists only when hosted, asked at each request, so with the
+      # mode off both paths are a 404.
+      constraints(->(_request) { Hosted.on? }) do
+        resource :plan, only: %i[edit update], module: :users
+      end
     end
     resource :sign_up_setting, only: :update
     resources :price_refreshes, only: :index # spec 132: the price refresh log, read only
