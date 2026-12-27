@@ -91,3 +91,9 @@ SPEC-ALIGNED for M1 alone and said it would be aligned with M1 fixed; the fix wa
 | m7: a stale comment in `requests/hosted_mode_spec.rb` | minor | Comment corrected; the examples are unchanged. |
 | m8: this file, the area doc's distillation row and the architecture index's list | minor | This file and the index list now; the row is written with the pull request's number. |
 | m9: two wording points | minor | Both corrected. |
+
+## Distillation
+
+Into [tenancy and accounts](../../architecture/tenancy-and-accounts.md) (the plan registry, a household's plan and limits, the
+admin's column and page) and the design system (`AdminUsers` and its README). The export format's document and the
+README's "Hosted mode" section were written with the feature. No ADR (spec decision 11).
