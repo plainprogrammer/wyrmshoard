@@ -17,3 +17,6 @@ Task T1: complete — commits b923364a..cde3ff39 — tests: 445 examples, 0 fail
 Task T2: complete — commits 33da5af3..33da5af3 — tests: 301 examples, 0 failures; bin/ci fast 1889, 0 failures
 Task T3: complete — commits c12292be..c12292be — tests: scanner spec set 0 failures, bin/ci checks passed
 Task T4: complete — commits 7f13e156..7f13e156 — tests: bin/ci fast 7513 examples over four workers, 0 failures, 1 pending
+Ruling: Spec 1.0.3, a read printing already in the sitting's language and not retired is kept with its evidence band, searchable or not — a token or art card read by its collector line would otherwise say there is no English printing of an English card — a PATCH and a few lines in OtherPrintings#offer to undo
+Task T5: complete — commits 6352a742..6352a742 — tests: scanner spec set 394 examples, 0 failures
+Task T6: complete — commits fa9e7622..fa9e7622 — tests: bin/ci fast 7550 examples over four workers, 0 failures, 1 pending; four scanner system specs 95 examples, 0 failures

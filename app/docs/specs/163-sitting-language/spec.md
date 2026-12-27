@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.2
+**Version:** 1.0.3
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
 **Branch:** `163-sitting-language`
@@ -46,9 +46,9 @@ A language belongs to the catalog entry, not to the lot (ADR 0019), so setting i
 - **Held languages:** the languages of the last applied refresh of the scanned collectible's catalog. None before a first applied refresh.
 - **Read printing:** a candidate's printing as the reading ranked it, before the language step.
 - **Line's set, number and language:** what the collector line was read as, any of which may be missing.
-- **Twin:** the card's searchable printing in the sitting's language whose set and collector number equal the **read printing's**, compared as stored; were there two, the first in catalog order. A read printing already in that language is its own twin.
+- **Twin:** the card's searchable printing in the sitting's language whose set and collector number equal the **read printing's**, compared as stored; were there two, the first in catalog order. A read printing already in that language and not retired is its own twin, searchable or not (a token or an art card can be read by its collector line).
 - **Language step:** turning read printings into the printings offered, in the sitting's language. It runs after reading and ranking.
-- **No printing:** the card has no searchable printing in the sitting's language.
+- **No printing:** the card has no twin and no searchable printing in the sitting's language.
 
 ## Decisions
 
@@ -305,3 +305,4 @@ Each in part, and only while a sitting has a language, except where said:
 | 1.0.0 | 2026-12-26 | Initial draft |
 | 1.0.1 | 2026-12-26 | Decision 8 and `PATCH /scanner/sitting`: the drop and "Scan the card again." apply while a selection shows, which the selection reports as `shown`; decision 8 and AC-1.2 disagreed for a change with no result on screen |
 | 1.0.2 | 2026-12-26 | `GET /scanner/printings`: the guess state goes to the first-in-language printing, not to the read printing offered with no printing (wording) |
+| 1.0.3 | 2026-12-26 | Terms: a read printing already in the sitting's language is kept, searchable or not, so an English token or art card read by its collector line is not said to have no English printing |
