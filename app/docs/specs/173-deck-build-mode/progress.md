@@ -9,3 +9,5 @@ Ruling: plan review by Opus, two rounds — 3 blocking, 6 major and the minors o
 Phase: plan — complete — 2026-12-27
 Ruling: the baseline before T0 is the targeted spec files each task names, not the full suite — the full suite needs the coordinator's slot — a failure elsewhere shows at the slotted bin/ci
 Phase: execute — started — 2026-12-27
+Ruling: spec MINOR v1.1.0: AC-2.17, a held key acts once (Gate B, coordinator under the maintainer delegation) — focus moves to the next row, so key repeat would cut row after row — a wrong means shows at the implementation review
+Ruling: Sonnet implementers build the tasks in order though the mode is Native, as general-purpose agents — the brief sets the model split, 2-4 tasks each, and the plugin's implementer agent runs the full suite, which needs the coordinator's slot — none beyond dispatch time
