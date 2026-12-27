@@ -8,6 +8,7 @@
 **Branch:** `163-sitting-language`
 **Issue:** [#58](https://github.com/plainprogrammer/wyrmshoard/issues/58) (roadmap item 21c)
 **Area docs that change:** [scanner](../../architecture/scanner.md); the design system's [Scanner](../../design-system/components/Scanner.md) and [StatusBand](../../design-system/components/StatusBand.md)
+**Frozen:** the current rules are in [`scanner.md`](../../architecture/scanner.md), [`catalog-core.md`](../../architecture/catalog-core.md) and [`catalog-operations.md`](../../architecture/catalog-operations.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
