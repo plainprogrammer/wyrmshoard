@@ -377,6 +377,7 @@ All with three zones "Considering 1,234", "Main 62", "Commander 1"; rows may be 
 - `"lets the summary scroll away on a short screen"` — 639×360 scrolled: summary bottom < 57; bar still wholly in view.
 - `"gives the small curve a count over each column and a text alternative"` — seven counts displayed, caption text, the `[role=img]` label names each mana value 0 to 6+ with its count and says what "hatched" means.
 - `"says the last action in a status region with Undo"`.
+- `"keeps a focused control clear of the summary and the foot bar"` — **write and run this one first in T2** (Gate B: T3 to T7 rest on it). 360×640, the placeholder rows holding a `button.c-btn` each: Tab forward through them, then Shift+Tab back; after each step the focused button is wholly between the summary's bottom and the foot bar's top. With the margins set to 0 it fails in both directions. If it cannot pass because Firefox does not honour `scroll-margin` on keyboard focus, stop T2 and report BLOCKED with what was measured; do not switch to root `scroll-padding`.
 
 **Implements:** FR-3 | **Satisfies:** AC-3.1 to AC-3.7, AC-3.10 (summary part), AC-3.11
 **Depends on:** T0
