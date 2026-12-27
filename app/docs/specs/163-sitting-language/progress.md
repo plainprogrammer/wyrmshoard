@@ -25,3 +25,11 @@ Task T8: complete — commits 565b5bc1..565b5bc1 — tests: documents, verified 
 Finding: a token or art card read by its collector line shows add buttons the add refuses, issue #623, predating this branch — deferred
 Phase: review — started — 2026-12-26
 Ruling: the layout cost is accepted as built by the coordinator, 2026-12-26, with the supersession of spec 088 AC-5.2 limited to a sitting with a language; the pull request states it under known limits with the possible-cards 360 screenshot — a shorter single line would save about 24 of the 50px and not lift the buttons above the fold — the maintainer may still ask for a change
+Fix: M1 — example for a first language set while a result shows — RED with the drop needing an earlier language, GREEN
+Fix: M2 — example for no printing through Show 20 more — RED with the second request losing the language, GREEN
+Fix: M3 — the catalog area docs name the languages vocabulary and the held languages — bin/ci checks passed
+Fix: M4 — upgrade note for the migration — document, read
+Ruling: M1 to M4 were closed although the review skill defers Minors — the repository's rules require M3 and M4 and the other two are missing proof of approved behaviour — two examples and four sentences to revert
+Ruling: the implementation review ran before the full bin/ci — the run takes one system-suite slot and the push hook runs it on the final code — a failure found there is fixed after the review, unreviewed
+Finding: M5 and M6 recorded as accepted limits in spec 1.0.5 — deferred
+Handoff: review — done: spec 163 built, reviewed SPEC-ALIGNED, findings closed — next: full bin/ci, evidence PASS, one push, draft pull request — open: none
