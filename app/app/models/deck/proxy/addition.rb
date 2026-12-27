@@ -37,9 +37,9 @@ class Deck::Proxy::Addition
     finishes.to_h { |key| [ key, counts.fetch(key, 0) ] }
   end
 
-  # Checks and writes, in one transaction: the zone is found again, the chosen finish's count is judged, then the number, and
-  # `Deck::Proxy.add!` writes inside its own savepoint, so no other write can come between the count and the add. A send out
-  # of date gets that sentence alone.
+  # Checks and writes, in one transaction: the zone is found again, the chosen finish's count is judged, then the number,
+  # then `Deck::Proxy.add!`. SQLite opens the transaction as immediate, so no other write can come between the count and the
+  # add; `add!`'s savepoint inside it is for its own retry. A send out of date gets `Deck::Proxy::AddCopy::CHANGED` alone.
   #
   # @return [Boolean] false, with a sentence on `errors[:quantity]` or `errors[:finish]`, when nothing was written
   # @raise [ActiveRecord::RecordNotFound] for a zone removed, or moved with its deck, since it was looked up

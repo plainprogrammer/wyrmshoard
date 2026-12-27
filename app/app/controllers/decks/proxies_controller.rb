@@ -8,8 +8,9 @@ class Decks::ProxiesController < ApplicationController
   before_action :set_zone, :require_vocabulary, only: %i[new create]
   before_action :set_proxy, only: %i[edit update destroy]
 
-  # The zone went after it was found, removed or moved away with its deck: the foreign key refused the write (spec 141
-  # AC-4.8).
+  # A zone that went after it was found, removed or moved away with its deck, is a 404 (spec 141 AC-4.8). The add finds the
+  # zone again inside its write (`Deck::Proxy::Addition#save`, spec 165 decision 6), so this is only the backstop for a
+  # write the foreign key refuses.
   rescue_from(ActiveRecord::InvalidForeignKey) { raise ActiveRecord::RecordNotFound }
 
   # The chooser (a search of the deck's collectible type), or with `entry` the form for that printing.

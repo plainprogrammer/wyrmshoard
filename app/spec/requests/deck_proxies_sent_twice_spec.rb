@@ -286,6 +286,7 @@ RSpec.describe "Sending Add proxy twice", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(under_quantity).to eq([ changed ])
+      expect(drawn_form.last["kind"]).to eq("shared")
       expect(proxies).to eq(2)
     end
 

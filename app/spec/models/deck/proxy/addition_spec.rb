@@ -30,7 +30,7 @@ RSpec.describe Deck::Proxy::Addition, type: :model do
     expect(addition(finish: "etched").tap(&:save).errors[:finish]).to eq([ "That finish isn't available for this printing." ])
   end
 
-  # `Deck::Proxy.add!` retries inside the form's own transaction (spec 165), so its savepoint must take the failed insert.
+  # `Deck::Proxy.add!` now runs inside the form's own transaction (spec 165), and its retry must still merge there.
   it "still merges after losing a race on the unique index", :aggregate_failures do
     addition(quantity: "3").save
     calls = 0
