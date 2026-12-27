@@ -65,6 +65,53 @@ RSpec.describe Lot::FreeCopies, type: :model do
                                 described_class::Place.new(name: "Red box", count: 1) ])
   end
 
+  # Spec 173 AC-3.6: build mode's "One more" takes a printing's free copies in the order Add to deck takes them.
+  describe ".by_printing" do
+    def by_printing(*entries) = described_class.by_printing(account:, entry_ids: entries.map(&:id))
+
+    it "orders a printing's free lots as Add to deck takes them", :aggregate_failures do
+      other = printing("MH2", Date.new(2021, 6, 18))
+      blue = create(:location, account:, name: "Blue binder")
+      red = create(:location, account:, name: "Red box")
+      create(:lot, account:, entry: shown, finish: "foil")
+      create(:lot, account:, entry: shown, location: red)
+      create(:lot, account:, entry: shown, location: blue, price_paid_cents: 100)
+      create(:lot, account:, entry: shown, location: blue)
+      create(:lot, account:, entry: shown)
+      theirs = create(:lot, account:, entry: other)
+
+      grouped = by_printing(shown, other)
+
+      expect(grouped.keys).to contain_exactly(shown.id, other.id)
+      expect(grouped[shown.id]).to eq(free.lots.select { it.entry == shown })
+      expect(grouped[other.id]).to eq([ theirs ])
+      expect(grouped[shown.id].map { it.association(:location).loaded? }).to all(be(true))
+    end
+
+    it "leaves out lots in a zone or a loan, another account's and a printing with none", :aggregate_failures do
+      owner = create(:user)
+      member = join_household(create(:user, name: "Sam"), of: owner)
+      household = household_collection_of(member)
+      deck = create(:deck, account: member.account)
+      lend_to_zone(member, deck, "main", entry: shown)
+      create_lot_in_zone(create(:deck, account:), "considering", entry: shown)
+      create(:lot, entry: shown)
+      mine = create(:lot, account: household, entry: shown)
+
+      expect(described_class.by_printing(account: household, entry_ids: [ shown.id ])).to eq({ shown.id => [ mine ] })
+      expect(by_printing(shown)).to eq({})
+      expect(described_class.by_printing(account:, entry_ids: [])).to eq({})
+    end
+
+    it "reads in one statement and the places, however many printings and lots" do
+      printings = [ shown, printing("MH2", Date.new(2021, 6, 18)), printing("LEA", Date.new(1993, 8, 5)) ]
+      printings.each { |entry| create(:lot, account:, entry:, location: create(:location, account:)) }
+      ids = printings.map(&:id)
+
+      expect(count_queries { described_class.by_printing(account:, entry_ids: ids) }).to eq(2)
+    end
+  end
+
   describe "#take" do
     let!(:first) { create(:lot, account:, entry: shown, quantity: 1) }
     let!(:second) { create(:lot, account:, entry: shown, quantity: 2, location: create(:location, account:, name: "Blue binder")) }
