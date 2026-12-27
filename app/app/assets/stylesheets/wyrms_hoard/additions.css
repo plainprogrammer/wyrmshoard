@@ -1288,7 +1288,7 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-buildsum__count, .c-buildsum__split, .c-buildsum__facts, .c-buildsum__other { margin:0; }
 .c-buildsum__count { font:400 20px/28px var(--font-sans); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .c-buildsum__count b { font-weight:600; }
-.c-buildsum__more { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; }
+.c-buildsum__more { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-start; }
 .c-buildsum__text { flex:1 1 8rem; min-width:0; }
 .c-buildsum__split, .c-buildsum__facts, .c-buildsum__other { font:400 13px/18px var(--font-mono); color:var(--ink-muted); overflow-wrap:anywhere; }
 .c-buildsum__other { display:none; }
@@ -1381,10 +1381,12 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
    Firefox leaves a control where it is as long as about a line of it shows inside the margins, so a margin as high as what
    is stuck would leave a control partly under it: each is that height plus a 44px control's own. At the top, the app bar's
    57px on a screen under 560px high, where the count block scrolls away, and 224px with the count block stuck under it; at
-   the foot, 110px for the bar's two lines from 640px, and 234px under it, for three lines above the tab bar. */
+   the foot, 110px for the bar's two lines from 640px, and 234px under it, for three lines above the tab bar. A card's name
+   link can wrap to four lines, twice a button's height, so it takes 44px more at the top under the stuck count block. */
 .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:108px; scroll-margin-bottom:154px; }
 @media (min-height: 560px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:268px; } }
 @media (max-width: 639px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-bottom:278px; } }
+@media (min-height: 560px) { .c-shell--build .c-main :is(.c-buildrow__name, .c-buildtile__name) { scroll-margin-top:312px; } }
 
 /* ---------- Build row (spec 164): one card of the List view, its group heading and the count stepper ---------- */
 /* The list is a container of its own, so the stepper answers to the column it is in: on a line of its own in a narrow list,

@@ -189,6 +189,13 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
+    it "starts the split at the top of the small curve, with no gap under the count", :aggregate_failures do
+      in_build(390, 844, **shell_parts) do
+        expect(box(".c-buildsum__text")["top"]).to eq(box(".c-curve--mini")["top"])
+        expect(box(".c-buildsum__split")["top"] - box(".c-buildsum__count")["bottom"]).to be <= 4
+      end
+    end
+
     it "says the last action in a status region with Undo" do
       in_build(360, 640, **shell_parts(action: "Cut Evolution Sage to Bulk box 2.")) do
         expect(find(".c-buildbar [role=status]")).to have_text("Cut Evolution Sage to Bulk box 2.").and have_button("Undo")
@@ -515,6 +522,51 @@ RSpec.describe "Design system: the deck builder", type: :system do
           found = landings(back:)
           expect(found.map { it["name"] }.uniq).to eq([ "Target" ])
           expect(hidden(found)).to eq([])
+        end
+      end
+    end
+
+    # A tall zone holding one row or tile under its `wrap`, with room to scroll either way and a link focus can come from.
+    def name_body(item)
+      %(<a href="#" id="before">before</a><div style="height:1500px"></div>#{item}<div style="height:1500px"></div>)
+    end
+
+    # Where the card's name link ends up when focus reaches it from each starting height, forwards from the link above the
+    # zone and backwards from the first button after it.
+    def name_landings(name_selector, height)
+      [ false, true ].flat_map do |back|
+        (0..height).step(6).map do |start|
+          page.execute_script(<<~JS, name_selector, start, back)
+            const [selector, start, back] = arguments
+            const link = document.querySelector(selector)
+            window.scrollTo(0, link.getBoundingClientRect().top + window.scrollY - start)
+            const from = back ? link.closest("li").querySelector("button") : document.getElementById("before")
+            from.focus({ preventScroll: true })
+          JS
+          press_tab(back:)
+          focused_control.merge("start" => start, "back" => back)
+        end
+      end
+    end
+
+    # A card name that wraps to four lines is taller than a button, so the margin that clears a button leaves its first line
+    # under the count block from some starting heights.
+    { "row" => ".c-buildrow__name", "tile" => ".c-buildtile__name" }.each do |kind, selector|
+      [ 640, 560 ].each do |height|
+        it "keeps a four-line #{kind} name clear of the stuck parts at 360 by #{height}, wherever it starts from", :aggregate_failures do
+          long = "x" * 60
+          card = { name: long, set: "WAR · 159" }
+          item = if kind == "row"
+            build_group("Creatures", 1, build_row(**card, cost: mana_cost(*%w[6 G G U U U])))
+          else
+            card_grid([ card_tile(**card, move: "Main") ] * 2)
+          end
+          in_build(360, height, **shell_parts(name_body(item), action: "Cut Evolution Sage to Bulk box 2.")) do
+            expect(box(selector)["height"]).to be >= 80
+            found = name_landings(selector, height)
+            expect(found.map { it["name"] }.uniq).to eq([ long ])
+            expect(hidden(found).map { it.values_at("back", "start", "top", "bottom", "under", "over") }).to eq([])
+          end
         end
       end
     end

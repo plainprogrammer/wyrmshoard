@@ -47,7 +47,7 @@ Leave no space between the `c-buildrow__long` and `c-buildrow__short` spans.
 
 **Accessible names and roles.** "Cut: Evolution Sage, WAR · 159", "Move to Main: Evolution Sage, WAR · 159" ("To Main: …" in columns), "One fewer: …", "One more: …", so two printings of a card differ. The stepper is a `role="group"` named "Copies of Evolution Sage, WAR · 159". The `−` and `+` glyphs are `aria-hidden`. Firefox computes "Cut : Evolution Sage, …", with a space before the colon, because the hidden span is positioned.
 
-**Focus.** The scroll margins (`BuildMode`) clear a control as tall as a button. A name that wraps to four lines is taller, and Firefox can leave its first line under the count block when the link already stands partly there.
+**Focus.** The scroll margins (`BuildMode`) clear a focused control of the count block and the bar. The name link, which can wrap to four lines, has a larger margin at the top, here and in a tile.
 
 **Households.** The row's words are the same in the household collection; the last action it leads to names the collection (`BuildMode`).
 
