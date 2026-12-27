@@ -19,6 +19,8 @@ module DeckBuilderMarkup
     c-addcards c-addcards__head c-addcards__title c-addcards__close c-addcards__dest c-addcards__search c-addcards__group
     c-addcards__results c-result c-result__media c-result__body c-result__name c-result__set c-result__has c-result__actions
     c-result__dots c-result__more
+    c-pull c-pull__title c-pull__deck c-pull__counts c-pull__note c-pull__place c-pull__rows c-pull__row c-pull__what
+    c-pull__name c-pull__meta c-pull__has c-pull__foot
   ].freeze
 
   # The icons the markup draws, as the previews write them.
@@ -416,6 +418,37 @@ module DeckBuilderMarkup
     HTML
   end
 
+  # The pull list (`PullList`): both counts, what to pull grouped by the place it is in, then what to get, whose lines take
+  # no action. With neither, one sentence and no group.
+  #
+  # @param places [Hash{String => Array<Hash>}] for each place, its `{ name:, set:, finish:, count: }` lines
+  # @param to_get [Array<Hash>] the `{ name:, set:, count:, has: }` lines, `has` saying where a copy is or that there is none
+  # @param deck [String] the deck's name
+  # @return [String] the `div.c-pull`
+  def pull_list(places:, to_get:, deck: "Atraxa counters")
+    head = %(<h1 class="c-pull__title">Pull list</h1><p class="c-pull__deck">#{deck}</p>)
+    return %(<div class="c-pull">#{head}<p class="c-zone__empty">Nothing to pull or get.</p></div>) if places.empty? && to_get.empty?
+
+    pulling = copies(places.values.flatten)
+    <<~HTML
+      <div class="c-pull">
+        #{head}
+        <p class="c-pull__counts">#{pulling} <b>to pull</b> · #{copies(to_get)} <b>to get</b></p>
+        #{%(<p class="c-pull__note">Grouped by where your free copies are.</p>) if places.any?}
+        #{places.map { |place, lines| pull_group(place, copies(lines), lines.map { pull_row(it) }) }.join}
+        #{pull_group("To get", copies(to_get), to_get.map { get_row(it) }) if to_get.any?}
+      </div>
+    HTML
+  end
+
+  # The pull list's foot bar: its one sentence and the way to scanning cards into the deck.
+  #
+  # @return [String] the `div.c-buildbar`
+  def pull_bar
+    %(<div class="c-buildbar"><div class="c-pull__foot"><p>Scanning a card into the deck clears its line too.</p>) +
+      %(<a class="c-btn c-btn--primary" href="#">Scan into deck</a></div></div>)
+  end
+
   # The count of one card in a zone with a button either side, for a format that allows several copies (`BuildRow`).
   #
   # @param name [String] the card's name
@@ -489,6 +522,23 @@ module DeckBuilderMarkup
     return %(<button type="button" class="#{css}" aria-label="#{label}" disabled>#{icon}</button>) if at_end
 
     %(<a class="#{css}" href="#" aria-label="#{label}">#{icon}</a>)
+  end
+
+  def copies(lines) = lines.sum { it[:count] }
+
+  def pull_group(title, count, rows) = %(<h2 class="c-pull__place">#{title} <span>#{count}</span></h2><ul class="c-pull__rows">#{rows.join}</ul>)
+
+  def pull_what(name, facts, has = "")
+    %(<div class="c-pull__what"><span class="c-pull__name">#{name}</span><span class="c-pull__meta">#{facts.join(" · ")}</span>#{has}</div>)
+  end
+
+  def pull_row(line)
+    button = %(<button type="button" class="c-btn c-btn--secondary">In the deck#{of_card(line[:name], line[:set])}</button>)
+    %(<li class="c-pull__row">#{pull_what(line[:name], [ line[:set], line[:finish], "×#{line[:count]}" ])}#{button}</li>)
+  end
+
+  def get_row(line)
+    %(<li class="c-pull__row">#{pull_what(line[:name], [ line[:set], "×#{line[:count]}" ], %(<p class="c-pull__has">#{line[:has]}</p>))}</li>)
   end
 
   def result_group(title, results)

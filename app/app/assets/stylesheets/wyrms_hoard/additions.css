@@ -1558,6 +1558,30 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
   .c-addcards .c-seg { margin:var(--space-2) var(--space-3) 0; }
 }
 
+/* ---------- Pull list (spec 164): what to fetch by place, then what to get, one column ---------- */
+.c-pull { box-sizing:border-box; max-width:720px; }
+.c-pull__title, .c-pull__deck, .c-pull__counts, .c-pull__note, .c-pull__place, .c-pull__rows, .c-pull__has { margin:0; }
+.c-pull__title, .c-pull__deck, .c-pull__note, .c-pull__place { overflow-wrap:anywhere; }
+.c-pull__title { font:600 28px/34px var(--font-display); color:var(--ink); }
+.c-pull__deck, .c-pull__note { font:400 14px/20px var(--font-sans); color:var(--ink-muted); }
+.c-pull__counts { margin-top:var(--space-3); font:400 20px/28px var(--font-sans); color:var(--ink); }
+.c-pull__counts b { font-weight:600; }
+.c-pull__place { margin-top:var(--space-3); padding:var(--space-2) var(--space-3); background:var(--surface-sunken); font:600 12px/16px var(--font-sans); color:var(--ink); }
+.c-pull__place span { font-family:var(--font-mono); font-weight:400; color:var(--ink-muted); }
+.c-pull__rows { list-style:none; padding:0; }
+.c-pull__row { box-sizing:border-box; display:flex; align-items:center; gap:var(--space-3); min-height:44px; padding:var(--space-2) var(--space-3);
+  border-top:1px solid var(--line); }
+.c-pull__what { display:flex; flex-direction:column; flex:1; min-width:0; overflow-wrap:anywhere; }
+.c-pull__name { font:600 15px/22px var(--font-sans); color:var(--ink); }
+.c-pull__meta { font:400 12px/16px var(--font-mono); color:var(--ink-muted); }
+.c-pull__has { font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+/* The foot bar's one sentence wraps, unlike the build bar's lines, so that it is read whole beside its button. */
+.c-pull__foot > p { flex:1; min-width:0; margin:0; font:400 13px/18px var(--font-sans); color:var(--ink-muted); }
+/* On a phone the app bar says both, and the heading stays for assistive technology. */
+@media (max-width: 639px) {
+  .c-pull__title, .c-pull__deck { box-sizing:border-box; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+}
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

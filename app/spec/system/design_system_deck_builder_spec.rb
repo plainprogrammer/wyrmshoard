@@ -800,6 +800,81 @@ RSpec.describe "Design system: the deck builder", type: :system do
     end
   end
 
+  describe "the pull list" do
+    def line(name, set, finish: "nonfoil", count: 1) = { name:, set:, finish:, count: }
+
+    def places
+      { "Binder 2" => [ line("Evolution Sage", "WAR · 159"), line("Karn's Bastion", "WAR · 248"), line("Flux Channeler", "WAR · 52", finish: "foil") ],
+        "Bulk box 1" => [ line("Command Tower", "CMR · 350", count: 2) ] }
+    end
+
+    def wanted
+      [ { name: "Doubling Season", set: "2XM · 168", count: 1, has: "You own none." },
+        { name: "Vorinclex, Monstrous Raider", set: "KHM · 199", count: 1, has: "Your 1 copy is in Izzet Tempo › Considering." } ]
+    end
+
+    # The parts of the pull list's screen.
+    def pull_screen(deck: "Atraxa counters", **lists)
+      { appbar: build_appbar(deck: "Pull list", sub: deck, done: false, back: deck), bar: pull_bar,
+        main: pull_list(places:, to_get: wanted, deck:, **lists) }
+    end
+
+    def texts(selector) = all(selector).map { it.text(normalize_ws: true) }
+
+    it "groups what to pull by place, then what to get, with no action there", :aggregate_failures do
+      in_build(360, 640, **pull_screen) do
+        expect(texts(".c-pull__counts, .c-pull__note")).to eq([ "5 to pull · 2 to get", "Grouped by where your free copies are." ])
+        expect(texts("h2.c-pull__place")).to eq([ "Binder 2 3", "Bulk box 1 2", "To get 2" ])
+        expect(texts(".c-pull__meta").values_at(2, 3, 4)).to eq([ "WAR · 52 · foil · ×1", "CMR · 350 · nonfoil · ×2", "2XM · 168 · ×1" ])
+        names = all(".c-pull__row button").map { it.native.accessible_name.sub(" : ", ": ") }
+        expect([ names.size, names.first ]).to eq([ 4, "In the deck: Evolution Sage, WAR · 159" ])
+        expect(all("h2 + ul").last).to have_no_css("a, button")
+        expect(texts(".c-pull__has")).to eq([ "You own none.", "Your 1 copy is in Izzet Tempo › Considering." ])
+      end
+    end
+
+    it "says there is nothing to pull or get, with no groups", :aggregate_failures do
+      in_build(360, 640, **pull_screen(places: {}, to_get: [])) do
+        expect(find(".c-pull .c-zone__empty").text).to eq("Nothing to pull or get.")
+        expect(shown(".c-pull__place, .c-pull__counts, .c-pull__note")).to eq(0)
+      end
+    end
+
+    it "leaves the title to the app bar on a phone, and draws it from 640px", :aggregate_failures do
+      { 360 => true, 640 => false }.each do |viewport, hidden|
+        in_build(viewport, 800, **pull_screen) do
+          expect([ box(".c-pull__title")["width"] == 1, box(".c-pull__deck")["width"] == 1 ]).to eq([ hidden, hidden ])
+          expect(shown(".c-appbar__title")).to eq(hidden ? 1 : 0)
+        end
+      end
+    end
+
+    [ 360, 1280 ].each do |viewport|
+      it "overflows nowhere at #{viewport}px with 60-character names, one column of 720px at most", :aggregate_failures do
+        long = "x" * 60
+        lists = { places: { long => [ line(long, "WAR · 159", count: 1234) ] },
+                  to_get: [ { name: long, set: "WAR · 159", count: 1234, has: "Your 1,234 copies are in #{long} › #{long}." } ] }
+        in_build(viewport, 800, **pull_screen(deck: long, **lists)) do
+          expect(page_fits_sideways?).to be(true)
+          expect(overflowing(".c-pull")).to eq([])
+          expect(overflowing(".c-buildbar")).to eq([])
+          expect(box(".c-pull")["width"]).to be <= 720
+        end
+      end
+    end
+
+    it "keeps its foot line above the tab bar, over no line at the page's end", :aggregate_failures do
+      many = { places: { "Binder 2" => Array.new(12) { line("Evolution Sage", "WAR · 159") } } }
+      in_build(360, 640, **pull_screen(**many)) do
+        expect(box(".c-buildbar")["bottom"]).to be <= box(".c-tabbar")["top"]
+        expect(find(".c-pull__foot")).to have_text("Scanning a card into the deck clears its line too.").and have_link("Scan into deck")
+        scroll_down(1)
+        expect(all(".c-pull__row").size).to eq(14)
+        expect(box(".c-pull")["bottom"]).to be <= box(".c-buildbar")["top"]
+      end
+    end
+  end
+
   describe "keyboard focus" do
     # A key press as a keyboard makes it: WebDriver's element keys would scroll the element into view first.
     def press_tab(back: false)
