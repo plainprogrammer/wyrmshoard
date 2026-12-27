@@ -249,10 +249,11 @@ left as it is until you remove it.
 
 ## Going public (one time)
 
-The package `ghcr.io/plainprogrammer/wyrmshoard` is new with spec 092, so these steps are run once more for it; #439 tracks that. The old package, `ghcr.io/plainprogrammer/collector`, is frozen (ADR 0033).
+The package `ghcr.io/plainprogrammer/wyrmshoard` is new with spec 092, so these steps were run once more for it. The old package, `ghcr.io/plainprogrammer/collector`, is frozen (ADR 0033).
 
-Images are public although the repository is still private (ADR 0008). The package is created private by the
-first push and is made public by hand, in this order. Changing a package to public **cannot be undone**; the
+**Done for this package on 2026-12-15 (#439):** the package and the repository are both public. The steps stay here for
+the next new package name. The first push creates a package private, whatever the repository's own visibility (ADR
+0008), and it is made public by hand, in this order. Changing a package to public **cannot be undone**; the
 only way back is deleting the package. Do not merge to `main` from step 1 until step 5 is done: a merge
 republishes `edge`, so later steps would check a different image from the one verified earlier.
 
