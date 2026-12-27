@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.0.1
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
 **Depends on:** spec 060 (the deck components), spec 080 (the reduced-motion block), spec 113 (households and their words), spec 142 (borrowed copies)
@@ -331,7 +331,7 @@ None: nothing is served that was not.
 
 ### Accessibility
 
-Tags, tabs and charts read without colour (AC-2.1, AC-3.1, AC-3.6). Controls are 44px on a phone and on any coarse pointer (AC-4.4). A focused control is never hidden (AC-3.9). Every swipe has buttons. Text is at least 4.5:1 and outlines and fills at least 3:1 against their surface in both themes. The reading order is the visual order in each layout.
+Tags, tabs and charts read without colour (AC-2.1, AC-3.1, AC-3.6). Controls are 44px on a phone and on any coarse pointer (AC-4.4). A focused control is never hidden (AC-3.9). Every swipe has buttons. Text is at least 4.5:1 and outlines and fills at least 3:1 against their surface in both themes. The reading order follows the visual order, with two exceptions from 992px: the count and its panel, drawn beside the zones, are read before them, as on the deck page; and "Check deck", "Done", the count and its panel are read before the find and switch row drawn beside the title.
 
 ### Hosted door
 
@@ -379,3 +379,4 @@ None.
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-26 | Initial approved spec (Gate A, the coordinator under the maintainer's delegation), after two review rounds; AC-3.10 and AC-3.11 extended at approval |
+| 1.0.1 | 2026-12-26 | Accessibility: the reading-order sentence names its two exceptions from 992px (found by the plan review) |
