@@ -12,6 +12,7 @@ A dashed tag that marks a proxy without colour, so a stand-in is never mistaken 
 - It is 20px high with `radius-sm` corners and a 1px dashed `ink-muted` border. The text is `ink`: "Proxy" in the sans family at weight 600, the number in mono at weight 400, both 12px (spec 060 FR-1).
 - Keep the word with the number; never show the number alone inside the dashed box. The tag does not wrap (`white-space: nowrap`).
 - It is never a fill and never takes a colour, and it is used for proxies and nothing else (spec 060 FR-1).
+- The deck builder's "To pull" and "To get" tags stand beside it with a solid and a dotted outline; a dashed one still means a proxy (spec 164, `PlanTags`).
 - Where it is used, and nowhere else on the deck pages (spec 060 decision 5, FR-1):
   - the Proxy column of a zone table on `DeckPage`;
   - the line under a card's name in a zone table on a phone, after `set · number`;

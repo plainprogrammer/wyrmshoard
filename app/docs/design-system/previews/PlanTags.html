@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head>
+<link rel="stylesheet" href="preview-fonts.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/tokens.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/components.css"><link rel="stylesheet" href="../../../app/assets/stylesheets/wyrms_hoard/additions.css"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PlanTags</title>
+<style>html, body { margin:0; } body { background:var(--surface); }
+.pv { padding:var(--space-4); color:var(--ink); font-family:var(--font-sans); }
+.pv__cap { margin:var(--space-6) 0 var(--space-2); font:600 12px/16px var(--font-sans); color:var(--ink-muted); }
+.pv__cap:first-child { margin-top:0; }
+.pv__row { margin:0; padding:var(--space-3); display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+.pv__wide { width:640px; max-width:100%; }
+.pv__phone { box-sizing:border-box; width:360px; max-width:100%; border:1px solid var(--line); border-radius:var(--radius-md); overflow:hidden; }
+</style></head>
+<body>
+<div class="pv">
+<!-- The three kinds of slot not held, on each surface a tag is drawn on. -->
+<p class="pv__cap">On the page, a raised surface and a sunken one (wide)</p>
+<div class="pv__wide">
+  <p class="pv__row"><span class="c-proxy">Proxy <b>1</b></span> <span class="c-topull">To pull <b>1</b></span> <span class="c-toget">To get <b>2</b></span></p>
+  <p class="pv__row" style="background:var(--surface-raised)"><span class="c-proxy">Proxy <b>1</b></span> <span class="c-topull">To pull <b>1</b></span> <span class="c-toget">To get <b>2</b></span></p>
+  <p class="pv__row" style="background:var(--surface-sunken)"><span class="c-proxy">Proxy <b>1</b></span> <span class="c-topull">To pull <b>1</b></span> <span class="c-toget">To get <b>2</b></span></p>
+</div>
+<p class="pv__cap">Under a card's name (phone, 360px)</p>
+<div class="pv__phone">
+  <p class="pv__row"><a href="#">Murktide Regent</a></p>
+  <p class="pv__row"><span class="c-zone__set">MH2 · 52</span> <span class="c-proxy">Proxy <b>2</b></span> <span class="c-topull">To pull <b>1</b></span> <span class="c-toget">To get <b>1</b></span> <span class="c-borrowed">Borrowed <b>1</b></span></p>
+</div>
+<p class="pv__cap">Larger counts</p>
+<p class="pv__row"><span class="c-proxy">Proxy <b>11</b></span> <span class="c-topull">To pull <b>99</b></span> <span class="c-toget">To get <b>1,234</b></span></p>
+</div>
+<script>/* preview only: ?theme=dark */ if(new URLSearchParams(location.search).get("theme")==="dark")document.documentElement.dataset.theme="dark";</script>
+</body></html>
