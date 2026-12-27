@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
 **Branch:** `173-deck-build-mode`
@@ -97,6 +97,7 @@ A collector who cuts a deck down to size does it from the reading deck page toda
 - [ ] **AC-2.14** Given a row holding a copy whose stored finish or condition its collectible no longer offers When the collector takes Cut, a move or "One fewer" Then the copy moves as it is, with that finish and condition.
 - [ ] **AC-2.15** Given a deck of a collectible that answers nothing for build mode When build mode is drawn Then rows have Cut and move and no stepper, and the count is the first zone's with no target.
 - [ ] **AC-2.16** Given scripting is on and an action has just changed the rows When a second press by pointer or touch lands, within a short moment of the change, on a row other than the one acted on (or on "Undo") Then nothing is sent. Presses on the surviving row that was acted on act at once, so the stepper can be pressed repeatedly; a keyboard press is never held back; after the moment every press acts.
+- [ ] **AC-2.17** Given scripting is on and a key is held on a row button (or "Undo") When the keyboard repeats the press Then the repeats send nothing, so a held Enter acts once; each separate deliberate press acts at once.
 
 ### Story 3: Step a row's copies
 
@@ -326,3 +327,4 @@ Made while writing and on review; the coordinator and maintainer can change them
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-27 | Initial spec |
+| 1.1.0 | 2026-12-27 | AC-2.17, a held key acts once (Gate B) |

@@ -1,7 +1,7 @@
 # Implementation Plan: Build mode — whittle a deck on its page
 
 **Goal:** A build page under each deck where every row can be cut, moved and stepped, with the count in view, one remembered cuts place and one Undo.
-**Spec:** docs/specs/173-deck-build-mode/spec.md (approved, AC-2.16 included)
+**Spec:** docs/specs/173-deck-build-mode/spec.md (approved, v1.1.0)
 **Decisions:** no new ADR.
 **Created:** 2026-12-27
 
@@ -13,7 +13,7 @@
 - Every read and write goes through `Current.account` (another account's record is a 404). Every write form carries `kind` (added by `DrawnForHelper`). No build action reads or writes a lot in a `loan` location.
 - Use only the design system's `c-*` classes and tokens; new CSS goes in `wyrms_hoard/additions.css`. Load the `wyrms-hoard-design-system` skill before a view or CSS change.
 - Public methods and classes get a YARD summary (`.claude/rules/code-documentation.md`).
-- These stop and wait for a person, so never run them: `bin/rails console`, `dbconsole`, `db:rollback`, `db:migrate:down`, `db:seed`; `bin/rails runner` against production; `bundle add`, `bundle update`; `bin/importmap pin|unpin`; `sqlite3`; `RAILS_ENV=production …`; `curl`/`wget` that sends data or sets a method; any `kamal` command; edits to `Dockerfile`, `config/deploy*.yml`, `.github/workflows/`, `.claude/settings*.json`; anything that skips or moves git hooks or sets `core.hooksPath`. Never read `config/master.key`, `config/credentials/*.key`, `.kamal/secrets*`, `.env*`, `storage/`, `tmp/local_secret.txt`, `*.sqlite3`, `*.pem`, `*.key`, `deploy/`. `git grep` ends with `':!.kamal/secrets'`.
+- These stop and wait for a person, so never run them: `bin/rails console`, `dbconsole`, `db:rollback`, `db:migrate:down`, `db:seed`; `bin/rails runner` against production; `bundle add`, `bundle update`; `bin/importmap pin|unpin`; `sqlite3`; `RAILS_ENV=production …`; `curl`/`wget` that sends data or sets a method; any `kamal` command; edits to `Dockerfile`, `config/deploy*.yml`, `.github/workflows/`, `.claude/settings*.json`; anything that skips or moves git hooks or sets `core.hooksPath`. Never read `config/master.key`, `config/credentials/*.key`, `.kamal/secrets*`, `.env*`, `storage/`, `tmp/local_secret.txt`, `*.sqlite3`, `*.pem`, `*.key`, `deploy/`. `git grep` ends with `':!.kamal/secrets'`. Search `app/`, `lib/`, `spec/`, `script/` and `docs/` by name; never search recursively from `.` or over `config/` (read `config/routes.rb` by its path).
 - Exact sentences: the spec's "The last-action sentences" table and Error Scenarios table.
 
 ## Review Focus
@@ -394,7 +394,7 @@ In one transaction: refuse `NOTHING` unless the sitting's action has `lots`/`pro
 - Consumes: the page's `data-build-button`, row ids, zone section ids, the Undo button's `data-build-button="undo"`.
 - Produces: Stimulus `build-rows` with value `guard` (ms).
 
-On `turbo:submit-start` from a row or Undo form: remember the button's `data-build-button`, its row id and the ids of that zone's rows in order. On the following `turbo:render`: focus the same button of the same row if present and enabled; else the same button of the first following remembered row that has it enabled, else the nearest preceding; else the zone's empty sentence; else Undo; start the guard (`performance.now() + guardValue`) with the acted row id. The bar is outside `<main>` and `turbo:render` is dispatched on the document, so the controller listens on `document` (click in the capture phase) and removes every listener in `disconnect()`. The click listener: if `event.detail > 0` (pointer or touch), the guard runs, the target is a row action button or Undo, and it isn't in the acted row, `preventDefault()` and `stopPropagation()`. Keyboard clicks (`detail == 0`) always pass. After a 422 render, scroll `#status` into view. Disconnect removes every listener. The guard's length: long enough to cover a double tap (typically under 300ms), short enough that a deliberate next press isn't lost; write that where the constant is.
+On `turbo:submit-start` from a row or Undo form: remember the button's `data-build-button`, its row id and the ids of that zone's rows in order. On the following `turbo:render`: focus the same button of the same row if present and enabled; else the same button of the first following remembered row that has it enabled, else the nearest preceding; else the zone's empty sentence; else Undo; start the guard (`performance.now() + guardValue`) with the acted row id. The bar is outside `<main>` and `turbo:render` is dispatched on the document, so the controller listens on `document` (click in the capture phase) and removes every listener in `disconnect()`. The click listener: if `event.detail > 0` (pointer or touch), the guard runs, the target is a row action button or Undo, and it isn't in the acted row, `preventDefault()` and `stopPropagation()`. Keyboard clicks (`detail == 0`) always pass the guard. A capturing `keydown` listener `preventDefault()`s a key press with `event.repeat` on a row action button or Undo, so a held Enter or Space acts once (focus moves to the next row's button after an action, D11). After a 422 render, scroll `#status` into view. Disconnect removes every listener. The guard's length: long enough to cover a double tap (typically under 300ms), short enough that a deliberate next press isn't lost; write that where the constant is.
 
 Specs run in Firefox with no `sleep`; set the guard with `stub_const("DeckBuildsHelper::GUARD_MILLISECONDS", …)`.
 
@@ -404,10 +404,11 @@ Specs run in Firefox with no `sleep`; set the guard with `stub_const("DeckBuilds
 - `ignores a second press on the row that took its place` — guard 60000: Cut row 1, then a pointer click on the next row's Cut sends nothing; a keyboard Enter on it acts (AC-2.16).
 - `lets the stepper be pressed again on the same row` — guard 60000 (AC-2.16).
 - `lets every press act after the moment` — guard 0.
+- `acts once for a held Enter, and at once for separate presses` — Given focus on row 1's Cut, when a `keydown` with `repeat: true` arrives (dispatched on the focused button; assert `defaultPrevented` and that nothing was sent), then nothing is cut; two separate Enter presses cut two rows (AC-2.17).
 - `does not walk tabs on Back` (AC-1.4).
 - `works with scripting off` — `driven_by :rack_test`: Build, Cut, Change and save, move, +, −, Undo, a tab, Done (AC-6.1).
 
-**Implements:** FR-1 | **Satisfies:** AC-1.4, AC-2.16, AC-6.1, AC-6.2
+**Implements:** FR-1 | **Satisfies:** AC-1.4, AC-2.16, AC-2.17, AC-6.1, AC-6.2
 **Depends on:** T8
 **Wave:** 7
 
