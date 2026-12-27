@@ -176,6 +176,99 @@ RSpec.describe "Sending Add proxy twice", type: :request do
     end
   end
 
+  describe "nothing else is refused" do
+    # Everything near the row that is not the row, by what changes.
+    def changes_beside_the_row
+      other_printing = create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt", identity: card.identity)).entry
+      other_deck = create(:deck, account:, name: "Burn")
+      { "the other finish" => -> { record(finish: "foil") },
+        "another printing" => -> { record(entry: other_printing) },
+        "another zone" => -> { record(zone: deck.zone("sideboard")) },
+        "another deck" => -> { record(zone: other_deck.zone("main")) },
+        "a copy" => -> { create(:lot, account:, entry: card, finish: "nonfoil") } }
+    end
+
+    it "records past a change to another finish, printing, zone or deck, or to the copies (AC-2.1)", :aggregate_failures do
+      changes_beside_the_row.each do |what, change|
+        form = opened
+        change.call
+
+        send_form(form)
+        expect(response).to have_http_status(:see_other), "after #{what} changed"
+      end
+      expect(proxies).to eq(10)
+    end
+
+    it "records both finishes sent from one page (AC-2.2)", :aggregate_failures do
+      action, fields = opened
+
+      send_form([ action, fields ])
+      send_form([ action, fields.merge("proxy[finish]" => "foil") ])
+
+      expect(response).to have_http_status(:see_other)
+      expect([ proxies, proxies(finish: "foil") ]).to eq([ 2, 2 ])
+    end
+
+    it "joins the same row from a page opened again (AC-2.3)", :aggregate_failures do
+      send_form(opened)
+      row = account.deck_proxies.sole
+
+      send_form(opened)
+
+      expect(response).to have_http_status(:see_other)
+      expect(account.deck_proxies.pluck(:id, :quantity)).to eq([ [ row.id, 4 ] ])
+    end
+
+    it "does not check a send that shows nothing for the chosen finish (AC-2.4)", :aggregate_failures do
+      action, fields = opened
+      silent = fields.except("proxy[shown][nonfoil]")
+      bare = silent.except("proxy[shown][foil]")
+
+      [ silent, silent, fields.merge("proxy[shown][nonfoil]" => ""), bare.merge("proxy[shown]" => "9"), bare.merge("proxy[shown][]" => "9") ].each do |sent|
+        send_form([ action, sent ])
+        expect(response).to have_http_status(:see_other), "sending #{sent.slice("proxy[shown]", "proxy[shown][]", "proxy[shown][nonfoil]")}"
+      end
+      expect(proxies).to eq(10)
+    end
+
+    it "refuses any other value that is not the row's count (AC-2.4)", :aggregate_failures do
+      action, fields = opened
+      bare = fields.except("proxy[shown][nonfoil]")
+
+      [ { "proxy[shown][nonfoil]" => "00" }, { "proxy[shown][nonfoil]" => " 0" }, { "proxy[shown][nonfoil]" => "1" },
+        { "proxy[shown][nonfoil][x]" => "0" }, { "proxy[shown][nonfoil][]" => "0" } ].each do |shown|
+        send_form([ action, bare.merge(shown) ])
+        expect(errors).to eq([ changed ]), "sending #{shown}"
+      end
+      expect(proxies).to eq(0)
+    end
+
+    it "carries a count for each finish the printing lists now on a refused page (AC-2.5)", :aggregate_failures do
+      record(quantity: 2)
+      form = opened
+      record(quantity: 1)
+      MTG::Printing.find_by!(catalog_entry_id: card.id).update!(finishes: %w[foil etched]) # a refresh, with the form open
+
+      send_form(form)
+      expect(errors).to eq([ changed ])
+      expect(shown_in(drawn_form.last)).to eq("proxy[shown][foil]" => "0", "proxy[shown][etched]" => "0")
+
+      MTG::Printing.find_by!(catalog_entry_id: card.id).update!(finishes: [])
+      send_form(form)
+      expect(shown_in(drawn_form.last)).to eq("proxy[shown][no_finish]" => "0")
+    end
+
+    it "answers 404 for a printing retired since the page was drawn (AC-2.5)", :aggregate_failures do
+      form = opened
+      card.update!(retired_at: Time.current)
+
+      send_form(form)
+
+      expect(response).to have_http_status(:not_found)
+      expect(account.deck_proxies.count).to eq(0)
+    end
+  end
+
   describe "in the household collection" do
     let(:members) { household_of_two }
     let(:user) { members.first }
