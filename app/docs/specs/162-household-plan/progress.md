@@ -16,3 +16,4 @@ Ruling: spec/requests/hosted_mode_spec.rb gets a comment-only edit — the spec'
 Fix: M1 — the plan page's plain-paragraph rule scoped to p:not([class]), it outranked the move pages' hints in every mode — system example read 15px before, 262 examples of the affected files, 0 failures after
 Phase: execute — complete — 2026-12-26
 Phase: review — complete — 2026-12-26
+Handoff: review — done: built, verified, reviewed, digest approved — next: distil, push on the slot, draft PR, CI, ready — open: none
