@@ -21,6 +21,40 @@ RSpec.describe MTG::Collecting, type: :model do
       expect([ answer.scope, answer.facts ]).to eq([ "Main · 2 cards", "Main · 2 cards · average mana value 1.0" ])
     end
 
+    it "carries a mini partial and the average for the panel (spec 173)", :aggregate_failures do
+      entry = create(:catalog_entry)
+      create(:mtg_printing, entry:)
+      create(:mtg_card, identity: entry.identity, mana_value: 3.0)
+      create_lot_in_zone(deck, "main", entry:, quantity: 2)
+      create(:deck_proxy, zone: deck.zone("main"), account:, entry:, quantity: 1)
+
+      answer = described_class.deck_shape(zones_of(deck))
+      mini = Nokogiri::HTML5.fragment(ApplicationController.render(partial: answer.mini, locals: { figures: answer.figures }))
+
+      expect([ answer.mini, answer.average ]).to eq([ "mtg/deck_shapes/mini", "3.0" ])
+      expect(mini.at_css(".c-curve.c-curve--mini [role=img]")["aria-label"]).to eq(answer.figures.curve_label)
+      expect(mini.css(".c-curve__count").map(&:text)).to eq(%w[0 0 0 3 0 0 0])
+      expect(mini.css(".c-curve__owned, .c-curve__proxy").size).to eq(2)
+      expect(mini.at_css(".c-curve__avg").text).to eq("solid owned, hatched not yet")
+    end
+
+    it "gives no average with no card in the curve, and names borrowed copies in the mini caption (spec 173)", :aggregate_failures do
+      expect(described_class.deck_shape(zones_of(deck)).average).to be_nil
+
+      owner = create(:user)
+      member = join_household(create(:user, name: "Sam"), of: owner)
+      borrowing = create(:deck, account: member.account, name: "Borrowing")
+      entry = create(:catalog_entry)
+      create(:mtg_printing, entry:)
+      create(:mtg_card, identity: entry.identity, mana_value: 1.0)
+      lend_to_zone(member, borrowing, "main", entry:, quantity: 2)
+      answer = described_class.deck_shape(zones_of(borrowing))
+      mini = Nokogiri::HTML5.fragment(ApplicationController.render(partial: answer.mini, locals: { figures: answer.figures }))
+
+      expect(mini.css(".c-curve__borrowed").size).to eq(1)
+      expect(mini.at_css(".c-curve__avg").text).to eq("solid owned, outlined borrowed, hatched not yet")
+    end
+
     it "answers nil when no zone is Commander or Main" do
       deck.zone("main").destroy!
 

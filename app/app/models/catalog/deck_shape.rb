@@ -9,11 +9,16 @@
 #   statements however many rows there are, and none when no card counts.
 # * `partial` is the view that draws the panel's parts, rendered with a local `figures`; `figures` is what it draws;
 #   `scope` is the scope line (the counted zones' names and their card count) and `facts` the fold's facts line.
+# * `mini` and `average` are optional, for build mode's count block (spec 173): `mini` is the view that draws the same
+#   figures small, rendered with the same local `figures`, or nil for none; `average` is the average alone, as text ("3.1"),
+#   which the core puts before what is left to go, or nil for none.
 # A vocabulary without `deck_shape`, a type no longer registered and a nil answer give the page no panel.
 # @see file:collection-and-lots.md
 module Catalog::DeckShape
   # What the page shows: see the module's contract for each member.
-  Answer = Data.define(:partial, :figures, :scope, :facts)
+  Answer = Data.define(:partial, :figures, :scope, :facts, :mini, :average) do
+    def initialize(partial:, figures:, scope:, facts:, mini: nil, average: nil) = super
+  end
 
   # The panel of one deck.
   #
