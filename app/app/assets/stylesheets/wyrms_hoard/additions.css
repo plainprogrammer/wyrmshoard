@@ -1235,6 +1235,16 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
   .c-runlog__run p > a { display:inline-flex; align-items:center; min-height:var(--touch-floor); }
 }
 
+/* ---------- Plan tags (spec 164): a count still to pull from its place, and a count still to get ---------- */
+/* The word carries the meaning and the outline tells the two apart from a proxy's dashed one without colour: "To pull" is
+   solid, as the Borrowed tag is, and "To get" is dotted at 2px, because 1px dots read as a thin solid line. Neither is ever a
+   fill. Both are 22px outside, what the ProxyTag draws (20px of content and its two borders), so the three sit level; the
+   2px outline takes its pixel a side from the padding. */
+.c-topull, .c-toget { display:inline-flex; align-items:center; gap:var(--space-1); box-sizing:border-box; height:22px; padding:0 6px;
+  border:1px solid var(--ink-muted); border-radius:var(--radius-sm); font:600 12px/16px var(--font-sans); color:var(--ink); white-space:nowrap; }
+.c-topull b, .c-toget b { font:400 12px/16px var(--font-mono); }
+.c-toget { border-width:2px; border-style:dotted; padding:0 5px; }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

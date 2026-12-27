@@ -41,6 +41,33 @@ module DeckBuilderMarkup
     end
   end
 
+  # The tag for proxies, as `ProxyTag` draws it, for the examples that set it beside the plan tags.
+  #
+  # @param count [Integer, String] the number of proxies, as shown
+  # @return [String] the tag's markup
+  def proxy_tag(count) = %(<span class="c-proxy">Proxy <b>#{count}</b></span>)
+
+  # The tag for copies still to be fetched from where they are (`PlanTags`).
+  #
+  # @param count [Integer, String] how many, as shown; a count of zero draws no tag, so never pass it
+  # @return [String] the tag's markup
+  def topull_tag(count) = %(<span class="c-topull">To pull <b>#{count}</b></span>)
+
+  # The tag for copies the collector doesn't have yet (`PlanTags`).
+  #
+  # @param count [Integer, String] how many, as shown; a count of zero draws no tag, so never pass it
+  # @return [String] the tag's markup
+  def toget_tag(count) = %(<span class="c-toget">To get <b>#{count}</b></span>)
+
+  # The three kinds of slot not held, side by side on each surface they are drawn on: page, raised and sunken.
+  #
+  # @return [String] three `p.plan-tags`, one a surface
+  def plan_tags
+    %w[surface surface-raised surface-sunken].map do |surface|
+      %(<p class="plan-tags" style="margin:0;padding:var(--space-2);background:var(--#{surface})">#{proxy_tag(1)} #{topull_tag(1)} #{toget_tag(2)}</p>)
+    end.join
+  end
+
   # The WCAG contrast ratio of two computed colours.
   #
   # @param first [String] "rgb(r, g, b)"
