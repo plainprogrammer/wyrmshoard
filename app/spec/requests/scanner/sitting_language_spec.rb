@@ -99,6 +99,12 @@ RSpec.describe "A scanner sitting's language", type: :request do
       expect(said).to eq("Cards you scan now: condition not specified. Scan the card again.")
     end
 
+    it "drops a shown result when a first language is set (AC-3.3)", :aggregate_failures do
+      set(language: "ja", shown: "1")
+      expect([ emptied("scanner_result"), emptied("status") ]).to eq([ "", "" ])
+      expect(said).to eq("Cards you scan now: condition not specified, Japanese. Scan the card again.")
+    end
+
     it "keeps the result when the language does not change (AC-3.4)", :aggregate_failures do
       choose(language: "ja")
       set(condition: "near_mint", language: "ja", shown: "1")

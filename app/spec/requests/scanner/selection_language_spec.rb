@@ -105,6 +105,17 @@ RSpec.describe "The scanner's selection in a sitting's language", type: :request
       expect(panels(more).map { tags(it).last }.uniq).to eq([ "JA" ])
     end
 
+    it "keeps the no-printing warning and the English row through Show 20 more", :aggregate_failures do
+      22.times { |i| printing(create(:catalog_set, code: "e#{i}"), i.to_s) }
+      choose("de")
+      page = read("R 0123\nMOM • EN")
+      expect(sentence(panels(page).first)).to eq("No German printing of this card.")
+      more = follow(show_more(page))
+      expect(panels(more).size).to eq(23)
+      expect(sentence(panels(more).first)).to eq("No German printing of this card.")
+      expect(panels(more).map { tags(it).last }.uniq).to eq([ "EN" ])
+    end
+
     it "keeps the guess of a printing that is not the twin through Show 20 more", :aggregate_failures do
       bolt_ja.update!(retired_at: 1.day.ago)
       more_japanese
