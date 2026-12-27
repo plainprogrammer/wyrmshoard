@@ -104,9 +104,10 @@ class Deck::Addition
     end
   end
 
-  # The radio to check when the page is drawn: what was sent while that is still an option, else the only option of a page
-  # opened fresh (spec 060 decision 14). After a refusal nothing is chosen for the collector: the number stays filled in, so a
-  # radio they did not pick would be one press from recording proxies (spec 167, #619).
+  # The radio to check when the page is drawn: what was sent while that is still an option, else the only option when nothing
+  # was sent and nothing refused, a page opened fresh (spec 060 decision 14), whether or not {#save} ran. After a refusal
+  # nothing is chosen for the collector: the number stays filled in, so a radio they did not pick would be one press from
+  # recording proxies (spec 167, #619).
   #
   # @return [String, nil]
   def chosen

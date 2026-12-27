@@ -124,6 +124,7 @@ RSpec.describe "Add to deck", type: :request do
         none = create(:mtg_printing, entry: create(:catalog_entry), finishes: []).entry
         get new_catalog_entry_deck_addition_path(none)
         expect(radios.map { it["value"] }).to eq(%w[proxy])
+        expect(radios.first["checked"]).to be_present
         expect(html.at_css("fieldset.c-pick label.c-check").text.squish).to eq("A proxy of #{ApplicationController.helpers.set_number(none)}")
       end
     end

@@ -183,8 +183,8 @@ RSpec.describe "Sending Add to deck twice", type: :request do
       deck
     end
 
-    { [ "nonfoil" ] => "proxy:nonfoil", [] => "proxy" }.each do |finishes, proxy|
-      context "with #{finishes.size} finishes" do
+    { "one finish" => [ %w[nonfoil], "proxy:nonfoil" ], "no finish" => [ [], "proxy" ] }.each do |listed, (finishes, proxy)|
+      context "with #{listed}" do
         let(:card) { create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), finishes:).entry }
 
         it "leaves the proxy unchecked, so sending the page as drawn records nothing (spec 167 AC-1.1, AC-1.2)", :aggregate_failures do
@@ -239,6 +239,7 @@ RSpec.describe "Sending Add to deck twice", type: :request do
 
         2.times { send_form(form) }
 
+        expect(response).to have_http_status(:unprocessable_content)
         expect(errors).to eq([ "The household collection has no free copy of Lightning Bolt to use." ])
         expect(radios).to eq([ [ "proxy:nonfoil", false ] ])
       end
@@ -307,6 +308,7 @@ RSpec.describe "Sending Add to deck twice", type: :request do
 
         2.times { send_form(form) }
 
+        expect(response).to have_http_status(:unprocessable_content)
         expect(errors).to eq([ "The household collection has no free copy of Lightning Bolt to use." ])
         expect(radios).to eq([ [ "proxy:nonfoil", false ] ])
       end
