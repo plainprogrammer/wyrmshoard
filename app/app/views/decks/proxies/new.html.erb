@@ -11,6 +11,10 @@
   <% quantity_errors = @addition.errors[:quantity] %>
   <%= form_with model: @addition, scope: :proxy, url: deck_zone_proxies_path(@deck, @zone.zone), method: :post, class: "c-form" do |form| %>
     <%= hidden_field_tag "proxy[entry]", @addition.entry.external_key, id: nil %>
+    <%# What the zone held when this page was drawn, which the write judges the send against (spec 165 decision 1). %>
+    <% @shown.each do |finish, count| %>
+      <%= hidden_field_tag "proxy[shown][#{finish}]", count, id: nil %>
+    <% end %>
     <% if @finishes.any? %>
       <div class="c-field<%= " c-field--invalid" if finish_errors.any? %>">
         <%= form.label :finish, "Finish", class: "c-field__label" %>

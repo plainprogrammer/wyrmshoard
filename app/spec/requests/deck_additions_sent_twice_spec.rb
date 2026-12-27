@@ -1,7 +1,8 @@
 require "rails_helper"
 
-# Spec 159, issue #604: the Add to deck form sent twice acts once, whatever it uses. Each example sends the form as its page
-# drew it, so what a page shows is read from the page and never typed here.
+# Spec 159, issue #604: the Add to deck form sent twice acts once, whatever it uses. Spec 167, issue #619: the page that
+# refuses the second send chooses nothing for the collector. Each example sends the form as its page drew it, so what a page
+# shows is read from the page and never typed here.
 # rubocop:disable RSpec/MultipleMemoizedHelpers -- the collections, the deck and the card each page's examples start from
 RSpec.describe "Sending Add to deck twice", type: :request do
   let(:card) { create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), finishes: %w[nonfoil foil]).entry }
@@ -15,6 +16,7 @@ RSpec.describe "Sending Add to deck twice", type: :request do
   def errors = html.css(".c-field__error").map { it.text.squish }
   def under(field) = html.css("#deck_addition_#{field}-error").map { it.text.squish }
   def labels = html.css("fieldset.c-pick label.c-check").map { it.text.squish }
+  def radios = html.css("fieldset.c-pick input[type=radio]").map { [ it["value"], it["checked"].present? ] }
 
   # What the page's form would post untouched: where to, and every named control with the value it was drawn with.
   def drawn_form
@@ -175,6 +177,38 @@ RSpec.describe "Sending Add to deck twice", type: :request do
     end
   end
 
+  describe "A printing with one finish or none, every free copy taken by the first send" do
+    before do
+      sign_in_as(user)
+      deck
+    end
+
+    { "one finish" => [ %w[nonfoil], "proxy:nonfoil" ], "no finish" => [ [], "proxy" ] }.each do |listed, (finishes, proxy)|
+      context "with #{listed}" do
+        let(:card) { create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), finishes:).entry }
+
+        it "leaves the proxy unchecked, so sending the page as drawn records nothing (spec 167 AC-1.1, AC-1.2)", :aggregate_failures do
+          create(:lot, account:, entry: card, quantity: 2)
+          form = opened(use: "copies")
+
+          2.times { send_form(form) }
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(under(:use)).to eq([ "You have no free copy of Lightning Bolt to use." ])
+          expect(radios).to eq([ [ proxy, false ] ])
+          again = drawn_form
+          expect(again.last.values_at("zone_id", "quantity", "use")).to eq([ main.id.to_s, "2", nil ])
+
+          send_form(again)
+
+          expect(response).to have_http_status(:unprocessable_content)
+          expect(under(:use)).to eq([ Deck::Addition::CHOOSE_USE ])
+          expect([ account.deck_proxies.count, main.lots.sum(:quantity) ]).to eq([ 0, 2 ])
+        end
+      end
+    end
+  end
+
   describe "Household copies, in the household collection" do
     let(:members) { household_of_two }
     let(:user) { members.first }
@@ -195,6 +229,20 @@ RSpec.describe "Sending Add to deck twice", type: :request do
       expect(under(:quantity)).to eq([ copies_changed ])
       expect(labels.first).to eq("Household copies (3 free: 3 with no location)")
       expect([ account.lots.free.sum(:quantity), main.lots.sum(:quantity) ]).to eq([ 3, 2 ])
+    end
+
+    context "with a printing of one finish" do
+      let(:card) { create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), finishes: %w[nonfoil]).entry }
+
+      it "leaves the proxy unchecked once the first send took every copy (spec 167 AC-1.4)", :aggregate_failures do
+        form = opened(use: "copies", quantity: "5")
+
+        2.times { send_form(form) }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(errors).to eq([ "The household collection has no free copy of Lightning Bolt to use." ])
+        expect(radios).to eq([ [ "proxy:nonfoil", false ] ])
+      end
     end
   end
 
@@ -250,6 +298,20 @@ RSpec.describe "Sending Add to deck twice", type: :request do
 
       expect(errors).to eq([ "The household collection has no free copy of Lightning Bolt to use." ])
       expect(borrowed).to eq(5)
+    end
+
+    context "with a printing of one finish" do
+      let(:card) { create(:mtg_printing, entry: create(:catalog_entry, name: "Lightning Bolt"), finishes: %w[nonfoil]).entry }
+
+      it "leaves the proxy unchecked once the first send borrowed every copy (spec 167 AC-1.3)", :aggregate_failures do
+        form = opened(use: "household", quantity: "5")
+
+        2.times { send_form(form) }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(errors).to eq([ "The household collection has no free copy of Lightning Bolt to use." ])
+        expect(radios).to eq([ [ "proxy:nonfoil", false ] ])
+      end
     end
 
     it "judges each choice against its own count (AC-2.4)", :aggregate_failures do
