@@ -86,6 +86,12 @@ module HouseholdsHelper
       "#{copies == 1 ? "It stays" : "They stay"} marked as borrowed until someone marks #{them(copies)} returned."
   end
 
+  # A household's plan by name, for the admin users page (spec 162 AC-1.1, AC-1.13). No query on a loaded household.
+  #
+  # @param household [Household]
+  # @return [String] "Unknown" when the household is on no plan, which on a hosted page means a key the registry lacks
+  def plan_name(household) = household.plan&.name || "Unknown"
+
   # What a plan allows, for the plan page's choices (spec 162 AC-1.3): the member limit and the entry limit, and no
   # price or AI quota.
   #

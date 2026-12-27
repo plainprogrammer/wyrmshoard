@@ -1236,11 +1236,19 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 }
 
 /* ---------- Household plan (spec 162) ---------- */
-/* The plan page's choices: each radio's label is the plan's name and, muted, what it allows. */
+/* The plan page's choices: each radio's label is the plan's name and, muted, what it allows. The limits take the row's
+   remaining width and wrap there; sharing it, the name shrank to break inside a word on a phone. */
 .c-household .c-pick .is-muted { color:var(--ink-muted); }
+.c-household .c-pick .c-check > .is-muted { flex:1; min-width:0; }
 /* The sentence about an unknown stored key stands in the form, so it takes the form's gap and not a paragraph's margins. */
 .c-household .c-form > p { margin:0; font:400 15px/22px var(--font-sans); }
 @media (pointer: coarse) { .c-household .c-pick .c-check { min-height:var(--touch-floor); } }
+/* With the Plan column the users table is one column wider, and up to about 915px of container a role and an address still
+   break in the middle, so its narrow layout runs on to 959px (from 640px by the admin tables' block above). */
+@container collection (min-width: 900px) and (max-width: 959px) {
+  .c-admin__users--plans .is-opt { display:none; }
+  .c-admin__users--plans .c-table__sub { display:block; font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+}
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
