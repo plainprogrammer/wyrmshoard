@@ -10,7 +10,11 @@ class RegistrationsController < ApplicationController
   end
 
   def create
-    @registration = Registration.new(registration_params)
+    attributes = registration_params
+    # Asked before a Registration is built, which digests the password. `save` asks again inside its write, and decides.
+    return render :new, status: :unprocessable_content unless Registration.open?
+
+    @registration = Registration.new(attributes)
     if (user = @registration.save)
       # No session when the password was changed, or the user deleted, since the save: they are sent to sign in (#561).
       signed_in = start_new_session_for(user)

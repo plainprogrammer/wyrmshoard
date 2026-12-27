@@ -87,6 +87,59 @@ RSpec.describe "Sign-up", type: :request do
     end
   end
 
+  describe "a submission that is answered before any password work" do
+    let(:page) { Nokogiri::HTML5(response.body) }
+
+    def submit(from: "198.51.100.1", **changes)
+      post registration_path, params: { user: params[:user].merge(changes) }, env: { "REMOTE_ADDR" => from }
+    end
+
+    def watch_digests = allow(BCrypt::Password).to receive(:create).and_call_original
+
+    context "when sign-up is closed" do
+      before { create(:admin) }
+
+      it "makes no digest", :aggregate_failures do
+        watch_digests
+        submit
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Sign-up is closed on this instance.")
+        expect(BCrypt::Password).not_to have_received(:create)
+      end
+    end
+
+    # The check inside the write decides, so it reads what was committed after the request's first check.
+    describe "a write by someone else between the first check and the save" do
+      # Leaves this request's query cache alone, as a write made by another request does.
+      def meanwhile
+        allow(Registration).to receive(:new).and_wrap_original do |build, *args|
+          build.call(*args).tap { User.uncached(dirties: false) { yield } }
+        end
+      end
+
+      def expect_closed
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Sign-up is closed on this instance.")
+      end
+
+      it "refuses as closed a first-run send that another one overtook", :aggregate_failures do
+        meanwhile { create(:admin) }
+
+        expect { submit }.to change(User, :count).by(1)
+        expect_closed
+      end
+
+      it "refuses as closed a send overtaken by sign-up being closed", :aggregate_failures do
+        create(:admin)
+        InstanceSetting.current.update!(sign_up_open: true)
+        meanwhile { InstanceSetting.current.update!(sign_up_open: false) }
+
+        expect { submit }.not_to change(User, :count)
+        expect_closed
+      end
+    end
+  end
+
   it "sends a signed-in user away from sign-up" do
     sign_in_as(create(:admin))
     get new_registration_path
