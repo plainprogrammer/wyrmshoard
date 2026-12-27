@@ -14,6 +14,9 @@ class Catalog::RefreshRun < ApplicationRecord
   TRIGGERS = %w[scheduled manual].freeze
   COUNTS = %i[seen inserted updated retired restored malformed].freeze
   STAGES = %w[download sync retire index].freeze
+  # The stages from which a run may have changed the catalog: a failed run that reached one may have written or retired
+  # rows, and one that stopped in download wrote none (.current?).
+  WRITING_STAGES = %w[sync retire index].freeze
   ALREADY_RUNNING = "already running".freeze
   # Another job for the type waits in the queue to run again (a rate limit, issue #78): it will do the work, and asking
   # the source before then could land inside the wait the source asked for.
@@ -69,8 +72,20 @@ class Catalog::RefreshRun < ApplicationRecord
   end
   private_class_method :job_gone
 
-  def self.applied?(collectible_type, source_version:, languages:)
-    for_type(collectible_type).applied.exists?(source_version:, languages:)
+  # Whether the type's catalog is as applying this version and these languages left it: the latest run that could have
+  # written it (applied, or failed after reaching one of WRITING_STAGES) applied exactly these. An earlier matching run
+  # doesn't count, because a later one may have retired or added entries (#630). Skipped and running runs are passed
+  # over. One statement on each call.
+  #
+  # @param collectible_type [String]
+  # @param source_version [String]
+  # @param languages [String] the sorted language set, comma-joined, as a run stores it
+  # @return [Boolean]
+  # @see file:catalog-operations.md
+  def self.current?(collectible_type, source_version:, languages:)
+    runs = for_type(collectible_type)
+    last = runs.applied.or(runs.failed.where(stage: WRITING_STAGES)).order(finished_at: :desc, id: :desc).first
+    last.present? && last.applied? && last.source_version == source_version && last.languages == languages
   end
 
   def self.last_applied = applied.order(finished_at: :desc).first

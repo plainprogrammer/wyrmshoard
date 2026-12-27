@@ -537,9 +537,10 @@ bin/rails "catalog:status[mtg]"   # Kamal: bin/kamal catalog-status
   it and the days with no run. It only reads. All three pages are for admins only.
 
 - **Schedule:** in production the catalog refreshes weekly, on Mondays at 03:15 UTC
-  (`config/recurring.yml`). A scheduled run is skipped when the same Scryfall file and
-  language set were already applied (except once, after an upgrade that adds artwork ids); a manual run always applies. Only one refresh per
-  collectible type runs at a time.
+  (`config/recurring.yml`). A scheduled run is skipped when the last refresh that changed the
+  catalog applied the same Scryfall file and language set; after a refresh that failed part way,
+  the next one applies again. After an upgrade that stores something new about a card, it applies
+  once more. A manual run always applies. Only one refresh per collectible type runs at a time.
 - **Languages:** set `WYRMS_HOARD_MTG_LANGUAGES` to a comma-separated, case-insensitive list of
   extra languages (for example `ja,de`). The default is English only, and English is always
   included. Accepted codes: `en es fr de it pt ja ko ru zhs zht he la grc ar sa ph qya`.
