@@ -1399,11 +1399,22 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
    is stuck would leave a control partly under it: each is that height plus a 44px control's own. At the top, the app bar's
    57px on a screen under 560px high, where the count block scrolls away, and 224px with the count block stuck under it; at
    the foot, 110px for the bar's two lines from 640px, and 234px under it, for three lines above the tab bar. A card's name
-   link can wrap to four lines, twice a button's height, so it takes 44px more at the top under the stuck count block. */
+   link can wrap to four lines, twice a button's height, so it takes 44px more at the top, at any height: 152px, and 312px
+   under the stuck count block. */
 .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:108px; scroll-margin-bottom:154px; }
 @media (min-height: 560px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:268px; } }
 @media (max-width: 639px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-bottom:278px; } }
+.c-shell--build .c-main :is(.c-buildrow__name, .c-buildtile__name, .c-result__name) { scroll-margin-top:152px; }
 @media (min-height: 560px) { .c-shell--build .c-main :is(.c-buildrow__name, .c-buildtile__name, .c-result__name) { scroll-margin-top:312px; } }
+/* A phone under 360px high, on its side. Three lines over the tab bar leave a 44px control no room under the app bar, so the
+   cuts line gives way to the last action and One card's buttons (spec 164 decision 6). Firefox centres a target with its
+   margins, so the two must not pass the screen by much: at the foot 217px, for two lines over the tab bar, and a name takes
+   no more at the top than any control. */
+@media (max-width: 639px) and (max-height: 359px) {
+  .c-shell--build .c-buildbar:has(.c-lastaction:not(:empty)):has(.c-buildbar__card) .c-buildbar__cuts { display:none; }
+  .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-bottom:217px; }
+  .c-shell--build .c-main :is(.c-buildrow__name, .c-buildtile__name, .c-result__name) { scroll-margin-top:108px; }
+}
 
 /* ---------- Build row (spec 164): one card of the List view, its group heading and the count stepper ---------- */
 /* The list is a container of its own, so the stepper answers to the column it is in: on a line of its own in a narrow list,
@@ -1470,11 +1481,11 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 @container page (min-width: 992px) { .c-buildgrid { padding:var(--space-3); } }
 
 /* ---------- One card (spec 164): the card between its neighbours, Previous and Next beside its name ---------- */
-/* The card gives way to a short screen, so its buttons are in view with it: 220px at most, never under 140px. The 560px is
-   what stands around the card on a phone. The row does not scroll until script adds the swipe modifier, so a swipe can
+/* The card gives way to a short screen, so its buttons are in view with it: 220px at most, never under 140px. The 568px is
+   what stands around the card on a phone, its controls 44px high. The row does not scroll until script adds the swipe modifier, so a swipe can
    never leave the buttons on another card; then it snaps one card at a time and keeps the swipe to itself, with no smooth
    scrolling. Its padding holds the current card's outline. */
-.c-onecard { --onecard-card:clamp(140px, calc((100dvh - 560px) * 0.716), 220px); }
+.c-onecard { --onecard-card:clamp(140px, calc((100dvh - 568px) * 0.716), 220px); }
 .c-onecard__row { display:flex; justify-content:center; gap:var(--space-3); overflow:hidden; list-style:none; margin:0; padding:var(--space-2) 0; }
 .c-onecard__item { flex:0 0 var(--onecard-card); box-sizing:border-box; opacity:.45; }
 .c-onecard__item.is-current { opacity:1; }
@@ -1501,6 +1512,13 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 }
 /* A column is a box with no side padding of its own. */
 @container page (min-width: 992px) { .c-onecard__caption { padding:0 var(--space-3) var(--space-3); } }
+/* On a phone the neighbours run to the shell's edges, past the page's padding, as far as the app bar and the foot bar go.
+   Never by viewport units: they count a scrollbar, and the page would scroll sideways. */
+/* A percentage padding answers the row's parent, not the wider row, so the swipe's adds the page's padding back. */
+@media (max-width: 639px) {
+  .c-onecard__row { margin-inline:calc(-1 * var(--space-4)); }
+  .c-onecard--swipe .c-onecard__row { padding-inline:calc(50% + var(--space-4) - var(--onecard-card) / 2); }
+}
 
 /* ---------- Add cards (spec 164): a page of its own under 992px, from 992px a panel left of the zones ---------- */
 .c-addcards { min-width:0; }
@@ -1597,6 +1615,14 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 /* On a phone the app bar says both, and the heading stays for assistive technology. */
 @media (max-width: 639px) {
   .c-pull__title, .c-pull__deck { box-sizing:border-box; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+}
+
+/* ---------- Build mode touch targets (spec 164): 44px on a phone at any pointer, and on a touch screen at any width ---------- */
+/* Every button, field, switch choice, menu item and the back arrow; the zone tabs are 44px already. A card's name stays a
+   text link. */
+@media (max-width: 639px), (pointer: coarse) {
+  .c-shell--build :is(.c-btn, .c-input, .c-seg button, .c-menu__item, .c-appbar__back) { box-sizing:border-box; min-width:44px; min-height:44px; }
+  .c-shell--build .c-appbar__back { align-items:center; justify-content:center; }
 }
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */

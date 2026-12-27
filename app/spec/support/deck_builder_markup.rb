@@ -449,6 +449,70 @@ module DeckBuilderMarkup
       %(<a class="c-btn c-btn--primary" href="#">Scan into deck</a></div></div>)
   end
 
+  # Every build mode screen with its real content, by name: what the size and keyboard examples go through. The List's
+  # rows include the fullest there can be, One card's bar holds all three of its lines, and Add cards and the pull list are
+  # their sub-pages.
+  #
+  # @return [Hash{String => Hash}] for each name, the parts {#build_host} takes
+  def every_screen
+    { "List" => list_parts, "Cards" => cards_parts, "One card" => one_card_parts,
+      "Add cards" => adding_parts(add_cards(free: free_results, other: other_results), rest: sample_rows),
+      "Pull list" => pull_parts(places: pull_places, to_get: pull_wanted) }
+  end
+
+  # Add cards' screen around its section (`AddCards`): the sub-page's app bar, the foot bar's last action and no cuts line.
+  #
+  # @param section [String] the Add cards section ({#add_cards})
+  # @param rest [String] what each zone holds, beside the panel from 992px
+  # @return [Hash] the parts {#build_host} takes
+  def adding_parts(section, rest:)
+    deck = "Atraxa counters"
+    { appbar: build_appbar(deck: "Add cards", sub: "#{deck} · Building", done: false, back: deck),
+      bar: build_bar(action: "Added Karn's Bastion to Considering.", cuts: false),
+      main: build_screen(deck:, place: "Bulk box 2", zones: sample_zones(rest), current: "considering", mods: "c-build--adding",
+        tools: build_tools, add_cards: section) }
+  end
+
+  # The pull list's screen (`PullList`): the sub-page's app bar, the list and its foot line.
+  #
+  # @param places [Hash] what {#pull_list} takes
+  # @param to_get [Array<Hash>] what {#pull_list} takes
+  # @param deck [String] the deck's name
+  # @return [Hash] the parts {#build_host} takes
+  def pull_parts(places:, to_get:, deck: "Atraxa counters")
+    { appbar: build_appbar(deck: "Pull list", sub: deck, done: false, back: deck), bar: pull_bar,
+      main: pull_list(places:, to_get:, deck:) }
+  end
+
+  # @return [Array<String>] two sample results of Add cards with a free copy
+  def free_results
+    [ result(name: "Evolution Sage", set: "WAR · 159", has: "1 free in Binder 2", first: "Add my copy", cost: mana_cost("2", "G")),
+      result(name: "Flux Channeler", set: "WAR · 52", has: "2 free in Bulk box 1", first: "Add my copy", cost: mana_cost("2", "U")) ]
+  end
+
+  # @return [Array<String>] two sample results of Add cards with no free copy
+  def other_results
+    [ result(name: "Thrummingbird", set: "C16 · 100", has: "Your 1 copy is in Izzet Tempo › Considering.", first: "Plan it", cost: mana_cost("1", "U")),
+      result(name: "Contagion Engine", set: "SOM · 145", has: "You own none.", first: "Plan it", cost: mana_cost("6")) ]
+  end
+
+  # One "To pull" line, as {#pull_list} takes it.
+  #
+  # @return [Hash] `{ name:, set:, finish:, count: }`
+  def pull_line(name, set, finish: "nonfoil", count: 1) = { name:, set:, finish:, count: }
+
+  # @return [Hash{String => Array<Hash>}] the sample pull list's lines to pull, by place
+  def pull_places
+    { "Binder 2" => [ pull_line("Evolution Sage", "WAR · 159"), pull_line("Karn's Bastion", "WAR · 248"), pull_line("Flux Channeler", "WAR · 52", finish: "foil") ],
+      "Bulk box 1" => [ pull_line("Command Tower", "CMR · 350", count: 2) ] }
+  end
+
+  # @return [Array<Hash>] the sample pull list's lines to get
+  def pull_wanted
+    [ { name: "Doubling Season", set: "2XM · 168", count: 1, has: "You own none." },
+      { name: "Vorinclex, Monstrous Raider", set: "KHM · 199", count: 1, has: "Your 1 copy is in Izzet Tempo › Considering." } ]
+  end
+
   # The count of one card in a zone with a button either side, for a format that allows several copies (`BuildRow`).
   #
   # @param name [String] the card's name
@@ -507,6 +571,33 @@ module DeckBuilderMarkup
   end
 
   private
+
+  # The parts of a build screen whose every zone holds `body`: the app bar, the page and the foot bar.
+  def screen_parts(body, action: "Cut Evolution Sage to Bulk box 2.", card: "", **screen)
+    deck = "Atraxa counters"
+    { appbar: build_appbar(deck:, sub: "Building · Commander"), bar: build_bar(action:, card:),
+      main: build_screen(deck:, place: "Bulk box 2", zones: sample_zones(body), current: "considering", **screen) }
+  end
+
+  # A group of the rows a List view holds: several copies and one, with a free copy and tags, and the fullest row.
+  def sample_rows
+    build_group("Creatures", 3, [ build_row(name: "Evolution Sage", set: "WAR · 159", stepper: 4, tags: topull_tag(1), free: "1 free in Binder 2", cost: mana_cost("2", "G")),
+      build_row(name: "Flux Channeler", set: "WAR · 52", tags: toget_tag(1), cost: mana_cost("2", "U")), worst_case_row ])
+  end
+
+  def list_parts = screen_parts(sample_rows, tools: build_tools)
+
+  def cards_parts
+    tiles = [ card_tile(name: "x" * 60, set: "WAR · 159", move: "Considering", stepper: "9,999", tags: proxy_tag(1)),
+      card_tile(name: "Eternal Witness", set: "UMA · 163", move: "Main"), card_tile(name: "Deepglow Skate", set: "CM2 · 39", move: "Main") ]
+    screen_parts(card_grid(tiles), tools: build_tools(pressed: "Cards"), summary: build_summary(compact: true))
+  end
+
+  def one_card_parts
+    body = one_card(name: "Evolution Sage", set: "WAR · 159", tags: topull_tag(1), where: "1 free in Binder 2 · card 12 of 48")
+    screen_parts(body, card: card_actions("Evolution Sage", "WAR · 159", stepper: 4), mods: "c-build--one",
+      tools: build_tools(pressed: "One card"), summary: build_summary(compact: true))
+  end
 
   def card_face(name) = %(<div class="c-tile__media c-onecard__media"><span class="c-tile__missing">#{name}</span></div>)
 

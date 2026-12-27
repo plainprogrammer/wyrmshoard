@@ -546,7 +546,18 @@ RSpec.describe "Design system: the deck builder", type: :system do
       widths = [ [ 390, 960 ], [ 390, 844 ], [ 390, 700 ] ].map do |viewport, height|
         in_build(viewport, height, **card_screen) { box(current_card)["width"].round }
       end
-      expect(widths).to eq([ 220, 203, 140 ])
+      expect(widths).to eq([ 220, 198, 140 ])
+    end
+
+    it "runs the card row to the shell's edges under 640px, with no sideways scroll", :aggregate_failures do
+      in_build(360, 640, **card_screen) do
+        row, main = [ ".c-onecard__row", "main" ].map { box(it) }
+        expect(row.values_at("left", "right")).to eq(main.values_at("left", "right"))
+        expect(page_fits_sideways?).to be(true)
+      end
+      in_build(640, 640, **card_screen) do
+        expect(box(".c-onecard__row")["right"]).to be <= content_right
+      end
     end
 
     { "with a card either side" => {}, "at the first card" => { before: nil } }.each do |how, card|
@@ -620,30 +631,14 @@ RSpec.describe "Design system: the deck builder", type: :system do
     end
   end
 
-  # The two results with a free copy and the two with none.
-  def free_results
-    [ result(name: "Evolution Sage", set: "WAR · 159", has: "1 free in Binder 2", first: "Add my copy", cost: mana_cost("2", "G")),
-      result(name: "Flux Channeler", set: "WAR · 52", has: "2 free in Bulk box 1", first: "Add my copy", cost: mana_cost("2", "U")) ]
-  end
-
-  def other_results
-    [ result(name: "Thrummingbird", set: "C16 · 100", has: "Your 1 copy is in Izzet Tempo › Considering.", first: "Plan it", cost: mana_cost("1", "U")),
-      result(name: "Contagion Engine", set: "SOM · 145", has: "You own none.", first: "Plan it", cost: mana_cost("6")) ]
-  end
-
   # A result with the longest strings there can be.
   def worst_case_result
     result(name: "x" * 60, set: "WAR · 159", has: "1,234 free in #{"y" * 60}", first: "Add my copy", cost: mana_cost(*%w[6 G G U U U]))
   end
 
-  # The parts of a build screen with Add cards open.
+  # The parts of a build screen with Add cards open, its zones holding placeholder rows.
   def adding_screen(section = nil, rest: placeholder_rows(3), **found)
-    deck = "Atraxa counters"
-    section ||= add_cards(free: free_results, other: other_results, **found)
-    { appbar: build_appbar(deck: "Add cards", sub: "#{deck} · Building", done: false, back: deck),
-      bar: build_bar(action: "Added Karn's Bastion to Considering.", cuts: false),
-      main: build_screen(deck:, place: "Bulk box 2", zones: sample_zones(rest), current: "considering", mods: "c-build--adding",
-        tools: build_tools, add_cards: section) }
+    adding_parts(section || add_cards(free: free_results, other: other_results, **found), rest:)
   end
 
   describe "Add cards" do
@@ -801,23 +796,8 @@ RSpec.describe "Design system: the deck builder", type: :system do
   end
 
   describe "the pull list" do
-    def line(name, set, finish: "nonfoil", count: 1) = { name:, set:, finish:, count: }
-
-    def places
-      { "Binder 2" => [ line("Evolution Sage", "WAR · 159"), line("Karn's Bastion", "WAR · 248"), line("Flux Channeler", "WAR · 52", finish: "foil") ],
-        "Bulk box 1" => [ line("Command Tower", "CMR · 350", count: 2) ] }
-    end
-
-    def wanted
-      [ { name: "Doubling Season", set: "2XM · 168", count: 1, has: "You own none." },
-        { name: "Vorinclex, Monstrous Raider", set: "KHM · 199", count: 1, has: "Your 1 copy is in Izzet Tempo › Considering." } ]
-    end
-
     # The parts of the pull list's screen.
-    def pull_screen(deck: "Atraxa counters", **lists)
-      { appbar: build_appbar(deck: "Pull list", sub: deck, done: false, back: deck), bar: pull_bar,
-        main: pull_list(places:, to_get: wanted, deck:, **lists) }
-    end
+    def pull_screen(deck: "Atraxa counters", places: pull_places, to_get: pull_wanted) = pull_parts(places:, to_get:, deck:)
 
     def texts(selector) = all(selector).map { it.text(normalize_ws: true) }
 
@@ -852,7 +832,7 @@ RSpec.describe "Design system: the deck builder", type: :system do
     [ 360, 1280 ].each do |viewport|
       it "overflows nowhere at #{viewport}px with 60-character names, one column of 720px at most", :aggregate_failures do
         long = "x" * 60
-        lists = { places: { long => [ line(long, "WAR · 159", count: 1234) ] },
+        lists = { places: { long => [ pull_line(long, "WAR · 159", count: 1234) ] },
                   to_get: [ { name: long, set: "WAR · 159", count: 1234, has: "Your 1,234 copies are in #{long} › #{long}." } ] }
         in_build(viewport, 800, **pull_screen(deck: long, **lists)) do
           expect(page_fits_sideways?).to be(true)
@@ -864,7 +844,7 @@ RSpec.describe "Design system: the deck builder", type: :system do
     end
 
     it "keeps its foot line above the tab bar, over no line at the page's end", :aggregate_failures do
-      many = { places: { "Binder 2" => Array.new(12) { line("Evolution Sage", "WAR · 159") } } }
+      many = { places: { "Binder 2" => Array.new(12) { pull_line("Evolution Sage", "WAR · 159") } } }
       in_build(360, 640, **pull_screen(**many)) do
         expect(box(".c-buildbar")["bottom"]).to be <= box(".c-tabbar")["top"]
         expect(find(".c-pull__foot")).to have_text("Scanning a card into the deck clears its line too.").and have_link("Scan into deck")
@@ -932,11 +912,13 @@ RSpec.describe "Design system: the deck builder", type: :system do
     # Firefox leaves a control where it is while a line of it shows inside its margins, so rows that happen to land well
     # prove little: every starting height is tried.
     it "leaves no control partly under a stuck part, wherever it starts from", :aggregate_failures do
-      in_build(360, 640, **shell_parts(target_body, action: "Cut Evolution Sage to Bulk box 2.")) do
-        [ false, true ].each do |back|
-          found = landings(back:)
-          expect(found.map { it["name"] }.uniq).to eq([ "Target" ])
-          expect(hidden(found)).to eq([])
+      [ [ 360, 640 ], [ 568, 320 ] ].each do |viewport, height|
+        in_build(viewport, height, **shell_parts(target_body, action: "Cut Evolution Sage to Bulk box 2.")) do
+          [ false, true ].each do |back|
+            found = landings(back:)
+            expect(found.map { it["name"] }.uniq).to eq([ "Target" ])
+            expect(hidden(found)).to eq([])
+          end
         end
       end
     end
@@ -999,6 +981,20 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
+    # Under 560px high the count block scrolls away, and the name has only the app bar over it.
+    [ [ 639, 360 ], [ 640, 360 ], [ 568, 320 ] ].each do |viewport, height|
+      it "keeps a four-line tile name clear of the stuck parts at #{viewport} by #{height}, wherever it starts from", :aggregate_failures do
+        long = "x" * 60
+        item = card_grid([ card_tile(name: long, set: "WAR · 159", move: "Main") ] * 4)
+        in_build(viewport, height, **shell_parts(name_body(item), action: "Cut Evolution Sage to Bulk box 2.")) do
+          expect(box(".c-buildtile__name")["height"]).to be >= 60
+          found = name_landings(".c-buildtile__name", height)
+          expect(found.map { it["name"] }.uniq).to eq([ long ])
+          expect(hidden(found).map { it.values_at("back", "start", "top", "bottom", "under", "over") }).to eq([])
+        end
+      end
+    end
+
     # A row's controls in the order Tab reaches them, by their text.
     def row_controls(name)
       of = ": #{name}, WAR · 159"
@@ -1049,12 +1045,135 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
-    it "can fail: with no scroll margins a control hides under the bar, and walking back under the summary", :aggregate_failures do
-      in_build(360, 640, **shell_parts) do
-        add_style(".c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:0; scroll-margin-bottom:0 }")
-        walked = walk_the_rows(12)
-        expect(hidden(walked[:forward])).not_to be_empty
-        expect(hidden(walked[:back])).not_to be_empty
+    { "bottom" => :forward, "top" => :back }.each do |margin, direction|
+      it "can fail: with no #{margin} scroll margin a row control hides, walking #{direction}" do
+        in_build(360, 640, **shell_parts) do
+          add_style(".c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-#{margin}:0 }")
+          expect(hidden(walk_the_rows(12)[direction])).not_to be_empty
+        end
+      end
+    end
+
+    # The control that has focus and the stuck parts that lie over any of it, a field measured with its border. A part
+    # counts while it is stuck or fixed and doesn't hold the control; the app bar, the foot bar and the tab bar's own
+    # controls are not judged. Nil once focus has left the page's content, at `stop` or out of the frame.
+    def focus_found(stop)
+      evaluate(<<~JS)
+        const el = document.activeElement
+        if (el === document.body || el.closest(#{stop.to_json})) return null
+        if (el.closest("header.c-appbar, .c-buildbar, .c-tabbar")) return {}
+        const at = (el.closest("label.c-input") ?? el).getBoundingClientRect()
+        const covered = [...document.querySelectorAll("header.c-appbar, .c-build__side, .c-buildsum, .c-buildbar, .c-tabbar")]
+          .filter((part) => !part.contains(el) && ["sticky", "fixed"].includes(getComputedStyle(part).position))
+          .filter((part) => {
+            const over = part.getBoundingClientRect()
+            return over.height > 0 && at.top < over.bottom - 0.5 && at.bottom > over.top + 0.5 && at.left < over.right - 0.5 && at.right > over.left + 0.5
+          })
+          .map((part) => `${part.className} ${Math.round(part.getBoundingClientRect().top)}-${Math.round(part.getBoundingClientRect().bottom)}`)
+        if (at.top < -0.5 || at.bottom > window.innerHeight + 0.5) covered.push("off screen")
+        return { name: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40), top: Math.round(at.top), bottom: Math.round(at.bottom), covered }
+      JS
+    end
+
+    # Each control of the content that focus reaches, one key press at a time, until it leaves at `stop`.
+    def steps(back:, stop:)
+      found = []
+      200.times do
+        press_tab(back:)
+        at = focus_found(stop) or break
+        found << at.merge("way" => back ? "back" : "forward") if at.key?("name")
+      end
+      found
+    end
+
+    # How many controls of the content and the footer a keyboard can reach.
+    def reachable
+      evaluate(<<~JS)
+        const controls = ".c-main :is(a, button:not([disabled]), input, summary), .c-footer a"
+        return [...document.querySelectorAll(controls)].filter((el) => el.getClientRects().length > 0 && !el.closest("details:not([open]) .c-menu__list, [inert]")).length
+      JS
+    end
+
+    # Focuses the footer's last link by script and reports it. From 640px there is no tab bar to stop in, so Tab leaves the
+    # frame after that link, and Shift+Tab from outside would not start at it.
+    def footer_end
+      evaluate("[...document.querySelectorAll('.c-footer a')].at(-1).focus()")
+      focus_found("header.c-appbar").merge("way" => "back")
+    end
+
+    # Tab from the app bar to the tab bar, and Shift+Tab back again: how many controls each way reached, against how many
+    # there are, and those a stuck part lies over.
+    def walk_screen
+      page.execute_script(<<~JS)
+        window.scrollTo(0, 0)
+        const shown = [...document.querySelectorAll("header.c-appbar a")].find((el) => el.getClientRects().length > 0)
+        shown.focus({ preventScroll: true })
+      JS
+      ways = [ steps(back: false, stop: ".c-tabbar"), [ footer_end, *steps(back: true, stop: "header.c-appbar") ] ]
+      { reached: ways.map(&:size), there: [ reachable ] * 2, covered: ways.flatten.reject { it["covered"].empty? } }
+    end
+
+    # Spec 164 decision 6. A small phone on its side has no room for a 44px control between the app bar and three lines.
+    it "gives the cuts line way to a focused control where three lines leave it no room", :aggregate_failures do
+      { [ "One card", 568, 320 ] => 0, [ "One card", 639, 360 ] => 1, [ "List", 568, 320 ] => 1 }.each do |(name, viewport, height), lines|
+        in_build(viewport, height, **every_screen[name]) do
+          expect([ name, height, shown(".c-buildbar__cuts") ]).to eq([ name, height, lines ])
+          expect(shown(".c-lastaction__text")).to eq(1)
+        end
+      end
+    end
+
+    # Spec 164 AC-3.9, AC-3.10 and decision 7: the whole of every screen, with its real content.
+    [ [ 360, 640 ], [ 640, 360 ], [ 639, 360 ], [ 568, 320 ] ].each do |viewport, height|
+      it "leaves no focused control under a stuck part on any screen at #{viewport} by #{height}", :aggregate_failures do
+        every_screen.each do |name, parts|
+          in_build(viewport, height, **parts) do
+            walked = walk_screen
+            expect([ name, walked[:reached] ]).to eq([ name, walked[:there] ])
+            expect([ name, walked[:covered] ]).to eq([ name, [] ])
+          end
+        end
+      end
+    end
+  end
+
+  describe "44px" do
+    # The build controls that are displayed, menus opened: each one's name and size, and whether it is a button, which
+    # has to be as wide as it is high.
+    def build_controls
+      evaluate(<<~JS)
+        document.querySelectorAll("details.c-menu").forEach((menu) => menu.open = true)
+        const controls = ".c-shell--build :is(.c-btn, .c-input, .c-seg button, .c-menu__item, .c-zonetabs a, .c-appbar__back)"
+        return [...document.querySelectorAll(controls)].filter((el) => el.getClientRects().length > 0).map((el) => {
+          const at = el.getBoundingClientRect()
+          return { name: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40), css: el.className,
+            width: at.width, height: at.height, button: !el.matches(".c-input") }
+        })
+      JS
+    end
+
+    def too_small(found) = found.select { it["height"] < 43.5 || (it["button"] && it["width"] < 43.5) }
+
+    let(:rule) { ".c-shell--build :is(.c-btn, .c-input, .c-seg button, .c-menu__item, .c-appbar__back)" }
+
+    # Spec 164 AC-4.4 and AC-7.3: every screen at a phone's width, and wide with a touch screen's rules.
+    [ [ 360, false ], [ 1280, true ] ].each do |viewport, coarse|
+      it "gives every control 44px at #{viewport}px#{" on a coarse pointer" if coarse}", :aggregate_failures do
+        every_screen.each do |name, parts|
+          in_build(viewport, 800, **parts) do
+            apply_coarse_rules(needs: [ rule ]) if coarse
+            found = build_controls
+            expect(found).not_to be_empty
+            expect([ name, too_small(found) ]).to eq([ name, [] ])
+          end
+        end
+      end
+    end
+
+    it "can fail at 1280px with a fine pointer" do
+      in_build(1280, 800, **every_screen["List"]) do
+        cut = build_controls.find { it["name"].start_with?("Cut:") }
+        expect(too_small([ cut ])).not_to be_empty
       end
     end
   end

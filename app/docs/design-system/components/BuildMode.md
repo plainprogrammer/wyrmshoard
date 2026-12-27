@@ -91,7 +91,19 @@ The find box and view switch (`c-build__tools`, `BuildTools`) stand after the ta
 - **Under 640px** "Done" is in the app bar, which shows the deck's name on one line in place of the "+" and the account menu; the cuts line and "Add cards" are in the bar at the foot; the heading stays for assistive technology.
 - **From 640px** "Done", "Check deck" and the cuts line are in the page head.
 
-**What stays in view.** The app bar, the count block and the bar at the foot. From 992px only the count block of the second column sticks, so a tall panel scrolls under it and everything in it can be reached. The tabs and the find row scroll with the page. On a viewport under 560px high the count block scrolls too; the bar at the foot always stays. At the end of a page the bar sits above the footer and covers nothing; while scrolling under 640px it floats above the tab bar. Scroll margins on the controls bring a focused one clear of the stuck parts.
+**What stays in view.** The app bar, the count block and the bar at the foot. From 992px only the count block of the second column sticks, so a tall panel scrolls under it and everything in it can be reached; with Add cards open the whole column sticks, the count in one line. The tabs and the find row scroll with the page. On a viewport under 560px high the count block scrolls too; the bar at the foot always stays. At the end of a page the bar sits above the footer and covers nothing; while scrolling under 640px it floats above the tab bar.
+
+**44px.** Under 640px at any pointer, and on a coarse pointer at any width, every button, field, switch choice, menu item and the back arrow is at least 44px high, and every button at least 44px wide. The zone tabs are 44px high at every width. A card's name stays a text link. "Change", "Undo" and "Close" are small ghost buttons.
+
+**Focus.** A focused control is never under a stuck part. This is done with `scroll-margin` on the controls of `main` and the footer, never a root `scroll-padding`, which would add to a menu list's own margin. Each margin is what is stuck plus a 44px control's own height, because Firefox leaves a control where it is while a line of it shows inside the margins.
+
+| Controls | Top | Foot |
+|---|---|---|
+| Any control | 108px; 268px from 560px of height, under the stuck count block | 154px; 278px under 640px |
+| A card's name link (row, tile, result), which can wrap to four lines | 152px; 312px from 560px of height | as above |
+| Under 640px and under 360px of height | names take 108px | 217px |
+
+**A phone under 360px high** (on its side) has no room for a focused control between the app bar and three lines over the tab bar, so there the cuts line with "Add cards" gives way while the bar holds both a last action and One card's buttons (spec 164 decision 6). Every other screen keeps its lines. The suite walks every screen's controls by keyboard at 360 × 640, 640 × 360, 639 × 360 and 568 × 320; nothing shorter than 320px is promised.
 
 **Accessible names and roles.**
 

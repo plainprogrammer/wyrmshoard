@@ -38,7 +38,7 @@ Build mode's One card view: one card of the zone at a time, large, between its n
 
 **Phone and wide.**
 
-- The card is 220px wide at most, smaller on a short viewport and never under 140px, so that it, its caption and its buttons are in view together.
+- The card is 220px wide at most, smaller on a short viewport and never under 140px, so that it, its caption and its buttons are in view together. Under 640px the row runs past the page's padding to the shell's edges, where the app bar and the foot bar end, so the neighbours are not cut short.
 - One card shows one zone at every width. From 992px of the page container the zone keeps its tabs and draws the card in a centred column beside the shape panel. Under 992px the zone's head is hidden, as in the other views.
 - The bar's buttons stay on one line: "Cut" and the move button share it, and the stepper keeps its own width between them. From 640px they are at most 14rem each, in the middle of the bar.
 
