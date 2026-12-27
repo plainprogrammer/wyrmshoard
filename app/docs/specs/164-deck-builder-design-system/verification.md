@@ -68,7 +68,7 @@ Each is the spec's choice, for the maintainer's eye:
 
 ## Test runs
 
-On the merged tree (`main` at `2470a6a5`):
+On the merged tree (`main` at `0be5b470`):
 
 - `bin/rspec spec/design_system_files_spec.rb spec/system/design_system_*_spec.rb`: 347 examples, 0 failures.
 - `bin/ci checks`: passed.
