@@ -104,12 +104,16 @@ class Deck::Addition
     end
   end
 
-  # The radio to check when the page is drawn: what was submitted when that is still an option (after "no free copy" the page
-  # draws without My copies, so a submitted `copies` is no longer one), else the only option when there is just one
-  # (spec 060 decision 14).
+  # The radio to check when the page is drawn: what was sent while that is still an option, else the only option of a page
+  # opened fresh (spec 060 decision 14). After a refusal nothing is chosen for the collector: the number stays filled in, so a
+  # radio they did not pick would be one press from recording proxies (spec 167, #619).
   #
   # @return [String, nil]
-  def chosen = (use if uses.any? { |option| option.value == use }) || (uses.first.value if uses.one?)
+  def chosen
+    return use if uses.any? { |option| option.value == use }
+
+    uses.first.value if uses.one? && use.nil? && errors.empty?
+  end
 
   # A proxy option's finish in the vocabulary's words ("Foil").
   #

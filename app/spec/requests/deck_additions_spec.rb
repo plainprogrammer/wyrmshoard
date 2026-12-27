@@ -207,14 +207,14 @@ RSpec.describe "Add to deck", type: :request do
         expect(lot.reload.location).to eq(blue)
       end
 
-      it "offers only the proxy once nothing is free any more, chosen, after the refusal (decision 11)", :aggregate_failures do
+      it "offers only the proxy once nothing is free any more, not chosen, after the refusal (decision 11, spec 167 AC-1.1)", :aggregate_failures do
         one = create(:mtg_printing, entry: create(:catalog_entry, name: "Island"), finishes: %w[nonfoil]).entry
         post catalog_entry_deck_additions_path(one), params: { zone_id: zone.id, use: "copies", quantity: "1" }
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(html.at_css("#deck_addition_use-error").text).to eq("You have no free copy of Island to use.")
         expect(radios.map { it["value"] }).to eq(%w[proxy:nonfoil])
-        expect(radios.first["checked"]).to be_present
+        expect(radios.first["checked"]).to be_nil
       end
 
       it "says copies for more than one, and shows them as Deck › Zone in Your copies (AC-3.2, AC-3.6)", :aggregate_failures do
@@ -310,6 +310,58 @@ RSpec.describe "Add to deck", type: :request do
 
         get catalog_entry_path(entry)
         expect(html.at_css(".c-stat dd").text).to eq("3")
+      end
+    end
+
+    describe "a refused page with one option (spec 167)" do
+      before { deck }
+
+      def one = @one ||= create(:mtg_printing, entry: create(:catalog_entry, name: "Island"), finishes: %w[nonfoil]).entry
+
+      def send_add(printing, use:, zone_id: deck.zone("main").id, quantity: "1")
+        post catalog_entry_deck_additions_path(printing), params: { zone_id:, use:, quantity: }.compact
+      end
+
+      def refusals = html.css(".c-field__error").map { it.text.squish }
+      def drawn = radios.map { [ it["value"], it["checked"].present? ] }
+
+      it "chooses nothing for a blank choice or one of no recognised shape (AC-1.5)", :aggregate_failures do
+        [ nil, "", "cards" ].each do |use|
+          send_add(one, use:)
+
+          expect(response).to have_http_status(:unprocessable_content), use.inspect
+          expect(refusals).to eq([ "Choose what to use." ]), use.inspect
+          expect(drawn).to eq([ [ "proxy:nonfoil", false ] ]), use.inspect
+        end
+      end
+
+      it "chooses nothing for a proxy that is not offered, with that case's sentence (AC-1.6)", :aggregate_failures do
+        none = create(:mtg_printing, entry: create(:catalog_entry, name: "Swamp"), finishes: []).entry
+        { [ one, "proxy:foil" ] => [ "That finish isn't available for this printing.", "proxy:nonfoil" ],
+          [ none, "proxy:foil" ] => [ "That finish isn't available for this printing.", "proxy" ],
+          [ one, "proxy" ] => [ "Choose a finish.", "proxy:nonfoil" ] }.each do |(printing, use), (sentence, offered)|
+          send_add(printing, use:)
+
+          expect(response).to have_http_status(:unprocessable_content), use
+          expect(refusals).to eq([ sentence ]), use
+          expect(drawn).to eq([ [ offered, false ] ]), use
+        end
+        expect(Deck::Proxy.count).to eq(0)
+      end
+
+      it "chooses nothing when a send is refused before the write (AC-1.7)", :aggregate_failures do
+        send_add(one, use: "copies", zone_id: "")
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(refusals).to eq([ "Choose a deck and zone." ])
+        expect(drawn).to eq([ [ "proxy:nonfoil", false ] ])
+      end
+
+      it "keeps a lone proxy the collector sent chosen (AC-2.2)", :aggregate_failures do
+        send_add(one, use: "proxy:nonfoil", quantity: "10000")
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(drawn).to eq([ [ "proxy:nonfoil", true ] ])
       end
     end
 
