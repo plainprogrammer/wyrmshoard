@@ -13,6 +13,10 @@ Headless Firefox (Selenium, system specs and screenshot scripts) clamps the wind
 
 Related: [[pr-screenshots-workflow]].
 
+**Safe area (spec 164, 2026-12-26):** headless Firefox reports no safe-area inset, so `env(safe-area-inset-bottom)` is 0
+in every example. A rule that uses it is proven only by a stylesheet guard (`spec/design_system_files_spec.rb`), not by a
+measurement in the browser.
+
 **Settling (#544, 2026-12-26):** `open_in_narrow_frame` now waits, after the `ready` selector, for the frame's `readyState` `complete` and `fonts.status` `loaded` (30 s by default, `wait:`), and raises `Capybara::ExpectationNotMet` naming both when they never come. `narrow_frame_fits?` still measures at once: after changing the page inside the frame, wait for the change yourself.
 
 **Additions from spec 018 (2026-10-11):**

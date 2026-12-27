@@ -25,3 +25,4 @@ Ruling: execution and review are recorded on bin/ci checks and the design-system
 Ruling: branch coverage is not measured and no evidence.md is written; the review is recorded in verification.md — the feature has no production Ruby and the project's rule names verification.md — none
 Phase: execute — complete — 2026-12-26
 Phase: review — started — 2026-12-26
+Handoff: review — done: tasks, review, one fix pass, wrap — next: distill, push on the slot, draft PR closing #347, CI, ready, worker_done; never merge — open: #352 script duties, #353 zone tabs with Add cards in One card, #354 Scan into deck's target
