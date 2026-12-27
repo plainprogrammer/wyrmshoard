@@ -5,3 +5,9 @@ Phase: plan — started — 2026-12-26
 Ruling: Execution mode Native order, delegated in batches — the tasks are sequential (T0+T1, then T2+T3, then T4), each batch given to one Sonnet implementer as the brief asks, with the diff checked between batches — rework of one batch if wrong
 Phase: plan — complete — 2026-12-26
 Phase: execute — started — 2026-12-26
+Task T0: complete — commits 172022cd..8239c0d5 — tests: spec/migrations, spec/models/household and household_spec.rb in one process: 233 examples, 0 failures
+Task T1: complete — commits 8239c0d5..29ce030a — tests: same run, 233 examples, 0 failures; old-name check passes
+Task T2: complete — commits 29ce030a..ebf641b0 — tests: T2 and T3 files together: 413 examples, 0 failures
+Task T3: complete — commits ebf641b0..048fdc7d — tests: same run, 413 examples, 0 failures; old-name check passes
+Ruling: the users table with the Plan column keeps its narrow layout up to 959px of container (modifier c-admin__users--plans) — words broke up to about 915px with six columns — a CSS number to change
+Ruling: T4, the documents, is written in this session and not by an implementer — it is one task and needs the area docs already read here — rework of prose if wrong
