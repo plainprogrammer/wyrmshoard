@@ -262,6 +262,13 @@ RSpec.describe "Design system files" do
       expect(selectors.reject { |selector| named.any? { selector.match?(it) } }).to eq([])
     end
 
+    # The phone's bar stands above the tab bar, which grows by the safe area; a browser with no inset can't show it.
+    it "adds the safe area to every length that clears the tab bar on a phone", :aggregate_failures do
+      clearances = rules.scan(/[\w-]+\s*:[^;{}]*\b(?:67|217|234|236|278|568)px[^;{}]*/)
+      expect(clearances.size).to eq(6)
+      expect(clearances.reject { it.include?("env(safe-area-inset-bottom)") }).to eq([])
+    end
+
     it "keeps tokens only and sizes in border-box", :aggregate_failures do
       expect(rules).not_to match(/#\h{3,8}\b|rgba?\(|hsla?\(|["']|!important/i)
       expect(rules.scan(/font(?:-family)?:[^;}]*/).reject { it.include?("var(--font-") || it == "font:inherit" }).to be_empty

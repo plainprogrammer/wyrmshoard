@@ -33,7 +33,7 @@ Build mode's One card view: one card of the zone at a time, large, between its n
 
 - **As served** the card row does not scroll, and the current card is in its middle. Previous and Next are links to the neighbouring card.
 - **With `c-onecard--swipe`**, which the building feature's script adds, the row scrolls sideways and snaps one card at a time (`scroll-snap-type: x mandatory`, `scroll-snap-stop: always`), keeps a sideways swipe to itself and uses no smooth scrolling.
-- **At an end** the missing neighbour is an empty `li.c-onecard__item.c-onecard__item--none`, so the card stays in the middle, and in place of the link stands a disabled `button` with the same classes and name.
+- **At an end** the missing neighbour is an empty `li.c-onecard__item.c-onecard__item--none`, so the card stays in the middle, and in place of the link stands a disabled `button` with the same classes and name. With `c-onecard--swipe` the empty place is not displayed, so a swipe never stops on no card; the row's padding centres the first and last cards.
 - **An empty zone** shows its sentence, "No cards in Considering yet.": no card, no Previous or Next, and no card buttons.
 
 **Phone and wide.**
@@ -46,7 +46,7 @@ Build mode's One card view: one card of the zone at a time, large, between its n
 
 **From the collectible.** The image. The rest names no collectible.
 
-**Script.** None as served. #352 owes the script that turns scrolling on (`c-onecard--swipe`) and keeps the name, set, tags, position, Previous, Next and the bar's buttons on the card in view, so that a swipe only browses and no button ever points at a card that is off screen.
+**Script.** None as served. #352 owes the script that turns scrolling on (`c-onecard--swipe`) and keeps the name, set, tags, position, Previous, Next and the bar's buttons on the card in view, so that a swipe only browses and no button ever points at a card that is off screen. It also moves `is-current` to the card in view and takes `aria-hidden` and `inert` off it, putting both on every other card.
 
 **Left to the building feature.** What follows the last card, where "card 12 of 48" counts from and how the card in view is kept (#352).
 

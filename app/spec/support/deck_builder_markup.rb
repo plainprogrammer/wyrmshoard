@@ -157,7 +157,7 @@ module DeckBuilderMarkup
   end
 
   # One zone: its head (a column's from 992px, for assistive technology under it, where the tabs name the zone), its cards
-  # or its empty sentence, and the field that starts a search for a card to add to it (from 992px of the page container).
+  # or its empty sentence, and the field that starts a search for a card to add to it (from 640px of the viewport).
   #
   # @param key [String] the zone's key, used in the heading's id
   # @param name [String] the zone's name
@@ -221,11 +221,7 @@ module DeckBuilderMarkup
   #
   # @return [String] the `div.c-curve--mini`
   def mini_curve
-    values = CURVE.each_with_index.map do |(owned, not_held), value|
-      split = " (#{owned} owned, #{not_held} not held)" if not_held.positive?
-      "#{value == 6 ? "6+" : value}, #{owned + not_held} cards#{split}"
-    end
-    label = "Mana curve of Main: mana value #{values.join("; ")}. Hatched means not held: proxies and planned cards."
+    label = "Mana curve of Main: #{curve_reading}. Hatched means not held: proxies and planned cards."
     %(<div class="c-curve c-curve--mini">#{curve_chart(label)}<p class="c-curve__avg">solid owned, hatched not yet</p></div>)
   end
 
@@ -237,7 +233,7 @@ module DeckBuilderMarkup
     <<~HTML
       <section class="c-shape c-shape--bare" aria-label="Deck shape">
         <div class="c-shape__part"><h3 class="c-shape__heading">Mana curve</h3>
-          <div class="c-curve">#{curve_chart("Mana curve of Main: 62 cards, average mana value 3.1. Hatched means not held.")}
+          <div class="c-curve">#{curve_chart("Mana curve of Main: #{curve_reading}. Average mana value 3.1. Hatched means not held: proxies and planned cards.")}
             <ul class="c-curve__legend"><li><span class="c-curve__swatch c-curve__swatch--owned"></span>Owned 51</li><li><span class="c-curve__swatch c-curve__swatch--proxy"></span>Not held 11</li></ul>
             <p class="c-curve__avg">Average mana value <b>3.1</b></p>
           </div></div>
@@ -391,7 +387,7 @@ module DeckBuilderMarkup
     <<~HTML
       <section class="c-addcards" aria-labelledby="addcards-title">
         <div class="c-addcards__head"><h2 class="c-addcards__title" id="addcards-title">Add cards</h2><button type="button" class="c-btn c-btn--ghost c-btn--sm c-addcards__close">Close</button></div>
-        <p class="c-addcards__dest">Adding to <b>#{zone}</b> <button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button></p>
+        <p class="c-addcards__dest">Adding to <b>#{zone}</b> #{change_button("where cards are added")}</p>
         <form class="c-addcards__search"><label class="c-input"><input type="search" aria-label="Search cards" placeholder="Search cards" value="#{query}"></label></form>
         <div class="c-seg" role="group" aria-label="Search in">#{scopes.join}</div>
         #{found}
@@ -426,7 +422,7 @@ module DeckBuilderMarkup
   # @param deck [String] the deck's name
   # @return [String] the `div.c-pull`
   def pull_list(places:, to_get:, deck: "Atraxa counters")
-    head = %(<h1 class="c-pull__title">Pull list</h1><p class="c-pull__deck">#{deck}</p>)
+    head = %(<h1 class="c-pull__title">Pull list</h1><p class="c-pull__deck"><a href="#">#{deck}</a></p>)
     return %(<div class="c-pull">#{head}<p class="c-zone__empty">Nothing to pull or get.</p></div>) if places.empty? && to_get.empty?
 
     pulling = copies(places.values.flatten)
@@ -464,13 +460,15 @@ module DeckBuilderMarkup
   #
   # @param section [String] the Add cards section ({#add_cards})
   # @param rest [String] what each zone holds, beside the panel from 992px
+  # @param mods [String] further modifier classes of `c-build` ("c-build--bare")
+  # @param screen [Hash] anything else {#build_screen} takes, such as `shape: ""`
   # @return [Hash] the parts {#build_host} takes
-  def adding_parts(section, rest:)
+  def adding_parts(section, rest:, mods: "", **screen)
     deck = "Atraxa counters"
     { appbar: build_appbar(deck: "Add cards", sub: "#{deck} · Building", done: false, back: deck),
       bar: build_bar(action: "Added Karn's Bastion to Considering.", cuts: false),
-      main: build_screen(deck:, place: "Bulk box 2", zones: sample_zones(rest), current: "considering", mods: "c-build--adding",
-        tools: build_tools, add_cards: section) }
+      main: build_screen(deck:, place: "Bulk box 2", zones: sample_zones(rest), current: "considering",
+        mods: [ "c-build--adding", mods.presence ].compact.join(" "), tools: build_tools, add_cards: section, **screen) }
   end
 
   # The pull list's screen (`PullList`): the sub-page's app bar, the list and its foot line.
@@ -484,13 +482,17 @@ module DeckBuilderMarkup
       main: pull_list(places:, to_get:, deck:) }
   end
 
-  # @return [Array<String>] two sample results of Add cards with a free copy
+  # Two sample results of Add cards with a free copy.
+  #
+  # @return [Array<String>] each an `li.c-result` ({#result})
   def free_results
     [ result(name: "Evolution Sage", set: "WAR · 159", has: "1 free in Binder 2", first: "Add my copy", cost: mana_cost("2", "G")),
       result(name: "Flux Channeler", set: "WAR · 52", has: "2 free in Bulk box 1", first: "Add my copy", cost: mana_cost("2", "U")) ]
   end
 
-  # @return [Array<String>] two sample results of Add cards with no free copy
+  # Two sample results of Add cards with no free copy: one whose copy a deck holds, one not owned.
+  #
+  # @return [Array<String>] each an `li.c-result` ({#result})
   def other_results
     [ result(name: "Thrummingbird", set: "C16 · 100", has: "Your 1 copy is in Izzet Tempo › Considering.", first: "Plan it", cost: mana_cost("1", "U")),
       result(name: "Contagion Engine", set: "SOM · 145", has: "You own none.", first: "Plan it", cost: mana_cost("6")) ]
@@ -501,13 +503,17 @@ module DeckBuilderMarkup
   # @return [Hash] `{ name:, set:, finish:, count: }`
   def pull_line(name, set, finish: "nonfoil", count: 1) = { name:, set:, finish:, count: }
 
-  # @return [Hash{String => Array<Hash>}] the sample pull list's lines to pull, by place
+  # The sample pull list's lines to pull, one of them of two copies.
+  #
+  # @return [Hash{String => Array<Hash>}] each place's lines ({#pull_line})
   def pull_places
     { "Binder 2" => [ pull_line("Evolution Sage", "WAR · 159"), pull_line("Karn's Bastion", "WAR · 248"), pull_line("Flux Channeler", "WAR · 52", finish: "foil") ],
       "Bulk box 1" => [ pull_line("Command Tower", "CMR · 350", count: 2) ] }
   end
 
-  # @return [Array<Hash>] the sample pull list's lines to get
+  # The sample pull list's lines to get, one of a card a deck holds and one not owned.
+  #
+  # @return [Array<Hash>] the `to_get:` of {#pull_list}
   def pull_wanted
     [ { name: "Doubling Season", set: "2XM · 168", count: 1, has: "You own none." },
       { name: "Vorinclex, Monstrous Raider", set: "KHM · 199", count: 1, has: "Your 1 copy is in Izzet Tempo › Considering." } ]
@@ -648,6 +654,9 @@ module DeckBuilderMarkup
 
   def find_form(css, label) = %(<form class="#{css}"><label class="c-input"><input type="search" aria-label="#{label}" placeholder="#{label}"></label></form>)
 
+  # A small "Change", its name saying what it changes: two stand on one screen.
+  def change_button(what) = %(<button type="button" class="c-btn c-btn--ghost c-btn--sm">Change<span class="c-sr">: #{what}</span></button>)
+
   # The words after a button's visible ones, so two printings of one card differ.
   def of_card(name, set) = %(<span class="c-sr">: #{name}, #{set}</span>)
 
@@ -676,17 +685,25 @@ module DeckBuilderMarkup
   end
 
   def build_head(deck, place)
-    change = %(<button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button>)
     <<~HTML
       <div class="c-build__head">
         <h1 class="c-build__title">#{deck}</h1>
-        <p class="c-build__sub">Building · Commander<span class="c-cuts c-build__headcuts"> · cuts go to <b>#{place || "no location"}</b> #{change}</span></p>
+        <p class="c-build__sub">Building · Commander<span class="c-cuts c-build__headcuts"> · cuts go to <b>#{place || "no location"}</b> #{change_button("where cuts go")}</span></p>
       </div>
     HTML
   end
 
   def zone_tab(zone, current:)
     %(<a href="#"#{%( aria-current="true") if current}><span>#{zone[:name]}</span> <span class="c-zonetabs__count">#{zone[:tab_count]}</span></a>)
+  end
+
+  # What a curve's text alternative says of each mana value, the small curve's and the panel's alike.
+  def curve_reading
+    values = CURVE.each_with_index.map do |(owned, not_held), value|
+      split = " (#{owned} owned, #{not_held} not held)" if not_held.positive?
+      "#{value == 6 ? "6+" : value}, #{owned + not_held} cards#{split}"
+    end
+    "mana value #{values.join("; ")}"
   end
 
   def curve_chart(label)
@@ -702,7 +719,7 @@ module DeckBuilderMarkup
 
   def cuts_line(place)
     %(<div class="c-buildbar__cuts"><p class="c-cuts">Cuts go to <b>#{place || "no location"}</b></p>) +
-      %(<button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button><a class="c-btn c-btn--secondary" href="#">Add cards</a></div>)
+      %(#{change_button("where cuts go")}<a class="c-btn c-btn--secondary" href="#">Add cards</a></div>)
   end
 
   def luminance(rgb)

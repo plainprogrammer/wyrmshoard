@@ -10,7 +10,7 @@ Adding a card without leaving build mode: where cards go, a search over the coll
     <h2 class="c-addcards__title" id="addcards-title">Add cards</h2>
     <button type="button" class="c-btn c-btn--ghost c-btn--sm c-addcards__close">Close</button>
   </div>
-  <p class="c-addcards__dest">Adding to <b>Considering</b> <button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button></p>
+  <p class="c-addcards__dest">Adding to <b>Considering</b> <button type="button" class="c-btn c-btn--ghost c-btn--sm">Change<span class="c-sr">: where cards are added</span></button></p>
   <form class="c-addcards__search"><label class="c-input"><input type="search" aria-label="Search cards" placeholder="Search cards"></label></form>
   <div class="c-seg" role="group" aria-label="Search in">
     <button type="button" aria-pressed="false">My free copies</button><button type="button" aria-pressed="true">All cards</button>
@@ -57,7 +57,7 @@ Adding a card without leaving build mode: where cards go, a search over the coll
 - A result's actions take a line of their own where they don't fit beside its name; a long name breaks anywhere and a long cost wraps.
 - An opened menu is scrolled clear of the foot bar and the tab bar under 640px. While one is open there, the section makes room below itself, so the last result's list can come up above the bar.
 
-**Accessible names and roles.** A `section` labelled by its `h2`. The field is "Search cards" and the switch a group, "Search in". The thumbnail is `aria-hidden`; the name beside it names the card. The first action is named for the card ("Plan it: Contagion Engine, SOM · 145"), and the menu's button "More for Contagion Engine, SOM · 145". The `…` and "More" are `aria-hidden`.
+**Accessible names and roles.** A `section` labelled by its `h2`. The field is "Search cards" and the switch a group, "Search in". The destination's button is "Change: where cards are added", because from 992px the page head's "Change: where cuts go" is on the same screen. The thumbnail is `aria-hidden`; the name beside it names the card. The first action is named for the card ("Plan it: Contagion Engine, SOM · 145"), and the menu's button "More for Contagion Engine, SOM · 145". The `…` and "More" are `aria-hidden`.
 
 **Households.** In the household collection "Add my copy" reads "Add a household copy", "My free copies" reads "Free household copies", "Free in your collection" reads "Free in the household collection", "Your 1 copy is in …" reads "The household owns 1; it is in …", "You own none." reads "The household owns none.", and the last-action line names the collection (README, Households).
 

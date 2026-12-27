@@ -24,6 +24,9 @@ RSpec.describe "Design system: the deck builder", type: :system do
     # The border colour of every drawn tag, on every surface.
     def tag_borders = evaluate("return [...document.querySelectorAll('.plan-tags > span')].map((tag) => getComputedStyle(tag).borderTopColor)")
 
+    # The text colour of every drawn tag and of its count.
+    def tag_words = evaluate("return [...document.querySelectorAll('.plan-tags > span, .plan-tags > span b')].map((el) => getComputedStyle(el).color)")
+
     %w[light dark].each do |name|
       it "tells the three tags apart by their outline, in the #{name} theme", :aggregate_failures do
         theme(name)
@@ -40,6 +43,7 @@ RSpec.describe "Design system: the deck builder", type: :system do
           expect(contrast(token("--ink"), token(surface))).to be >= 4.5
         end
         expect(tag_borders).to eq([ token("--ink-muted") ] * 9)
+        expect(tag_words).to eq([ token("--ink") ] * 18)
       end
     end
 
@@ -178,6 +182,24 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
+    it "ends the zone on screen with its add field from 640px, and not at 360px", :aggregate_failures do
+      { 360 => 0, 640 => 1, 1071 => 1 }.each do |viewport, fields|
+        in_build(viewport, 800, **shell_parts) do
+          expect([ viewport, shown(".c-buildzone__add"), shown(".c-buildzone.is-current .c-buildzone__add") ]).to eq([ viewport, fields, fields ])
+        end
+      end
+    end
+
+    # A foot bar whose status region holds only the whitespace a view's template leaves in it.
+    def blank_bar(**parts) = build_bar(**parts).sub('role="status"></div>', %(role="status">\n  </div>))
+
+    it "takes a status region holding only whitespace for empty", :aggregate_failures do
+      in_build(640, 640, **shell_parts.merge(bar: blank_bar)) { expect(box(".c-buildbar")["height"]).to eq(0) }
+      in_build(568, 320, **shell_parts.merge(bar: blank_bar(card: card_actions("Evolution Sage", "WAR · 159")))) do
+        expect(shown(".c-buildbar__cuts")).to eq(1)
+      end
+    end
+
     it "gives the small curve a count over each column and a text alternative", :aggregate_failures do
       in_build(360, 640, **shell_parts) do
         counts = evaluate("return [...document.querySelectorAll('.c-curve--mini .c-curve__count')].filter((el) => el.getClientRects().length > 0).map((el) => el.textContent)")
@@ -215,6 +237,14 @@ RSpec.describe "Design system: the deck builder", type: :system do
           expect(box(".c-build__side")["left"]).to be >= box(".c-build__zones")["right"]
           expect(page_fits_sideways?).to be(true)
         end
+      end
+    end
+
+    it "reads every mana value in the panel's curve, which stands in for the small one", :aggregate_failures do
+      in_build(1280, 800, **shell_parts) do
+        label = find(".c-shape .c-curve [role=img]")["aria-label"]
+        expect([ "0, 2", "1, 9", "2, 16", "3, 15", "4, 9", "5, 6", "6+, 5" ].reject { label.include?("#{it} cards") }).to eq([])
+        expect(label).to include("Average mana value 3.1", "Hatched means not held")
       end
     end
 
@@ -373,6 +403,16 @@ RSpec.describe "Design system: the deck builder", type: :system do
       in_build(390, 844, **tools_screen) do
         expect(box(".c-buildfind__zone")["width"]).to be >= 192
         expect(box(".c-buildfind .c-seg")["top"]).to be >= box(".c-buildfind__zone")["bottom"]
+      end
+    end
+
+    [ false, true ].each do |coarse|
+      it "fills the switch from edge to edge with the pressed choice at 1280px#{" on a coarse pointer" if coarse}", :aggregate_failures do
+        in_build(1280, 800, **tools_screen) do
+          apply_coarse_rules(needs: [ ".c-shell--build :is(.c-btn, .c-input, .c-seg button, .c-menu__item, .c-appbar__back)" ]) if coarse
+          switch, pressed = [ ".c-buildfind .c-seg", ".c-buildfind .c-seg button[aria-pressed=true]" ].map { box(it) }
+          expect([ pressed["top"] - switch["top"], switch["bottom"] - pressed["bottom"] ]).to eq([ 1, 1 ])
+        end
       end
     end
 
@@ -597,6 +637,16 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
+    it "has no empty card to stop on once it scrolls, at either end", :aggregate_failures do
+      { { before: nil } => "0", { after: nil } => "row.scrollWidth" }.each do |card, left|
+        in_build(360, 640, **card_screen(swipe: true, **card)) do
+          expect(shown(".c-onecard__item--none")).to eq(0)
+          page.execute_script("const row = document.querySelector('.c-onecard__row'); row.scrollLeft = #{left}")
+          expect(off_centre).to be <= 2
+        end
+      end
+    end
+
     it "keeps the bar's buttons on one line with a stepper at 360px", :aggregate_failures do
       in_build(360, 640, **card_screen(stepper: "9,999")) do
         middles = evaluate("return [...document.querySelectorAll('.c-buildbar__card > *')].map((el) => { const at = el.getBoundingClientRect(); return (at.top + at.bottom) / 2 })")
@@ -637,8 +687,8 @@ RSpec.describe "Design system: the deck builder", type: :system do
   end
 
   # The parts of a build screen with Add cards open, its zones holding placeholder rows.
-  def adding_screen(section = nil, rest: placeholder_rows(3), **found)
-    adding_parts(section || add_cards(free: free_results, other: other_results, **found), rest:)
+  def adding_screen(section = nil, rest: placeholder_rows(3), screen: {}, **found)
+    adding_parts(section || add_cards(free: free_results, other: other_results, **found), rest:, **screen)
   end
 
   describe "Add cards" do
@@ -681,6 +731,26 @@ RSpec.describe "Design system: the deck builder", type: :system do
           expect(box(".c-buildsum__count")["bottom"]).to be <= box(".c-build__side")["bottom"]
         end
       end
+    end
+
+    { "no panel" => { mods: "c-build--bare", shape: "" }, "one zone at a time" => { mods: "c-build--one" } }.each do |how, screen|
+      it "keeps the tabs away and the zones as wide as the rest at 1280px, with #{how}", :aggregate_failures do
+        in_build(1280, 800, **adding_screen(screen:)) do
+          expect(shown(".c-zonetabs")).to eq(0)
+          expect(box(".c-build__zones")["right"]).to be_within(1).of(content_right)
+          lines = all(".c-build__pull").map { box(".c-build__pull")["top"] }
+          expect(lines.size).to eq(how == "no panel" ? 1 : 0)
+          expect(lines).to all(be >= [ box(".c-addcards")["bottom"], box(".c-build__zones")["bottom"] ].max)
+        end
+      end
+    end
+
+    # The accessible name of every displayed button reading "Change".
+    def change_names = all("button", text: "Change").map { it.native.accessible_name.sub(" : ", ": ") }
+
+    it "names each \"Change\" for what it changes", :aggregate_failures do
+      in_build(1280, 800, **adding_screen) { expect(change_names).to eq([ "Change: where cuts go", "Change: where cards are added" ]) }
+      in_build(360, 640, **shell_parts) { expect(change_names).to eq([ "Change: where cuts go" ]) }
     end
 
     it "names where cards go, the field, the two scopes and each group's count", :aggregate_failures do
@@ -823,9 +893,22 @@ RSpec.describe "Design system: the deck builder", type: :system do
     it "leaves the title to the app bar on a phone, and draws it from 640px", :aggregate_failures do
       { 360 => true, 640 => false }.each do |viewport, hidden|
         in_build(viewport, 800, **pull_screen) do
-          expect([ box(".c-pull__title")["width"] == 1, box(".c-pull__deck")["width"] == 1 ]).to eq([ hidden, hidden ])
+          expect(box(".c-pull__title")["width"] == 1).to eq(hidden)
           expect(shown(".c-appbar__title")).to eq(hidden ? 1 : 0)
         end
+      end
+    end
+
+    # From 640px the header has no back arrow, so the deck's name is the way back. On a phone the arrow is, and a link
+    # nobody sees must not take focus.
+    it "leads back to the deck by its name from 640px, and by the back arrow alone on a phone", :aggregate_failures do
+      in_build(360, 640, **pull_screen) do
+        expect(shown(".c-pull__deck")).to eq(0)
+        expect(find(".c-appbar__back")["aria-label"]).to eq("Back to Atraxa counters")
+      end
+      in_build(640, 640, **pull_screen) do
+        expect(find(".c-pull__deck a").text).to eq("Atraxa counters")
+        expect(computed(".c-pull__deck a", "color")).to eq([ token("--brand") ])
       end
     end
 
@@ -1045,10 +1128,20 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
+    it "gives a select and a text area the clearance a button has", :aggregate_failures do
+      fields = %(<select aria-label="s"></select><textarea aria-label="t"></textarea><button type="button" class="probe">b</button>)
+      { [ 360, 640 ] => %w[268px 278px], [ 568, 320 ] => %w[108px 217px] }.each do |(viewport, height), margins|
+        in_build(viewport, height, **shell_parts(fields)) do
+          found = [ "select", "textarea", "button.probe" ].map { computed(".c-buildzone.is-current #{it}", "scroll-margin-top", "scroll-margin-bottom") }
+          expect(found).to eq([ margins ] * 3)
+        end
+      end
+    end
+
     { "bottom" => :forward, "top" => :back }.each do |margin, direction|
       it "can fail: with no #{margin} scroll margin a row control hides, walking #{direction}" do
         in_build(360, 640, **shell_parts) do
-          add_style(".c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-#{margin}:0 }")
+          add_style(".c-shell--build :is(.c-main, .c-footer) :is(a, button, input, select, textarea, summary) { scroll-margin-#{margin}:0 }")
           expect(hidden(walk_the_rows(12)[direction])).not_to be_empty
         end
       end
@@ -1062,6 +1155,7 @@ RSpec.describe "Design system: the deck builder", type: :system do
         const el = document.activeElement
         if (el === document.body || el.closest(#{stop.to_json})) return null
         if (el.closest("header.c-appbar, .c-buildbar, .c-tabbar")) return {}
+        const lost = document.hasFocus() ? [] : ["the page lost system focus"]
         const at = (el.closest("label.c-input") ?? el).getBoundingClientRect()
         const covered = [...document.querySelectorAll("header.c-appbar, .c-build__side, .c-buildsum, .c-buildbar, .c-tabbar")]
           .filter((part) => !part.contains(el) && ["sticky", "fixed"].includes(getComputedStyle(part).position))
@@ -1071,17 +1165,21 @@ RSpec.describe "Design system: the deck builder", type: :system do
           })
           .map((part) => `${part.className} ${Math.round(part.getBoundingClientRect().top)}-${Math.round(part.getBoundingClientRect().bottom)}`)
         if (at.top < -0.5 || at.bottom > window.innerHeight + 0.5) covered.push("off screen")
-        return { name: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40), top: Math.round(at.top), bottom: Math.round(at.bottom), covered }
+        covered.push(...lost)
+        return { name: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 40), top: Math.round(at.top), bottom: Math.round(at.bottom), covered,
+          last: el === [...document.querySelectorAll(".c-footer a")].at(-1) }
       JS
     end
 
-    # Each control of the content that focus reaches, one key press at a time, until it leaves at `stop`.
+    # Each control of the content that focus reaches, one key press at a time, until it leaves at `stop`; going forwards it
+    # also ends on the footer's last link.
     def steps(back:, stop:)
       found = []
       200.times do
         press_tab(back:)
         at = focus_found(stop) or break
         found << at.merge("way" => back ? "back" : "forward") if at.key?("name")
+        break if !back && at["last"]
       end
       found
     end
@@ -1094,26 +1192,23 @@ RSpec.describe "Design system: the deck builder", type: :system do
       JS
     end
 
-    # Focuses the footer's last link by script and reports it. From 640px there is no tab bar to stop in, so Tab leaves the
-    # frame after that link, and Shift+Tab from outside would not start at it.
-    def footer_end
-      evaluate("[...document.querySelectorAll('.c-footer a')].at(-1).focus()")
-      focus_found("header.c-appbar").merge("way" => "back")
-    end
-
-    # Tab from the app bar to the tab bar, and Shift+Tab back again: how many controls each way reached, against how many
-    # there are, and those a stuck part lies over.
+    # Tab from the app bar to the footer's last link, and Shift+Tab from there back: how many controls each way reached,
+    # against how many there are, and those a stuck part lies over. Focus must never leave the page: from 640px there is no
+    # tab bar after the footer, and a page that has lost system focus keeps moving focus on Shift+Tab but scrolls
+    # erratically, leaving one control in three different places from one starting point. So {#focus_found} fails any step
+    # taken without it.
     def walk_screen
       page.execute_script(<<~JS)
         window.scrollTo(0, 0)
         const shown = [...document.querySelectorAll("header.c-appbar a")].find((el) => el.getClientRects().length > 0)
         shown.focus({ preventScroll: true })
       JS
-      ways = [ steps(back: false, stop: ".c-tabbar"), [ footer_end, *steps(back: true, stop: "header.c-appbar") ] ]
+      forward = steps(back: false, stop: ".c-tabbar")
+      ways = [ forward, [ focus_found("header.c-appbar").merge("way" => "back"), *steps(back: true, stop: "header.c-appbar") ] ]
       { reached: ways.map(&:size), there: [ reachable ] * 2, covered: ways.flatten.reject { it["covered"].empty? } }
     end
 
-    # Spec 164 decision 6. A small phone on its side has no room for a 44px control between the app bar and three lines.
+    # Spec 164 decision 5. A small phone on its side has no room for a 44px control between the app bar and three lines.
     it "gives the cuts line way to a focused control where three lines leave it no room", :aggregate_failures do
       { [ "One card", 568, 320 ] => 0, [ "One card", 639, 360 ] => 1, [ "List", 568, 320 ] => 1 }.each do |(name, viewport, height), lines|
         in_build(viewport, height, **every_screen[name]) do

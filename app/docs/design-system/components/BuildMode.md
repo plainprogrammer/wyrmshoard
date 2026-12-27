@@ -16,7 +16,7 @@ The mode of the deck page in which a deck is changed, entered with "Build" and l
   <div class="c-build">
     <div class="c-build__head">
       <h1 class="c-build__title">Atraxa counters</h1>
-      <p class="c-build__sub">Building · Commander<span class="c-cuts c-build__headcuts"> · cuts go to <b>Bulk box 2</b> <button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button></span></p>
+      <p class="c-build__sub">Building · Commander<span class="c-cuts c-build__headcuts"> · cuts go to <b>Bulk box 2</b> <button type="button" class="c-btn c-btn--ghost c-btn--sm">Change<span class="c-sr">: where cuts go</span></button></span></p>
     </div>
     <div class="c-build__actions"><a class="c-btn c-btn--secondary" href="#">Check deck</a><a class="c-btn c-btn--primary" href="#">Done</a></div>
     <div class="c-build__side">
@@ -54,7 +54,7 @@ The mode of the deck page in which a deck is changed, entered with "Build" and l
 <div class="c-buildbar">
   <div class="c-lastaction" role="status"><p class="c-lastaction__text">Cut Evolution Sage to Bulk box 2.</p><button type="button" class="c-btn c-btn--ghost c-btn--sm">Undo</button></div>
   <div class="c-buildbar__card">…One card's buttons, only in that view…</div>
-  <div class="c-buildbar__cuts"><p class="c-cuts">Cuts go to <b>Bulk box 2</b></p><button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button><a class="c-btn c-btn--secondary" href="#">Add cards</a></div>
+  <div class="c-buildbar__cuts"><p class="c-cuts">Cuts go to <b>Bulk box 2</b></p><button type="button" class="c-btn c-btn--ghost c-btn--sm">Change<span class="c-sr">: where cuts go</span></button><a class="c-btn c-btn--secondary" href="#">Add cards</a></div>
 </div>
 …footer, tab bar…
 </body>
@@ -66,7 +66,7 @@ The find box and view switch (`c-build__tools`, `BuildTools`) stand after the ta
 
 - `c-build--one`: one zone at every width, under its tabs, in a centred column of at most 480px beside the panel. The One card view uses it.
 - `c-build--bare`: a collectible with no shape panel. From 992px the count still heads the second column, and the pull list's line stays under the columns.
-- `c-build--adding`: Add cards is open (`AddCards`).
+- `c-build--adding`: Add cards is open (`AddCards`). It goes with either of the others; from 992px it draws no zone tabs, its zones take the width beside the panel whatever `c-build--one` says, and the pull list's line of `c-build--bare` stands after them.
 
 **The count block.**
 
@@ -76,21 +76,21 @@ The find box and view switch (`c-build__tools`, `BuildTools`) stand after the ta
 - `c-buildsum--compact` is the form of the Cards and One card views: under 992px one line, the count and the facts. From 992px both forms are the same.
 - The count itself is one line, cut with an ellipsis, so its height is known.
 
-**The small curve** (`c-curve c-curve--mini`) is `DeckShape`'s curve, small: a count over every column, a caption naming the two fills and a text alternative that reads every mana value. The hatched part is every slot not held, proxies and planned cards together. It is shown under 992px only; from 992px the panel's curve is beside the zones.
+**The small curve** (`c-curve c-curve--mini`) is `DeckShape`'s curve, small: a count over every column, a caption naming the two fills and a text alternative that reads every mana value. The hatched part is every slot not held, proxies and planned cards together. Where a deck holds borrowed copies a column that has one gets a third part, outlined and with no fill (`c-curve__borrowed`, as `DeckShape` draws it), between the owned part and the hatched one; the caption reads "solid owned, outlined borrowed, hatched not yet", and the text alternative names borrowed copies in each value's split ("1, 9 cards (7 owned, 1 borrowed, 1 not held)") and says "Outlined means borrowed." It is shown under 992px only; from 992px the panel's curve is beside the zones, its text alternative reading every mana value too.
 
 **States.**
 
 - A zone holds no card: `c-zone__empty` in place of its rows or tiles, "No cards in Considering yet."; its tab shows 0.
 - No cuts place is set: "Cuts go to no location" with "Change".
-- No last action: `c-lastaction` stays, empty, and takes no room, so what is written into it is announced.
+- No last action: `c-lastaction` stays, empty, and takes no room, so what is written into it is announced. Empty means it holds no element, so the sentence is always in its `p`, never bare text in the region; whitespace in the region is harmless.
 - Nothing to pull or get: no `c-build__pull` and no "Still needed" part.
 
 **Phone and wide.** The layout answers to the page container, the chrome to the viewport.
 
 - **Under 992px** one block after another and one zone on screen, the one with `is-current`. The tabs are links; the current one carries `aria-current="true"` and is marked by a tint, a heavier weight and an underline bar. Tabs that don't fit one line wrap, and a tab keeps its name and count together.
-- **From 992px** every zone is a column at least 300px wide, one that doesn't fit going on the next row, and a 320px column beside them holds the count block with the panel under it. The tabs, the compact curve and the pull list's line are not shown; each zone ends with its search field.
+- **From 992px** every zone is a column at least 300px wide, one that doesn't fit going on the next row, and a 320px column beside them holds the count block with the panel under it. The tabs, the compact curve and the pull list's line are not shown.
 - **Under 640px** "Done" is in the app bar, which shows the deck's name on one line in place of the "+" and the account menu; the cuts line and "Add cards" are in the bar at the foot; the heading stays for assistive technology.
-- **From 640px** "Done", "Check deck" and the cuts line are in the page head.
+- **From 640px** "Done", "Check deck" and the cuts line are in the page head, and each zone ends with a search field, "Add a card to Considering", which takes the place of the foot bar's "Add cards" whether the zones are columns or one at a time.
 
 **What stays in view.** The app bar, the count block and the bar at the foot. From 992px only the count block of the second column sticks, so a tall panel scrolls under it and everything in it can be reached; with Add cards open the whole column sticks, the count in one line. The tabs and the find row scroll with the page. On a viewport under 560px high the count block scrolls too; the bar at the foot always stays. At the end of a page the bar sits above the footer and covers nothing; while scrolling under 640px it floats above the tab bar.
 
@@ -104,7 +104,9 @@ The find box and view switch (`c-build__tools`, `BuildTools`) stand after the ta
 | A card's name link (row, tile, result), which can wrap to four lines | 152px; 312px from 560px of height | as above |
 | Under 640px and under 360px of height | names take 108px | 217px |
 
-**A phone under 360px high** (on its side) has no room for a focused control between the app bar and three lines over the tab bar, so there the cuts line with "Add cards" gives way while the bar holds both a last action and One card's buttons (spec 164 decision 6). Every other screen keeps its lines. The suite walks every screen's controls by keyboard at 360 × 640, 640 × 360, 639 × 360 and 568 × 320; nothing shorter than 320px is promised.
+Under 640px every foot margin adds `env(safe-area-inset-bottom)`, as the bar's own place above the tab bar does; so do an opened menu's margin there and the height One card leaves for what stands around its card.
+
+**A phone under 360px high** (on its side) has no room for a focused control between the app bar and three lines over the tab bar, so there the cuts line with "Add cards" gives way while the bar holds both a last action and One card's buttons (spec 164 decision 5). Every other screen keeps its lines. The suite walks every screen's controls by keyboard at 360 × 640, 640 × 360, 639 × 360 and 568 × 320; nothing shorter than 320px is promised.
 
 **Accessible names and roles.**
 

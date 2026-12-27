@@ -7,7 +7,7 @@ What a deck still needs from the shelves: the cards to pull, grouped by where th
 ```html
 <div class="c-pull">
   <h1 class="c-pull__title">Pull list</h1>
-  <p class="c-pull__deck">Atraxa counters</p>
+  <p class="c-pull__deck"><a href="#">Atraxa counters</a></p>
   <p class="c-pull__counts">5 <b>to pull</b> · 2 <b>to get</b></p>
   <p class="c-pull__note">Grouped by where your free copies are.</p>
   <h2 class="c-pull__place">Binder 2 <span>3</span></h2>
@@ -41,10 +41,11 @@ What a deck still needs from the shelves: the cards to pull, grouped by where th
 **Phone and wide.**
 
 - One column, at most 720px wide at any width.
-- Under 640px the app bar says "Pull list" and the deck, and the heading and the deck's line stay for assistive technology.
+- Under 640px the app bar says "Pull list" and the deck, and the heading stays for assistive technology. The deck's line is not displayed: its link would take focus unseen, and the back arrow, "Back to Atraxa counters", is the way back.
+- From 640px the header has no back arrow, so the deck's name under the heading is a link to the deck.
 - A long name or place breaks anywhere. The foot sentence wraps beside its button, and the bar floats above the tab bar.
 
-**Accessible names and roles.** The page's `h1` is "Pull list", each place an `h2`, its lines a list. "In the deck" is named for the card: "In the deck: Evolution Sage, WAR · 159".
+**Accessible names and roles.** The page's `h1` is "Pull list", each place an `h2`, its lines a list. The deck's name is a link to the deck. "In the deck" is named for the card: "In the deck: Evolution Sage, WAR · 159".
 
 **Households.** In the household collection "where your free copies are" reads "where the household's free copies are", "Your 1 copy is in …" reads "The household owns 1; it is in …", "You own none." reads "The household owns none.", and a last-action line names the collection (README, Households).
 
