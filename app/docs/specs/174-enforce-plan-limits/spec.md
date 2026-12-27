@@ -34,7 +34,7 @@ Since spec 162 every household on a hosted instance is on a plan, and nothing as
 
 ## Terms
 
-- **Printing:** a catalog entry. A card in another finish, condition, price or place is the same printing.
+- **Printing:** a catalog entry. A card in another finish, condition, price or place is the same printing. It is the app's own word on the pages a collector reads (the card page's "2 printings", "Show all 12 printings", "Which printing did you get?"), so the sentences here say "different printings": not copies, which a printing may have many of, and not card names, which may have many printings.
 - **Household count:** the number of distinct printings in lots across all of a household's accounts (each member's own collection and the household collection), borrowed copies included. Quantities, wishes and proxies are not counted.
 - **Limit:** the plan's printing limit (Free: 500).
 - **Margin:** how far past the limit a household may still add (Free: 50, **pending the maintainer, Q1**).
