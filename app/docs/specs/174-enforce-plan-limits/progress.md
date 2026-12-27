@@ -4,3 +4,4 @@ Ruling: A refused bulk-removal Undo is ended by the next removal, as today — k
 Ruling: Margin 50, upgrade wording 'remove some, or ask whoever runs this site for a larger plan', the household count's disclosure accepted, Undo refused only past twice the ceiling and the prior count — maintainer, 2026-12-27 — a one-number change in the registry or one threshold
 Phase: specify — complete — 2026-12-27
 Phase: plan — started — 2026-12-27
+Ruling: Execution mode Native — tasks share files and one test database, so they run in order in this worktree, 2 to 4 per implementer subagent as the brief says — slower if a wave could have run in parallel
