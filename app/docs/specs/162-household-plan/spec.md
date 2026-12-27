@@ -1,7 +1,7 @@
 # Feature 162: A Household Has a Plan
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-26 (one review round); P2 to P8 as written, and the maintainer approved P9's names
 **Version:** 1.0.0
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
@@ -47,7 +47,7 @@ The hosted service needs to know what each household is entitled to before it ca
 
 ## Decisions
 
-Decision 1's figures, keys and names are the maintainer's ruling of 2026-12-26. P2 to P8 are product calls for Gate A. The rest follow from the design and the rulings.
+Decision 1's figures, keys and names are the maintainer's ruling of 2026-12-26. P2 to P9 are product calls, approved at Gate A. The rest follow from the design and the rulings.
 
 1. **The registry** is code, not data (design, "Plans"). Five plans, in this order. The maintainer ruled the figures, keys and names on 2026-12-26 (the design gave only Free's limits and Family's member limit):
 
@@ -70,7 +70,7 @@ Decision 1's figures, keys and names are the maintainer's ruling of 2026-12-26. 
 9. **The admin page** (P7) is the admin users page plus one page per household, reached from a user's row. The users page lists every user, so every household can be reached, one without a household collection included, which the "Households" table of spec 131 leaves out. A request names a user, never a household, as the household page's actions on a member do.
 10. **The export holds no plan** (P8). A plan is what the instance's operator grants or sells, not part of a collection. `households` has neither `account_id` nor `user_id`, so the format's Coverage tables need no row; the export document's paragraph on households says the plan is not in the file. The backup holds it, as part of the primary database.
 11. **No ADR.** The decisions of lasting weight are the design's (17, 18); the rules above live in the tenancy and accounts area doc.
-12. **Two plan names are the app's old name** (P9). "Collector" and "Collector Plus" are what the old-name check (`script/old_name/check.rb`, spec 092) forbids in the app. The names stand as ruled; the check gains one narrow exclusion for the registry and one for the registry's spec, each with the reason "a plan's name". Everything else (other specs, comments, `CLAUDE.md`, the rules) reads the name from the registry or says the key.
+12. **Two plan names are the app's old name** (P9). "Collector" and "Collector Plus" are what the old-name check (`script/old_name/check.rb`, spec 092) forbids in the app. The names stand as ruled; the check gains one narrow exclusion for the registry and one for the registry's spec, each matching the two plan names only, never a whole file, with the reason "a plan's name". Everything else (other specs, comments, `CLAUDE.md`, the rules) reads the name from the registry or says the key.
 
 **Accepted limits.**
 
