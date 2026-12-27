@@ -55,6 +55,263 @@ RSpec.describe "Design system: the deck builder", type: :system do
     end
   end
 
+  # 80px rows with one button each, standing in for the build rows.
+  def placeholder_rows(count)
+    rows = (1..count).map { %(<div style="box-sizing:border-box;height:80px;padding:var(--space-3)"><button type="button" class="c-btn c-btn--secondary">Row #{it}</button></div>) }
+    %(<div class="sample-rows">#{rows.join}</div>)
+  end
+
+  # The parts of a build screen whose Considering holds `body` and whose other zones hold `rest`.
+  def shell_parts(body = placeholder_rows(12), action: "", deck: "Atraxa counters", place: "Bulk box 2", rest: zone_empty("Main"), **screen)
+    { appbar: build_appbar(deck:, sub: "Building · Commander"), bar: build_bar(action:, place:),
+      main: build_screen(deck:, place:, zones: sample_zones(body, rest:), current: "considering", **screen) }
+  end
+
+  # How many of the elements a selector matches are displayed.
+  def shown(selector)
+    evaluate("return [...document.querySelectorAll(#{selector.to_json})].filter((el) => el.getClientRects().length > 0).length")
+  end
+
+  # Scrolls the page to a fraction of its way down.
+  def scroll_down(fraction) = page.execute_script("window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) * #{fraction})")
+
+  # A tall zone with one 44px button at a known place, between two links focus can come from.
+  def target_body
+    link = ->(id, left) { %(<a href="#" id="#{id}" style="position:absolute;top:1500px;left:#{left}px">#{id}</a>) }
+    target = %(<button type="button" id="target" class="c-btn c-btn--secondary" style="position:absolute;top:1500px;left:100px;height:44px">Target</button>)
+    %(<div style="position:relative;height:3000px">#{link.call("before", 0)}#{target}#{link.call("after", 220)}</div>)
+  end
+
+  describe "the shell under 992px" do
+    # Each zone tab: its words, whether it is the current one, and how it shows that without colour.
+    def tabs
+      evaluate(<<~JS)
+        return [...document.querySelectorAll(".c-zonetabs a")].map((tab) => {
+          const at = tab.getBoundingClientRect(), style = getComputedStyle(tab)
+          return [tab.textContent, tab.getAttribute("aria-current"), style.fontWeight, style.boxShadow !== "none",
+            at.width > 0 && at.left >= 0 && at.right <= window.innerWidth] })
+      JS
+    end
+
+    %w[light dark].each do |name|
+      it "shows one zone and every tab at 360px, the current one marked, in the #{name} theme", :aggregate_failures do
+        in_build(360, 640, **shell_parts) do
+          theme(name)
+          expect(page_fits_sideways?).to be(true)
+          expect(shown(".c-buildzone")).to eq(1)
+          expect(tabs).to eq([ [ "Considering 1,234", "true", "600", true, true ], [ "Main 62", nil, "400", false, true ],
+            [ "Commander 1", nil, "400", false, true ] ])
+        end
+      end
+    end
+
+    it "can fail: a tab row that cannot wrap overflows" do
+      in_build(360, 640, **shell_parts) do
+        add_style(".c-zonetabs { flex-wrap:nowrap }")
+        nav = evaluate("const el = document.querySelector('.c-zonetabs'); return el.scrollWidth > el.clientWidth")
+        expect(nav || !page_fits_sideways?).to be(true)
+      end
+    end
+
+    it "keeps the summary and the foot bar in view, with 240px between them", :aggregate_failures do
+      long = "x" * 60
+      in_build(360, 640, **shell_parts(action: "Cut #{long} to #{long}.", deck: long, place: long)) do
+        scroll_down(0.5)
+        summary, bar = box(".c-build__side"), box(".c-buildbar")
+        expect(summary["top"]).to be >= box(".c-appbar")["bottom"]
+        expect(summary["bottom"]).to be <= 640
+        expect(bar["bottom"]).to be <= box(".c-tabbar")["top"]
+        expect(bar["top"] - summary["bottom"]).to be >= 240
+      end
+    end
+
+    it "at the page's end the foot bar covers neither the last row nor the footer", :aggregate_failures do
+      in_build(360, 640, **shell_parts(action: "Cut Evolution Sage to Bulk box 2.")) do
+        scroll_down(1)
+        bar = box(".c-buildbar")
+        expect(box(".sample-rows > div:last-child")["bottom"]).to be <= bar["top"]
+        expect(box(".c-footer")["top"]).to be >= bar["bottom"]
+        expect(box(".c-footer > *:last-child")["bottom"]).to be <= box(".c-tabbar")["top"]
+      end
+    end
+
+    it "lets the summary scroll away on a short screen", :aggregate_failures do
+      in_build(639, 360, **shell_parts(action: "Cut Evolution Sage to Bulk box 2.")) do
+        scroll_down(0.5)
+        expect(box(".c-build__side")["bottom"]).to be < 57
+        expect(box(".c-buildbar")["top"]).to be >= 57
+        expect(box(".c-buildbar")["bottom"]).to be <= box(".c-tabbar")["top"]
+      end
+    end
+  end
+
+  describe "the shell's chrome" do
+    # [app bar Done, head actions, head cuts, foot cuts], each 1 when it is displayed.
+    def chrome = %w[.c-appbar__done .c-build__actions .c-build__headcuts .c-buildbar__cuts].map { shown(it) }
+
+    it "puts Done and the cuts line in the app bar and the foot bar at 360px, the heading kept for assistive technology", :aggregate_failures do
+      in_build(360, 640, **shell_parts) do
+        expect(chrome).to eq([ 1, 0, 0, 1 ])
+        expect(shown(".c-appbar__title")).to eq(1)
+        expect(box(".c-build__title")["width"]).to eq(1)
+        expect(find(".c-build__title").text(:all)).to eq("Atraxa counters")
+      end
+    end
+
+    it "puts both in the page head from 640px, where an empty last action takes no room", :aggregate_failures do
+      in_build(640, 640, **shell_parts) do
+        expect(chrome).to eq([ 0, 1, 1, 0 ])
+        expect(shown(".c-appbar__title")).to eq(0)
+        expect(box(".c-buildbar")["height"]).to eq(0)
+        expect(computed(".c-lastaction", "display")).not_to eq([ "none" ])
+      end
+    end
+
+    it "gives the small curve a count over each column and a text alternative", :aggregate_failures do
+      in_build(360, 640, **shell_parts) do
+        counts = evaluate("return [...document.querySelectorAll('.c-curve--mini .c-curve__count')].filter((el) => el.getClientRects().length > 0).map((el) => el.textContent)")
+        expect(counts).to eq(%w[2 9 16 15 9 6 5])
+        expect(find(".c-curve--mini .c-curve__avg").text).to eq("solid owned, hatched not yet")
+        label = find(".c-curve--mini [role=img]")["aria-label"]
+        expect([ "0, 2", "1, 9", "2, 16", "3, 15", "4, 9", "5, 6", "6+, 5" ].reject { label.include?("#{it} cards") }).to eq([])
+        expect(label).to include("Hatched means not held")
+      end
+    end
+
+    it "says the last action in a status region with Undo" do
+      in_build(360, 640, **shell_parts(action: "Cut Evolution Sage to Bulk box 2.")) do
+        expect(find(".c-buildbar [role=status]")).to have_text("Cut Evolution Sage to Bulk box 2.").and have_button("Undo")
+      end
+    end
+  end
+
+  describe "the shell from 992px" do
+    # The width of each zone, in order, 0 for one that is not displayed.
+    def zone_widths = evaluate("return [...document.querySelectorAll('.c-buildzone')].map((el) => el.getBoundingClientRect().width)")
+
+    [ 1072, 1280 ].each do |viewport|
+      it "lays the zones in columns with the panel beside them at #{viewport}px", :aggregate_failures do
+        in_build(viewport, 800, **shell_parts(rest: placeholder_rows(3))) do
+          expect(zone_widths).to all(be >= 300)
+          expect([ shown(".c-zonetabs"), shown(".c-build__shape") ]).to eq([ 0, 1 ])
+          expect(box(".c-build__side")["left"]).to be >= box(".c-build__zones")["right"]
+          expect(page_fits_sideways?).to be(true)
+        end
+      end
+    end
+
+    it "keeps one zone and the tabs at 1071px", :aggregate_failures do
+      in_build(1071, 800, **shell_parts(rest: placeholder_rows(3))) do
+        expect([ shown(".c-zonetabs"), shown(".c-build__shape"), shown(".c-buildzone") ]).to eq([ 1, 0, 1 ])
+      end
+    end
+
+    { "beside the columns" => {}, "with a panel taller than the screen" => { shape: %(<div style="height:1500px"></div>) },
+      "with no panel" => { mods: "c-build--bare", shape: "" } }.each do |how, screen|
+      it "keeps the count in view over long columns, #{how}", :aggregate_failures do
+        in_build(1280, 700, **shell_parts(placeholder_rows(60), rest: placeholder_rows(60), **screen)) do
+          scroll_down(0.5)
+          count = box(".c-buildsum__count")
+          expect(count["top"]).to be >= box(".c-appbar")["bottom"]
+          expect(count["bottom"]).to be <= 700
+          expect(count["left"]).to be >= box(".c-build__zones")["right"]
+        end
+      end
+    end
+
+    it "shows the pull list's line under the columns only with no panel", :aggregate_failures do
+      in_build(1280, 800, **shell_parts(mods: "c-build--bare", shape: "")) do
+        expect(shown(".c-build__pull")).to eq(1)
+        expect(box(".c-build__pull")["top"]).to be >= box(".c-build__zones")["bottom"]
+      end
+      in_build(1280, 800, **shell_parts) { expect(shown(".c-build__pull")).to eq(0) }
+    end
+
+    it "shows one zone under its tabs, beside the panel, with c-build--one", :aggregate_failures do
+      in_build(1280, 800, **shell_parts(mods: "c-build--one", rest: placeholder_rows(3))) do
+        expect([ shown(".c-zonetabs"), shown(".c-buildzone"), shown(".c-build__shape") ]).to eq([ 1, 1, 1 ])
+        expect(box(".c-build__zones")["width"]).to eq(480)
+        expect(box(".c-build__side")["left"]).to be >= box(".c-zonetabs")["right"]
+        expect(box(".c-build__side")["top"]).to eq(box(".c-zonetabs")["top"])
+      end
+    end
+  end
+
+  describe "keyboard focus" do
+    # A key press as a keyboard makes it: WebDriver's element keys would scroll the element into view first.
+    def press_tab(back: false)
+      keys = page.driver.browser.action
+      keys.key_down(:shift) if back
+      keys.send_keys(:tab)
+      keys.key_up(:shift) if back
+      keys.perform
+    end
+
+    # The focused control, and the edges of the two stuck parts it must be between.
+    def focused_control
+      evaluate(<<~JS)
+        const rect = (el) => el.getBoundingClientRect(), at = rect(document.activeElement)
+        return { name: document.activeElement.textContent.trim(), top: at.top, bottom: at.bottom,
+          under: rect(document.querySelector(".c-build__side")).bottom, over: rect(document.querySelector(".c-buildbar")).top }
+      JS
+    end
+
+    # Each control focused while Tab goes through the rows and Shift+Tab comes back, from the last zone tab.
+    def walk_the_rows(count)
+      evaluate("document.querySelector('.c-zonetabs a:last-child').focus()")
+      forward = Array.new(count) { press_tab || focused_control }
+      stuck = box(".c-build__side")["top"]
+      { forward:, stuck:, back: Array.new(count - 1) { press_tab(back: true) || focused_control } }
+    end
+
+    # Where the button ends up when focus reaches it with Tab, or Shift+Tab, from each starting height down the viewport.
+    def landings(back:)
+      (0..600).step(6).map do |start|
+        page.execute_script(<<~JS, start, back ? "after" : "before")
+          window.scrollTo(0, document.getElementById("target").getBoundingClientRect().top + window.scrollY - arguments[0])
+          document.getElementById(arguments[1]).focus({ preventScroll: true })
+        JS
+        press_tab(back:)
+        focused_control.merge("start" => start)
+      end
+    end
+
+    # The controls a stuck part covers, wholly or in part.
+    def hidden(found) = found.reject { it["top"] >= it["under"] && it["bottom"] <= it["over"] }
+
+    it "keeps a focused control clear of the summary and the foot bar", :aggregate_failures do
+      in_build(360, 640, **shell_parts) do
+        walked = walk_the_rows(12)
+        expect(walked[:forward].map { it["name"] }).to eq((1..12).map { "Row #{it}" })
+        expect(walked[:back].map { it["name"] }).to eq((1..11).map { "Row #{it}" }.reverse)
+        expect(walked[:stuck]).to eq(57)
+        expect(hidden(walked[:forward])).to eq([])
+        expect(hidden(walked[:back])).to eq([])
+      end
+    end
+
+    # Firefox leaves a control where it is while a line of it shows inside its margins, so rows that happen to land well
+    # prove little: every starting height is tried.
+    it "leaves no control partly under a stuck part, wherever it starts from", :aggregate_failures do
+      in_build(360, 640, **shell_parts(target_body, action: "Cut Evolution Sage to Bulk box 2.")) do
+        [ false, true ].each do |back|
+          found = landings(back:)
+          expect(found.map { it["name"] }.uniq).to eq([ "Target" ])
+          expect(hidden(found)).to eq([])
+        end
+      end
+    end
+
+    it "can fail: with no scroll margins a control hides under the bar, and walking back under the summary", :aggregate_failures do
+      in_build(360, 640, **shell_parts) do
+        add_style(".c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:0; scroll-margin-bottom:0 }")
+        walked = walk_the_rows(12)
+        expect(hidden(walked[:forward])).not_to be_empty
+        expect(hidden(walked[:back])).not_to be_empty
+      end
+    end
+  end
+
   describe "the host" do
     it "puts a build screen into the page at exactly the viewport asked", :aggregate_failures do
       in_build(639, 360, main: "<p>zones</p>", bar: %(<div class="c-buildbar">bar</div>)) do

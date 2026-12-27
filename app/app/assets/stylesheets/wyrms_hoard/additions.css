@@ -1245,6 +1245,136 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-topull b, .c-toget b { font:400 12px/16px var(--font-mono); }
 .c-toget { border-width:2px; border-style:dotted; padding:0 5px; }
 
+/* ---------- Build mode app bar (spec 164): the deck's name and "Done" on a phone ---------- */
+/* The name in the bar is aria-hidden in the markup: the page's heading says it, once. The "+" and the account menu give way
+   to "Done" under 640px; from 640px the header is the app's own and "Done" is in the page head. */
+.c-appbar--build .c-appbar__title, .c-appbar--build .c-appbar__done { display:none; }
+@media (max-width: 639px) {
+  .c-appbar--build .c-appbar__title { display:flex; flex-direction:column; flex:1 1 auto; min-width:0; }
+  .c-appbar__heading, .c-appbar__sub { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .c-appbar__heading { font:600 16px/20px var(--font-sans); color:var(--ink); }
+  .c-appbar__sub { font:400 12px/16px var(--font-sans); color:var(--ink-muted); }
+  .c-appbar--build .c-appbar__done { display:inline-flex; }
+  .c-appbar--build .c-appbar__add, .c-appbar--build .c-menu { display:none; }
+}
+
+/* ---------- Build mode page (spec 164): the head, the count block and the zone on screen ---------- */
+/* Under 992px of the page container: one block after another, the count block stuck under the app bar, one zone shown. */
+.c-build { min-width:0; }
+.c-build > * + * { margin-top:var(--space-3); }
+.c-build__title, .c-build__sub, .c-buildzone__title { margin:0; }
+.c-build__title { font:600 28px/34px var(--font-display); color:var(--ink); overflow-wrap:anywhere; }
+.c-build__sub { font:400 14px/20px var(--font-sans); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-build__sub b { color:var(--ink); }
+.c-build__actions { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.c-build__side { position:sticky; top:57px; z-index:5; background:var(--surface); border-bottom:1px solid var(--line); padding:var(--space-2) 0; }
+.c-build__shape { display:none; }
+.c-build .c-buildzone { display:none; }
+.c-build .c-buildzone.is-current { display:block; }
+/* The tabs name the zone on screen, so its head is for assistive technology until the zones are columns. */
+.c-buildzone__head { box-sizing:border-box; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.c-buildzone__add { display:none; }
+.c-build__pull, .c-build__needed { font:600 14px/20px var(--font-sans); color:var(--brand); }
+.c-build__pull { display:block; padding:var(--space-3) 0; }
+.c-build__pull:focus-visible, .c-build__needed:focus-visible { outline:2px solid var(--focus); outline-offset:2px; border-radius:var(--radius-sm); }
+/* On a phone the app bar names the deck: the heading stays, hidden as `.c-sr` is, so the page keeps its h1. */
+@media (max-width: 639px) {
+  .c-build__title { box-sizing:border-box; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  .c-build__sub, .c-build__actions { display:none; }
+}
+
+/* ---------- Build summary (spec 164): the count against the target, the split and the small curve ---------- */
+/* The count is one line, so the block's height is known and the focus clearance below can be set from it. */
+.c-buildsum__count, .c-buildsum__split, .c-buildsum__facts, .c-buildsum__other { margin:0; }
+.c-buildsum__count { font:400 20px/28px var(--font-sans); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.c-buildsum__count b { font-weight:600; }
+.c-buildsum__more { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; }
+.c-buildsum__text { flex:1 1 8rem; min-width:0; }
+.c-buildsum__split, .c-buildsum__facts, .c-buildsum__other { font:400 13px/18px var(--font-mono); color:var(--ink-muted); overflow-wrap:anywhere; }
+.c-buildsum__other { display:none; }
+/* The DeckShape curve, small: 52px columns and 32px bars, so it stands beside the split on a phone. */
+.c-curve--mini { flex:0 0 152px; }
+.c-curve--mini .c-curve__col { box-sizing:border-box; height:52px; }
+.c-curve--mini .c-curve__owned { box-sizing:border-box; height:calc(32px * var(--owned) / var(--max)); }
+.c-curve--mini .c-curve__proxy { box-sizing:border-box; height:calc(32px * var(--proxy) / var(--max)); }
+.c-curve--mini .c-curve__borrowed { box-sizing:border-box; height:calc(32px * var(--borrowed) / var(--max)); }
+.c-curve--mini .c-curve__cols, .c-curve--mini .c-curve__labels { grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; }
+/* The compact form, the Cards and One card views': one line, the count and the facts. From 992px both forms are the same. */
+@container page (max-width: 991px) {
+  .c-buildsum--compact { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 var(--space-3); }
+  .c-buildsum--compact .c-buildsum__split, .c-buildsum--compact .c-buildsum__other, .c-buildsum--compact .c-curve--mini { display:none; }
+}
+
+/* ---------- Zone tabs (spec 164): links, the current one marked by a tint, a heavier weight and a bar ---------- */
+.c-zonetabs { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.c-zonetabs a { flex:1 1 auto; box-sizing:border-box; display:flex; justify-content:center; align-items:center; gap:var(--space-1);
+  min-height:44px; padding:0 var(--space-2); white-space:nowrap; background:var(--surface-raised); border:1px solid var(--line-strong);
+  border-radius:var(--radius-md); font:400 14px/20px var(--font-sans); color:var(--ink); text-decoration:none; }
+.c-zonetabs a[aria-current=true] { background:var(--brand-tint); border-color:var(--brand); font-weight:600; box-shadow:inset 0 -3px 0 var(--brand); }
+.c-zonetabs a:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.c-zonetabs__count { font-family:var(--font-mono); }
+
+/* ---------- Build mode columns (spec 164): from 992px of the page container, the zones beside the count and its panel ---------- */
+/* Placed by lines, never by named areas: the head, the find and switch row and the actions on the first row, the zones in
+   columns of at least 300px under them and the count block, with the collectible's panel under it, in a 320px column beside
+   them, stuck under the app bar. */
+@container page (min-width: 992px) {
+  .c-build { display:grid; grid-template-columns:minmax(0, 1fr) auto auto 320px; column-gap:var(--space-4); row-gap:var(--space-3); align-items:start; }
+  .c-build > * + * { margin-top:0; }
+  .c-build__head { grid-column:1; grid-row:1; min-width:0; }
+  .c-build__tools { grid-column:2; grid-row:1; }
+  .c-build__actions { grid-column:3 / 5; grid-row:1; justify-self:end; }
+  .c-build__zones { grid-column:1 / 4; grid-row:2; display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:var(--space-6); min-width:0; }
+  .c-build__side { box-sizing:border-box; grid-column:4; grid-row:2; align-self:start; top:calc(57px + var(--space-4)); padding:var(--space-4);
+    background:var(--surface-raised); border:1px solid var(--line); border-radius:var(--radius-md); }
+  .c-zonetabs, .c-build__pull { display:none; }
+  .c-build .c-buildzone { display:block; box-sizing:border-box; min-width:0; background:var(--surface-raised); border:1px solid var(--line); border-radius:var(--radius-md); }
+  .c-buildzone__head { position:static; display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--space-2) var(--space-3); width:auto; height:auto;
+    padding:var(--space-3); clip:auto; white-space:normal; }
+  .c-buildzone__title { min-width:0; font:600 20px/28px var(--font-sans); color:var(--ink); overflow-wrap:anywhere; }
+  .c-buildzone__count { font:400 13px/18px var(--font-mono); color:var(--ink-muted); }
+  .c-buildzone__add { display:flex; gap:var(--space-2); margin:0; padding:var(--space-3); border-top:1px solid var(--line); }
+  .c-buildzone__add .c-input { flex:1 1 auto; }
+  .c-build__shape { display:block; margin-top:var(--space-4); }
+  .c-build__side .c-shape { padding:0; border:0; }
+  .c-build__side .c-curve--mini { display:none; }
+  .c-buildsum__other { display:block; }
+  /* One card: one zone at every width, under its tabs, in a centred column. The last row takes a tall panel's extra height. */
+  .c-build--one { grid-template-rows:auto auto 1fr; }
+  .c-build--one .c-zonetabs { display:flex; grid-column:1 / 4; grid-row:2; }
+  .c-build--one .c-build__zones { box-sizing:border-box; grid-row:3; grid-template-columns:minmax(0, 1fr); justify-self:center; width:100%; max-width:480px; }
+  .c-build--one .c-build__side { grid-row:2 / 4; }
+  .c-build--one .c-buildzone { display:none; }
+  .c-build--one .c-buildzone.is-current { display:block; }
+  /* With no panel nothing in the second column leads to the pull list, so the line after the zones stays. */
+  .c-build--bare .c-build__pull { display:block; grid-column:1 / 4; }
+}
+/* A short screen keeps the foot bar and lets the count block scroll away. */
+@media (max-height: 559px) { .c-build__side { position:static; } }
+
+/* ---------- Build foot bar (spec 164): the last action, One card's buttons and the cuts line, after main ---------- */
+/* A part of the shell, between main and the footer: at the end of a page it sits above the footer and covers nothing. Each
+   line is one line, so its height is known. An empty last action stays rendered, so what is written into it is announced
+   (spec 080 decision 8), and takes no room. */
+.c-shell--build .c-buildbar { position:sticky; bottom:0; z-index:15; background:var(--surface-raised); }
+.c-buildbar > * { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-1) var(--space-4); border-top:1px solid var(--line); }
+.c-lastaction:empty { padding:0; border:0; }
+.c-lastaction__text, .c-buildbar__cuts .c-cuts { flex:1 1 auto; min-width:0; margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:400 14px/20px var(--font-sans); color:var(--ink); }
+.c-buildbar .c-btn { flex:none; }
+@media (min-width: 640px) { .c-buildbar__cuts { display:none; } }
+@media (max-width: 639px) { .c-shell--build .c-buildbar { bottom:calc(67px + env(safe-area-inset-bottom)); } }
+
+/* ---------- Build mode focus clearance (spec 164): a focused control is never under the count block or the foot bar ---------- */
+/* By scroll-margin on the targets. A root scroll-padding would add to a menu list's own scroll margin (spec 074).
+   Firefox leaves a control where it is as long as about a line of it shows inside the margins, so a margin as high as what
+   is stuck would leave a control partly under it: each is that height plus a 44px control's own. At the top, the app bar's
+   57px on a screen under 560px high, where the count block scrolls away, and 224px with the count block stuck under it; at
+   the foot, 110px for the bar's two lines from 640px, and 234px under it, for three lines above the tab bar. */
+.c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:108px; scroll-margin-bottom:154px; }
+@media (min-height: 560px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:268px; } }
+@media (max-width: 639px) { .c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-bottom:278px; } }
+
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal
    selector loses to any class rule (the export's `.c-btn` and `.c-tile__media` set a transition), so these two declarations

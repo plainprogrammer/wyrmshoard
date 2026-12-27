@@ -2,7 +2,24 @@
 # example puts it into a real page. No view renders it yet.
 module DeckBuilderMarkup
   # The classes spec 164 introduces. A task adds its own as it adds their rules; the guard scopes every selector to them.
-  CLASSES = %w[c-topull c-toget].freeze
+  CLASSES = %w[
+    c-topull c-toget
+    c-shell--build c-appbar--build c-appbar__title c-appbar__heading c-appbar__sub c-appbar__done
+    c-build c-build--one c-build--bare c-build__head c-build__title c-build__sub c-build__headcuts c-build__actions c-build__side
+    c-build__shape c-build__tools c-build__zones c-build__pull c-build__needed c-cuts
+    c-buildsum c-buildsum--compact c-buildsum__count c-buildsum__more c-buildsum__text c-buildsum__split c-buildsum__facts c-buildsum__other c-curve--mini
+    c-zonetabs c-zonetabs__count c-buildzone c-buildzone__head c-buildzone__title c-buildzone__count c-buildzone__add
+    c-buildbar c-buildbar__card c-buildbar__cuts c-lastaction c-lastaction__text
+  ].freeze
+
+  # The icons the markup draws, as the previews write them.
+  BACK_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
+    %(stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>)
+  PLUS_ICON = %(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" ) +
+    %(stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>)
+
+  # The sample curve, [owned, not held] for mana value 0 to 6+: 51 owned and 11 not held (4 proxy, 7 planned).
+  CURVE = [ [ 2, 0 ], [ 8, 1 ], [ 14, 2 ], [ 12, 3 ], [ 7, 2 ], [ 4, 2 ], [ 4, 1 ] ].freeze
 
   # Puts a build screen into the page the driver is in, each part where the layout has it: the app bar replaced, `main`
   # refilled, the foot bar between `main` and the footer, `c-shell--build` on the body. Changes the page in place.
@@ -68,6 +85,169 @@ module DeckBuilderMarkup
     end.join
   end
 
+  # Build mode's app bar (`BuildMode`): the back arrow, the deck's name and what is being done on a phone, the six links
+  # from 640px, and "Done" on a phone. The name is hidden from assistive technology: the page's heading says it.
+  #
+  # @param deck [String] the deck's name, or a sub-page's title
+  # @param sub [String] the line under it ("Building · Commander")
+  # @param done [Boolean] false on a sub-page, whose way out is the back arrow
+  # @return [String] a whole `header.c-appbar`
+  def build_appbar(deck:, sub:, done: true)
+    <<~HTML
+      <header class="c-appbar c-appbar--detail c-appbar--build">
+        <a class="c-btn c-btn--ghost c-btn--icon c-appbar__back" href="#" aria-label="Back to #{deck}">#{BACK_ICON}</a>
+        #{appbar_brand}
+        <div class="c-appbar__title" aria-hidden="true"><span class="c-appbar__heading">#{deck}</span><span class="c-appbar__sub">#{sub}</span></div>
+        <nav class="c-appbar__nav" aria-label="Main"><a href="#">Collection</a><a href="#" aria-current="page">Decks</a><a href="#">Search</a><a href="#">Scan</a><a href="#">Locations</a><a href="#">Wishlist</a></nav>
+        <div class="c-appbar__actions">
+          <a class="c-btn c-btn--primary c-btn--sm c-btn--icon c-appbar__add" href="#" aria-label="Add items">#{PLUS_ICON}</a>
+          <details class="c-menu" data-controller="menu"><summary class="c-avatar" aria-label="Account: James">J</summary>
+            <div class="c-menu__list"><a class="c-menu__item" href="#">Household</a><a class="c-menu__item" href="#">Currency</a></div></details>
+          #{%(<a class="c-btn c-btn--ghost c-appbar__done" href="#">Done</a>) if done}
+        </div>
+      </header>
+    HTML
+  end
+
+  # Build mode's `main`: the page head, the count block with the shape panel, the zone tabs, the find and switch row,
+  # Add cards, the zones and the pull list's line (`BuildMode`). The layout places them by the page container's width.
+  #
+  # @param deck [String] the deck's name
+  # @param place [String, nil] where cuts go, or nil when none is set
+  # @param zones [Array<Hash>] a `{ key:, name:, count_text:, tab_count:, body: }` for each zone, in order
+  # @param current [String] the key of the zone on screen
+  # @param mods [String] modifier classes of `c-build` ("c-build--one")
+  # @param summary [String] the count block ({#build_summary})
+  # @param shape [String] the collectible's panel ({#build_shape}), or "" for a collectible with none
+  # @param tools [String] the find box and view switch, or ""
+  # @param add_cards [String] the Add cards section, or ""
+  # @param pull [Boolean] whether there is something to pull or get, and so a line that leads to the list
+  # @return [String] the `div.c-build`
+  def build_screen(deck:, place:, zones:, current:, mods: "", summary: build_summary, shape: build_shape, tools: "", add_cards: "", pull: true)
+    sections = zones.map { zone(it[:key], it[:name], it[:count_text], it[:body], current: it[:key] == current) }.join
+    <<~HTML
+      <div class="#{[ "c-build", mods.presence ].compact.join(" ")}">
+        #{build_head(deck, place)}
+        <div class="c-build__actions"><a class="c-btn c-btn--secondary" href="#">Check deck</a><a class="c-btn c-btn--primary" href="#">Done</a></div>
+        <div class="c-build__side">#{summary}#{%(<aside class="c-build__shape">#{shape}</aside>) if shape.present?}</div>
+        <nav class="c-zonetabs" aria-label="Zones">#{zones.map { zone_tab(it, current: it[:key] == current) }.join}</nav>
+        #{%(<div class="c-build__tools">#{tools}</div>) if tools.present?}
+        #{add_cards}
+        <div class="c-build__zones">#{sections}</div>
+        #{%(<a class="c-build__pull" href="#">Pull list: 3 to pull, 1 to get</a>) if pull}
+      </div>
+    HTML
+  end
+
+  # One zone: its head (a column's from 992px, for assistive technology under it, where the tabs name the zone), its cards
+  # or its empty sentence, and the field that starts a search for a card to add to it (from 992px of the page container).
+  #
+  # @param key [String] the zone's key, used in the heading's id
+  # @param name [String] the zone's name
+  # @param count_text [String] what the head says beside the name ("19 cards", "62 of 99")
+  # @param body [String] the rows, the grid, one card or {#zone_empty}
+  # @param current [Boolean] whether this is the zone on screen
+  # @return [String] a `section.c-buildzone`
+  def zone(key, name, count_text, body, current: false)
+    <<~HTML
+      <section class="c-buildzone#{" is-current" if current}" aria-labelledby="zone-#{key}-title">
+        <div class="c-buildzone__head"><h2 class="c-buildzone__title" id="zone-#{key}-title">#{name}</h2><span class="c-buildzone__count">#{count_text}</span></div>
+        #{body}
+        <form class="c-buildzone__add"><label class="c-input"><input type="search" aria-label="Add a card to #{name}" placeholder="Add a card to #{name}"></label><button class="c-btn c-btn--primary">Search</button></form>
+      </section>
+    HTML
+  end
+
+  # The sentence a zone with no card shows in place of its rows or tiles.
+  #
+  # @param name [String] the zone's name
+  # @return [String] the paragraph
+  def zone_empty(name) = %(<p class="c-zone__empty">No cards in #{name} yet.</p>)
+
+  # Three sample zones, for a screen whose content is not the subject: Considering (the one on screen), Main and Commander.
+  #
+  # @param body [String] what Considering holds
+  # @param rest [String] what the other two hold
+  # @return [Array<Hash>] the `zones:` of {#build_screen}
+  def sample_zones(body, rest: body)
+    [ { key: "considering", name: "Considering", count_text: "1,234 cards", tab_count: "1,234", body: },
+      { key: "main", name: "Main", count_text: "62 of 99", tab_count: "62", body: rest },
+      { key: "commander", name: "Commander", count_text: "1 of 1", tab_count: "1", body: rest } ]
+  end
+
+  # The count block (`BuildMode`): the deck's main count against the format's target, then the split, the average and what
+  # is left, and the small curve. One element in both layouts; compact is one line under 992px.
+  #
+  # @param compact [Boolean] the form of the Cards and One card views
+  # @param count [String] the main count
+  # @param of [String, nil] the format's target, or nil when it has none
+  # @param togo [String, nil] "37 to go", "4 over", or nil when there is nothing to say
+  # @return [String] the `div.c-buildsum`
+  def build_summary(compact: false, count: "62", of: "99", togo: "37 to go")
+    <<~HTML
+      <div class="c-buildsum#{" c-buildsum--compact" if compact}">
+        <p class="c-buildsum__count"><b>Main</b> #{count}#{" <b>of</b> #{of}" if of}</p>
+        <div class="c-buildsum__more">
+          <div class="c-buildsum__text">
+            <p class="c-buildsum__split">51 owned · 4 proxy · 7 planned</p>
+            <p class="c-buildsum__facts">#{[ "avg 3.1", togo ].compact.join(" · ")}</p>
+            <p class="c-buildsum__other">Commander 1 of 1</p>
+          </div>
+          #{mini_curve}
+        </div>
+      </div>
+    HTML
+  end
+
+  # The summary's small curve: the `DeckShape` curve with a count over each column, a caption naming the two fills, and a
+  # text alternative that reads every mana value. The hatched part is every slot not held.
+  #
+  # @return [String] the `div.c-curve--mini`
+  def mini_curve
+    values = CURVE.each_with_index.map do |(owned, not_held), value|
+      split = " (#{owned} owned, #{not_held} not held)" if not_held.positive?
+      "#{value == 6 ? "6+" : value}, #{owned + not_held} cards#{split}"
+    end
+    label = "Mana curve of Main: mana value #{values.join("; ")}. Hatched means not held: proxies and planned cards."
+    %(<div class="c-curve c-curve--mini">#{curve_chart(label)}<p class="c-curve__avg">solid owned, hatched not yet</p></div>)
+  end
+
+  # The collectible's panel beside the columns: the `DeckShape` parts with no title of their own, the legend's hatched
+  # entry reading "Not held", and a last part that leads to the pull list.
+  #
+  # @return [String] the `section.c-shape`
+  def build_shape
+    <<~HTML
+      <section class="c-shape c-shape--bare" aria-label="Deck shape">
+        <div class="c-shape__part"><h3 class="c-shape__heading">Mana curve</h3>
+          <div class="c-curve">#{curve_chart("Mana curve of Main: 62 cards, average mana value 3.1. Hatched means not held.")}
+            <ul class="c-curve__legend"><li><span class="c-curve__swatch c-curve__swatch--owned"></span>Owned 51</li><li><span class="c-curve__swatch c-curve__swatch--proxy"></span>Not held 11</li></ul>
+            <p class="c-curve__avg">Average mana value <b>3.1</b></p>
+          </div></div>
+        <div class="c-shape__part"><h3 class="c-shape__heading">Card types</h3>
+          <ul class="c-types"><li><span>Lands</span><span class="c-types__n">36</span><span class="c-types__proxy"></span></li><li><span>Creatures</span><span class="c-types__n">26</span><span class="c-types__proxy">4 proxy</span></li></ul></div>
+        <div class="c-shape__part"><h3 class="c-shape__heading">Mana symbols</h3>
+          <ul class="c-manabar" role="img" aria-label="Coloured mana symbols in Main: blue 44, green 36"><li class="c-manabar__seg c-manabar__seg--u" style="--n:44"><span>U 44</span></li><li class="c-manabar__seg c-manabar__seg--g" style="--n:36"><span>G 36</span></li></ul>
+          <p class="c-manacap"><span class="c-manacap__item">Blue 44 · 55% ·</span> <span class="c-manacap__item">Green 36 · 45%</span></p></div>
+        <div class="c-shape__part"><h3 class="c-shape__heading">Still needed</h3><a class="c-build__needed" href="#">Pull list: 3 to pull, 1 to get</a></div>
+      </section>
+    HTML
+  end
+
+  # The bar at the foot, a part of the shell after `main` (`BuildMode`): the last action, One card's buttons and, on a
+  # phone, where cuts go with "Add cards". Each is one line.
+  #
+  # @param action [String] what was last done, or "" for none; the status region stays, empty
+  # @param place [String, nil] where cuts go, or nil when none is set
+  # @param card [String] One card's buttons, or ""
+  # @param cuts [Boolean] false on a screen that cuts nothing
+  # @return [String] the `div.c-buildbar`
+  def build_bar(action: "", place: "Bulk box 2", card: "", cuts: true)
+    last = %(<p class="c-lastaction__text">#{action}</p><button type="button" class="c-btn c-btn--ghost c-btn--sm">Undo</button>) if action.present?
+    buttons = %(<div class="c-buildbar__card">#{card}</div>) if card.present?
+    %(<div class="c-buildbar"><div class="c-lastaction" role="status">#{last}</div>#{buttons}#{cuts_line(place) if cuts}</div>)
+  end
+
   # The WCAG contrast ratio of two computed colours.
   #
   # @param first [String] "rgb(r, g, b)"
@@ -79,6 +259,47 @@ module DeckBuilderMarkup
   end
 
   private
+
+  def appbar_brand
+    logos = %w[mark mark-reversed].zip(%w[light dark]).map do |file, theme|
+      %(<img class="c-logo--#{theme}" src="#{ActionController::Base.helpers.asset_path("wyrms_hoard/wyrms-hoard-#{file}.svg")}" alt="">)
+    end.join
+    <<~HTML
+      <a class="c-appbar__brand" href="#" aria-label="Wyrm's Hoard home">
+        <span class="c-appbar__wordmark">#{logos}<span class="c-appbar__name">Wyrm's Hoard</span></span><span class="c-appbar__mark">#{logos}</span>
+      </a>
+    HTML
+  end
+
+  def build_head(deck, place)
+    change = %(<button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button>)
+    <<~HTML
+      <div class="c-build__head">
+        <h1 class="c-build__title">#{deck}</h1>
+        <p class="c-build__sub">Building · Commander<span class="c-cuts c-build__headcuts"> · cuts go to <b>#{place || "no location"}</b> #{change}</span></p>
+      </div>
+    HTML
+  end
+
+  def zone_tab(zone, current:)
+    %(<a href="#"#{%( aria-current="true") if current}><span>#{zone[:name]}</span> <span class="c-zonetabs__count">#{zone[:tab_count]}</span></a>)
+  end
+
+  def curve_chart(label)
+    max = CURVE.map(&:sum).max
+    columns = CURVE.map do |owned, not_held|
+      parts = [ ([ "proxy", not_held ] if not_held.positive?), ([ "owned", owned ] if owned.positive?) ].compact
+      bar = parts.map { |part, count| %(<div class="c-curve__#{part}" style="--#{part}:#{count};--max:#{max}"></div>) }.join
+      %(<div class="c-curve__col"><span class="c-curve__count">#{owned + not_held}</span><div class="c-curve__bar">#{bar}</div></div>)
+    end.join
+    values = [ 0, 1, 2, 3, 4, 5, "6+" ].map { "<span>#{it}</span>" }.join
+    %(<div role="img" aria-label="#{label}"><div class="c-curve__cols" aria-hidden="true">#{columns}</div><div class="c-curve__labels" aria-hidden="true">#{values}</div></div>)
+  end
+
+  def cuts_line(place)
+    %(<div class="c-buildbar__cuts"><p class="c-cuts">Cuts go to <b>#{place || "no location"}</b></p>) +
+      %(<button type="button" class="c-btn c-btn--ghost c-btn--sm">Change</button><a class="c-btn c-btn--secondary" href="#">Add cards</a></div>)
+  end
 
   def luminance(rgb)
     red, green, blue = rgb.scan(/[\d.]+/).first(3).map do |value|
