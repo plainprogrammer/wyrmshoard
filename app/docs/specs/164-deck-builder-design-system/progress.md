@@ -18,3 +18,10 @@ Ruling: card-name links take a larger top scroll margin than other targets, and 
 Task T5: complete — commits 6d7b0f97..766f42df — tests: green, counted with T7
 Task T6: complete — commits 766f42df..2c53b6ce — tests: green, counted with T7
 Task T7: complete — commits 2c53b6ce..382029cd — tests: 126 examples, 0 failures (implementer's run)
+Task T8: complete — commits 62ecab91..2113c97b — tests: 139 examples, 0 failures (implementer's run)
+Task T9: complete — commits 2113c97b..126b32c4 — tests: design_system_files_spec 32 examples, 0 failures (implementer's run)
+Task T10: complete — commits 126b32c4..1eb87a3e — tests: 66 preview measurements, no sideways scroll
+Ruling: execution and review are recorded on bin/ci checks and the design-system specs (347 examples, 0 failures), the full bin/ci running in the pre-push hook on the coordinator's slot — one slot for one full run — a failure outside those files is found at the push and fixed before the pull request
+Ruling: branch coverage is not measured and no evidence.md is written; the review is recorded in verification.md — the feature has no production Ruby and the project's rule names verification.md — none
+Phase: execute — complete — 2026-12-26
+Phase: review — started — 2026-12-26
