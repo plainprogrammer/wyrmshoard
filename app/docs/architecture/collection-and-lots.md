@@ -704,4 +704,4 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 | 2026-12-26 | Spec 154 (a move or return sent twice acts once; #594): the re-read invariant, "Sending a move or return twice", the constants and sources | #608 |
 | 2026-12-26 | Spec 159 (Add to deck sent twice acts once; #604): the re-read invariant, "Sending Add to deck twice", the card page's Add to deck and the borrowing paragraphs, and a source | #615 |
 | 2026-12-26 | Spec 165 (the deck page's Add proxy sent twice records once; #613): the re-read invariant, "Sending Add proxy twice", the proxy table's Add row, "Sending Add to deck twice" and a source | #618 |
-| 2026-12-26 | Spec 167 (a refused Add to deck leaves the choice to the collector; #619): the card page's Add to deck paragraph, the limits of "Sending Add to deck twice" and a source | (this pull request) |
+| 2026-12-26 | Spec 167 (a refused Add to deck leaves the choice to the collector; #619): the card page's Add to deck paragraph, the limits of "Sending Add to deck twice" and a source | #621 |
