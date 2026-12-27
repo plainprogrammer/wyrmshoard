@@ -30,6 +30,19 @@ RSpec.describe Deck::Proxy::Addition, type: :model do
     expect(addition(finish: "etched").tap(&:save).errors[:finish]).to eq([ "That finish isn't available for this printing." ])
   end
 
+  # `Deck::Proxy.add!` now runs inside the form's own transaction (spec 165), and its retry must still merge there.
+  it "still merges after losing a race on the unique index", :aggregate_failures do
+    addition(quantity: "3").save
+    calls = 0
+    allow(Deck::Proxy).to receive(:find_by).and_wrap_original do |original, *args, **kwargs|
+      calls += 1
+      calls == 1 ? nil : original.call(*args, **kwargs) # the first read misses the row another request just wrote
+    end
+
+    expect(addition.save).to be(true)
+    expect(Deck::Proxy.pluck(:quantity)).to eq([ 5 ])
+  end
+
   it "puts the cap sentence on :quantity and keeps the proxy as it was (AC-1.9)", :aggregate_failures do
     addition(quantity: "9990").save
     form = addition(quantity: "10")
