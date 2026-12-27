@@ -66,12 +66,13 @@ The find box and view switch (`c-build__tools`, `BuildTools`) stand after the ta
 
 - `c-build--one`: one zone at every width, under its tabs, in a centred column of at most 480px beside the panel. The One card view uses it.
 - `c-build--bare`: a collectible with no shape panel. From 992px the count still heads the second column, and the pull list's line stays under the columns.
+- `c-build--adding`: Add cards is open (`AddCards`).
 
 **The count block.**
 
 - The count is the deck's main count against the format's target, whichever zone is on screen: "Main 62 of 99". Under an exact or a minimum target `c-buildsum__facts` adds "37 to go"; at the target nothing; above an exact or a maximum target "4 over"; above a minimum nothing. With no target the count is "Main 62" alone.
 - The split is given in text: owned, proxy and planned. A deck that holds borrowed copies names them after "owned" ("2 borrowed"). Planned cards are never counted as owned.
-- Another zone's target ("Sideboard 11 of 15") is `c-buildsum__other`, shown from 992px and under each column's name, not in the phone strip.
+- Another zone's target ("Sideboard 11 of 15") is `c-buildsum__other`, shown from 992px of the page container and not in the phone strip. Each column's head also gives its own zone's count.
 - `c-buildsum--compact` is the form of the Cards and One card views: under 992px one line, the count and the facts. From 992px both forms are the same.
 - The count itself is one line, cut with an ellipsis, so its height is known.
 
@@ -108,7 +109,7 @@ The find box and view switch (`c-build__tools`, `BuildTools`) stand after the ta
 **Accessible names and roles.**
 
 - The page's `h1` is the deck's name; the name in the phone app bar is `aria-hidden`.
-- The tabs are a `nav` labelled "Zones". A zone is a `section` labelled by its `h2`, which is visually hidden while the tabs name the zone.
+- The tabs are a `nav` labelled "Zones". A zone is a `section` labelled by its `h2`, which is visually hidden under 992px, where the tabs name the zone.
 - The last action is a `role="status"` region with "Undo".
 - Each line of the bar is one line of text, cut with an ellipsis and whole to assistive technology.
 - The reading order follows the visual order, with two exceptions from 992px: the count and its panel are read before the zones beside them, and "Check deck", "Done", the count and its panel are read before the find and switch row drawn beside the title.

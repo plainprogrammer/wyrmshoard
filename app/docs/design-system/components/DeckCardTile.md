@@ -26,7 +26,7 @@ One card of build mode's Cards view: its image, name, set and tags over the same
 - **One-copy and several-copies formats,** tags and disabled buttons: as in `BuildRow`. Both buttons are secondary, and the move button reads "To Main" at every width.
 - **An empty zone** shows its sentence in place of the tiles, "No cards in Considering yet."
 
-**Phone and wide.** Tiles are at least 136px wide and always at least two across: two on a 360px phone and in a column, more where there is room. A tile's buttons share a line where they fit and wrap where they don't; a long name breaks anywhere.
+**Phone and wide.** There are always at least two tiles across: two on a 360px phone and in a column, more where each can be 136px wide or more. In a column of 300px each is a little under 136px. A tile's buttons share a line where they fit and wrap where they don't; a long name breaks anywhere.
 
 **Accessible names and roles.** A list of cards. The image's place is `aria-hidden`, because the name link under it names the card. Buttons are named as a row's are (`BuildRow`): "Cut: Deepglow Skate, CM2 · 39", "To Main: …".
 

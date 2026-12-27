@@ -52,7 +52,7 @@ Adding a card without leaving build mode: where cards go, a search over the coll
 
 - **Under 992px** a page of its own: the zones, the tabs, the find row, the count block and the pull list's line are not drawn, and the page head is for assistive technology, which keeps the page's `h1`.
 - **Under 640px** the way out is the app bar's back arrow; the heading "Add cards" stays for assistive technology and "Close" is not displayed. The other actions' button reads "…".
-- **From 640px** the section's heading has "Close", page or panel, and the button reads "More". There is no "Done": it means leaving build mode.
+- **From 640px** the section's heading has "Close", page or panel, and the button reads "More". The section has no "Done", which means leaving build mode; from 992px the page head keeps its own beside "Check deck".
 - **From 992px** a 360px panel left of the zones. The shape panel is not drawn, and the count, split, average and other zones are one line above the columns, which stays in view as the page scrolls on a screen at least 560px high.
 - A result's actions take a line of their own where they don't fit beside its name; a long name breaks anywhere and a long cost wraps.
 - An opened menu is scrolled clear of the foot bar and the tab bar under 640px. While one is open there, the section makes room below itself, so the last result's list can come up above the bar.
