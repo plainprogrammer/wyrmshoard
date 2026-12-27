@@ -106,6 +106,18 @@ RSpec.describe "Sign-up", type: :request do
         expect(response.body).to include("Sign-up is closed on this instance.")
         expect(BCrypt::Password).not_to have_received(:create)
       end
+
+      it "shows the closed message without a form past the cap too", :aggregate_failures do
+        freeze_time
+        60.times { submit }
+        watch_digests
+
+        submit
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.body).to include("Too many attempts. Try again in a few minutes.", "Sign-up is closed on this instance.")
+        expect(response.body).not_to include("<form")
+        expect(BCrypt::Password).not_to have_received(:create)
+      end
     end
 
     # The check inside the write decides, so it reads what was committed after the request's first check.
@@ -137,6 +149,75 @@ RSpec.describe "Sign-up", type: :request do
         expect { submit }.not_to change(User, :count)
         expect_closed
       end
+    end
+
+    describe "the cap per client" do
+      before do
+        create(:admin)
+        InstanceSetting.current.update!(sign_up_open: true)
+        freeze_time
+      end
+
+      def use_up(count, from: "198.51.100.1") = count.times { submit(from:, password: "short") }
+
+      it "takes 60 submissions in 3 minutes and refuses the 61st with the form", :aggregate_failures do
+        use_up(60)
+        expect(response).to have_http_status(:unprocessable_content)
+        watch_digests
+
+        expect { submit }.not_to change(User, :count)
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.body).to include("Too many attempts. Try again in a few minutes.")
+        expect([ page.at_css("#user_name")["value"], page.at_css("#user_email_address")["value"] ]).to eq([ "Ann", "ann@example.test" ])
+        expect(page.css("input[type=password]").map { it["value"] }).to eq([ nil, nil ])
+        expect(BCrypt::Password).not_to have_received(:create)
+
+        travel 4.minutes
+        expect { submit }.to change(User, :count).by(1)
+      end
+
+      it "answers 429 past the cap whatever the submission holds", :aggregate_failures do
+        use_up(60)
+
+        [ {}, { user: "Ann" }, { user: { name: [ "Ann" ] } } ].each do |sent|
+          post registration_path, params: sent, env: { "REMOTE_ADDR" => "198.51.100.1" }
+          expect(response).to have_http_status(:too_many_requests), sent.inspect
+        end
+      end
+
+      it "counts an IPv6 /64 as one client", :aggregate_failures do
+        use_up(30, from: "2001:db8:1:2::1")
+        use_up(30, from: "2001:db8:1:2::2")
+
+        submit(from: "2001:db8:1:2::3")
+        expect(response).to have_http_status(:too_many_requests)
+
+        submit(from: "2001:db8:1:3::1")
+        expect(response).to redirect_to(collection_path)
+      end
+
+      it "lets submissions through when the store counts nothing" do
+        allow(Rails.application.config.x.sign_in_rate_limit_store).to receive(:increment).and_return(nil)
+
+        use_up(61)
+
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+
+      it "counts apart from sign-in", :aggregate_failures do
+        60.times { post session_path, params: { email_address: "nobody#{it}@example.test", password: "wrong password!" }, env: { "REMOTE_ADDR" => "198.51.100.1" } }
+
+        submit
+        expect(response).to redirect_to(collection_path)
+      end
+    end
+
+    it "shows the first-run form past the cap on an empty instance", :aggregate_failures do
+      freeze_time
+      61.times { submit(password: "short") }
+      expect(response).to have_http_status(:too_many_requests)
+      expect(page.at_css("h1").text).to eq("Set up Wyrm's Hoard")
+      expect(page.at_css("#user_email_address")["value"]).to eq("ann@example.test")
     end
   end
 

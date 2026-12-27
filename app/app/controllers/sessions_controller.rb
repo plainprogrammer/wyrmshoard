@@ -2,10 +2,11 @@ class SessionsController < ApplicationController
   acts_on_no_collection
   allow_unauthenticated_access only: %i[new create]
   before_action :redirect_signed_in_users, only: %i[new create]
+  include ClientCap # before the limit per email, so an attempt that one refuses counts for the client too
   rate_limit to: 10, within: 3.minutes, only: :create,
     store: Rails.application.config.x.sign_in_rate_limit_store || Rails.cache,
-    by: -> { "#{request.remote_ip}|#{params[:email_address].to_s.strip.downcase}" },
-    with: -> { render_new("Too many attempts. Try again in a few minutes.", :too_many_requests) }
+    by: -> { "#{client_key}|#{params[:email_address].to_s.strip.downcase}" },
+    with: -> { refuse_over_cap }
 
   def new
   end
@@ -26,6 +27,9 @@ class SessionsController < ApplicationController
   end
 
   private
+    # The answer past either limit on attempts.
+    def refuse_over_cap = render_new("Too many attempts. Try again in a few minutes.", :too_many_requests)
+
     def render_new(message, status)
       flash.now[:alert] = message
       render :new, status:
