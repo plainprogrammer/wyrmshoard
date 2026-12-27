@@ -50,6 +50,18 @@ RSpec.describe "Routes", type: :routing do
     expect(patch: "/admin/sign_up_setting").to route_to("admin/sign_up_settings#update")
   end
 
+  it "routes a household's plan, named by a user, when hosted", :aggregate_failures, :hosted do
+    expect(get: "/admin/users/1/plan/edit").to route_to("admin/users/plans#edit", user_id: "1")
+    expect(patch: "/admin/users/1/plan").to route_to("admin/users/plans#update", user_id: "1")
+    expect(get: "/admin/users/1/plan").not_to be_routable
+    expect(delete: "/admin/users/1/plan").not_to be_routable
+  end
+
+  it "routes no plan page when not hosted", :aggregate_failures, hosted: false do
+    expect(get: "/admin/users/1/plan/edit").not_to be_routable
+    expect(patch: "/admin/users/1/plan").not_to be_routable
+  end
+
   it "routes adding and managing copies", :aggregate_failures do
     expect(get: "/catalog/entries/abc/lots/new").to route_to("lots#new", entry_external_key: "abc")
     expect(post: "/catalog/entries/abc/lots").to route_to("lots#create", entry_external_key: "abc")

@@ -155,6 +155,18 @@ RSpec.describe "The collection a page's forms carry", type: :request do
       expect_no_drawn_for(household_path, "shared")
     end
 
+    it "carry no field on the plan page, while its export link still does", :aggregate_failures, :hosted do
+      owner.update!(admin: true)
+      other = create(:user)
+      sign_in_as(owner)
+      use_household_collection(owner)
+
+      get edit_admin_user_plan_path(other)
+
+      expect(write_forms.map { route_of(it) }).to include("admin/users/plans#update")
+      expect_no_drawn_for(edit_admin_user_plan_path(other), "shared")
+    end
+
     it "carry none on the join's confirmation", :aggregate_failures do
       code = invitation_code_for(owner)
       sign_in_as(create(:user))

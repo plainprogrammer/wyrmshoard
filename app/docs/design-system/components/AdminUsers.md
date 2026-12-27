@@ -54,6 +54,36 @@ The admin's users list: the sign-up setting, an "Add a user" action, a table of 
 - Email, role and household are `is-opt` columns, and members is one in the Households table; on phones they drop and reappear in the `c-table__sub` line under the name. The users table (`c-admin__users`) keeps that layout up to 899px of container, where its five columns would break a word in the middle.
 - A cell of these tables wraps, so a 100-character name with no space doesn't widen the page; a count, the role and the "…" cell don't.
 - Copies are exact, right-aligned mono numbers.
-- The row menu offers "Edit" and, except on your own row, "Delete…", which leads to a `ConfirmPage`.
+- The row menu offers "Edit", in hosted mode "Change plan…" (every row, your own included), and, except on your own row, "Delete…", which leads to a `ConfirmPage`.
+- **Plans (spec 162), hosted mode only.** The users table takes the modifier `c-admin__users--plans` and gains a "Plan" column after "Household" (`is-opt`) with the household's plan by name, or "Unknown" for a stored key the running version doesn't know; the line under the name ends "· <name> plan" or "· Unknown plan". With the column the table keeps its narrow layout up to 959px of container. With hosted mode off the page has none of it. "Change plan…" leads to the plan page, below.
 - **Households (spec 113, spec 131).** "Member" is the households' word for a role (README, Households), so a user without the admin flag reads "User" here, never "Member". A user alone in their household is marked "· only member". The Households table shows a household collection's copy count and nothing else of it: no place, deck, wish or card, and no link into it.
 - A delete confirmation for a household's only member adds "<name> is the only member of <household>, so the household is deleted too." before "It can't be undone." (`ConfirmPage`).
+
+**The plan page (spec 162), hosted mode only** — `main.c-main.c-page.c-household`: a `c-pagehead` with "Change plan" and the household's name and members, then a `c-form` with one choice of plan as radios (`c-choices c-pick`), "Save" and "Cancel".
+
+```html
+<div class="c-pagehead">
+  <div>
+    <h1 class="c-pagehead__title">Change plan</h1>
+    <p class="c-pagehead__stats">Ada's household · Ada, Sam and Noor</p>
+  </div>
+</div>
+<form class="c-form" action="/admin/users/2/plan" method="post">
+  …<input type="hidden" name="household_stamp" value="…">
+  <fieldset class="c-choices c-pick">
+    <legend class="c-field__label">Plan</legend>
+    <label class="c-check"><input type="radio" name="plan_key" value="free" required checked><span>Free <span class="is-muted">· 1 member, 500 different catalog entries</span></span></label>
+    <label class="c-check"><input type="radio" name="plan_key" value="family" required><span>Family <span class="is-muted">· up to 6 members, unlimited catalog entries</span></span></label>
+  </fieldset>
+  <div class="c-form__actions">
+    <input type="submit" value="Save" class="c-btn c-btn--primary">
+    <a class="c-btn c-btn--secondary" href="/admin/users">Cancel</a>
+  </div>
+</form>
+```
+
+- One radio per plan of the registry, in its order, with the household's plan chosen. A label says the name and, muted, the member limit and the entry limit; no price and no AI quota. The name and the limits sit in one `span` and wrap as one sentence, and a radio row is at least 44px on a touch screen.
+- A stored key the registry lacks leaves no plan chosen, with "The stored plan isn't one this version knows, so this household has no limits." above the choice.
+- A save with no plan, or one the registry lacks, shows "Choose a plan." under the radios (`c-field--invalid`, wired by `aria-describedby`). A save for a household the user has since left changes nothing and says "That household changed after the page was opened, so nothing was changed."
+- The page shows the household's name, its members' names and the plans, and nothing a collection holds.
+

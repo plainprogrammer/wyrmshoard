@@ -14,8 +14,8 @@ RSpec.describe CreateHouseholdsAndMemberships, :backup, :committed, type: :model
   let(:stamp) { "2026-11-13 12:00:00" }
 
   # Every version of the households migrations that exists, in order, then spec 123's two: its index of accounts names `kind`,
-  # so it comes down before the column can.
-  def versions = [ 2026_11_13_120001, 2026_11_13_120002, 2026_11_13_120003, 2026_12_24_160001, 2026_12_24_160002 ]
+  # so it comes down before the column can. Last is spec 162's plan column, which comes down with the table it is on.
+  def versions = [ 2026_11_13_120001, 2026_11_13_120002, 2026_11_13_120003, 2026_12_24_160001, 2026_12_24_160002, 2026_12_26_130000 ]
 
   def context = ActiveRecord::Base.connection_pool.migration_context
 
@@ -63,6 +63,7 @@ RSpec.describe CreateHouseholdsAndMemberships, :backup, :committed, type: :model
   ensure
     up_all # the Migrator skips a version that is recorded
     Account.reset_column_information
+    Household.reset_column_information
     ActiveRecord::Migration.verbose = true
   end
 
@@ -71,7 +72,7 @@ RSpec.describe CreateHouseholdsAndMemberships, :backup, :committed, type: :model
   end
 
   it "creates the two tables with their keys, indexes and checks", :aggregate_failures do
-    expect(connection.columns(:households).map(&:name)).to eq(%w[id name created_at updated_at])
+    expect(connection.columns(:households).map(&:name)).to eq(%w[id name created_at updated_at plan_key])
     expect(connection.columns(:memberships).map(&:name)).to eq(%w[id household_id user_id role created_at updated_at])
     expect(connection.check_constraints(:households).map(&:name)).to eq([ "households_name_length" ])
     expect(connection.check_constraints(:memberships).map(&:name)).to eq([ "memberships_role_known" ])

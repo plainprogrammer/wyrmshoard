@@ -30,11 +30,19 @@ RSpec.describe Deck::Addition, type: :model do
       expect(addition(entry: none).chosen).to eq("proxy")
     end
 
-    it "keeps what was submitted as the chosen option, unless it is no longer one (decision 11)", :aggregate_failures do
+    it "keeps what was submitted as the chosen option, and chooses nothing once it is no longer one (spec 167)", :aggregate_failures do
       expect(addition(use: "proxy:foil").chosen).to eq("proxy:foil")
 
       one_finish = create(:mtg_printing, entry: create(:catalog_entry), finishes: %w[nonfoil]).entry
-      expect(addition(use: "copies", entry: one_finish).chosen).to eq("proxy:nonfoil") # nothing is free, so My copies isn't drawn
+      expect(addition(use: "copies", entry: one_finish).chosen).to be_nil # nothing is free, so My copies isn't drawn
+    end
+
+    it "chooses nothing once a save has refused, though one option is left and nothing was sent (spec 167)", :aggregate_failures do
+      one_finish = create(:mtg_printing, entry: create(:catalog_entry), finishes: %w[nonfoil]).entry
+      subject = addition(entry: one_finish)
+
+      expect(subject.save).to be(false)
+      expect(subject.chosen).to be_nil
     end
   end
 

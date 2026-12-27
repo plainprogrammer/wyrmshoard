@@ -31,6 +31,9 @@ InstanceSetting.current.update!(sign_up_open: true)
 [ ada, grace ].each { |user| user.sessions.create! }
 # A live invitation code on Grace's household, so the next release's upgrade proof carries `household_invitations` across (spec 120 AC-4.5).
 Household::Invitation.create_or_keep!(grace.membership.household)
+# Grace's household on a plan other than the default, so the next release's upgrade proof carries `households.plan_key`
+# across (spec 162).
+grace.membership.household.update!(plan_key: "family")
 # A third user joins Ada's household by a code, as a person would, so that proof also carries a household of two (spec 120 AC-4.5).
 mary = User.create!(name: "Mary", email_address: "mary@upgrade.example", password:)
 Household::Joining.new(user: mary, code: Household::Invitation.create_or_keep!(ada.membership.household).invitation_code).join!

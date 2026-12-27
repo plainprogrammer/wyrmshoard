@@ -1,0 +1,30 @@
+<% content_for :title, "Change plan · Wyrm's Hoard" %>
+<%= render "layouts/appbar", section: nil %>
+<main class="c-main c-page c-household">
+  <%# Spec 162 AC-1.10: the household's name, its members' names and the plans; nothing a collection holds. %>
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Change plan</h1>
+      <p class="c-pagehead__stats"><%= @household.name %> · <%= members_list(@members) %></p>
+    </div>
+  </div>
+  <% plan_errors = @household.errors[:plan_key] %>
+  <%= form_with url: admin_user_plan_path(@user), method: :patch, class: "c-form" do %>
+    <%= hidden_field_tag :household_stamp, @household.plan_stamp, id: nil %>
+    <% unless @household.plan %>
+      <p>The stored plan isn't one this version knows, so this household has no limits.</p>
+    <% end %>
+    <%= tag.fieldset class: [ "c-choices", "c-pick", ("c-field--invalid" if plan_errors.any?) ], aria: { describedby: field_error_describedby("plan-error", plan_errors) } do %>
+      <legend class="c-field__label">Plan</legend>
+      <% Household::Plan::ALL.each do |plan| %>
+        <label class="c-check"><%= radio_button_tag :plan_key, plan.key, plan == @household.plan, required: true %><span><%= plan.name %> <span class="is-muted">· <%= plan_limits_sentence(plan.limits) %></span></span></label>
+      <% end %>
+      <%= render "shared/field_errors", messages: plan_errors, id: "plan-error" %>
+    <% end %>
+    <div class="c-form__actions">
+      <%= submit_tag "Save", class: "c-btn c-btn--primary", name: nil %>
+      <%= link_to "Cancel", admin_users_path, class: "c-btn c-btn--secondary" %>
+    </div>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: nil %>

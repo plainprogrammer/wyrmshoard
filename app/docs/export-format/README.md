@@ -632,7 +632,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 
 `currency` is `accounts.currency`.
 
-`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it. A household collection's file carries the household's name, as `household_name`, and of its members only the names of those who have borrowed copies; a collector's own file carries nothing of it, so one made after joining another household differs from one made before only in its timestamp. `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household.
+`households` has neither `account_id` nor `user_id`, so the guard above does not ask for it. A household collection's file carries the household's name, as `household_name`, and of its members only the names of those who have borrowed copies; a collector's own file carries nothing of it, so one made after joining another household differs from one made before only in its timestamp. `household_invitations`, a household's invitation code, has neither key either and is not in the file: it is a short-lived secret of one instance's household. A household's plan is the instance's to set and is not in any file.
 
 ## Examples
 
