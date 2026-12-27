@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -413,6 +413,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.integer "location_id"
     t.string "condition"
     t.integer "user_id"
+    t.string "language"
     t.index ["account_id", "user_id"], name: "index_scanner_sittings_on_account_id_and_user_id", unique: true
     t.index ["location_id"], name: "index_scanner_sittings_on_location_id"
     t.index ["user_id"], name: "index_scanner_sittings_on_user_id"

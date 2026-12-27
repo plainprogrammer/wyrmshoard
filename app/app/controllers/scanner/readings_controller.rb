@@ -3,6 +3,8 @@
 # Only the text, the page's reading key and a live capture's nearest artworks (ids and distances, spec 011 FR-5) arrive here; the
 # photo and its fingerprint never leave the device.
 class Scanner::ReadingsController < ApplicationController
+  include ScannerSitting
+
   TOO_LONG = "That reading was too long to use. Line the card up with the guide and capture it again.".freeze
   NO_KEY = "That reading couldn't be used. Capture the card again.".freeze
   NOTHING_READ = "Nothing could be read. Line the card up with the guide and capture it again.".freeze
@@ -33,7 +35,8 @@ class Scanner::ReadingsController < ApplicationController
       elsif reading.candidates.empty?
         [ turbo_stream.update("scanner_status_text", ERB::Util.html_escape(reading.nothing_read? ? NOTHING_READ : NO_MATCH)) ]
       else
-        [ turbo_stream.update("scanner_result", partial: "scanners/selection", locals: { selection: Scanner::Selection.for_reading(reading, key:) }) ]
+        selection = Scanner::Selection.for_reading(reading, key:, language: member_sitting&.language)
+        [ turbo_stream.update("scanner_result", partial: "scanners/selection", locals: { selection: }) ]
       end
     end
 

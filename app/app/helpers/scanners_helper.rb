@@ -1,7 +1,8 @@
 module ScannersHelper
   # The visually hidden tail of a band sentence, naming the centred card so the band's text changes with every swipe and is
   # announced each time (spec 088 decision 8): "Printing 2 of 14: Lightning Bolt, Double Masters 2022, 2X2 · 117." The more item
-  # (index past the items) says what it offers instead.
+  # (index past the items) says what it offers instead. With a sitting's language the printing's own language ends the sentence
+  # and a possible card's notes follow it, so that they are announced with the card (spec 163 decisions 6, 7).
   #
   # @param selection [Scanner::Selection]
   # @param index [Integer] the item's place in the row
@@ -9,9 +10,12 @@ module ScannersHelper
   def selection_tail(selection, index)
     return "#{pluralize(selection.more, "more printing")}. Show 20 more." if index >= selection.items.size
 
-    entry = selection.items[index].entry
+    item = selection.items[index]
+    entry = item.entry
     noun = selection.kind == :cards ? "Card" : "Printing"
-    "#{noun} #{index + 1} of #{selection.total}: #{entry.display_name}, #{entry.set.name}, #{set_number(entry)}."
+    language = Scanner::Languages.of(entry.collectible_type).name(entry.language) if selection.language
+    named = [ entry.display_name, entry.set.name, set_number(entry), language ].compact.join(", ")
+    [ "#{noun} #{index + 1} of #{selection.total}: #{named}.", *item.notes ].join(" ")
   end
 
   # "2 of 14 printings", "1 of 3 possible cards": the details block's position (spec 088, design decision 15).
@@ -49,10 +53,17 @@ module ScannersHelper
     "#{printing.name} (#{[ set_number(printing), scanner_finish(printing, finish), scanner_condition(printing, condition) ].compact.join(", ")})"
   end
 
-  # The sitting's choices as words, only those that are set: "Near mint", "in Blue binder" (spec 042 decision 3). The scale is
-  # the Hash the caller gives (condition key => [ long label, short label ]).
-  def sitting_choices(sitting, conditions)
-    [ sitting.condition && conditions.dig(sitting.condition, 0), ("in #{sitting.location.label}" if sitting.location) ].compact
+  # The sitting's choices as words, only those that are set, in the order condition, language, place: "Near mint",
+  # "Japanese", "in Blue binder" (spec 042 decision 3, spec 163 decision 6).
+  #
+  # @param sitting [Scanner::Sitting]
+  # @param conditions [Hash{String => Array(String, String)}] condition key => [ long label, short label ]
+  # @param languages [Scanner::Languages, nil] the language's name is read from it; without it the code shows in capitals
+  # @return [Array<String>]
+  def sitting_choices(sitting, conditions, languages = nil)
+    code = sitting.language
+    language = languages&.name(code) || code.upcase if code
+    [ sitting.condition && conditions.dig(sitting.condition, 0), language, ("in #{sitting.location.label}" if sitting.location) ].compact
   end
 
   # "Atraxa › Main · NM": the top bar's value, the sitting's place (a zone by its label) and its condition's short label, in spec
@@ -76,21 +87,26 @@ module ScannersHelper
   # @param sitting [Scanner::Sitting, nil]
   # @param entries [Array] the kept entries
   # @param conditions [Hash{String => Array(String, String)}]
+  # @param languages [Scanner::Languages, nil] as for {#sitting_choices}
   # @return [String]
-  def sitting_title(sitting, entries, conditions)
-    words = sitting ? sitting_choices(sitting, conditions) : []
+  def sitting_title(sitting, entries, conditions, languages = nil)
+    words = sitting ? sitting_choices(sitting, conditions, languages) : []
     "This sitting: #{pluralize(entries.size, "card")}#{", #{words.join(", ")}" if words.any?}"
   end
 
   # "Added Lightning Bolt MOM · 123, foil": the after-add line, which names no condition or place, since the top bar shows them
-  # (spec 080 decision 11, spec 082 decision 12); a printing with no finish listed has none.
+  # (spec 080 decision 11, spec 082 decision 12); a printing with no finish listed has none. A printing that is not in the
+  # sitting's language ends with its own, ", English": the add takes the printing on its button, whatever the sitting has
+  # become since (spec 163 decisions 6, 8).
   #
   # @param printing [Catalog::Entry]
   # @param finish [String, nil]
+  # @param language [String, nil] the sitting's language
   # @return [String]
-  def scanner_added(printing, finish)
+  def scanner_added(printing, finish, language = nil)
     label = scanner_finish(printing, finish)
-    "Added #{printing.name} #{set_number(printing)}#{", #{label.downcase}" if label}"
+    other = Scanner::Languages.of(printing.collectible_type).name(printing.language) if language && language != printing.language
+    [ "Added #{printing.name} #{set_number(printing)}", label&.downcase, other ].compact.join(", ")
   end
 
   # The data of a redrawn sitting panel that puts keyboard focus back (spec 047 decision 3): nil on a page render, so nothing is

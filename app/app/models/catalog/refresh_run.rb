@@ -75,6 +75,13 @@ class Catalog::RefreshRun < ApplicationRecord
 
   def self.last_applied = applied.order(finished_at: :desc).first
 
+  # The languages a type's catalog holds: those of its last applied refresh, none before a first one (spec 163, Held
+  # languages). One statement on each call.
+  #
+  # @param collectible_type [String]
+  # @return [Array<String>] language codes, as the run stored them
+  def self.held_languages(collectible_type) = for_type(collectible_type).last_applied&.languages.to_s.split(",")
+
   # The run's place in its work, written as it goes: the stage, how far through it (when the source says), and the
   # counts so far. Each write is also the heartbeat.
   def progress!(stage:, done: nil, total: nil, counts: {})

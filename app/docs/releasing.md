@@ -67,6 +67,10 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **A language for a scanner sitting (spec 163, #58).** One migration, `AddLanguageToScannerSittings`, runs on boot; it
+  adds a nullable column, `language`, to `scanner_sittings` and changes no existing value. Nothing is required of the
+  operator. The scanner offers the choice where the catalog holds two or more languages (`WYRMS_HOARD_MTG_LANGUAGES`).
+  An older image ignores the column, so going back needs no change for it.
 - **Looking up one card's printings no longer reads the whole catalog (spec 137, #570).** One migration runs on boot,
   `ReplaceCatalogEntriesIdentityIndex`, which swaps one index of the catalog for a wider one. No data changes and nothing
   is required of the operator. It took under half a second on a catalog of 108,000 printings and adds about 2 MB to the

@@ -33,7 +33,7 @@ class Scanner::Sittings::EntriesController < ApplicationController
       return [ say_in("status", replayed.fetch(entry.state), alert: true) ] unless entry.state == :added
 
       [ turbo_stream.update("status", ""), turbo_stream.update("scanner_status_text", ""),
-        *added_line(helpers.scanner_added(entry.printing, entry.finish), entry:, focus: :main) ]
+        *added_line(helpers.scanner_added(entry.printing, entry.finish, entry.sitting.language), entry:, focus: :main) ]
     end
 
     def refuse(message)

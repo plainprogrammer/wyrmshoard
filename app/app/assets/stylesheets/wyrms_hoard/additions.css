@@ -865,6 +865,7 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-scan__dest-label { font:600 12px/16px var(--font-sans); color:var(--ink-muted); }
 .c-scan__dest-value { box-sizing:border-box; display:flex; align-items:center; gap:var(--space-1); max-width:100%; font:600 15px/22px var(--font-sans); }
 .c-scan__dest-text { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.c-scan__dest-lang { flex:none; white-space:nowrap; } /* the sitting's language code: the ellipsis cuts the text before it, never the code (spec 163 AC-1.8) */
 .c-scan__done { box-sizing:border-box; flex:none; height:44px; min-width:44px; }
 .c-scan__stage { position:relative; isolation:isolate; flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden;
   background:var(--surface-sunken); }
@@ -1025,8 +1026,15 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
 .c-scanpane__missing span { font:400 13px/18px var(--font-mono); }
 .c-scanpane__meta .c-btn { box-sizing:border-box; flex:none; min-height:44px; min-width:44px; }
 /* A possible-cards row (spec 088 decision 3): the line holds the tag, the position and the 44px "All printings", which do not fit
-   on one line at 360px with the year, so the year is left out and the position wraps to two lines, right-aligned, inside the 44px. */
+   on one line at 360px with the year, so the year is left out and the position wraps to two lines, right-aligned, inside the 44px.
+   With a sitting's language (spec 163 FR-3) the line holds a second tag, which does not fit at 360px, so `--language` lets it wrap:
+   the position and "All printings" move to a second line rather than past the edge. The possible-cards line then wraps at 360px and
+   390px, about 30px more, and the pane's body scrolls a little on a short screen: a departure from spec 088 AC-5.2 that only a set
+   language makes. A possible card's note is a line of its own, with the alert icon beside its words. */
 .c-scanpane__meta--cards .c-scanpane__position { min-width:0; white-space:normal; text-align:right; }
+.c-scanpane__meta--language { flex-wrap:wrap; }
+.c-scanpane__note { display:flex; align-items:flex-start; gap:var(--space-1); margin:0; font:400 14px/20px var(--font-sans); color:var(--ink); }
+.c-scanpane__note svg { box-sizing:border-box; flex:none; width:16px; height:16px; margin-top:2px; stroke-width:2; }
 
 /* The layout numbers of decision 13, here and nowhere else (the examples that prove them are in spec/system/scanner_selection_spec.rb
    and design_system_scanner_components_spec.rb): the images' floor is 96px, not spec 080's 160px, so a not-sure pane (a two-line

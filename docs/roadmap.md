@@ -1,6 +1,6 @@
 # Roadmap
 
-**Last ruled on:** 2026-12-24. Goal, 1.0 test and rules: [north-star.md](north-star.md).
+**Last ruled on:** 2026-12-26. Goal, 1.0 test and rules: [north-star.md](north-star.md).
 
 The roadmap has one main line, built in order, with a research lane and a housekeeping lane beside it. Each numbered item is a **candidate spec** sized to the north star's one-outcome rule. Candidates are refined, split or dropped when their turn comes; they are not specified ahead.
 
@@ -84,9 +84,9 @@ The spikes' build specs and 21c then build on that layout.
 19. [#54](https://github.com/plainprogrammer/Collector/issues/54) Spike: continuous capture (trigger, duplicates, rate). The build spec follows.
 20. [#55](https://github.com/plainprogrammer/Collector/issues/55) Spike: recognising Japanese cards. The build spec follows.
 21. Sitting-wide choices, one spec each. This reverses spec 009's deferral of sitting-wide defaults.
-    - 21a. [#56](https://github.com/plainprogrammer/wyrmshoard/issues/56) Scan a sitting into a location. **Done 2026-11-06:** [spec 040](../app/docs/specs/040-sitting-into-location/spec.md), [PR #172](https://github.com/plainprogrammer/wyrmshoard/pull/172). It ran before the spikes (17–20) by the maintainer's ruling of 2026-11-03 (spec 040 decision 1): the control and the add path are server-rendered and independent of capture; only 21c keeps the order (spec 042 amends this: 21b ran first as well).
+    - 21a. [#56](https://github.com/plainprogrammer/wyrmshoard/issues/56) Scan a sitting into a location. **Done 2026-11-06:** [spec 040](../app/docs/specs/040-sitting-into-location/spec.md), [PR #172](https://github.com/plainprogrammer/wyrmshoard/pull/172). It ran before the spikes (17–20) by the maintainer's ruling of 2026-11-03 (spec 040 decision 1): the control and the add path are server-rendered and independent of capture; only 21c keeps the order (spec 042 amends this: 21b ran first as well; spec 163 too: so did 21c).
     - 21b. [#57](https://github.com/plainprogrammer/wyrmshoard/issues/57) Set a condition for a sitting. **Done 2026-11-06:** [spec 042](../app/docs/specs/042-sitting-condition/spec.md), [PR #193](https://github.com/plainprogrammer/wyrmshoard/pull/193). It ran before the spikes (17–20) by the maintainer's ruling of 2026-11-06 (spec 042 decision 1), for spec 040's reason: the control and the add path are server-rendered and independent of capture.
-    - 21c. [#58](https://github.com/plainprogrammer/Collector/issues/58) Set a language for a sitting.
+    - 21c. [#58](https://github.com/plainprogrammer/wyrmshoard/issues/58) Set a language for a sitting. **Done 2026-12-26:** [spec 163](../app/docs/specs/163-sitting-language/spec.md), [PR #624](https://github.com/plainprogrammer/wyrmshoard/pull/624). It ran before the spikes (17–20) by the maintainer's ruling of 2026-12-26 (spec 163 decision 1): the language is applied after recognition and ranking.
 
 Not yet placed: [#262](https://github.com/plainprogrammer/Collector/issues/262) separate "add" and "look up" scanning modes, recorded on 2026-11-09 from the v1 decks design. The maintainer places it.
 
@@ -142,7 +142,7 @@ Runs beside the main line, after #380 (rulings 42 and 45; the same [design](../a
 - [#390](https://github.com/plainprogrammer/Collector/issues/390) Settle Wizards of the Coast's position on charging for a hosted instance. Not code.
 - [#391](https://github.com/plainprogrammer/Collector/issues/391) Ask Scryfall in writing about the free plan's cap. Not code.
 - [#392](https://github.com/plainprogrammer/wyrmshoard/issues/392) Hosted mode: one operator setting. **Done 2026-12-23:** [spec 102](../app/docs/specs/102-hosted-mode-setting/spec.md), [PR #533](https://github.com/plainprogrammer/wyrmshoard/pull/533).
-- [#393](https://github.com/plainprogrammer/Collector/issues/393) A household has a plan (after #392 and #380).
+- [#393](https://github.com/plainprogrammer/wyrmshoard/issues/393) A household has a plan (after #392 and #380). **Done 2026-12-26:** [spec 162](../app/docs/specs/162-household-plan/spec.md), [PR #622](https://github.com/plainprogrammer/wyrmshoard/pull/622).
 - [#394](https://github.com/plainprogrammer/Collector/issues/394) A plan's limits are enforced (after #393).
 - [#395](https://github.com/plainprogrammer/wyrmshoard/issues/395) Reset a password by email. The first email the app sends. **Done 2026-12-25:** [spec 126](../app/docs/specs/126-reset-password-by-email/spec.md), [PR #566](https://github.com/plainprogrammer/wyrmshoard/pull/566).
 - [#396](https://github.com/plainprogrammer/Collector/issues/396) Public sign-up that resists abuse (after #395).
