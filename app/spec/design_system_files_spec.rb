@@ -237,4 +237,36 @@ RSpec.describe "Design system files" do
       expect(additions.index("Households (spec 113)")).to be < additions.index("Reduced motion, app-wide (spec 080")
     end
   end
+
+  # Spec 164 (the deck builder): its blocks of additions.css, each under a heading of its own, before the reduced-motion block.
+  describe "the deck builder blocks (spec 164)" do
+    let(:additions) { root.join("app/assets/stylesheets/wyrms_hoard/additions.css").read }
+
+    def blocks = additions.scan(%r{/\* -+ [^\n]*\(spec 164[^\n]*.*?(?=\n\n/\* -|\z)}m)
+
+    def rules = blocks.join("\n").gsub(%r{/\*.*?\*/}m, "")
+
+    # Every style rule's selector list and body; at-rule preludes are not selectors.
+    def style_rules = rules.scan(/([^{}]+)\{([^{}]*)\}/).map { |selector, body| [ selector.strip, body ] }
+
+    def selectors = style_rules.flat_map { |selector, _| selector.split(/,(?![^()]*\))/) }.map(&:strip)
+
+    it "has its blocks before the reduced-motion block", :aggregate_failures do
+      expect(blocks).not_to be_empty
+      expect(additions.rindex("(spec 164")).to be < additions.index("Reduced motion, app-wide (spec 080")
+      expect(blocks.join).not_to match(/spec (?:019|021|023|087|101)\b/)
+    end
+
+    it "every selector names a deck builder class" do
+      named = DeckBuilderMarkup::CLASSES.map { /\.#{it}(?![\w-])/ }
+      expect(selectors.reject { |selector| named.any? { selector.match?(it) } }).to eq([])
+    end
+
+    it "keeps tokens only and sizes in border-box", :aggregate_failures do
+      expect(rules).not_to match(/#\h{3,8}\b|rgba?\(|hsla?\(|["']|!important/i)
+      expect(rules.scan(/font(?:-family)?:[^;}]*/).reject { it.include?("var(--font-") || it == "font:inherit" }).to be_empty
+      sized = style_rules.select { |_, body| body.match?(/(?<![\w-])(?:(?:min|max)-)?(?:width|height)\s*:\s*(?!0\s*(?:;|\z))[^;]*\d/) }
+      expect(sized.reject { |_, body| body.match?(/box-sizing\s*:\s*border-box/) }.map(&:first)).to eq([])
+    end
+  end
 end
