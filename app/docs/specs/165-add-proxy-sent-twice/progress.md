@@ -17,3 +17,4 @@ Fix: important-1 — the supersession is recorded on spec 068's index row too �
 Ruling: The six minor findings were fixed in the same pass, not deferred as the review skill says — stale comments and documents are bugs here, and spec 159 did the same — a fix that introduced an error shows only to a reader
 Ruling: The implementation review is recorded in verification.md, the project's convention and the run's brief, in place of the skill's evidence.md; no coverage tool is configured, so the reviewer mapped branches to examples by hand — spec 159 did the same — no percentage is on record
 Phase: review — complete — 2026-12-26
+Handoff: review — done: spec 165 built, reviewed SPEC-ALIGNED after its one important fix, distilled and frozen, lessons written — next: merge origin/main, push once, draft PR, CI, ready, worker_done — open: the hook's full bin/ci and GitHub CI are not run yet
