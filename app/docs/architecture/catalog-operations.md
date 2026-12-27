@@ -240,3 +240,4 @@ Filter chips Failed (the default), Running, Queued and Scheduled, each with its 
 | 2026-11-13 | Spec 089 decision 1 (the download shared with the daily price refresh: a partial file per download, stale partial files pruned, `#download` tolerating concurrent calls; supersedes spec 002 FR-3's "a partial file"; the price refresh's own rules are in `prices.md`) | [#425](https://github.com/plainprogrammer/Collector/pull/425) |
 | 2026-11-13 | Issue #411 (a bulk-file line that isn't valid UTF-8 counts as one malformed line and the refresh goes on); no spec | #411's pull request |
 | 2026-12-14 | Spec 092 (the rename to Wyrm's Hoard: the art matching setting's new name) | [#472](https://github.com/plainprogrammer/wyrmshoard/pull/472) |
+| 2026-12-26 | Spec 163 (the languages a type's catalog holds; #58) | spec 163's pull request |

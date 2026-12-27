@@ -301,3 +301,4 @@ A card image fits its slot with `object-fit: contain`, centred, at the largest s
 | 2026-12-24 | Spec 124 (the vocabulary's `finishes_by_entry`, for the wish list's prices; #491) | #564 |
 | 2026-12-25 | Spec 127 (the card page's "Household copies"; #384): invariants and sources | #569 |
 | 2026-12-25 | Spec 137 (the index a lookup of a card's printings reads, why it has four columns, and the two orders a plan is checked in; #570) | #580 |
+| 2026-12-26 | Spec 163 (the vocabulary's `languages`; #58) | spec 163's pull request |
