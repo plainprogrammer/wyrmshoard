@@ -1,7 +1,7 @@
 # Feature 174: A Plan's Limits Are Enforced
 
 **Type:** architectural
-**Status:** Draft
+**Status:** Approved at Gate A by the coordinator under the maintainer's delegation, 2026-12-27; Q1 to Q4 ruled by the maintainer, 2026-12-27
 **Version:** 1.0.0
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
@@ -37,7 +37,7 @@ Since spec 162 every household on a hosted instance is on a plan, and nothing as
 - **Printing:** a catalog entry. A card in another finish, condition, price or place is the same printing. It is the app's own word on the pages a collector reads (the card page's "2 printings", "Show all 12 printings", "Which printing did you get?"), so the sentences here say "different printings": not copies, which a printing may have many of, and not card names, which may have many printings.
 - **Household count:** the number of distinct printings in lots across all of a household's accounts (each member's own collection and the household collection), borrowed copies included. Quantities, wishes and proxies are not counted.
 - **Limit:** the plan's printing limit (Free: 500).
-- **Margin:** how far past the limit a household may still add (Free: 50, **pending the maintainer, Q1**).
+- **Margin:** how far past the limit a household may still add (Free: 50).
 - **Ceiling:** limit plus margin (Free: 550). No addition takes the count past it.
 - **Limited household:** hosted mode is on and the household's plan has a printing limit.
 - **New printing:** one the household count does not include now.
@@ -50,10 +50,10 @@ Since spec 162 every household on a hosted instance is on a plan, and nothing as
 
 ## Decisions
 
-1, 2, 9 and 15 are the maintainer's to choose and are **pending** (asked 2026-12-27). The rest follow from the issue, the design and the rulings, or are this spec's proposals, approved with it at Gate A.
+1, 2, 9 and 15 are the maintainer's rulings of 2026-12-27. The rest follow from the issue, the design and the rulings, or are this spec's proposals, approved with it at Gate A.
 
-1. **The margin is 50 printings** (pending, Q1). It is a field of the plan's limits in `Household::Plan`, beside the limit: Free 50; a plan with no printing limit has no margin.
-2. **The way to upgrade** (pending, Q2) is: "ask whoever runs this site for a larger plan", beside removing something. An operator can set a household's plan by hand (spec 162), so it offers nothing that does not exist. No price, paid plan or link to buy is named (ruling 46, #390).
+1. **The margin is 50 printings** (ruled). It is a field of the plan's limits in `Household::Plan`, beside the limit: Free 50; a plan with no printing limit has no margin.
+2. **The way to upgrade** (ruled) is: "ask whoever runs this site for a larger plan", beside removing something. An operator can set a household's plan by hand (spec 162), so it offers nothing that does not exist. No price, paid plan or link to buy is named (ruling 46, #390).
 3. **What is refused is a new printing that would take the count past the ceiling.** More copies of a held printing, in any finish, condition, price or place, are never refused. At a count of 550 a new printing is refused; at 549 it is added. A household past the ceiling keeps everything and takes no new printing until its count is below 550; nothing remembers that it was over.
 4. **The banner shows while the count is past the limit** (501 or more). At exactly 500 there is none. It shows on every page where the collection switch may be drawn: a signed-in page of a collection, the focused scanner pages excepted.
 5. **The ceiling is judged on a live count inside the write,** read past the query cache once the write lock is held, never on the stored one. So two adds at once cannot both pass it, and a stale stored count can never refuse or admit anything.
@@ -63,13 +63,13 @@ Since spec 162 every household on a hosted instance is on a plan, and nothing as
    - the task `households:recount` recounts every household.
 7. **Every add goes through one gate.** Add a copy, the card search's quick add, the scanner, number entry, Got it and a proxy's Add a new copy all add through `Lot.add!`, which asks the limit and raises an error of its own, never a validation error, carrying the count and the plan. Each of those answers it in its own place. Any other request that reaches it is answered by a fallback (back to the page it came from, with the refusal), so a later way of adding is limited with no further work. Import apply writes in bulk and asks the same limit itself. The gate asks `Hosted.on?` first and loads nothing when it is off.
 8. **An import is all or nothing.** It is refused when it adds a new printing **and** the household count afterwards would be past the ceiling; only the count afterwards is judged, not the order of rows. A file that crosses the ceiling partway applies no row. A file that adds no new printing applies, whatever the count, so a re-import of the household's own export with changed quantities or conditions always works.
-9. **Undo of a bulk removal is not an addition** (pending, Q4). What this protects: **a household within its limit always gets its removed cards back.** An Undo is refused only when what it restores would leave the household count past both **twice the ceiling** and what the household held just before that removal. A household at or under its ceiling with one Undo pending cannot reach that: what it removed and what it can add meanwhile are each at most a ceiling's worth. So its cards come back, over the limit for a while if need be, with new printings refused as usual, and Undo never takes a household's count further than twice the ceiling or what it already held. A refused Undo writes nothing and keeps its record as it was; as today, the next removal ends it (spec 006 AC-7.6).
+9. **Undo of a bulk removal is not an addition** (ruled). What this protects: **a household within its limit always gets its removed cards back.** An Undo is refused only when what it restores would leave the household count past both **twice the ceiling** and what the household held just before that removal. A household at or under its ceiling with one Undo pending cannot reach that: what it removed and what it can add meanwhile are each at most a ceiling's worth. So its cards come back, over the limit for a while if need be, with new printings refused as usual, and Undo never takes a household's count further than twice the ceiling or what it already held. A refused Undo writes nothing and keeps its record as it was; as today, the next removal ends it (spec 006 AC-7.6).
 10. **Moving is never refused.** Every transfer between a member's collection and the household's (a lot, a selection, a deck), every borrow and return, Move copies and Add to deck change no household count.
 11. **Joining asks the member limit only.** A join into a full household is refused at both steps, after the code has been judged (after "That code is for your own household."), and inside the join's write. A refused join does not use the code up and counts toward the attempt limit as any step does. The joiner's printings join the count; if that puts the household past its limit, the banner shows and new printings are refused. No current plan has both a member limit above 1 and a printing limit.
 12. **A full household offers no new code.** Its household page says why, and a send of "Create an invitation code" is refused with the same sentence, whether or not a code is live. A live code stays shown and can be withdrawn; it works when the household has room.
 13. **Leaving, removal and deletion are never refused.** The household a leaver starts is on Free and may already be past its limit.
 14. **Sentences have two subjects.** While households don't show for the member (spec 123) they say "You have"; while they show they say "The household has", as spec 127 words the household collection.
-15. **The count is the household's, so it can be inferred from** (pending, Q3). In a household of several on a limited plan, an add at the ceiling that succeeds shows that the household already holds that printing, perhaps in another member's own collection, and the banner's figure includes what other members hold, though never which or whose. The design makes the count the household's (decision 18). Only an operator's choice, or a household of several that existed before plans (spec 162 decision 3), produces such a household: no plan with room for several has a printing limit. It is a new read across a household's accounts: a count and a yes or no for one printing, nothing of a lot.
+15. **The count is the household's, so it can be inferred from** (ruled: accepted and recorded). In a household of several on a limited plan, an add at the ceiling that succeeds shows that the household already holds that printing, perhaps in another member's own collection, and the banner's figure includes what other members hold, though never which or whose. The design makes the count the household's (decision 18). Only an operator's choice, or a household of several that existed before plans (spec 162 decision 3), produces such a household: no plan with room for several has a printing limit. It is a new read across a household's accounts: a count and a yes or no for one printing, nothing of a lot.
 16. **No ADR.** The rules live in the tenancy and accounts area doc.
 
 **Accepted limits.**
@@ -283,10 +283,7 @@ Each in part:
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: Q1, the margin past 500. Recommended and written here: 50.]
-- [NEEDS CLARIFICATION: Q2, the wording of the way to upgrade while nothing is sold. Recommended and written here: "ask whoever runs this site for a larger plan".]
-- [NEEDS CLARIFICATION: Q3, what the household-wide count may reveal in a household of several. Recommended and written here: accept and record it (decision 15).]
-- [NEEDS CLARIFICATION: Q4, when a bulk removal's Undo may be refused. Recommended and written here: only past twice the ceiling (decision 9).]
+None. The margin, the wording of the way to upgrade, what the household-wide count may reveal and when an Undo may be refused were ruled by the maintainer on 2026-12-27 (decisions 1, 2, 9 and 15).
 
 ## Verification plan
 
@@ -305,4 +302,4 @@ Each in part:
 
 | Version | Date | Change |
 |---------|------|--------|
-| 1.0.0 | 2026-12-27 | Written from issue #394 and the households and hosted service design |
+| 1.0.0 | 2026-12-27 | Written from issue #394 and the households and hosted service design; two review rounds; approved at Gate A with the maintainer's four rulings |
