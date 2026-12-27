@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_173000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -163,6 +163,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["collectible_type", "code"], name: "index_catalog_sets_on_collectible_type_and_code", unique: true
+  end
+
+  create_table "deck_build_sittings", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.integer "user_id", null: false
+    t.integer "location_id", null: false
+    t.integer "cuts_location_id"
+    t.json "last_action"
+    t.integer "action_number", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "user_id", "location_id"], name: "index_deck_build_sittings_on_member_and_deck", unique: true
+    t.index ["cuts_location_id"], name: "index_deck_build_sittings_on_cuts_location_id"
+    t.index ["location_id"], name: "index_deck_build_sittings_on_location_id"
+    t.index ["user_id"], name: "index_deck_build_sittings_on_user_id"
   end
 
   create_table "deck_proxies", force: :cascade do |t|
@@ -492,6 +507,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   add_foreign_key "catalog_entries", "catalog_identities"
   add_foreign_key "catalog_entries", "catalog_sets"
   add_foreign_key "catalog_names", "catalog_identities"
+  add_foreign_key "deck_build_sittings", "accounts", on_delete: :cascade
+  add_foreign_key "deck_build_sittings", "locations", column: "cuts_location_id", on_delete: :nullify
+  add_foreign_key "deck_build_sittings", "locations", on_delete: :cascade
+  add_foreign_key "deck_build_sittings", "users"
   add_foreign_key "deck_proxies", "accounts", on_delete: :cascade
   add_foreign_key "deck_proxies", "catalog_entries"
   add_foreign_key "deck_proxies", "locations", on_delete: :cascade
