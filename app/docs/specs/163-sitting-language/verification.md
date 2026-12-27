@@ -44,3 +44,24 @@ Measured on the not-sure pane, images' height and how far the pane's body scroll
 | 360 × 640 | 122px, 0 | 96px, 2px | 96px, 50px |
 
 The details line is 72px with a language and 44px without one. AC-5.2 asks for 278px or 288px images at 390 × 844, and 122px with no scrolling in the pane at 360 × 640; with a language set neither holds. Spec 163 supersedes AC-5.2 while a language is set; the wrap was accepted at Gate B (2026-12-26). With no language set the pane is unchanged.
+
+## Implementation review
+
+SPEC-ALIGNED: 0 Critical, 0 Important, 6 Minor (one read-only reviewer on Opus, 2026-12-26, `6b310de5..d1eae5ef`; it read and ran nothing).
+
+It checked patch 1.0.3 by name and found it holds in a printings row, a possible-cards row and the frame, with no path contradicting it. Only the three allowed existing spec files changed, and the first merge of `main` kept both sides of the specs index.
+
+| Finding | What it was | How it closed |
+|---------|-------------|---------------|
+| M1 | No example for a first language set while a result shows | Example added (`spec/requests/scanner/sitting_language_spec.rb`); seen to fail with the drop made to need an earlier language |
+| M2 | "No ‹language› printing" was not followed through "Show 20 more" | Example added (`spec/requests/scanner/selection_language_spec.rb`); seen to fail with the second request losing the language |
+| M3 | The catalog docs named neither `languages` nor the held languages | A sentence and a Sources line in `catalog-core.md` and in `catalog-operations.md` |
+| M4 | No upgrade note for the migration | Added to `docs/releasing.md` |
+| M5 | A result drawn before a change made elsewhere can stay | Accepted limit (spec 1.0.5) |
+| M6 | A token or art card with an unsearchable printing in the language is said to have none | Accepted limit (spec 1.0.5); its add is refused already (#623) |
+
+`main` moved again after the review (spec 162). The second merge conflicted in `db/schema.rb`'s version line (kept `2026_12_26_180000`, the later) and in the specs index (both rows kept); all of `spec/migrations` then ran, 128 examples, 0 failures.
+
+## Distillation
+
+2026-12-26, before the merge: into [scanner](../../architecture/scanner.md) (with Task T8), [catalog core](../../architecture/catalog-core.md) and [catalog operations](../../architecture/catalog-operations.md), each with a Sources line and a Distillation log row naming "spec 163's pull request"; the area list in `docs/architecture/README.md`; the index row (Frozen, plan retirement owed). No ADR: no new decision of lasting weight.
