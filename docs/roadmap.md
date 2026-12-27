@@ -53,7 +53,7 @@ The design system's "where is it" ([docs/design-system/README.md](../app/docs/de
 
 The deck builder follows on the [2.0 milestone](https://github.com/plainprogrammer/Collector/milestone/2) (maintainer, 2026-11-12; [design](../app/docs/superpowers/specs/2026-11-12-deck-builder-design.md)), design system before features. It rewrites #260 as build mode. Build mode and its views need no data change; planned cards raise the export format again, after the version 5 that [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) takes.
 
-- [#347](https://github.com/plainprogrammer/Collector/issues/347) Design system: the deck builder.
+- [#347](https://github.com/plainprogrammer/wyrmshoard/issues/347) Design system: the deck builder. **Done 2026-12-27:** [spec 164](../app/docs/specs/164-deck-builder-design-system/spec.md), [PR #626](https://github.com/plainprogrammer/wyrmshoard/pull/626).
 - [#260](https://github.com/plainprogrammer/Collector/issues/260) Build mode: whittle a deck on its page (after #347).
 - [#350](https://github.com/plainprogrammer/Collector/issues/350) Find a card in build mode (after #260).
 - [#351](https://github.com/plainprogrammer/Collector/issues/351) Build mode: the cards view (after #260).
