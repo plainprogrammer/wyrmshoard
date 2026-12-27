@@ -17,7 +17,7 @@
     <%= tag.fieldset class: [ "c-choices", "c-pick", ("c-field--invalid" if plan_errors.any?) ], aria: { describedby: field_error_describedby("plan-error", plan_errors) } do %>
       <legend class="c-field__label">Plan</legend>
       <% Household::Plan::ALL.each do |plan| %>
-        <label class="c-check"><%= radio_button_tag :plan_key, plan.key, plan == @household.plan, required: true %><%= plan.name %> <span class="is-muted">· <%= plan_limits_sentence(plan.limits) %></span></label>
+        <label class="c-check"><%= radio_button_tag :plan_key, plan.key, plan == @household.plan, required: true %><span><%= plan.name %> <span class="is-muted">· <%= plan_limits_sentence(plan.limits) %></span></span></label>
       <% end %>
       <%= render "shared/field_errors", messages: plan_errors, id: "plan-error" %>
     <% end %>

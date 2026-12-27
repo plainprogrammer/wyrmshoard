@@ -1236,10 +1236,10 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 }
 
 /* ---------- Household plan (spec 162) ---------- */
-/* The plan page's choices: each radio's label is the plan's name and, muted, what it allows. The limits take the row's
-   remaining width and wrap there; sharing it, the name shrank to break inside a word on a phone. */
+/* The plan page's choices: each radio's label is the plan's name and, muted, what it allows. The two are one run of text
+   in one box beside the radio, so they wrap as a sentence; as two boxes in the row, the name broke inside a word. */
 .c-household .c-pick .is-muted { color:var(--ink-muted); }
-.c-household .c-pick .c-check > .is-muted { flex:1; min-width:0; }
+.c-household .c-pick .c-check > span { min-width:0; }
 /* The sentence about an unknown stored key stands in the form, so it takes the form's gap and not a paragraph's margins. */
 .c-household .c-form > p { margin:0; font:400 15px/22px var(--font-sans); }
 @media (pointer: coarse) { .c-household .c-pick .c-check { min-height:var(--touch-floor); } }

@@ -27,6 +27,29 @@ RSpec.describe "A household's plan on the admin pages", :hosted, type: :system d
     end
   end
 
+  # For each of +selector+'s elements in the frame: how many lines its text takes, and at how many different edges those
+  # lines start.
+  def line_starts(selector)
+    within_narrow_frame do
+      page.evaluate_script(<<~JS, selector)
+        Array.from(document.querySelectorAll(arguments[0]), (element) => {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+          const starts = new Map()
+          while (walker.nextNode()) {
+            const range = document.createRange()
+            range.selectNodeContents(walker.currentNode)
+            for (const rect of range.getClientRects()) {
+              if (rect.width < 8) continue
+              const top = Math.round(rect.top)
+              starts.set(top, Math.min(starts.get(top) ?? Infinity, Math.round(rect.left)))
+            }
+          }
+          return [ starts.size, new Set(starts.values()).size ]
+        })
+      JS
+    end
+  end
+
   def put_on(user, key) = user.membership.reload.household.update!(plan_key: key)
 
   context "with names of 100 characters" do
@@ -63,6 +86,15 @@ RSpec.describe "A household's plan on the admin pages", :hosted, type: :system d
         end
       end
       expect(broken_words("label.c-check")).to be_empty
+    end
+
+    it "wraps what a plan allows as one sentence with its name at 360px", :aggregate_failures do
+      open_in_narrow_frame(edit_admin_user_plan_path(owner), width: 360, ready: "main")
+
+      lines = line_starts("label.c-check")
+
+      expect(lines.map(&:first).max).to be > 1 # a phone's width wraps at least one plan
+      expect(lines.map(&:last)).to all(eq(1)) # and every line of a label starts at the same edge
     end
   end
 

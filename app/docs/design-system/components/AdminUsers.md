@@ -72,8 +72,8 @@ The admin's users list: the sign-up setting, an "Add a user" action, a table of 
   …<input type="hidden" name="household_stamp" value="…">
   <fieldset class="c-choices c-pick">
     <legend class="c-field__label">Plan</legend>
-    <label class="c-check"><input type="radio" name="plan_key" value="free" required checked>Free <span class="is-muted">· 1 member, 500 different catalog entries</span></label>
-    <label class="c-check"><input type="radio" name="plan_key" value="family" required>Family <span class="is-muted">· up to 6 members, unlimited catalog entries</span></label>
+    <label class="c-check"><input type="radio" name="plan_key" value="free" required checked><span>Free <span class="is-muted">· 1 member, 500 different catalog entries</span></span></label>
+    <label class="c-check"><input type="radio" name="plan_key" value="family" required><span>Family <span class="is-muted">· up to 6 members, unlimited catalog entries</span></span></label>
   </fieldset>
   <div class="c-form__actions">
     <input type="submit" value="Save" class="c-btn c-btn--primary">
@@ -82,7 +82,7 @@ The admin's users list: the sign-up setting, an "Add a user" action, a table of 
 </form>
 ```
 
-- One radio per plan of the registry, in its order, with the household's plan chosen. A label says the name and, muted, the member limit and the entry limit; no price and no AI quota. The limits take the row's remaining width and wrap there, and a radio row is at least 44px on a touch screen.
+- One radio per plan of the registry, in its order, with the household's plan chosen. A label says the name and, muted, the member limit and the entry limit; no price and no AI quota. The name and the limits sit in one `span` and wrap as one sentence, and a radio row is at least 44px on a touch screen.
 - A stored key the registry lacks leaves no plan chosen, with "The stored plan isn't one this version knows, so this household has no limits." above the choice.
 - A save with no plan, or one the registry lacks, shows "Choose a plan." under the radios (`c-field--invalid`, wired by `aria-describedby`). A save for a household the user has since left changes nothing and says "That household changed after the page was opened, so nothing was changed."
 - The page shows the household's name, its members' names and the plans, and nothing a collection holds.
