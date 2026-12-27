@@ -105,10 +105,12 @@ RSpec.describe "Worktree project configuration" do
     let(:root_deny) { root_settings.dig("permissions", "deny") }
     let(:root_ask) { root_settings.dig("permissions", "ask") }
 
-    # The five best-effort rules for getting past the guard (rider 2): a tripwire, not a lock.
+    # The best-effort rules for getting past the guard (rider 2): a tripwire, not a lock. The last five ask before the hooks
+    # path is set or unset, in the spellings Git takes a value after, and leave a plain read of it alone.
     let(:guard_bypass_rules) do
       [ "Bash(git commit *--no-verify*)", "Bash(git commit -n*)", "Bash(git commit * -n*)", "Bash(git push *--no-verify*)",
-        "Bash(git *hooksPath*)" ]
+        "Bash(git *hooksPath *)", "Bash(git *hooksPath=*)", "Bash(git *hooksPath\" *)", "Bash(git *hooksPath' *)",
+        "Bash(git *unset*hooksPath*)" ]
     end
 
     it "denies the root session the app's secrets, an unmoved checkout's leftovers and the worktree copies", :aggregate_failures do
@@ -147,6 +149,8 @@ RSpec.describe "Worktree project configuration" do
     it "asks before committing or pushing past the deploy/ guard in both files (rider 2)", :aggregate_failures do
       expect(root_ask).to include(*guard_bypass_rules)
       expect(app_settings.dig("permissions", "ask")).to include(*guard_bypass_rules)
+      # Ask rules win over allow rules, so the broad one would bring back the prompt on a read.
+      expect(root_ask + app_settings.dig("permissions", "ask")).not_to include("Bash(git *hooksPath*)")
     end
 
     it "denies the app session the second worktree secret, tmp/local_secret.txt (rider 3)" do

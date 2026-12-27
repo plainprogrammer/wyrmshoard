@@ -15,9 +15,11 @@ It ran a `bin/rails runner` check in the production environment, which waited ab
 **How to apply:** copy the brief's list into each dispatch, with "don't rephrase one to get past it", and say how to prove
 the same thing without it (a spec that boots a child process for a production boot).
 
-**Add to every list:** never run a command containing `hooksPath`, even a read. Any command holding both "git" and
-`hooksPath` asks, so two workers' subagents stalled looking at the hooks (coordinator, 2026-12-25). The hooks are in
-`.claude/hooks` and the repository's hook scripts: read them with the Read tool.
+**Add to every list:** never set or unset `core.hooksPath`, and to read it run `git config --get core.hooksPath` with no
+other argument. Until 2026-12-27 any git command naming it asked, and two workers' subagents stalled (coordinator,
+2026-12-25); now a set, an unset or more words after `hooksPath` asks (`git grep hooksPath -- docs` does). Outside auto
+mode Claude Code itself also asks for `git config core.hooksPath` without `--get`. The hooks are in `.claude/hooks` and
+the repository's hook scripts: read them with the Read tool.
 
 **Add too:** never run `rm -rf`, even on a scratch folder that may not exist; a deny rule refuses it (spec 140).
 

@@ -157,7 +157,7 @@ What the guard does not do (spec 096 decision 5, "Limits"):
 - **`pre-commit` doesn't run for `git merge`, `git cherry-pick`, `git rebase` or `git am`**; the pre-push hook and CI catch what those produced.
 - **A pull request that edits `.githooks/deploy-guard` is checked by its own edited copy**, and a path already in `main`'s history stays there.
 - **GitHub runs no `pull_request` workflow for a pull request with merge conflicts**, so the root job is silent on one until it is resolved.
-- **The five `ask` rules against getting past the guard are a tripwire, not a lock** (spec 096 decision 7, rider 2): Git accepts a unique option prefix (`--no-veri`) and a config key in any case (`core.hookspath`), which they don't match, and they prompt on a harmless command that names `hooksPath`, ` -n` or `--no-verify`.
+- **The nine `ask` rules against getting past the guard are a tripwire, not a lock** (spec 096 decision 7, rider 2; its one `hooksPath` rule became five by the maintainer's ruling of 2026-12-26): Git accepts a unique option prefix (`--no-veri`) and a config key in any case (`core.hookspath`), which they don't match. Setting or unsetting `core.hooksPath` asks and a plain read (`git config --get core.hooksPath`) doesn't, but they still prompt on a harmless command with more words after `hooksPath`, or one that names ` -n` or `--no-verify`.
 
 ## CI
 
