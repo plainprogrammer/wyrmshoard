@@ -302,6 +302,40 @@ RSpec.describe "Design system: the deck builder", type: :system do
       end
     end
 
+    # The pull list's link in the panel, the count block and the parts it must be between, once it has focus.
+    def panel_link
+      evaluate(<<~JS)
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect(), at = document.activeElement.getBoundingClientRect()
+        return { name: document.activeElement.textContent.trim(), top: at.top, bottom: at.bottom,
+          under: Math.max(rect("header.c-appbar").bottom, rect(".c-buildsum").bottom), over: rect(".c-buildbar").top }
+      JS
+    end
+
+    # The link as Tab from "Done", and Shift+Tab from the first row, reach it, half way down the columns.
+    def reach_panel_link
+      [ [ ".c-build__actions a:last-child", false ], [ ".sample-rows button", true ] ].map do |from, back|
+        scroll_down(0.5)
+        page.execute_script("document.querySelector(arguments[0]).focus({ preventScroll: true })", from)
+        press_tab(back:)
+        panel_link
+      end
+    end
+
+    it "brings the panel's pull list link into view from 992px, under the count", :aggregate_failures do
+      in_build(1280, 700, **shell_parts(placeholder_rows(60), rest: placeholder_rows(60), action: "Cut Evolution Sage to Bulk box 2.")) do
+        found = reach_panel_link
+        expect(found.map { it["name"] }.uniq).to eq([ "Pull list: 3 to pull, 1 to get" ])
+        expect(hidden(found)).to eq([])
+      end
+    end
+
+    it "can fail: a side column stuck whole keeps the panel's link below the screen" do
+      in_build(1280, 700, **shell_parts(placeholder_rows(60), rest: placeholder_rows(60), action: "Cut Evolution Sage to Bulk box 2.")) do
+        add_style(".c-build:not(.c-build--adding) .c-build__side { position:sticky; align-self:start }")
+        expect(hidden(reach_panel_link)).not_to be_empty
+      end
+    end
+
     it "can fail: with no scroll margins a control hides under the bar, and walking back under the summary", :aggregate_failures do
       in_build(360, 640, **shell_parts) do
         add_style(".c-shell--build :is(.c-main, .c-footer) :is(a, button, input, summary) { scroll-margin-top:0; scroll-margin-bottom:0 }")

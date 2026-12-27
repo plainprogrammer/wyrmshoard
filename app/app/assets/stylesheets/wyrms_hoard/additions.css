@@ -1316,8 +1316,10 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 
 /* ---------- Build mode columns (spec 164): from 992px of the page container, the zones beside the count and its panel ---------- */
 /* Placed by lines, never by named areas: the head, the find and switch row and the actions on the first row, the zones in
-   columns of at least 300px under them and the count block, with the collectible's panel under it, in a 320px column beside
-   them, stuck under the app bar. */
+   columns of at least 300px under them and, in a 320px column beside them, the count block with the collectible's panel
+   under it. Only the count block stays in view: a column stuck whole keeps the end of a tall panel, and the link in it,
+   below the screen, where focus cannot bring it up. So that column is as tall as the zones and the count sticks inside it,
+   opaque, the panel passing under it. With Add cards open the column itself sticks. */
 @container page (min-width: 992px) {
   .c-build { display:grid; grid-template-columns:minmax(0, 1fr) auto auto 320px; column-gap:var(--space-4); row-gap:var(--space-3); align-items:start; }
   .c-build > * + * { margin-top:0; }
@@ -1336,6 +1338,15 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
   .c-buildzone__add { display:flex; gap:var(--space-2); margin:0; padding:var(--space-3); border-top:1px solid var(--line); }
   .c-buildzone__add .c-input { flex:1 1 auto; }
   .c-build__shape { display:block; margin-top:var(--space-4); }
+  .c-build:not(.c-build--adding) .c-build__side { position:static; align-self:stretch; padding:0; background:none; border:0; }
+  .c-build:not(.c-build--adding) :is(.c-buildsum, .c-build__shape) { box-sizing:border-box; padding:var(--space-4); background:var(--surface-raised);
+    border:1px solid var(--line); border-radius:var(--radius-md); }
+  /* The shadows are the page's own colour over the gap under the app bar, so the panel doesn't show through it: two, shifted
+     sideways, so neither's rounded corner leaves one of the panel's edges showing. */
+  @media (min-height: 560px) {
+    .c-build:not(.c-build--adding) .c-buildsum { position:sticky; top:calc(57px + var(--space-4)); z-index:5;
+      box-shadow:calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0 var(--surface), var(--space-2) calc(-1 * var(--space-4)) 0 var(--surface); }
+  }
   .c-build__side .c-shape { padding:0; border:0; }
   .c-build__side .c-curve--mini { display:none; }
   .c-buildsum__other { display:block; }
