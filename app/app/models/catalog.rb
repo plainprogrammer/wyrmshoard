@@ -22,6 +22,8 @@ module Catalog
   # - `searchable_entries_with(identity, finish)`: the card's searchable printings (`Catalog::Entry.searchable`) that come in
   #   that finish, as a `Catalog::Entry` relation that the caller can still narrow by set (`in_set`), order (`newest_first`),
   #   count and page in the database; empty when none does (spec 117 decision 2).
+  # - `languages`: `{ code => [name, markup tag or nil] }`, in listing order: the names of the language codes its printings
+  #   carry, for people and for a page's `lang` attribute (spec 163). Empty when the collectible names none.
   #
   # It may also answer `category_name` and `formats` (`Catalog::Formats`), `deck_card` (`Catalog::DeckCards`), `deck_shape`
   # (`Catalog::DeckShape`) and `deck_rules` (`Catalog::DeckChecks`).
