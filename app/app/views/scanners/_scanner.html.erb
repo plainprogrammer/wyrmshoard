@@ -23,7 +23,7 @@
   <h1 class="c-sr"><%= heading %></h1>
   <div class="c-scan__top">
     <%= link_to collection_path, class: "c-scan__back", "aria-label": "Back" do %><%= render "icons/back" %><% end %>
-    <%= render "scanners/sitting_bar", sitting:, conditions: %>
+    <%= render "scanners/sitting_bar", sitting:, conditions:, languages: %>
     <%= render "scanner/measurements/run_button", **measurement if measurement %>
   </div>
   <div class="c-scan__stage" data-camera-target="stage">
@@ -73,6 +73,6 @@
     <button type="button" class="c-btn c-btn--secondary c-scan__torch" aria-label="Torch" aria-pressed="false" data-camera-target="torch" data-action="camera#toggleTorch" hidden><%= render "icons/torch" %></button>
   </div>
   <%= render "scanners/destination_sheet", sitting:, conditions:, languages:, choices:, art: %>
-  <%= render "scanners/list_sheet", sitting:, entries:, conditions:, added_any: %>
+  <%= render "scanners/list_sheet", sitting:, entries:, conditions:, languages:, added_any: %>
   <%= render "scanner/measurements/run_sheet", **measurement if measurement %>
 <% end %>

@@ -124,6 +124,94 @@ RSpec.describe "A scanner sitting's language", type: :request do
     end
   end
 
+  describe "the words around the sitting (AC-1.2, AC-1.3, AC-1.9)" do
+    let(:binder) { create(:location, account:, name: "Blue binder") }
+
+    before { holds("en,ja") }
+
+    def title = (html.at_css("h2#scanner-sitting-heading") || html.at_css("turbo-stream[target=scanner-sitting-heading] template")).text.strip
+    def empty_line = html.at_css("#scanner_sitting .c-empty").text
+    def destination = bar.at_css(".c-scan__dest-text").text
+    def code = bar.at_css(".c-scan__dest-lang")
+    def spoken = bar.at_css(".c-scan__dest .c-sr")&.text
+
+    it "ends the destination with the code, apart from the text the ellipsis cuts", :aggregate_failures do
+      choose(language: "ja", condition: "near_mint", location: binder)
+      get scanner_path
+      expect(destination).to eq("Blue binder · NM")
+      expect([ code.text, code["aria-hidden"] ]).to eq([ "· JA", "true" ])
+      expect(spoken).to eq(", Japanese")
+    end
+
+    it "ends \"No location · JA\" with no place", :aggregate_failures do
+      choose(language: "ja")
+      get scanner_path
+      expect([ destination, code.text ]).to eq([ "No location", "· JA" ])
+    end
+
+    it "names the language in the list's title and empty line", :aggregate_failures do
+      choose(language: "ja", condition: "near_mint", location: binder)
+      get scanner_path
+      expect(title).to eq("This sitting: 0 cards, Near mint, Japanese, in Blue binder")
+      expect(empty_line).to eq("Cards you scan now: Near mint, Japanese, in Blue binder.")
+    end
+
+    it "redraws the top bar, the title and the line after a Set, with no reload", :aggregate_failures do
+      set(language: "ja")
+      expect([ code.text, spoken ]).to eq([ "· JA", ", Japanese" ])
+      expect(title).to eq("This sitting: 0 cards, Japanese")
+      expect(empty_line).to eq("Cards you scan now: Japanese.")
+    end
+
+    it "shows none of it with no language set (AC-5.1)", :aggregate_failures do
+      choose(condition: "near_mint", location: binder)
+      get scanner_path
+      expect(code).to be_nil
+      expect(spoken).to be_nil
+      expect(destination).to eq("Blue binder · NM")
+      expect(title).to eq("This sitting: 0 cards, Near mint, in Blue binder")
+      expect(empty_line).to eq("Cards you scan now: Near mint, in Blue binder.")
+    end
+  end
+
+  describe "the after-add line (AC-3.1, AC-3.2, AC-3.5)" do
+    def identity = @identity ||= create(:catalog_identity, name: "Lightning Bolt")
+    def mom = @mom ||= create(:catalog_set, code: "mom")
+
+    def printing(language, finishes: %w[nonfoil foil])
+      create(:mtg_printing, finishes:, entry: create(:catalog_entry, identity:, name: identity.name, set: mom, number: "123", language:)).entry
+    end
+
+    def add(card, finish: "foil")
+      post scanner_sitting_entries_path, params: { entry: { printing: card.external_key, finish:, reading_key: "a" * 32 } }, headers: stream
+      html.at_css("turbo-stream[target=scanner_added_text] template").text.strip
+    end
+
+    it "is left alone for a printing in the sitting's language" do
+      choose(language: "ja")
+      expect(add(printing("ja"))).to eq("Added Lightning Bolt MOM · 123, foil")
+    end
+
+    it "ends \", English\" for an English printing added in a Japanese sitting" do
+      choose(language: "ja")
+      expect(add(printing("en"))).to eq("Added Lightning Bolt MOM · 123, foil, English")
+    end
+
+    it "ends \", Japanese\" for a Japanese printing added in an English sitting" do
+      choose(language: "en")
+      expect(add(printing("ja"))).to eq("Added Lightning Bolt MOM · 123, foil, Japanese")
+    end
+
+    it "ends with the language for a printing with no finish too" do
+      choose(language: "ja")
+      expect(add(printing("en", finishes: []), finish: "")).to eq("Added Lightning Bolt MOM · 123, English")
+    end
+
+    it "names nothing with no language set" do
+      expect(add(printing("ja"))).to eq("Added Lightning Bolt MOM · 123, foil")
+    end
+  end
+
   context "with nothing to choose (AC-4.1)" do
     it "has no field with one held language and none set", :aggregate_failures do
       holds("en")
