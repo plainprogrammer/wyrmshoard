@@ -3,3 +3,8 @@ Phase: specify — started — 2026-12-26
 Ruling: 21c runs ahead of spikes 52 to 55, ruled by the maintainer on 2026-12-26 — the language is applied after recognition and ranking, so no spike forces rework — a spike that moves language into ranking would redo the selection's language step only
 Ruling: Spec review, read-only Fable, two rounds — round 1 0 blocking, 6 major, closed in the rewrite; round 2 0 blocking, 0 major, 5 minor, closed in the spec — a fix that introduced an error shows at the implementation review
 Ruling: The add-time language guard of the first draft is cut — an add names the printing on its button and the after-add line names a differing language — a wrong-language add after a change on another device is told after the tap, not before
+Phase: specify — complete — 2026-12-26
+Ruling: Gate A approved spec v1.0.0 at 47a51e1a, the coordinator under the maintainer's delegation, 2026-12-26; the read-language warning stays and the cross-tab refusal stays out — the coordinator lists decision 3 step 3, decision 7's last line and the first accepted limit for the maintainer — a changed ruling reworks the selection's bands or rows
+Phase: plan — started — 2026-12-26
+Ruling: Spec 1.0.1, the drop and Scan the card again apply while a selection shows, sent as a shown field tied to the sheet's form — decision 8 and AC-1.2 disagreed when no result is on screen — the server cannot otherwise know that a result shows without script-held state
+Ruling: Execution mode Native — every wave is one task and the tasks share the helper, the views and the scanner controllers; Sonnet implementer subagents take them in batches of consecutive tasks, as the run sets — a batch with a wrong contract is redone

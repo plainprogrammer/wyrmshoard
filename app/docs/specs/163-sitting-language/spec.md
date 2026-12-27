@@ -1,8 +1,8 @@
 # Feature 163: Set a language for a scanner sitting
 
 **Type:** architectural
-**Status:** Draft
-**Version:** 1.0.0
+**Status:** Approved
+**Version:** 1.0.1
 **Created:** 2026-12-26
 **Last Updated:** 2026-12-26
 **Branch:** `163-sitting-language`
@@ -52,7 +52,7 @@ A language belongs to the catalog entry, not to the lot (ADR 0019), so setting i
 
 ## Decisions
 
-Decision 1 is ruled. The others are proposed by the spec's author and are ruled by Gate A.
+Decision 1 is the maintainer's ruling. The others were proposed by the spec's author and approved at Gate A (2026-12-26, the coordinator under the maintainer's delegation). The coordinator listed decision 3 step 3, decision 7's last line and the first accepted limit for the maintainer, who may still change them.
 
 ### 1. This runs ahead of the spikes (ruled)
 
@@ -117,7 +117,7 @@ A card that is not in the sitting's language is added by changing the language i
 
 ### 8. "Set" drops a shown result when it changes the language
 
-The result on screen holds printings of the old language. A "Set" that changes the language therefore empties the selection and the pane's sentence, the camera is live again, and the sheet's sentence ends "Scan the card again." A "Set" that leaves the language alone keeps the result, as today. A send failure stays, and "Send again" then reads under the new language.
+The result on screen holds printings of the old language. A "Set" that changes the language while a selection shows therefore empties the selection and the pane's sentence, the camera is live again, and the sheet's sentence ends "Scan the card again." With no selection on screen the sentence has no such ending (AC-1.2). The selection carries a hidden field tied to the sheet's form, so the server knows that one shows, with no script-held state. A "Set" that leaves the language alone keeps the result, as today. A send failure stays, and "Send again" then reads under the new language.
 
 An add always adds the printing its button was drawn for, whatever the sitting's language has become since, on this page or another. Where the two differ, the after-add line names the language (decision 6) and offers Undo. **Not chosen:** an add that carries the language its page showed and is refused on a mismatch. It would guard only a change made in another tab or device while a result shows, the printing tapped is the one on screen with its code, and it would need the same check on the selection frame.
 
@@ -248,7 +248,7 @@ In the criteria, "Japanese set" means an open sitting on Japanese, in a catalog 
 
 ### Interface Contracts
 
-- **`PATCH /scanner/sitting`** also takes `sitting[language]`: a held language, the sitting's own, or empty. Anything else: 422 (AC-1.6).
+- **`PATCH /scanner/sitting`** also takes `sitting[language]`: a held language, the sitting's own, or empty. Anything else: 422 (AC-1.6). It also takes `shown`, which the selection on screen sends with the form (decision 8).
 - **`POST /scanner/sitting/entries`** is unchanged.
 - **`GET /scanner/printings`** also takes `read`, the line's language as the reading saw it; a code the collectible doesn't know is ignored. The page sends it only while the sitting has a language, so with none the frame's addresses are today's. The sitting's language is read from the sitting, never from the request. The frame applies decision 3 to `match` as to a read printing, and decision 7 with `band` as the evidence's state and `read` as the line's language. An item whose printing is not the twin, in either kind of row, hands on the band state of a guess, which `band` already carries.
 - **Held languages** of a collectible type: the `languages` of its last applied refresh run.
@@ -280,7 +280,7 @@ In the criteria, "Japanese set" means an open sitting on Japanese, in a catalog 
 
 ## Open Questions
 
-None. Decisions 2 to 8 are proposed and are ruled by Gate A.
+None.
 
 ## Out of Scope (Future Considerations)
 
@@ -303,3 +303,4 @@ Each in part, and only while a sitting has a language, except where said:
 | Version | Date | Change |
 |---------|------|--------|
 | 1.0.0 | 2026-12-26 | Initial draft |
+| 1.0.1 | 2026-12-26 | Decision 8 and `PATCH /scanner/sitting`: the drop and "Scan the card again." apply while a selection shows, which the selection reports as `shown`; decision 8 and AC-1.2 disagreed for a change with no result on screen |
