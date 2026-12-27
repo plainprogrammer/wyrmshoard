@@ -1,6 +1,6 @@
 ---
 name: pr-screenshots-workflow
-description: How to capture UX screenshots/GIF for a PR and embed them in this private repo's PR body
+description: How to capture UX screenshots/GIF for a PR and embed them in this public repo's PR body
 metadata:
   type: reference
 ---
@@ -11,7 +11,7 @@ metadata:
 - **Compress:** `magick in.png -resize 1000x -crop 1000x2400+0+0 +repage -quality 82 out.jpg` gives about 150–300 KB each.
 - **Walkthrough:** save viewport frames, repeating a frame to hold it longer. Then run `ffmpeg -framerate 4 -pattern_type glob -i 'f-*.png' -vf "scale=960:-1,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse" -loop 0 walkthrough.gif`, which gives about 600 KB for 45 frames.
 - **Store:** commit to `docs/specs/NNN-slug/screenshots/` on the feature branch. The user chose committing over manual upload.
-- **Embed:** the repo `plainprogrammer/wyrmshoard` is **private**. Use `https://github.com/plainprogrammer/wyrmshoard/blob/<commit-sha>/<path>?raw=true`, pinned to a SHA so the links survive merge and branch deletion. `gh` cannot upload images.
+- **Embed:** the repo `plainprogrammer/wyrmshoard` is **public**, so anyone can see a committed shot, and it stays in the history after a delete: show factory or seeded data only, never a real account, address or collection. Use `https://github.com/plainprogrammer/wyrmshoard/blob/<commit-sha>/<path>?raw=true`, pinned to a SHA so the links survive merge and branch deletion. `gh` cannot upload images.
 
 **How to apply:** when a PR needs UX evidence, follow this pipeline; spec 002's PR #3 is the worked example. Run the server as in [[background-servers-via-task]].
 
