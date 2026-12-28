@@ -8,11 +8,20 @@ module HouseholdHelpers
 
   # Moves +user+, who must be alone, into the household +of+ is in, as a plain member, and fails the example if that is refused.
   #
+  # With hosted mode on this makes a household that a plan would not allow: the joined household is put on "family" for the
+  # join alone and then given its key back, its `updated_at` untouched, so a Free household can hold several members in an
+  # example. It is no proof that a Free household can be joined (spec 174 FR-4). An example that needs a smaller plan on a
+  # household of several sets it after the join.
+  #
   # @param user [User] the joiner
   # @param of [User] someone in the household to join
   # @return [User] the joiner
   def join_household(user, of:)
+    household = Membership.find_by!(user: of).household
+    key = household.plan_key
+    household.update_columns(plan_key: "family") if Hosted.on?
     expect(Household::Joining.new(user:, code: invitation_code_for(of)).join!).to eq(:joined)
+    household.update_columns(plan_key: key) if Hosted.on?
     user
   end
 
