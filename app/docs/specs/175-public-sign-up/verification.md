@@ -108,3 +108,9 @@ rule in every mode, and its ASCII part, are the maintainer's rulings of 2026-12-
 - `UntimedAnswers` also answers a missing parameter.
 - A used address is asked the plain-address rule too, so the answer doesn't differ.
 - The keyed digest of the limits is a shared `KeyedDigest` concern (ruling).
+
+## Distilled
+
+2026-12-27: into [tenancy and accounts](../../architecture/tenancy-and-accounts.md) and
+[release and deploy](../../architecture/release-and-deploy.md), with the specs index and the frozen line. The plan is
+owed a retirement after the merge.
