@@ -34,6 +34,9 @@ class User < ApplicationRecord
 
   validates :email_address, presence: true, uniqueness: { message: "is already used" },
     format: { with: EMAIL_FORMAT, message: "must look like name@example.com", allow_blank: true }
+  # Only a change is asked, so a user whose stored address was taken otherwise is still saved (spec 175 decision 16). The
+  # one check of every path that makes or changes an address: none asks for itself.
+  validate :address_is_plainly_written, if: :email_address_changed?
   validates :password, length: { minimum: PASSWORD_MINIMUM, message: "must be at least #{PASSWORD_MINIMUM} characters" },
     allow_nil: true
   validates :collection_view, inclusion: { in: COLLECTION_VIEWS }
@@ -232,6 +235,12 @@ class User < ApplicationRecord
       household = Household.of_one(name)
       build_account(household:)
       build_membership(household:, role: :manager)
+    end
+
+    def address_is_plainly_written
+      return if errors.include?(:email_address) || Mailbox.plain?(email_address)
+
+      errors.add(:email_address, "must look like name@example.com")
     end
 
     def account_is_personal
