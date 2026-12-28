@@ -11,3 +11,6 @@ Ruling: Tasks go to Sonnet implementer subagents in three batches (T0-T2, T3-T5,
 Task T0: complete — commits 4fa6dd06..4fa6dd06 — tests: targeted specs, 425 and 569 examples, 0 failures (implementer's run)
 Task T1: complete — commits d515a0d0..d515a0d0 — tests: same run; gate moved outside the transaction fails the racing spec (implementer's run)
 Task T2: complete — commits fceec681..fceec681 — tests: same run, 0 failures
+Task T3: complete — commits 73a36d18..73a36d18 — tests: targeted specs, 1900 examples, 0 failures (implementer's run)
+Task T4: complete — commits 6a633aa6..6a633aa6 — tests: same run, 0 failures
+Task T5: complete — commits a3613470..a3613470 — tests: same run, 0 failures
