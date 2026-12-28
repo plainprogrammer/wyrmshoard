@@ -7,6 +7,7 @@
 **Last Updated:** 2026-12-27
 **Branch:** `175-public-sign-up`
 **Issue:** [#396](https://github.com/plainprogrammer/wyrmshoard/issues/396)
+**Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (whole spec); see the [specs index](../README.md)
 
 ## Rulings
 
