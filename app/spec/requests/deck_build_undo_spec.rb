@@ -258,8 +258,24 @@ RSpec.describe "Deck build Undo", type: :request do
         expect(undo_button).to be_present
       end
 
+      # "Done" ends the sitting, and the next one counts its actions from the start again.
+      it "never undoes an action of a sitting begun after Done", :aggregate_failures do
+        other = printing("Llanowar Elves")
+        own("main")
+        own("main", other)
+        press("main", "cut")
+        older = drawn("build-undo")
+        delete deck_build_path(deck), params: { kind: "personal" }
+        press("main", "cut", other)
+
+        expect { send_form(older) }.not_to change { holdings }
+
+        expect_refused(nothing)
+        expect(last_action).to eq("Cut Llanowar Elves to no location.")
+      end
+
       it "finds nothing to undo before any action", :aggregate_failures do
-        post deck_build_undo_path(deck), params: { number: "0", kind: "personal" }
+        post deck_build_undo_path(deck), params: { mark: "1-0", kind: "personal" }
 
         expect_refused(nothing)
         expect(Deck::BuildSitting.count).to eq(0)
@@ -309,7 +325,7 @@ RSpec.describe "Deck build Undo", type: :request do
     it "is a 404 for another account's deck", :aggregate_failures do
       theirs = create(:deck, account: create(:user).account, name: "Theirs")
 
-      post deck_build_undo_path(theirs), params: { number: "1", kind: "personal" }
+      post deck_build_undo_path(theirs), params: { mark: "1-1", kind: "personal" }
 
       expect(response).to have_http_status(:not_found)
     end

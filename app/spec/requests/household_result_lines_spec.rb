@@ -207,7 +207,7 @@ RSpec.describe "The household collection's result lines", type: :request do
     "decks/build/undos#create" => -> {
       zoned
       post deck_build_card_cut_path(deck, "main", card.id), params: row_as_drawn(cuts: "")
-      post deck_build_undo_path(deck), params: { number: "1", view: "main", **drawn_for_household }
+      post deck_build_undo_path(deck), params: { mark: Deck::BuildSitting.sole.undo_mark, view: "main", **drawn_for_household }
       last_action_line
     }
   }

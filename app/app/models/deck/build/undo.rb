@@ -29,9 +29,9 @@ class Deck::Build::Undo
   # @param account [Account] the working collection
   # @param user [User] the member
   # @param deck [Deck] a deck of +account+
-  # @param number [String, Integer, nil] the action number the page showed, which says which action is meant
-  def initialize(account:, user:, deck:, number:)
-    @account, @user, @deck, @number = account, user, deck, number
+  # @param mark [String, nil] {Deck::BuildSitting#undo_mark} as the page showed it, which says which action is meant
+  def initialize(account:, user:, deck:, mark:)
+    @account, @user, @deck, @mark = account, user, deck, mark
   end
 
   # Undoes the sitting's last action, in one write, and keeps that it did: there is then nothing to undo.
@@ -62,7 +62,7 @@ class Deck::Build::Undo
     def refuse(sentence) = raise(Deck::Build::Action::Refused, sentence)
 
     def latest(sitting)
-      refuse(NOTHING) unless sitting&.undoable? && sitting.action_number.to_s == @number.to_s
+      refuse(NOTHING) unless sitting&.undoable? && sitting.undo_mark == @mark.to_s
 
       sitting.action
     end

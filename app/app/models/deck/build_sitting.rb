@@ -66,4 +66,11 @@ class Deck::BuildSitting < ApplicationRecord
   # @param action [Hash] JSON values only
   # @return [true]
   def record!(action) = update!(last_action: action, action_number: action_number + 1)
+
+  # Which action Undo would take back, as the page's form sends it: this sitting and its count of actions. The count alone
+  # starts again with each sitting, so an Undo left on a page from before "Done" would name a later action (spec 173
+  # AC-4.7). A sitting's id is never used twice.
+  #
+  # @return [String]
+  def undo_mark = "#{id}-#{action_number}"
 end

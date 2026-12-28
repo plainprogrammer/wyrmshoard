@@ -4,7 +4,7 @@
     <% if (sentence = @sitting&.action&.dig("sentence")) %>
       <p class="c-lastaction__text"><%= build_sentence(sentence) %></p>
       <% if @sitting.undoable? %>
-        <%= button_to "Undo", deck_build_undo_path(@deck), params: { number: @sitting.action_number, view: @on_screen.location.zone }, id: "build-undo", class: "c-btn c-btn--ghost c-btn--sm", data: { build_button: "undo" }, form: { class: "c-buildform", data: { turbo_action: "replace" } } %>
+        <%= button_to "Undo", deck_build_undo_path(@deck), params: { mark: @sitting.undo_mark, view: @on_screen.location.zone }, id: "build-undo", class: "c-btn c-btn--ghost c-btn--sm", data: { build_button: "undo" }, form: { class: "c-buildform", data: { turbo_action: "replace" } } %>
       <% end %>
     <% end %>
   </div>
