@@ -9,6 +9,15 @@ module HouseholdsHelper
   # @return [String]
   def invitation_expiry_sentence(invitation) = "Works once, until #{invitation.expires_at.utc.strftime("%-d %B %Y at %H:%M UTC")}."
 
+  # Why a full household offers no code and takes no one (spec 174 AC-4.1, AC-4.4).
+  #
+  # @param plan [Household::Plan] the household's, which has a member limit
+  # @return [String]
+  def full_household_sentence(plan)
+    "The #{plan.name} plan allows #{counted(plan.limits.members, "member")}, so nobody can join. " \
+      "Ask whoever runs this site for a larger plan."
+  end
+
   # Since when a member has been in the household: their membership's date, which tells two members with one name apart.
   #
   # @param membership [Membership]

@@ -311,14 +311,54 @@ RSpec.describe Household::Joining, type: :model do
     end
   end
 
-  in_both_hosted_modes do
-    it "takes an eighth member (AC-2.13)", :aggregate_failures do
+  describe "the plan's member limit (spec 174 FR-4, which supersedes spec 120 AC-2.13 in hosted mode)" do
+    def members = host.membership.household.memberships.count
+
+    it "takes an eighth member with hosted mode off (AC-6.2)", :aggregate_failures, hosted: false do
       6.times { join_household(create(:user), of: host) }
-      expect(host.membership.household.memberships.count).to eq(7)
+      expect(members).to eq(7)
 
       join_household(create(:user), of: host)
-      expect(host.membership.household.memberships.count).to eq(8)
+      expect(members).to eq(8)
       expect_household_invariants!
+    end
+
+    it "refuses both steps into a household that has its plan's members (AC-4.2)", :aggregate_failures, :hosted do
+      host.membership.household.update!(plan_key: "family")
+      5.times { join_household(create(:user), of: host) }
+      code = invitation_code_for(host)
+
+      expect_refusal(:full, code)
+      expect(members).to eq(6)
+      expect(Household::Invitation.find_live(code)).to be_present
+      expect_household_invariants!
+    end
+
+    it "takes the last member the plan allows", :aggregate_failures, :hosted do
+      host.membership.household.update!(plan_key: "family")
+      4.times { join_household(create(:user), of: host) }
+
+      expect(joining(invitation_code_for(host)).join!).to eq(:joined)
+      expect(members).to eq(6)
+    end
+
+    it "says a code is the joiner's own before it says full (decision 11)", :hosted do
+      expect_refusal(:own_household, invitation_code_for(joiner))
+    end
+
+    # The plan is set smaller by another process after the check, with the query cache on as a request has it.
+    it "judges a full household inside the write, past the query cache", :aggregate_failures, :backup, :committed, :hosted do
+      household_id = host.membership.household_id
+      Household.where(id: household_id).update_all(plan_key: "family")
+      attempt = joining(invitation_code_for(host))
+
+      ActiveRecord::Base.cache do
+        expect(attempt.check).to eq(:ready)
+        sqlite(instance_database) { it.execute("UPDATE households SET plan_key = 'free' WHERE id = ?", [ household_id ]) }
+
+        expect(attempt.join!).to eq(:full)
+      end
+      expect(Membership.find_by!(user: joiner).household_id).not_to eq(household_id)
     end
   end
 end

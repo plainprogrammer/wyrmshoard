@@ -111,6 +111,17 @@ class Household < ApplicationRecord
   #   refuses a household anything (spec 162 decision 7)
   def limits = plan&.limits || Household::Plan::UNLIMITED
 
+  # Whether the household has as many members as its plan allows, or more, so that it takes no one (spec 174 FR-4). No
+  # query where there is no member limit (hosted mode off, an unknown key), nor when the count of members is given; else
+  # one count. A join asks it inside its write, past the query cache.
+  #
+  # @param members [Integer, nil] the household's members, when the caller has already read them
+  # @return [Boolean]
+  def full?(members = nil)
+    limit = limits.members
+    !limit.nil? && (members || memberships.count) >= limit
+  end
+
   # The household collection: its account of kind shared (spec 123 decision 1). Read from the database at each call.
   #
   # @return [Account, nil] nil while the household has none

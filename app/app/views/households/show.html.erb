@@ -23,7 +23,7 @@
     <p>Your collection is private. In a household, each person keeps one, and everyone shares one more.</p>
   <% end %>
   <% if @membership.manager? %>
-    <%= render "households/invitation", invitation: @invitation, alone: !@named %>
+    <%= render "households/invitation", invitation: @invitation, alone: !@named, full_plan: @full_plan %>
   <% end %>
   <% if @can_join %>
     <%= render "households/join_form", code: @code, code_error: @code_error %>
