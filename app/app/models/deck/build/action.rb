@@ -79,6 +79,21 @@ class Deck::Build::Action
     # @return [Hash] the record of the action, as the class comment says
     def perform(row, sitting) = raise(NotImplementedError)
 
+    # The row's controls as the build page would draw them now, read inside the write: what a subclass asks whether the
+    # page offers its button (spec 173 FR-3). The row must be in the zone, which {#call!} has judged.
+    def row_control
+      build = Deck::Build.new(deck, account:)
+      page_zone = build.zones.find { it.id == zone.id }
+      build.control(page_zone, page_zone.groups.flat_map(&:rows).find { it.entry.id == entry.id })
+    end
+
+    # The controls of a row that has a stepper.
+    #
+    # @raise [ActiveRecord::RecordNotFound] for a row that has none
+    def stepping_control
+      row_control.tap { raise ActiveRecord::RecordNotFound, "the row has no stepper" unless it.steps }
+    end
+
     # Whether the row is still in the zone after the action: Cut and a move leave the borrowed copies (spec 173 AC-2.5).
     def remains?(row) = row.borrowed.positive?
 

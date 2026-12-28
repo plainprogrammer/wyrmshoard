@@ -9,6 +9,7 @@
       <%= link_to entry.display_name, catalog_entry_path(entry, from: "collection", anchor: "copies"), class: "c-buildrow__name" %>
       <p class="c-buildrow__meta"><span class="c-buildrow__set"><%= deck_set_line(entry) %></span><% if row.borrowed.positive? %> <%= borrowed_tag(row.borrowed) %><% end %><% if row.proxy.positive? %> <%= proxy_tag(row.proxy) %><% end %><% if marker %> <%= render "decks/legality_marker", word: marker %><% end %></p>
       <% if (free = build_free_line(control)) %><p class="c-buildrow__free"><%= free %></p><% end %>
+      <% if (reason = build_reason(control, entry)) %><p class="c-buildrow__free" id="<%= row_id %>-reason"><%= reason %></p><% end %>
       <% unless control.movable? %><p class="c-buildrow__free">Borrowed copies leave by a return.</p><% end %>
     </div>
     <% if row.answer.costed %><%= render_catalog_extension(entry, :deck_cost) %><% end %>

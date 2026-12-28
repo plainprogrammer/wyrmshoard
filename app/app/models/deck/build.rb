@@ -32,6 +32,25 @@ class Deck::Build
     #
     # @return [Boolean]
     def movable? = movable
+
+    # Why "One more" is disabled, in words (spec 173 AC-3.7, AC-3.8, AC-3.12): the row's line, and what the write of a
+    # "One more" sent anyway is refused with (AC-3.10).
+    #
+    # @param entry [Catalog::Entry] the row's printing, which the refusal of an unmovable copy names, its set loaded
+    # @return [String, nil] nil while nothing disables it
+    def refusal(entry)
+      case reason
+      when :limit then limit_words
+      when :no_copy then "No free copy of this printing to add."
+      when :not_saveable then Deck::Addition.unmovable_message(entry)
+      end
+    end
+
+    private def limit_words
+      return "At the limit: #{limit.reason}." if limit.reason
+
+      "At the limit of #{ActiveSupport::NumberHelper.number_to_delimited(limit.count)} #{limit.count == 1 ? 'copy' : 'copies'}."
+    end
   end
 
   attr_reader :deck

@@ -304,6 +304,216 @@ RSpec.describe "Deck build actions", type: :request do
       end
     end
 
+    describe "the stepper" do
+      def stepper(zone = "main", of: deck) = html.at_css("##{row_id(zone, of:)} .c-stepper")
+      def more_button(zone = "main") = html.at_css("##{row_id(zone)}-more")
+      def reason(zone = "main") = html.at_css("##{row_id(zone)}-reason")&.text
+      def free_line = html.css("##{row_id('main')} .c-buildrow__free").map(&:text)
+      def post_more = post(deck_build_card_copy_path(deck, "main", sage.id), params: { shown: shown_of_main, kind: "personal" })
+
+      def shown_of_main
+        { owned: Lot.where(location_id: deck.zone("main").id).sum(:quantity).to_s, borrowed: "0",
+          proxy: Deck::Proxy.where(location_id: deck.zone("main").id).sum(:quantity).to_s }
+      end
+
+      it "is drawn with the row's copies and both buttons, named for the card (AC-3.1)", :aggregate_failures do
+        join_household(user, of: create(:user))
+        own("main", quantity: 2)
+        proxy_in("main")
+        lend_to_zone(user, deck, "main", entry: sage)
+
+        get deck_build_path(deck)
+
+        name = "Evolution Sage, #{sage.set.code.upcase} · #{sage.number}"
+        expect([ stepper["role"], stepper["aria-label"] ]).to eq([ "group", "Copies of #{name}" ])
+        expect(stepper.at_css(".c-stepper__count").text).to eq("4")
+        expect(stepper.css("button").map { it.at_css(".c-sr").text }).to eq([ "One fewer: #{name}", "One more: #{name}" ])
+        expect(stepper.css("button span[aria-hidden=true]").map(&:text)).to eq([ "−", "+" ])
+        expect(stepper.css("button").map { it["data-build-button"] }).to eq(%w[fewer more])
+        expect(stepper.css("form").map { it["data-turbo-action"] }).to eq(%w[replace replace])
+        expect(html.at_css("##{row_id('main')} .c-buildrow__actions").element_children.first["class"]).to eq("c-stepper")
+      end
+
+      it "is not drawn for a one-copy card holding one, and a press sent anyway is a 404 (AC-3.2)", :aggregate_failures do
+        commander = create(:deck, account:, name: "Krenko", format: "commander")
+        own("main", of: commander)
+        sent = { shown: { owned: "1", borrowed: "0", proxy: "0", cuts: "" }, kind: "personal" }
+
+        get deck_build_path(commander)
+        expect(stepper("main", of: commander)).to be_nil
+
+        expect { post deck_build_card_copy_path(commander, "main", sage.id), params: sent }.not_to change { holdings }
+        expect(response).to have_http_status(:not_found)
+        expect { delete deck_build_card_copy_path(commander, "main", sage.id), params: sent }.not_to change { holdings }
+        expect(response).to have_http_status(:not_found)
+      end
+
+      it "adds one copy of the printing from the next free place and names it (AC-3.6, AC-3.9)", :aggregate_failures do
+        own("main")
+        create(:lot, account:, entry: sage, location: box, quantity: 2)
+
+        get deck_build_path(deck)
+        expect(free_line).to eq([ "2 free in Bulk box 2" ])
+        expect(more_button["disabled"]).to be_nil
+        expect(more_button["aria-describedby"]).to be_nil
+
+        press("main", "more")
+
+        expect(response).to redirect_to(deck_build_path(deck, zone: "main", anchor: row_id("main")))
+        expect(lots_in(deck.zone("main"))).to eq([ [ nil, nil, nil, 2 ] ])
+        expect(lots_in(box)).to eq([ [ nil, nil, nil, 1 ] ])
+        follow_redirect!
+        expect(last_action).to eq("Added 1 Evolution Sage from Bulk box 2.")
+      end
+
+      it "takes a copy with no location first, and says so (AC-3.6)", :aggregate_failures do
+        own("main")
+        create(:lot, account:, entry: sage, location: box)
+        create(:lot, account:, entry: sage)
+
+        get deck_build_path(deck)
+        expect(free_line).to eq([ "1 free with no location" ])
+        press("main", "more")
+
+        expect(lots_in(nil)).to be_empty
+        expect(lots_in(box)).to eq([ [ nil, nil, nil, 1 ] ])
+        follow_redirect!
+        expect(last_action).to eq("Added 1 Evolution Sage from no location.")
+      end
+
+      it "never takes another printing's copy, a copy in a deck or the household's (AC-3.7, FR-3)", :aggregate_failures do
+        join_household(user, of: create(:user))
+        own("main")
+        create(:lot, account:, entry: create(:mtg_printing, entry: create(:catalog_entry, name: "Evolution Sage", identity: sage.identity)).entry)
+        own("main", of: create(:deck, account:, name: "Other"))
+        create(:lot, account: household_collection_of(user), entry: sage)
+
+        get deck_build_path(deck)
+        expect(more_button["disabled"]).to eq("disabled")
+        expect(reason).to eq("No free copy of this printing to add.")
+
+        expect { press("main", "more") }.not_to change { holdings }
+        expect_refused("No free copy of this printing to add.")
+      end
+
+      it "is disabled at the limit, with the reason as its description (AC-3.8, AC-3.10)", :aggregate_failures do
+        own("main", quantity: 3)
+        own("sideboard")
+        create(:lot, account:, entry: sage)
+
+        get deck_build_path(deck)
+
+        expect(more_button["disabled"]).to eq("disabled")
+        expect(more_button["aria-describedby"]).to eq("#{row_id('main')}-reason")
+        expect(reason).to eq("At the limit of 4 copies.")
+        expect(free_line).to eq([ "At the limit of 4 copies." ])
+        expect(more_button.ancestors("form").first["action"]).to eq(deck_build_card_copy_path(deck, "main", sage.id))
+
+        expect { post_more }.not_to change { holdings }
+        expect_refused("At the limit of 4 copies.")
+      end
+
+      it "is disabled for a next copy that can't be moved, as Add to deck says (AC-3.11, AC-3.12)", :aggregate_failures do
+        own("main")
+        create(:lot, account:, entry: sage).update_columns(finish: "glossy", lot_key: Lot.key_for("glossy", nil, nil))
+        sentence = "Nothing changed. Evolution Sage (#{sage.set.code.upcase} · #{sage.number}) can't be moved until it is edited."
+
+        get deck_build_path(deck)
+        expect(more_button["disabled"]).to eq("disabled")
+        expect(reason).to eq(sentence)
+
+        expect { post_more }.not_to change { holdings }
+        expect_refused(sentence)
+      end
+
+      it "adds nothing past 9,999 in the zone's lot", :aggregate_failures do
+        deck.update!(format: "casual")
+        own("main", quantity: 9_999)
+        create(:lot, account:, entry: sage)
+
+        expect { press("main", "more") }.not_to change { holdings }
+        expect_refused("One lot can hold at most 9,999 copies.")
+      end
+
+      it "takes a proxy first, of two proxy lines the later (AC-3.3)", :aggregate_failures do
+        own("main")
+        older = proxy_in("main")
+        proxy_in("main", finish: "foil")
+
+        press("main", "fewer")
+
+        expect(response).to redirect_to(deck_build_path(deck, zone: "main", anchor: row_id("main")))
+        expect(Deck::Proxy.all).to eq([ older ])
+        expect(lots_in(deck.zone("main"))).to eq([ [ nil, nil, nil, 1 ] ])
+        follow_redirect!
+        expect(last_action).to eq("Removed 1 proxy of Evolution Sage.")
+      end
+
+      it "then takes an owned copy of the later lot to the cuts place (AC-3.3)", :aggregate_failures do
+        choose(box)
+        first = own("main", quantity: 2, finish: "nonfoil")
+        later = own("main", finish: "foil")
+
+        press("main", "fewer")
+
+        expect(later.reload.location_id).to eq(box.id)
+        expect(first.reload.quantity).to eq(2)
+        follow_redirect!
+        expect(last_action).to eq("Took 1 Evolution Sage out to Bulk box 2.")
+      end
+
+      it "takes the row away with its last copy, owned or proxy (AC-3.4)", :aggregate_failures do
+        deck.update!(format: "casual")
+        own("main")
+
+        press("main", "fewer")
+
+        expect(response).to redirect_to(deck_build_path(deck, zone: "main", anchor: zone_anchor("main")))
+        follow_redirect!
+        expect(html.at_css("##{row_id('main')}")).to be_nil
+        expect(last_action).to eq("Took 1 Evolution Sage out to no location.")
+
+        proxy_in("main")
+        press("main", "fewer")
+
+        expect(Deck::Proxy.count).to eq(0)
+      end
+
+      it "takes out a copy whose finish is no longer offered, as it is (AC-2.14)" do
+        lot = own("main")
+        lot.update_columns(finish: "glossy", lot_key: Lot.key_for("glossy", nil, nil, lot.location_id))
+
+        press("main", "fewer")
+
+        expect(account.lots.sole).to have_attributes(location_id: nil, finish: "glossy")
+      end
+
+      it "adds once when a + is sent twice (AC-5.1)", :aggregate_failures do
+        own("main")
+        create(:lot, account:, entry: sage, quantity: 3)
+        form = drawn("#{row_id('main')}-more")
+
+        send_form(form)
+        expect { send_form(form) }.not_to change { holdings }
+
+        expect_refused(changed)
+      end
+
+      it "refuses a − after the cuts place changed, but still adds (AC-5.2)", :aggregate_failures do
+        own("main")
+        create(:lot, account:, entry: sage)
+        fewer = drawn("#{row_id('main')}-fewer")
+        more = drawn("#{row_id('main')}-more")
+        choose(box)
+
+        expect { send_form(fewer) }.not_to change { holdings }
+        expect_refused(Deck::Build::Action::CUTS_CHANGED)
+
+        send_form(more)
+        expect(lots_in(deck.zone("main"))).to eq([ [ nil, nil, nil, 2 ] ])
+      end
+    end
+
     describe "a repeat or a stale page" do
       it "acts once when the same Cut is sent twice (AC-5.1)", :aggregate_failures do
         choose(box)
@@ -405,6 +615,7 @@ RSpec.describe "Deck build actions", type: :request do
             entry = printing("Card #{size} #{n}")
             own("main", entry, quantity: 2, of: made)
             proxy_in("main", entry, of: made)
+            create(:lot, account:, entry:, quantity: 2)
           end
           choose(box, of: made)
         end
@@ -412,7 +623,7 @@ RSpec.describe "Deck build actions", type: :request do
 
       def last_entry(made) = Catalog::Entry.find(Deck::Proxy.where(location_id: made.zone("main").id).maximum(:catalog_entry_id))
 
-      %w[cut move-considering].each do |button|
+      %w[cut move-considering more fewer].each do |button|
         it "runs the same number of statements on a small and a large deck, for #{button}", :aggregate_failures do
           decks = [ 2, 20 ].map { deck_of_rows(it) }
 
@@ -458,9 +669,12 @@ RSpec.describe "Deck build actions", type: :request do
   it "sends a visitor to sign in (AC-5.6)", :aggregate_failures do
     own("main")
 
-    [ deck_build_card_cut_path(deck, "main", sage.id), deck_build_card_move_path(deck, "main", sage.id) ].each do |path|
+    [ deck_build_card_cut_path(deck, "main", sage.id), deck_build_card_move_path(deck, "main", sage.id),
+      deck_build_card_copy_path(deck, "main", sage.id) ].each do |path|
       expect { post path }.not_to change { holdings }
       expect(response).to redirect_to(new_session_path)
     end
+    delete deck_build_card_copy_path(deck, "main", sage.id)
+    expect(response).to redirect_to(new_session_path)
   end
 end

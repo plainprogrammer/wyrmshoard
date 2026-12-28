@@ -20,12 +20,7 @@ class Deck::Build::Move < Deck::Build::Action
     end
 
     # Asked of the page's own controls, so that the write takes what the page draws and no other pair of zones.
-    def offered?
-      build = Deck::Build.new(deck, account:)
-      page_zone = build.zones.find { it.id == zone.id }
-      page_row = page_zone.groups.flat_map(&:rows).find { it.entry.id == entry.id }
-      build.control(page_zone, page_row).targets.any? { it.id == @to.id }
-    end
+    def offered? = row_control.targets.any? { it.id == @to.id }
 
     # Into the target's line of that printing and finish, or the line itself moves. Its finish is not judged again: the
     # model judges only a changed one (spec 068).

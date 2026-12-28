@@ -118,6 +118,7 @@ Rails.application.routes.draw do
     scope "zones/:zone/cards/:entry_id", as: :card do
       resource :cut, only: :create
       resource :move, only: :create
+      resource :copy, only: %i[create destroy] # one more and one fewer
     end
   end
 

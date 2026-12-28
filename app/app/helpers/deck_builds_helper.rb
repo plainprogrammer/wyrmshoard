@@ -30,13 +30,7 @@ module DeckBuildsHelper
   # @param control [Deck::Build::Control]
   # @param entry [Catalog::Entry] the row's printing, which the refusal of an unmovable copy names, its set loaded
   # @return [String, nil] nil while nothing disables it
-  def build_reason(control, entry)
-    case control.reason
-    when :limit then limit_words(control.limit)
-    when :no_copy then "No free copy of this printing to add."
-    when :not_saveable then Deck::Addition.unmovable_message(entry)
-    end
-  end
+  def build_reason(control, entry) = control.refusal(entry)
 
   # Where the next copy comes from and the free copies of the printing there (spec 173 AC-3.9).
   #
@@ -77,11 +71,4 @@ module DeckBuildsHelper
   def build_of_target(total, target)
     [ number_with_delimiter(total), ("of #{number_with_delimiter(target)}" if target) ].compact.join(" ")
   end
-
-  private
-    def limit_words(limit)
-      return "At the limit: #{limit.reason}." if limit.reason
-
-      "At the limit of #{number_with_delimiter(limit.count)} #{limit.count == 1 ? 'copy' : 'copies'}."
-    end
 end

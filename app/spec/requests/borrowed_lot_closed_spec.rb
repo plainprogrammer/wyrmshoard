@@ -44,6 +44,8 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "decks/build/cuts_places#update" => "writes no lot",
     "decks/build/cuts#create" => "moves the lots in the deck's zone only, never a loan's",
     "decks/build/moves#create" => "moves the lots in the deck's zone only, never a loan's",
+    "decks/build/copies#create" => "takes free lots only",
+    "decks/build/copies#destroy" => "takes out of the lots in the deck's zone only, never a loan's",
     "decks/selections#create" => "selects the lots in the deck's zones, never a loan's",
     "locations#create" => "writes no lot",
     "locations#update" => "places only: a loan's id is a 404",
@@ -236,6 +238,19 @@ RSpec.describe "A borrowed lot is closed", type: :request do
           expect(response).to have_http_status(:unprocessable_content)
         end
         expect(loan.reload.zone).to eq(deck.zone("main"))
+      end
+
+      it "is left out of build mode's stepper, which takes free lots and the deck's own", :aggregate_failures do
+        deck = create(:deck, account: shared)
+        create(:lot, account: shared, entry: card, location: deck.zone("main"))
+        path = deck_build_card_copy_path(deck, "main", card.id)
+
+        expect_untouched do
+          post path, params: { shown: { owned: "1", borrowed: "0", proxy: "0" }, **drawn_for_household }
+          expect(response).to have_http_status(:unprocessable_content)
+          delete path, params: { shown: { owned: "1", borrowed: "0", proxy: "0", cuts: "" }, **drawn_for_household }
+          expect(response).to have_http_status(:see_other)
+        end
       end
 
       it "is returned by Mark returned" do
