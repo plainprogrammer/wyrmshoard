@@ -138,6 +138,10 @@ RSpec.describe PriceRefreshRun, type: :model do
 
       expect(current).to be_nil
       expect(current(languages: "en,ja")).to eq(later)
+
+      newer = file_run("finished", version: "v2", languages: "en,ja")
+
+      expect([ current(languages: "en,ja"), current(version: "v2", languages: "en,ja") ]).to eq([ nil, newer ])
     end
 
     it "gives nothing once a later run failed with a file date, interrupted or not (#632)", :aggregate_failures do

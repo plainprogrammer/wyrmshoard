@@ -53,8 +53,8 @@ class PriceRefreshRun < PricesRecord
   # could have written them, when it finished and read exactly these. Those runs are the finished ones and the failed ones
   # that had the file's date (`run_on` is stored before anything is written, so one without it wrote nothing; a run closed
   # as interrupted is a failed one); skipped and running runs are passed over. An earlier matching run doesn't count: a
-  # later one may have read other languages, which is what `.latest_finished` then dates prices by, or written part of
-  # another file (#632). By `id`, as `.latest_finished`. One statement on each call.
+  # later one may have read other languages, which then decide what `Prices::Reader` shows, or written part of another
+  # file (#632). By `id`, as `.latest_finished`. One statement on each call.
   #
   # @param source [PriceSource]
   # @param version [String] the catalog source's version
