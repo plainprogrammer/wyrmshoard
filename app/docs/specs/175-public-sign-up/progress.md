@@ -19,3 +19,6 @@ Ruling: T3 starts on the merged limits branch, ahead of its merge into main, wit
 Task T3: complete — commits 7f354a5d..e4afe498 — tests: 16 new and 70 reset examples, 0 failures (implementer's run)
 Task T4: complete — commits e4afe498..5bb12a1d — tests: 39 new and 692 related examples, 0 failures (implementer's run)
 Ruling: the keyed digest is a shared KeyedDigest concern, in a refactor commit of its own — the coordinator's ruling of 2026-12-27 — one more file
+Task T5: complete — commits 50ebb71b..346dec4e — tests: 178 related examples with the system spec, 0 failures (implementer's run)
+Task T8: complete — commits 346dec4e..9f2062ab — tests: 190 upgrade-script examples and the logging spec, 0 failures (implementer's run)
+Task T9: complete — commits 9f2062ab..be2771a7 — tests: old-name check passes, statements read against the code
