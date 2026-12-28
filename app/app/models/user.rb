@@ -231,7 +231,11 @@ class User < ApplicationRecord
     # nothing (spec 123 decision 11). `Household` refuses to go while it holds an account, so a collection with something
     # in it keeps both.
     def remove_an_empty_household
-      return if @leaving_household.nil? || @leaving_household.memberships.exists?
+      return if @leaving_household.nil?
+
+      # The deleted user's account went with them, so a household that stays counts again (spec 174 decision 6).
+      Household::EntryCount.forget!(@leaving_household.id)
+      return if @leaving_household.memberships.exists?
 
       shared = @leaving_household.shared_account
       shared.destroy! if shared && !shared.holds_something?

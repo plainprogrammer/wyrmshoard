@@ -138,8 +138,9 @@ class Household < ApplicationRecord
 
   # Puts a user and their account into this household, replacing the membership they have: the one place a membership is
   # replaced, for a join (`Household::Joining`) and a departure (`Household::Leaving`) alike. Writes the membership and the
-  # account's household, and nothing else; the caller holds the transaction and has decided that the move is allowed. The
-  # household left is not destroyed, and the user's `membership` association holds the new row.
+  # account's household, and in hosted mode forgets both households' stored counts (spec 174 decision 6); the caller holds
+  # the transaction and has decided that the move is allowed. The household left is not destroyed, and the user's
+  # `membership` association holds the new row.
   #
   # @param user [User] a user with a membership and an account
   # @param role [Symbol] `:manager` or `:member`
@@ -151,6 +152,7 @@ class Household < ApplicationRecord
     membership.delete # without callbacks: a membership refuses to be destroyed on its own
     Membership.create!(household: self, user:, role:)
     user.account.reload.update!(household: self)
+    EntryCount.forget!(left.id, id) # an account moved from one to the other
     left
   end
 

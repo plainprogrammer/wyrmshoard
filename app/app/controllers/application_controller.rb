@@ -2,6 +2,7 @@ class ApplicationController < ActionController::Base
   include FirstRun
   include Authentication
   include DrawnForCollection # after Authentication: it asks who is signed in (spec 123 decision 7)
+  include KeepsEntryCount
   include CardContext
   include HouseholdRemovalNotice
   include WorkingCollectionNotice
