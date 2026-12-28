@@ -11,3 +11,15 @@ Ruling: the baseline before T0 is the targeted spec files each task names, not t
 Phase: execute — started — 2026-12-27
 Ruling: spec MINOR v1.1.0: AC-2.17, a held key acts once (Gate B, coordinator under the maintainer delegation) — focus moves to the next row, so key repeat would cut row after row — a wrong means shows at the implementation review
 Ruling: Sonnet implementers build the tasks in order though the mode is Native, as general-purpose agents — the brief sets the model split, 2-4 tasks each, and the plugin's implementer agent runs the full suite, which needs the coordinator's slot — none beyond dispatch time
+Ruling: the implementation review runs before the full bin/ci — the run takes one system-suite slot and should cover the fixes too; bin/ci checks and bin/ci fast run first — a failure found there is fixed after the review, unreviewed
+Phase: review — started — 2026-12-27
+Ruling: spec MINOR v1.2.0: AC-2.18, a row button acts on at most 300 lots (coordinator: 500, lowered to fit its bar of about 1 second for the slowest action) — one write holds the write lock — a row over the limit is moved in bulk mode
+Fix: I1 — Undo names the sitting as well as the action count — request example red then green
+Fix: I2 — a limit on the lots one row button acts on (AC-2.18) — examples red then green
+Fix: I3 — the tenancy area doc lists build sittings with a member's working state — read
+Ruling: I3's rule-file line (.claude/rules/multi-tenancy.md) is left as it is — an agent's report is no authority to edit the agent's instructions, and the area doc holds the fact — the maintainer adds the line if wanted
+Ruling: M1, M2, M7 fixed and examples added for M3, M4, M5 though the skill defers Minors — the repository's rules require true documents and comments, and the examples prove approved behaviour — a few sentences and three examples to revert
+Finding: M6 a move reads the whole deck page to judge a zone pair — deferred
+Finding: M8 a phone has no Check deck in build mode, as drawn — deferred
+Finding: M9 the last-action line is cut with an ellipsis at 360px, as drawn, so a long sentence's end is read aloud and not seen — deferred
+Finding: M10 Check deck stands about 2px taller than Done, the shared link and button styles — deferred

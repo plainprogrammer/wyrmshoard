@@ -217,6 +217,18 @@ RSpec.describe "Deck build Undo", type: :request do
       end
     end
 
+    it "returns a copy that \"One more\" took from no location (AC-4.2)", :aggregate_failures do
+      own("main")
+      create(:lot, account:, entry: sage, quantity: 2)
+      before = holdings
+      press("main", "more")
+
+      undo
+
+      expect(response).to have_http_status(:see_other)
+      expect(holdings).to eq(before)
+    end
+
     it "sends a copy to no location when the place it came from is gone (AC-4.6)", :aggregate_failures do
       own("main")
       create(:lot, account:, entry: sage, location: box)
@@ -287,6 +299,18 @@ RSpec.describe "Deck build Undo", type: :request do
       press("sideboard", "cut")
       form = drawn("build-undo")
       deck.zone("sideboard").destroy!
+
+      expect { send_form(form) }.not_to change { holdings }
+
+      expect_refused(changed)
+    end
+
+    it "can't undo into a zone a change of format dropped (AC-4.8)", :aggregate_failures do
+      own("sideboard")
+      press("sideboard", "cut")
+      form = drawn("build-undo")
+      patch deck_format_path(deck), params: { deck: { format: "mtg/commander" }, kind: "personal" }
+      expect(deck.reload.zones.map(&:zone)).not_to include("sideboard")
 
       expect { send_form(form) }.not_to change { holdings }
 

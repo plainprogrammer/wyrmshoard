@@ -106,7 +106,8 @@ class Deck::Build
     end
   end
 
-  # What the controls of one row do, judged on what this object read. No statement runs after the first row's.
+  # What the controls of one row do, judged on what this object read. The free copies and their finishes are each read once,
+  # by the first row that needs them, so it adds at most two reads for a page, however many rows.
   #
   # @param zone [Deck::Page::Zone] a zone of {#zones}
   # @param row [Deck::Page::Row] a row of that zone
