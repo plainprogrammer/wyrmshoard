@@ -16,6 +16,9 @@ RSpec.describe EmailConfirmation::Sweep, :hosted, :password_reset, type: :model 
     "a wish" => ->(user) { create(:wish, account: user.account) },
     "a place" => ->(user) { create(:location, account: user.account) },
     "a deck with no cards" => ->(user) { create(:deck, account: user.account) },
+    "a deck being built" => lambda { |user|
+      Deck::BuildSitting.start!(account: user.account, user:, deck: create(:deck, account: user.account))
+    },
     "a deck proxy" => ->(user) { create(:deck_proxy, zone: create(:deck, account: user.account).zone("main")) },
     "a stored import upload" => lambda { |user|
       ImportUpload.store!(account: user.account, bytes: "{}", plan: ImportHelpers::FakePlan.new("fp"))
@@ -38,6 +41,14 @@ RSpec.describe EmailConfirmation::Sweep, :hosted, :password_reset, type: :model 
 
       expect([ User.exists?(user.id), Account.exists?(account.id), Household.exists?(household.id) ]).to eq([ false, false, false ])
       expect(build(:user, email_address: user.email_address)).to be_valid
+    end
+
+    it "deletes one whose household was recounted, and the stored count with it", :aggregate_failures do
+      household = waiting.membership.household
+      Household::EntryCount.recount_all!
+
+      expect { expect(described_class.call).to eq(1) }.to change { Household.where(id: household.id).pluck(:entry_count) }
+        .from([ 0 ]).to([])
     end
 
     it "deletes one made exactly 7 days ago and keeps one a minute younger", :aggregate_failures do

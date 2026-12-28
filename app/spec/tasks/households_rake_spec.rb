@@ -21,4 +21,14 @@ RSpec.describe "households rake tasks", type: :task do # rubocop:disable RSpec/D
     expect(Household.order(:id).pluck(:entry_count)).to eq([ 3, 2 ])
     expect(rows).to eq(before)
   end
+
+  # Spec 175: an account that waits to be confirmed has a household like any other.
+  it "counts the household of an account that still waits, and leaves it waiting", :aggregate_failures do
+    user = create(:user, :unconfirmed)
+
+    expect { Rake::Task["households:recount"].invoke }.to output("Recounted 1 households.\n").to_stdout
+
+    expect(user.membership.household.reload.entry_count).to eq(0)
+    expect(user.reload).to be_unconfirmed
+  end
 end
