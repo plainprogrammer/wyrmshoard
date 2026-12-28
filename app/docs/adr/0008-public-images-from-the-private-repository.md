@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-07)
+Accepted (2026-10-07). The repository has since become public (recorded 2026-12-27; it was public by 2026-11-03, spec 036), so "private" below describes the time of the decision. Attestations, which Consequences says to revisit then, are not built and not yet ruled on.
 
 **Date:** 2026-10-07
 **Feature:** 012-ghcr-registry-publishing

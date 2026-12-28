@@ -2,7 +2,8 @@
 <%# One card's panel (spec 088 decisions 3, 5, 10): the band it makes the pane show, the details block and one add per finish. Hidden
     unless it is the centred card's. In a possible-cards row it also offers "All printings", which navigates the frame. With a
     sitting's language (spec 163 decisions 6, 7) the details line carries the printing's code, a printed name in another language
-    is marked with its `lang`, and a possible card says its notes. %>
+    is marked with its `lang`, and a possible card says its notes. A printing that can't be added says why and offers no add
+    (#623). %>
 <% entry = item.entry %>
 <% name_lang = (Scanner::Languages.of(entry.collectible_type).tag(entry.language) if selection.language && entry.display_name != entry.name) %>
 <%= tag.div class: "c-scanpane__card", hidden: index != selection.current, data: { selection_target: "panel" } do %>
@@ -20,9 +21,11 @@
               data: { turbo_frame: "scanner_selection", failure_message: "The card's printings couldn't be loaded. Tap “All printings” again.", action: "scanner-reading#remember" } %>
       <% end %>
     </p>
-    <% item.notes.each do |note| %>
+    <% item.sentences.each do |note| %>
       <p class="c-scanpane__note"><%= render "icons/alert" %><span><%= note %></span></p>
     <% end %>
   </div>
-  <div class="c-scanpane__adds"><%= render "scanners/add_buttons", printing: entry, key: selection.key, finish_hint: selection.finish_hint, rank: item.rank || "other" %></div>
+  <% if item.addable? %>
+    <div class="c-scanpane__adds"><%= render "scanners/add_buttons", printing: entry, key: selection.key, finish_hint: selection.finish_hint, rank: item.rank || "other" %></div>
+  <% end %>
 <% end %>
