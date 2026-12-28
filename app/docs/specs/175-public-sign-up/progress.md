@@ -23,3 +23,12 @@ Task T5: complete — commits 50ebb71b..346dec4e — tests: 178 related examples
 Task T8: complete — commits 346dec4e..9f2062ab — tests: 190 upgrade-script examples and the logging spec, 0 failures (implementer's run)
 Task T9: complete — commits 9f2062ab..be2771a7 — tests: old-name check passes, statements read against the code
 Ruling: spec MINOR v1.3.0: an address made or changed is ASCII — from the implementation review, the maintainer's ruling of 2026-12-27 — existing accounts are untouched
+Phase: review — started — 2026-12-27
+Fix: I1 — a field that isn't text counts as blank — new example, failing before and passing after
+Fix: M1 — a closed sign-up is answered alike — two examples, failing before and passing after
+Fix: M2 — the area doc follows the code — read
+Fix: M3 — the operator texts name sign-up — read
+Fix: M4 — comments — read
+Fix: M5 — a wider session guard — fast suite 7,918 examples, 0 failures
+Fix: M6 — ASCII addresses, with a message saying what to type — 410 related examples, 0 failures
+Phase: review — complete — 2026-12-27
