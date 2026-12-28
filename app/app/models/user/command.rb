@@ -10,6 +10,7 @@ class User::Command
         InstanceSetting.current.update!(sign_up_open: false) if first_run
       end
       user.password = password
+      user.unconfirmed_since = nil # the operator vouches for the address (spec 175 decision 12)
       user.save!
       user.end_sessions! unless created
       [ user, created ]

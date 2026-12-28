@@ -12,8 +12,9 @@ class SessionsController < ApplicationController
 
   def create
     user = User.authenticate_by(email_address: params[:email_address].to_s, password: params[:password].to_s)
-    # A password changed since it was checked makes no session, and is answered as a wrong one (#561).
-    if user && start_new_session_for(user)
+    # A password changed since it was checked makes no session, and is answered as a wrong one (#561). So is a waiting
+    # account (spec 175 decision 2), asked first so that it runs no statement a wrong password doesn't.
+    if user && !user.held_back? && start_new_session_for(user)
       redirect_to after_authentication_url, status: :see_other
     else
       render_new("Email or password is incorrect.", :unprocessable_content)
@@ -26,8 +27,11 @@ class SessionsController < ApplicationController
   end
 
   private
+    # The way every failed sign-in is answered. While confirmation is on each says how to get the link again, whatever
+    # refused it, so the words tell no address from another (spec 175 decision 2).
     def render_new(message, status)
       flash.now[:alert] = message
+      @confirmation_help = EmailConfirmation.on?
       render :new, status:
     end
 end

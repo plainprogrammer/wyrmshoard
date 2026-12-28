@@ -33,9 +33,21 @@ module Authentication
         cookies.delete(:session_id)
         nil
       else
-        record_use_of(session) if session
+        if session
+          confirm_user_of(session)
+          record_use_of(session)
+        end
         session
       end
+    end
+
+    # A session of a waiting user was made by an older image, which knows nothing of waiting: an account that is used is
+    # confirmed (spec 175 decision 13), in either mode. No query for a confirmed user.
+    def confirm_user_of(session)
+      session.user.confirm!
+    rescue ActiveRecord::StatementTimeout, SQLite3::BusyException => error
+      # The page works without it, and the next request tries again.
+      Rails.logger.warn "user not confirmed: #{error.class}"
     end
 
     # At most one write a day per session (decision 2); the cookie's new date goes out in the same response (decision 7).
@@ -64,10 +76,13 @@ module Authentication
 
     # Signs +user+ in: the session and its cookie. Nil, with neither, when {User#start_session} refuses.
     def start_new_session_for(user)
-      user.start_session&.tap do |new_session|
-        Current.session = new_session
-        set_session_cookie(new_session)
-      end
+      user.start_session&.tap { adopt_session(it) }
+    end
+
+    # Signs this browser in with a session already made, by a caller that made it inside a write of its own.
+    def adopt_session(new_session)
+      Current.session = new_session
+      set_session_cookie(new_session)
     end
 
     def terminate_session

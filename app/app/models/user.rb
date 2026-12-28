@@ -71,6 +71,12 @@ class User < ApplicationRecord
   # @return [Boolean]
   def unconfirmed? = unconfirmed_since.present?
 
+  # Whether this account may not be signed in to: still waiting while confirmation is on (spec 175 decision 2). Reads this
+  # object only, so sign-in asks it of the user it has just authenticated at no cost.
+  #
+  # @return [Boolean]
+  def held_back? = unconfirmed? && EmailConfirmation.on?
+
   # Marks a waiting user's address as confirmed. One conditional statement that skips the model on purpose: a user who
   # fails another validation must still be able to sign in (spec 175 decision 13). Writes nothing for a confirmed user, so
   # calling it twice is safe, and safe inside a transaction. Leaves this object confirmed and not dirty.
@@ -91,13 +97,25 @@ class User < ApplicationRecord
   # transaction, which SQLite opens IMMEDIATE, reads the stored digest again, past the query cache, and inserts, so no
   # password change can commit between the two. A change that commits later ends this session with the others.
   #
+  # A waiting user gets none while confirmation is on, and is confirmed by the write that makes their session while it is
+  # off, so an account that is used is never waiting (spec 175 decisions 2 and 13). The mark is read with the digest, so
+  # an object loaded before a confirmation gets its session. Every session of the app is made here.
+  #
   # Call it on the object whose password was checked or set; a reloaded one would pass with a password nobody checked.
   #
   # @return [Session, nil] nil when it made none
   # @see file:tenancy-and-accounts.md
   def start_session
     transaction do
-      sessions.create! if User.uncached { User.where(id:).pick(:password_digest) } == password_digest
+      digest, waiting = User.uncached { User.where(id:).pick(:password_digest, :unconfirmed_since) }
+      next unless digest == password_digest
+
+      if waiting
+        next if EmailConfirmation.on?
+
+        confirm!
+      end
+      sessions.create!
     end
   end
 

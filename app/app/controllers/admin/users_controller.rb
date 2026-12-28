@@ -36,6 +36,9 @@ class Admin::UsersController < ApplicationController
     attributes = attributes.except(:password) if attributes[:password].blank?
     @user.assign_attributes(attributes)
     assign_admin
+    # The admin vouches when they set a password or the user is an admin, so no admin is ever waiting (spec 175 decision
+    # 12). Any other edit confirms nothing.
+    @user.unconfirmed_since = nil if attributes.key?(:password) || @user.admin?
     # One write, so a new password is never stored while the sessions it should end stay alive (#571), and the loans a
     # renamed user holds are renamed with them (spec 142 decision 10). Assigning it above made its hash, so none of that time
     # is spent holding the database's write lock.
