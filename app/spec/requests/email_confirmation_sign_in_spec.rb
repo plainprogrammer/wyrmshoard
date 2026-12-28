@@ -58,7 +58,8 @@ RSpec.describe "Sign-in and waiting accounts", type: :request do
         "a wrong password" => -> { sign_in(password: "wrong password!") },
         "an unknown address" => -> { sign_in(email: "nobody@example.test") },
         "a waiting account" => -> { sign_in },
-        "the eleventh attempt" => -> { 11.times { sign_in(email: "bo@example.test") } }
+        "the eleventh attempt" => -> { 11.times { sign_in(email: "bo@example.test") } },
+        "past the client's cap" => -> { ClientCap::CLIENT_CAP.times { sign_in(email: "p#{it}@example.test") } }
       }
 
       attempts.each do |what, attempt|
@@ -120,7 +121,9 @@ RSpec.describe "Sign-in and waiting accounts", type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(Rails.logger).to have_received(:warn).with("user not confirmed: #{error}")
-        expect(User.find_by(id: user.id)).to be_unconfirmed
+        # `find_by` asks `where` too, the first time a process runs it, so the stub goes before the row is read.
+        allow(User).to receive(:where).and_call_original
+        expect(stored).to be_unconfirmed
       end
     end
   end
