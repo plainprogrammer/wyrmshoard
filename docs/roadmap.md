@@ -54,7 +54,7 @@ The design system's "where is it" ([docs/design-system/README.md](../app/docs/de
 The deck builder follows on the [2.0 milestone](https://github.com/plainprogrammer/Collector/milestone/2) (maintainer, 2026-11-12; [design](../app/docs/superpowers/specs/2026-11-12-deck-builder-design.md)), design system before features. It rewrites #260 as build mode. Build mode and its views need no data change; planned cards raise the export format again, after the version 5 that [#490](https://github.com/plainprogrammer/wyrmshoard/issues/490) takes.
 
 - [#347](https://github.com/plainprogrammer/wyrmshoard/issues/347) Design system: the deck builder. **Done 2026-12-27:** [spec 164](../app/docs/specs/164-deck-builder-design-system/spec.md), [PR #626](https://github.com/plainprogrammer/wyrmshoard/pull/626).
-- [#260](https://github.com/plainprogrammer/Collector/issues/260) Build mode: whittle a deck on its page (after #347).
+- [#260](https://github.com/plainprogrammer/wyrmshoard/issues/260) Build mode: whittle a deck on its page (after #347). **Done 2026-12-27:** [spec 173](../app/docs/specs/173-deck-build-mode/spec.md), [PR #641](https://github.com/plainprogrammer/wyrmshoard/pull/641).
 - [#350](https://github.com/plainprogrammer/Collector/issues/350) Find a card in build mode (after #260).
 - [#351](https://github.com/plainprogrammer/Collector/issues/351) Build mode: the cards view (after #260).
 - [#352](https://github.com/plainprogrammer/Collector/issues/352) Build mode: one card at a time (after #351).
@@ -143,9 +143,9 @@ Runs beside the main line, after #380 (rulings 42 and 45; the same [design](../a
 - [#391](https://github.com/plainprogrammer/Collector/issues/391) Ask Scryfall in writing about the free plan's cap. Not code.
 - [#392](https://github.com/plainprogrammer/wyrmshoard/issues/392) Hosted mode: one operator setting. **Done 2026-12-23:** [spec 102](../app/docs/specs/102-hosted-mode-setting/spec.md), [PR #533](https://github.com/plainprogrammer/wyrmshoard/pull/533).
 - [#393](https://github.com/plainprogrammer/wyrmshoard/issues/393) A household has a plan (after #392 and #380). **Done 2026-12-26:** [spec 162](../app/docs/specs/162-household-plan/spec.md), [PR #622](https://github.com/plainprogrammer/wyrmshoard/pull/622).
-- [#394](https://github.com/plainprogrammer/Collector/issues/394) A plan's limits are enforced (after #393).
+- [#394](https://github.com/plainprogrammer/wyrmshoard/issues/394) A plan's limits are enforced (after #393). **Done 2026-12-27:** [spec 174](../app/docs/specs/174-enforce-plan-limits/spec.md), [PR #642](https://github.com/plainprogrammer/wyrmshoard/pull/642).
 - [#395](https://github.com/plainprogrammer/wyrmshoard/issues/395) Reset a password by email. The first email the app sends. **Done 2026-12-25:** [spec 126](../app/docs/specs/126-reset-password-by-email/spec.md), [PR #566](https://github.com/plainprogrammer/wyrmshoard/pull/566).
-- [#396](https://github.com/plainprogrammer/Collector/issues/396) Public sign-up that resists abuse (after #395).
+- [#396](https://github.com/plainprogrammer/wyrmshoard/issues/396) Public sign-up that resists abuse (after #395). **Done 2026-12-27:** [spec 175](../app/docs/specs/175-public-sign-up/spec.md), [PR #643](https://github.com/plainprogrammer/wyrmshoard/pull/643).
 - [#397](https://github.com/plainprogrammer/Collector/issues/397) Pay for a plan, manage it and cancel it (after #394 and #395). Not offered at a hosted instance before #390 closes (ruling 46).
 - [#398](https://github.com/plainprogrammer/Collector/issues/398) What a household keeps after a downgrade (after #397).
 - [#399](https://github.com/plainprogrammer/Collector/issues/399) Off-host backups for a hosted instance, with a restore drill (after #392).
