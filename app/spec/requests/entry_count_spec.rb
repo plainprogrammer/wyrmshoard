@@ -64,6 +64,24 @@ RSpec.describe "A household's stored count", type: :request do
       expect_count(3)
     end
 
+    # A join or a departure that commits between the request loading its session and its add: the account is in another
+    # household by the time the count is brought up to date.
+    it "counts the household the account is in once the write is done", :aggregate_failures do
+      entry = printing("1")
+      elsewhere = Household.create!(name: "Elsewhere")
+      moved = false
+      move = lambda do |*, payload|
+        next if moved || !payload[:sql].start_with?('INSERT INTO "lots"')
+
+        moved = true
+        Account.where(id: account.id).update_all(household_id: elsewhere.id)
+      end
+
+      ActiveSupport::Notifications.subscribed(move, "sql.active_record") { quick_add(entry) }
+
+      expect([ moved, response.status, Household.where(id: elsewhere.id).pick(:entry_count) ]).to eq([ true, 303, 1 ])
+    end
+
     it "forgets the count of an unlimited household after its write", :aggregate_failures do
       Household.where(id: account.household_id).update_all(plan_key: "family", entry_count: 9)
 

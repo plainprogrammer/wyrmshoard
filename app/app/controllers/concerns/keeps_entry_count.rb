@@ -18,6 +18,8 @@ module KeepsEntryCount
       return if request.get? || request.head?
       return unless Hosted.on? && acts_on_collection? && Current.session && Current.account
 
-      Household::EntryCount.refresh!(Current.account.household_id)
+      # Found by the account's id as the count is read: the one loaded with the session predates a join or a departure that
+      # committed during the request.
+      Household::EntryCount.refresh!(Account.where(id: Current.account.id).select(:household_id))
     end
 end

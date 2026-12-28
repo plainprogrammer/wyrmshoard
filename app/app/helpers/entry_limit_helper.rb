@@ -1,6 +1,7 @@
 # The sentences said of a plan's printing limit (spec 174 Stories 1 to 3): the banner of a household past it, and what is
-# said when it refuses something. Each names a household's count and the plan's ceiling, of "you" while households don't show for the member and of "the household" while
-# they do (decision 14). None offers anything for sale or names a price or a paid plan (decision 2).
+# said when it refuses something. Each names a household's count and the plan's ceiling. It speaks of "you" while
+# households don't show for the member, and of "the household" while they do (decision 14). None offers anything for sale
+# or names a price or a paid plan (decision 2).
 #
 # @see file:tenancy-and-accounts.md
 module EntryLimitHelper

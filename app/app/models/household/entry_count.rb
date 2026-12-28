@@ -63,7 +63,7 @@ class Household
     # differs, forgotten for any other. Ask `Hosted.on?` before calling it. One read, and at most one write. A database
     # error is logged and swallowed, so that a write already committed is never answered as a failure.
     #
-    # @param household_id [Integer]
+    # @param household_id [Integer, ActiveRecord::Relation] as {.lots_of} takes it
     # @return [void]
     def self.refresh!(household_id)
       limited = Household::Plan::ALL.select { it.limits.entries }.map(&:key)

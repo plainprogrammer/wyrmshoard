@@ -55,6 +55,8 @@ class Wish::GotIt
   #   the errors on {#form}; or `:no_printing`, an any-printing wish with no printing named
   # @raise [ActiveRecord::RecordNotFound] when the wish has been removed, or the address names a printing that isn't a choice
   # @raise [ActiveRecord::InvalidForeignKey] when the location has been removed since it was found
+  # @raise [Household::EntryLimit::Reached] when the printing is new to a household at its plan's ceiling; the whole
+  #   transaction rolls back
   def save
     Wish.transaction(requires_new: true) do
       @wish.lock!

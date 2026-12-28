@@ -64,6 +64,17 @@ RSpec.describe Household::EntryCount, type: :model do
       expect(write_statements_to("households") { expect(described_class.standing(id).count).to eq(9) }).to be_empty
     end
 
+    it "leaves a count stored between its read and its own store", :aggregate_failures do
+      fill_printings(account, 3)
+      meanwhile = lambda do |*, payload|
+        keep(9) if payload[:sql].start_with?('SELECT "households"."plan_key", "households"."entry_count"')
+      end
+
+      standing = ActiveSupport::Notifications.subscribed(meanwhile, "sql.active_record") { described_class.standing(id) }
+
+      expect([ standing.count, stored ]).to eq([ 9, 9 ])
+    end
+
     it "gives no standing to a plan without a limit or a household that is gone, and writes nothing", :aggregate_failures do
       fill_printings(account, 3)
       Household.where(id:).update_all(plan_key: "family")

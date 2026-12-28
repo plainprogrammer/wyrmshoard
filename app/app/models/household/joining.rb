@@ -47,8 +47,8 @@ class Household
 
     # Joins, in one transaction (IMMEDIATE on SQLite, so writes are serialized) that reads its own preconditions: of two
     # joins with one code one succeeds, a household can't gain a member past its plan's limit, and it can't gain a member,
-    # or its collection a card, between the check and the move. The reads pass the query cache, which a request has on and which would answer a repeated read from
-    # before another process's commit.
+    # or its collection a card, between the check and the move. The reads pass the query cache, which a request has on and
+    # which would answer a repeated read from before another process's commit.
     #
     # The joiner's account changes its `household_id` and `updated_at` only; the `users` row and their own collection are
     # not written (spec 120 decision 9). Beside that, the inviting household gets a household collection when it has none,

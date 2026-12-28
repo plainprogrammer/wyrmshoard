@@ -10,8 +10,9 @@ class Households::InvitationsController < ApplicationController
   # is refused, live code or not (spec 174 decision 12); that the household takes no one is the join's to hold, inside its
   # write.
   def create
-    household = Current.user.membership.household
-    if household.full?
+    # The mode first: with hosted mode off the household is read only inside the write below.
+    household = Current.user.membership.household if Hosted.on?
+    if household&.full?
       return redirect_to household_path, alert: helpers.full_household_sentence(household.plan), status: :see_other
     end
 

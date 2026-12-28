@@ -17,3 +17,10 @@ Task T5: complete — commits a3613470..a3613470 — tests: same run, 0 failures
 Task T6: complete — commits 6e05bca3..6e05bca3 — tests: targeted specs, 783 examples, 1 failure fixed in 3759f106; 211 more, 0 failures (implementer's run)
 Task T7: complete — commits dfca22d3..3759f106 — tests: same run
 Task T8: complete — commits 696d7148..696d7148 — tests: same run; query budget 7 examples, 0 failures
+Phase: review — started — 2026-12-27
+Ruling: The review's Minor findings M1 to M4 are fixed in the same pass, not deferred as the skill says — M1 and M3 are real gaps in this branch's own unmerged code and M2 breaks the project's comment rule — a few lines of extra change the one review did not re-read
+Fix: I1 — the household is read for a new code only when hosted — new example failed with 2 reads, passes with 1
+Fix: M1 — the recount finds the household by account id — new example failed with nil, passes
+Fix: M3 — an example stores a count between the read and the store — fails with the condition removed, passes
+Fix: M2 — @raise for the plan's refusal on NumberEntry.add!, Wish::GotIt#save and Deck::Proxy::AddCopy#save — comment ratchet and specs pass
+Fix: M4 — comments rewrapped — 509 examples, 0 failures

@@ -6,10 +6,10 @@ module ShowsHousehold
   private
     # Reads what the page shows: a fixed number of queries, however many members or cards. The live invitation is read only
     # for a manager, so a plain member's page never holds the code (decision 6). The manager of a full household is shown
-    # its plan in place of the create button (spec 174 decision 12), judged on the members already read. A household is named, with its members and
-    # what its collection holds, once it has two or more members or households show (spec 123 decision 10). Who is shown
-    # the Leave section is `Household::Leaving`'s to say: everyone but a person alone, the only manager included, whose
-    # link leads to the refusal that says what to do first (spec 130 decision 6).
+    # its plan in place of the create button (spec 174 decision 12), judged on the members already read. A household is
+    # named, with its members and what its collection holds, once it has two or more members or households show (spec 123
+    # decision 10). Who is shown the Leave section is `Household::Leaving`'s to say: everyone but a person alone, the only
+    # manager included, whose link leads to the refusal that says what to do first (spec 130 decision 6).
     def load_household_page
       @membership = Current.user.membership
       @household = @membership.household

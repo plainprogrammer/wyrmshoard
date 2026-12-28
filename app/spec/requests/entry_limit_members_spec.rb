@@ -200,6 +200,17 @@ RSpec.describe "A plan's member limit", type: :request do
   end
 
   context "with hosted mode off", hosted: false do
+    it "reads the household for a new code only inside the write that makes it", :aggregate_failures do # AC-6.3
+      sign_in_as(ada)
+      reads = []
+      subscriber = ->(*, payload) { reads << payload[:sql] if !payload[:cached] && payload[:sql].match?(/\ASELECT.*FROM "households"/) }
+
+      ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { post household_invitation_path }
+
+      expect(flash[:notice]).to eq("Created an invitation code.")
+      expect(reads.size).to eq(1)
+    end
+
     it "joins and draws the household page as before", :aggregate_failures do # AC-6.2
       sign_in_as(ada)
       get household_path
