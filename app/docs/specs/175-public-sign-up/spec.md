@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-27; rulings P1 and P2 ruled by the maintainer, 2026-12-27)
-**Version:** 1.2.0
+**Version:** 1.2.1
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
 **Branch:** `175-public-sign-up`
@@ -60,8 +60,9 @@ theirs. This feature makes a new account prove its address before it can be used
 ## Decisions
 
 1. **Confirmation is a feature of hosted mode, with no setting of its own.** With hosted mode off, sign-up, sign-in,
-   password reset and every page behave as before this spec, and no limit is added. Decision 16 alone holds in every
-   mode.
+   password reset and every page behave as before this spec, and this spec adds no limit. Decision 16 alone holds in
+   every mode. Apart from this spec, in both modes, one client can send the sign-up form 60 times in 3 minutes; past
+   that the page says to try again in a few minutes.
 2. **A waiting account can do nothing but be confirmed** (ruling P1). It has no session: sign-in with its right password is
    answered exactly as a wrong password. So it can't see or change a collection, join, name or invite to a household,
    import or scan, and no page needs to know about it. While confirmation is on, every failed sign-in says, under the
@@ -98,6 +99,8 @@ theirs. This feature makes a new account prove its address before it can be used
    |---|---|---|
    | Sign-ups, per client | 10 in an hour and 20 in 24 hours | 429 |
    | Sign-ups, the whole instance | 200 in an hour | 429 |
+
+   These are beside the cap on every sign-up form one client sends (decision 1), which is checked first.
 
 9. **Limits on the messages** (ruling P2). "Send again" has limits of its own, counted apart from sign-up's:
 
@@ -256,7 +259,7 @@ theirs. This feature makes a new account prove its address before it can be used
 
 - [ ] **AC-5.1** Given hosted mode off and sign-up open When a valid sign-up is submitted Then the user is signed in and
   in their collection with no message queued, a taken address answers "Email is already used", and no sign-up limit
-  applies
+  of this spec applies (the cap of decision 1 does)
 - [ ] **AC-5.2** Given the data of each release the upgrade proof seeds When it is upgraded Then every user is confirmed
   and signs in as before, with hosted mode on and off
 - [ ] **AC-5.3** Given a hosted instance with no user When the first account is made Then it is an admin, confirmed and
@@ -327,7 +330,7 @@ theirs. This feature makes a new account prove its address before it can be used
 - Leave sign-up, sign-in and password reset behaving exactly as they did with hosted mode off, but for decision 16.
 
 **Must not:**
-- Show any trace of confirmation there, or add a limit.
+- Show any trace of confirmation there, or add a limit of this spec's.
 
 ## Design and Contracts
 
@@ -450,3 +453,4 @@ None.
 | 1.0.0 | 2026-12-27 | Initial draft from issue #396, with the read-only Fable review's two rounds applied; approved at Gate A with P1 and P2 ruled |
 | 1.1.0 | 2026-12-27 | From the plan review, ruled the same day: the per-address limit reads an address without its plus tag (decision 9, AC-4.4); decision 16 takes only a plainly written address |
 | 1.2.0 | 2026-12-27 | Ruled by the maintainer: decision 16 holds in every mode, for every sign-up, admin add and change of address and the operator command; existing accounts keep working (AC-5.5, AC-5.6) |
+| 1.2.1 | 2026-12-27 | Wording: the cap per client on the sign-up form, which is apart from this spec, holds in both modes (decisions 1 and 8, AC-5.1) |

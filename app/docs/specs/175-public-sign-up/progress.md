@@ -14,3 +14,5 @@ Task T4b: complete — commits 9d789cd8..d8cbcb1d — tests: 694 related example
 Task T6: complete — commits d8cbcb1d..e4f271ee — tests: 94 examples, 0 failures (implementer's run)
 Task T7: complete — commits e4f271ee..cdd70ef4 — tests: 17 examples after the fix, 0 failures (implementer's run)
 Ruling: the sweep deletes with destroy! and rescues — a false from destroy inside its transaction would commit the callbacks' earlier writes — a logged skip behaves the same
+Ruling: spec PATCH v1.2.1: the cap per client on the sign-up form, apart from this spec, holds in both modes — the coordinator's instruction of 2026-12-27 — wording only
+Ruling: T3 starts on the merged limits branch, ahead of its merge into main, with nothing pushed until then — the coordinator's instruction — the branch is merged again if it changes
