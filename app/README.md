@@ -475,6 +475,11 @@ Each person has their own account and collection. The first account is the admin
 
 A person who forgets their password sets a new one through **Forgot your password?** on the sign-in page, where the instance can send mail and knows its address (see [Email](#email)). On an instance without mail, an admin sets a new password under **Users and sign-up**, or you run the user command.
 
+In 3 minutes, one client can try to sign in 60 times, 10 of them for any one email address, and can send the sign-up form
+60 times; past that the page says to try again in a few minutes. A client is its address (an IPv6 one, its /64). Behind a
+reverse proxy that doesn't have a private address, name it in `WYRMS_HOARD_TRUSTED_PROXIES`, or everyone counts as one
+client.
+
 The user command sets a user's password, or creates an admin if no user has that email. It takes the password from `WYRMS_HOARD_PASSWORD`, or asks for it when run in a terminal, or generates one and prints it once. Setting a password signs that user out everywhere.
 
 ```sh
@@ -532,9 +537,10 @@ bin/rails "catalog:status[mtg]"   # Kamal: bin/kamal catalog-status
   it and the days with no run. It only reads. All three pages are for admins only.
 
 - **Schedule:** in production the catalog refreshes weekly, on Mondays at 03:15 UTC
-  (`config/recurring.yml`). A scheduled run is skipped when the same Scryfall file and
-  language set were already applied (except once, after an upgrade that adds artwork ids); a manual run always applies. Only one refresh per
-  collectible type runs at a time.
+  (`config/recurring.yml`). A scheduled run is skipped when the last refresh that changed the
+  catalog applied the same Scryfall file and language set; after a refresh that failed part way,
+  the next one applies again. After an upgrade that stores something new about a card, it applies
+  once more. A manual run always applies. Only one refresh per collectible type runs at a time.
 - **Languages:** set `WYRMS_HOARD_MTG_LANGUAGES` to a comma-separated, case-insensitive list of
   extra languages (for example `ja,de`). The default is English only, and English is always
   included. Accepted codes: `en es fr de it pt ja ko ru zhs zht he la grc ar sa ph qya`.

@@ -2,7 +2,8 @@ module ScannersHelper
   # The visually hidden tail of a band sentence, naming the centred card so the band's text changes with every swipe and is
   # announced each time (spec 088 decision 8): "Printing 2 of 14: Lightning Bolt, Double Masters 2022, 2X2 · 117." The more item
   # (index past the items) says what it offers instead. With a sitting's language the printing's own language ends the sentence
-  # and a possible card's notes follow it, so that they are announced with the card (spec 163 decisions 6, 7).
+  # and a possible card's notes follow it, so that they are announced with the card (spec 163 decisions 6, 7), as is why a
+  # printing has no add (#623).
   #
   # @param selection [Scanner::Selection]
   # @param index [Integer] the item's place in the row
@@ -15,7 +16,7 @@ module ScannersHelper
     noun = selection.kind == :cards ? "Card" : "Printing"
     language = Scanner::Languages.of(entry.collectible_type).name(entry.language) if selection.language
     named = [ entry.display_name, entry.set.name, set_number(entry), language ].compact.join(", ")
-    [ "#{noun} #{index + 1} of #{selection.total}: #{named}.", *item.notes ].join(" ")
+    [ "#{noun} #{index + 1} of #{selection.total}: #{named}.", *item.sentences ].join(" ")
   end
 
   # "2 of 14 printings", "1 of 3 possible cards": the details block's position (spec 088, design decision 15).

@@ -1,5 +1,3 @@
-require "ipaddr"
-
 # The limits on password reset (spec 126 decision 6), on asking for a link and on setting a password with it, kept where
 # the sign-in limit's are and reset the same way. They are checked in the order they are declared, and one that refuses
 # halts the request, so it counts nothing against a later one. Include it after the gates, so that a request refused by
@@ -13,6 +11,7 @@ require "ipaddr"
 # @see file:tenancy-and-accounts.md
 module PasswordResetLimits
   extend ActiveSupport::Concern
+  include ClientKey
 
   # Askings one client gets in 3 minutes, as sign-in gives attempts.
   CLIENT_BURST = 10
@@ -31,9 +30,9 @@ module PasswordResetLimits
     store = Rails.application.config.x.sign_in_rate_limit_store || Rails.cache
     # Every limit names its action, so no GET counts.
     rate_limit to: CLIENT_BURST, within: 3.minutes, only: :create, name: "client_burst",
-      by: -> { reset_client }, with: -> { refuse_reset_request }, store: store
+      by: -> { client_key }, with: -> { refuse_reset_request }, store: store
     rate_limit to: CLIENT_HOURLY, within: 1.hour, only: :create, name: "client_hourly",
-      by: -> { reset_client }, with: -> { refuse_reset_request }, store: store
+      by: -> { client_key }, with: -> { refuse_reset_request }, store: store
     rate_limit to: INSTANCE_HOURLY, within: 1.hour, only: :create, name: "instance",
       by: -> { "all" }, with: -> { refuse_reset_request }, store: store
     rate_limit to: ADDRESS_BURST, within: 15.minutes, only: :create, name: "address_burst",
@@ -42,21 +41,10 @@ module PasswordResetLimits
       by: -> { reset_address_key }, with: -> { answer_as_sent }, store: store
     # By client and token, so that people behind one address can't block each other's last step.
     rate_limit to: CHANGE_BURST, within: 3.minutes, only: :update, name: "change_burst",
-      by: -> { "#{reset_client} #{reset_token_key}" }, with: -> { refuse_password_change }, store: store
+      by: -> { "#{client_key} #{reset_token_key}" }, with: -> { refuse_password_change }, store: store
   end
 
   private
-    # Who a client limit counts: its address, an IPv6 one as its /64, since one network holds that many addresses. An
-    # IPv4 address written as IPv6 is turned into the IPv4 one first: masked as it stands, every such visitor would be
-    # one client. `remote_ip` can be "" or no address at all, which counts as it is.
-    def reset_client
-      address = IPAddr.new(request.remote_ip.to_s).native
-      address = address.mask(64) if address.ipv6?
-      address.to_s
-    rescue IPAddr::Error
-      request.remote_ip.to_s
-    end
-
     # What an address's limits are counted under: a keyed digest of the address as the app would store it, so the cache
     # holds no address. Nothing is looked up, so it is the same work whether or not the address has an account.
     def reset_address_key
