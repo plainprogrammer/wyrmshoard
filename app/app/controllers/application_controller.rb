@@ -13,6 +13,12 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  # A plan's printing limit that no action answered in its own place: back to the page the request came from, on this
+  # instance, with the refusal, so that a way of adding written later is limited with no further work (spec 174 decision 7).
+  rescue_from Household::EntryLimit::Reached do |error|
+    redirect_back_or_to(collection_path, allow_other_host: false, alert: helpers.entry_limit_refusal(error), status: :see_other)
+  end
+
   private
     # The browser only prefetched this page: nobody saw it (spec 006 AC-1.10, spec 023 decision 4).
     def prefetch?

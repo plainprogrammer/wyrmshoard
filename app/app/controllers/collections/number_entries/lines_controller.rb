@@ -17,6 +17,9 @@ class Collections::NumberEntries::LinesController < ApplicationController
     # A wish's cap has its own sentence, with what is already wanted (spec 118 AC-2.8).
     flash.now[:alert] = error.record.is_a?(Wish) ? error.record.errors[:quantity].first : Lot::FULL_MESSAGE
     render_page(status: :unprocessable_content)
+  rescue Household::EntryLimit::Reached => error
+    flash.now[:alert] = helpers.entry_limit_refusal(error)
+    render_page(status: :unprocessable_content)
   rescue ActiveRecord::InvalidForeignKey
     # The location went after the line was judged, removed or moved away with its deck (spec 141 AC-4.8). A new form reads
     # the locations again, so its Location field says what it says of one already gone. A line that still passes failed for

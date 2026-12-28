@@ -11,19 +11,25 @@ class Catalog::QuickAddsController < ApplicationController
     redirect_to safe_return_to(catalog_entry_path(@entry, **card_params)), status: :see_other,
       notice: "Added 1 × #{@entry.name} (#{helpers.set_number(@entry)}) to #{helpers.added_to(nil)}."
   rescue ActiveRecord::RecordInvalid
-    respond_to do |format|
-      # Scripting on (AC-7.3a): show the message and leave the page as it is.
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update("status", partial: "shared/status_message", locals: { message: helpers.full_lot_message, alert: true }),
-          status: :unprocessable_content
-      end
-      format.html { render_full_lot }
-    end
+    refuse helpers.full_lot_message
+  rescue Household::EntryLimit::Reached => error
+    refuse helpers.entry_limit_refusal(error)
   end
 
   private
-    def render_full_lot
-      flash.now[:alert] = helpers.full_lot_message
+    def refuse(message)
+      respond_to do |format|
+        # Scripting on (AC-7.3a): show the message and leave the page as it is.
+        format.turbo_stream do
+          render turbo_stream: turbo_stream.update("status", partial: "shared/status_message", locals: { message:, alert: true }),
+            status: :unprocessable_content
+        end
+        format.html { render_card_page(message) }
+      end
+    end
+
+    def render_card_page(message)
+      flash.now[:alert] = message
       Catalog::Entry.preload_extensions([ @entry ])
       @overview = Catalog::CardOverview.new(account: Current.account, entry: @entry, households: Current.households_show?)
       prepare_card_prices

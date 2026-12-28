@@ -22,6 +22,9 @@ class LotsController < ApplicationController
   rescue ActiveRecord::RecordInvalid => error
     @form.absorb(error.record)
     render :new, status: :unprocessable_content
+  rescue Household::EntryLimit::Reached => error
+    @form.errors.add(:quantity, helpers.entry_limit_refusal(error))
+    render :new, status: :unprocessable_content
   end
 
   def edit
