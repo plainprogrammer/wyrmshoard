@@ -80,6 +80,42 @@ RSpec.describe Household::EntryLimit, :hosted, type: :model do
     expect(refusal { add(to: other) }).to be_nil
   end
 
+  describe "#refused_import" do # spec 174 decision 8
+    def refused(adding:, removing: []) = described_class.for(account).refused_import(removing:, adding:)
+
+    def lot_ids(entry_ids) = account.lots.where(catalog_entry_id: entry_ids).ids
+
+    it "refuses a new printing only when the count afterwards is past the ceiling", :aggregate_failures do
+      held = fill_printings(account, 540)
+      new_ones = Array.new(20) { printing.id }
+
+      expect(refused(adding: new_ones.first(10))).to be_nil
+      expect(refused(adding: new_ones.first(11))).to have_attributes(count: 551, plan_name: "Free")
+      expect(refused(adding: new_ones, removing: lot_ids(held.first(10)))).to be_nil
+    end
+
+    it "admits an import that adds no printing the household lacks, whatever the count", :aggregate_failures do
+      held = fill_printings(account, 600)
+
+      expect(refused(adding: held.first(3), removing: lot_ids(held.first(3)))).to be_nil
+      expect(refused(adding: [])).to be_nil
+      expect(refused(adding: [ printing.id ])).to have_attributes(count: 601)
+    end
+
+    it "keeps a printing that a lot it does not remove still holds, in this account or another", :aggregate_failures do
+      owner, member = household_of_two
+      kept = fill_printings(owner.account, 540)
+      create(:lot, account: member.account, entry: Catalog::Entry.find(kept.first), finish: "foil")
+      create(:lot, account: owner.account, entry: Catalog::Entry.find(kept.second), finish: "foil")
+      removing = owner.account.lots.where(catalog_entry_id: kept.first(2), finish: "nonfoil").ids
+      new_ones = Array.new(11) { printing.id }
+
+      limit = described_class.for(owner.account)
+      expect(limit.refused_import(removing:, adding: new_ones.first(10))).to be_nil
+      expect(limit.refused_import(removing:, adding: new_ones)).to have_attributes(count: 551)
+    end
+  end
+
   it "judges the household the account is in now, not the one it was loaded with", :aggregate_failures do
     mover = create(:user)
     loaded = Account.find(mover.account_id)

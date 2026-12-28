@@ -170,6 +170,16 @@ class CollectionImport
   # The catalog entry a row that isn't a problem row resolved to (for applying, spec 028).
   def entry_id(row) = @entry_ids.fetch(row.number)
 
+  # Whether the household's plan refuses this file, judged on the count applying it would leave (spec 174 decision 8). Not a
+  # {Refusal}: a file over the ceiling is still previewed. It judges the household the account is in now; an apply asks it
+  # inside its write. Ask only of an applicable file. No query with hosted mode off.
+  #
+  # @param plan [CollectionImport::Plan] what applying would do; the memoized one unless given
+  # @return [Household::EntryLimit::Reached, nil] not raised: nil when the file may be applied
+  def entry_limit_refusal(plan = self.plan)
+    Household::EntryLimit.for(@account)&.refused_import(removing: plan.removed_lots.map(&:id), adding: plan.added_rows.map { entry_id(it) })
+  end
+
   # What applying would do to the collection as it was when this was first asked (the preview's view, spec 028).
   def plan = @plan ||= Plan.new(outcomes, view_change, locations, decks, proxies, wishes, currency_change)
 

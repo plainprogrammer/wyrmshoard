@@ -49,10 +49,25 @@ class Household
       raise reached(count) if count >= @household.limits.ceiling
     end
 
-    # Judges an import.
+    # Judges an import into one account of the household, all or nothing (spec 174 decision 8): refused only when it adds a
+    # printing the household does not hold now and the household would hold more printings afterwards than the ceiling. A
+    # printing a lot it does not remove still holds, in any account, stays counted. Call it inside the write it judges, as
+    # {#admit!}; a preview calls it outside one, to say what an apply would answer. One query, none when +adding+ is empty;
+    # it reads every lot's two ids, and writes nothing.
     #
-    # @return [Reached, nil]
-    def refused_import(removing:, adding:) = raise(NotImplementedError)
+    # @param removing [Array<Integer>] the ids of the lots the import would remove
+    # @param adding [Array<Integer>] the catalog entry ids of the lots it would add, repeats allowed
+    # @return [Reached, nil] with the count the household would hold; nil when the import may be applied
+    def refused_import(removing:, adding:)
+      return if adding.empty?
+
+      held = ActiveRecord::Base.uncached { Household::EntryCount.lots_of(@household.id).pluck(:id, :catalog_entry_id) }
+      return if (adding.to_set - held.map(&:last)).empty?
+
+      removing = removing.to_set
+      after = held.filter_map { |id, entry_id| entry_id unless removing.include?(id) }.to_set.merge(adding).size
+      reached(after) if after > @household.limits.ceiling
+    end
 
     # Judges the Undo of a bulk removal.
     #

@@ -3,7 +3,10 @@
 # its lots, locations, decks, proxies, wishes and currency (spec 038, spec 062, spec 068, spec 116), and, in a collection
 # of one's own, +user+'s saved view (spec 123 decision 13). Collectible-agnostic.
 class CollectionImport::Apply
-  Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint)
+  # +over_limit+ is the {Household::EntryLimit::Reached} of an `:over_limit` outcome, nil for every other (spec 174).
+  Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint, :over_limit) do
+    def initialize(over_limit: nil, **) = super(over_limit:, **)
+  end
 
   # @param account [Account] the collection to replace, which may have no user (the household collection)
   # @param user [User] who applies it, as `CollectionImport.new` takes; the account's own user unless given
@@ -46,6 +49,11 @@ class CollectionImport::Apply
         next refuse(current, import) if import.refused?
         next remove(current, result(:nothing_to_change, import:, plan:)) if plan.nothing_to_change?
 
+        # Judged again here, under the write lock: the preview's fingerprint can't see another account's adds, which change
+        # the household's count and not this collection's plan (spec 174 AC-2.10).
+        over_limit = import.entry_limit_refusal(plan)
+        next remove(current, result(:over_limit, import:, plan:, over_limit:)) if over_limit
+
         now = plan.fingerprint(checksum)
         next stale(current, import, plan, now) unless @fingerprint == now && current.fingerprint == now
         next result(:unconfirmed, import:, plan:, upload: current, fingerprint: now) if plan.removes? && !@confirmed
@@ -72,7 +80,9 @@ class CollectionImport::Apply
       result(:refused, import:, upload:)
     end
 
-    def result(outcome, import: nil, plan: nil, upload: nil, fingerprint: nil) = Result.new(outcome:, import:, plan:, upload:, fingerprint:)
+    def result(outcome, import: nil, plan: nil, upload: nil, fingerprint: nil, over_limit: nil)
+      Result.new(outcome:, import:, plan:, upload:, fingerprint:, over_limit:)
+    end
 
     # Every attribute hash of the upsert, by row number, built before the lock (time parsing, price, lot key).
     def rows_to_write(import)
