@@ -16,3 +16,6 @@ Task T7: complete — commits e4f271ee..cdd70ef4 — tests: 17 examples after th
 Ruling: the sweep deletes with destroy! and rescues — a false from destroy inside its transaction would commit the callbacks' earlier writes — a logged skip behaves the same
 Ruling: spec PATCH v1.2.1: the cap per client on the sign-up form, apart from this spec, holds in both modes — the coordinator's instruction of 2026-12-27 — wording only
 Ruling: T3 starts on the merged limits branch, ahead of its merge into main, with nothing pushed until then — the coordinator's instruction — the branch is merged again if it changes
+Task T3: complete — commits 7f354a5d..e4afe498 — tests: 16 new and 70 reset examples, 0 failures (implementer's run)
+Task T4: complete — commits e4afe498..5bb12a1d — tests: 39 new and 692 related examples, 0 failures (implementer's run)
+Ruling: the keyed digest is a shared KeyedDigest concern, in a refactor commit of its own — the coordinator's ruling of 2026-12-27 — one more file
