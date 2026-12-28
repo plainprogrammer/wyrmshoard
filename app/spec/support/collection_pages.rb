@@ -189,6 +189,7 @@ module CollectionPagesHelpers
       new_catalog_identity_wish_addition_path(card.identity),
       edit_lot_path(records[:lot]), new_lot_removal_path(records[:lot]), new_lot_move_path(records[:lot]),
       decks_path, new_deck_path, deck_path(deck), deck_check_path(deck), edit_deck_path(deck), edit_deck_format_path(deck),
+      deck_build_path(deck), deck_build_cuts_place_path(deck),
       new_deck_removal_path(deck), new_deck_removal_path(records[:empty_deck]),
       new_deck_zone_proxy_path(deck, "main"), new_deck_zone_proxy_path(deck, "main", entry: card.external_key),
       edit_deck_proxy_path(deck, proxy), new_deck_proxy_removal_path(deck, proxy), new_deck_proxy_replacement_path(deck, proxy),
@@ -208,8 +209,8 @@ module CollectionPagesHelpers
     every_page + crossing_pages(records) + (records[:account].shared? ? household_loan_pages(records) : own_loan_pages(records))
   end
 
-  # Pages only a write leads to: a removal's and a Got it's Undo in the status line, a number-entry line with two matches,
-  # an import's preview and, while households show, a crossing's line and a deck crossing's refusal. Yields once on each,
+  # Pages only a write leads to: a removal's and a Got it's Undo in the status line, build mode's Undo of its last action,
+  # a number-entry line with two matches, an import's preview and, while households show, a crossing's line and a deck crossing's refusal. Yields once on each,
   # with its name, the page as `response`.
   #
   # @param user [User] signed in, and working in the collection of +records+
@@ -219,6 +220,8 @@ module CollectionPagesHelpers
     kind = records[:account].kind
     number_line(records, number: "7")
     yield "a number-entry line with two matches"
+    move_a_build_row(records)
+    yield "a build action's Undo"
     select_everything(user, records[:account])
     post collection_bulk_removals_path, params: { kind: }
     follow_redirect!
@@ -237,6 +240,18 @@ module CollectionPagesHelpers
     cross_one_copy(user, records)
     yield "a crossing's line"
     refuse_a_deck_crossing(user, records) { yield "a deck crossing's refusal" }
+  end
+
+  # Moves the deck's proxy row to Considering in build mode, and follows to the build page, which then offers the Undo.
+  #
+  # @param records [Hash] what {#fill} returned, its collection the one being worked in
+  # @return [void]
+  def move_a_build_row(records)
+    account, card, deck, proxy = records.values_at(:account, :card, :deck, :proxy)
+    lent = Loan.deck_lots(owner: account.id, zones: [ deck.zone("main").id ]).where(catalog_entry_id: card.id).where.not(loans: { id: nil })
+    post deck_build_card_move_path(deck, "main", card.id), params: { kind: account.kind, to: "considering", view: "main",
+      shown: { owned: "0", borrowed: lent.sum(:quantity).to_s, proxy: proxy.quantity.to_s } }
+    follow_redirect!
   end
 
   # Sends the move of the empty deck of +records+ to a collection that has its name, so that the answer is the refusal

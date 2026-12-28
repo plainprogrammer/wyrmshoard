@@ -6,6 +6,9 @@ class Account < ApplicationRecord
   # The household this account is in: a user's own account (personal) is in that user's household, and a shared account is
   # the household's. Required, and `NOT NULL` once spec 090's third migration has run.
   belongs_to :household
+  # Every member's sittings in build mode here (spec 173 FR-4); the foreign keys cascade from the account and the deck too.
+  # Before `lots` and `locations`, whose deletes they would otherwise follow one row at a time through those cascades.
+  has_many :deck_build_sittings, class_name: "Deck::BuildSitting", dependent: :delete_all
   # Order matters: the foreign key from a lot to its location refuses deleting a location a lot is in, so the lots go first.
   # spec/models/account_spec.rb guards it (spec 032 AC-6.6).
   has_many :lots, dependent: :delete_all

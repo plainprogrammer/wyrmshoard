@@ -23,6 +23,18 @@ class Deck::Addition
   # key for a proxy.
   Use = Data.define(:value, :kind, :finish)
 
+  # The sentence for a free copy whose stored finish or condition its collectible no longer offers, so that it can't be
+  # moved into a deck until it is edited: this form's refusal, and build mode's "One more" (spec 173 AC-3.11, AC-3.12).
+  #
+  # @param entry [Catalog::Entry] the copy's printing, its set loaded or loadable
+  # @return [String]
+  def self.unmovable_message(entry) = "Nothing changed. #{printing_words(entry)} can't be moved until it is edited."
+
+  # "Shock (ABC · 7)", as a refusal names a lot's printing.
+  #
+  # @api private
+  def self.printing_words(entry) = "#{entry.name} (#{entry.set.code.upcase} · #{entry.number})"
+
   # The sentence when there is no copy to use, by whose collection it is (spec 127 decision 6): the model's error here and
   # the Use my copy page's empty state.
   #
@@ -213,9 +225,10 @@ class Deck::Addition
     def refuse(error, fresh)
       id, reason = error.reasons.first
       lot = fresh.lots.find { |candidate| candidate.id == id }
-      what = reason == :cap ? "would have more than #{ActiveSupport::NumberHelper.number_to_delimited(Lot::MAX_QUANTITY)} copies in one lot." : "can't be moved until it is edited."
-      errors.add(:base, "Nothing changed. #{lot.entry.name} (#{lot.entry.set.code.upcase} · #{lot.entry.number}) #{what}")
-      false
+      return refuse_text(:base, self.class.unmovable_message(lot.entry)) unless reason == :cap
+
+      most = ActiveSupport::NumberHelper.number_to_delimited(Lot::MAX_QUANTITY)
+      refuse_text(:base, "Nothing changed. #{self.class.printing_words(lot.entry)} would have more than #{most} copies in one lot.")
     end
 
     # The zone is found again inside the write, as in {#take}: one removed, or moved with its deck, since {#save} looked it up

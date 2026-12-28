@@ -26,7 +26,7 @@ module Catalog
   #   carry, for people and for a page's `lang` attribute (spec 163). Empty when the collectible names none.
   #
   # It may also answer `category_name` and `formats` (`Catalog::Formats`), `deck_card` (`Catalog::DeckCards`), `deck_shape`
-  # (`Catalog::DeckShape`) and `deck_rules` (`Catalog::DeckChecks`).
+  # (`Catalog::DeckShape`), `deck_rules` (`Catalog::DeckChecks`) and `deck_build` (`Catalog::DeckBuild`).
   mattr_accessor :collecting, default: {}
 
   # Spec 023: the operator's choice to open catalog search and card pages to visitors. Off unless

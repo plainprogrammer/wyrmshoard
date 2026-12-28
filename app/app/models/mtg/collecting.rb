@@ -139,8 +139,16 @@ module MTG::Collecting
   def self.deck_shape(zones)
     figures = MTG::DeckShape.build(zones) or return
 
-    Catalog::DeckShape::Answer.new(partial: "mtg/deck_shapes/parts", figures:, scope: figures.scope, facts: figures.facts)
+    Catalog::DeckShape::Answer.new(partial: "mtg/deck_shapes/parts", figures:, scope: figures.scope, facts: figures.facts,
+      mini: "mtg/deck_shapes/mini", average: figures.average_text)
   end
+
+  # Build mode's counted zone and targets (spec 173, the extension side of `Catalog::DeckBuild`). See `MTG::DeckBuild`.
+  #
+  # @param format_key [String] the deck's stored format key
+  # @param zone_counts [Hash{String => Integer}] the cards of each zone
+  # @return [Catalog::DeckBuild::Answer]
+  def self.deck_build(format_key, zone_counts) = MTG::DeckBuild.for(format_key.to_s, zone_counts)
 
   # The deck checks' rules for one format (spec 079, the extension side of `Catalog::DeckChecks`): size and copy limits.
   # See `MTG::DeckRules`.
