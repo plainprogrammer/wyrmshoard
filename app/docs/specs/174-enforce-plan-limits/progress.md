@@ -8,3 +8,6 @@ Ruling: Execution mode Native — tasks share files and one test database, so th
 Phase: plan — complete — 2026-12-27
 Phase: execute — started — 2026-12-27
 Ruling: Tasks go to Sonnet implementer subagents in three batches (T0-T2, T3-T5, T6-T8), one commit per task, not implemented in this session as Native mode reads — the coordinator's brief asks for it and outranks the skill — a batch that fails is re-dispatched from its last good commit
+Task T0: complete — commits 4fa6dd06..4fa6dd06 — tests: targeted specs, 425 and 569 examples, 0 failures (implementer's run)
+Task T1: complete — commits d515a0d0..d515a0d0 — tests: same run; gate moved outside the transaction fails the racing spec (implementer's run)
+Task T2: complete — commits fceec681..fceec681 — tests: same run, 0 failures
