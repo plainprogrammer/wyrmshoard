@@ -7,6 +7,7 @@
 **Last Updated:** 2026-12-27
 **Branch:** `173-deck-build-mode`
 **Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`data-portability.md`](../../architecture/data-portability.md) and [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) (whole spec); see the [specs index](../README.md)
+**Plan:** retired in `aa6502be42467f616eda3c45050e31f80b059670`; read it with `git show aa6502be42467f616eda3c45050e31f80b059670^:./docs/specs/173-deck-build-mode/plan.md`
 
 ---
 

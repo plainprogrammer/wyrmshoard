@@ -9,6 +9,7 @@
 **Issue:** [#394](https://github.com/plainprogrammer/wyrmshoard/issues/394), hosted lane
 **Depends on:** [spec 162](../162-household-plan/spec.md) (plans, `Household#limits`), [spec 102](../102-hosted-mode-setting/spec.md) (`Hosted.on?`), [spec 120](../120-join-household-with-code/spec.md) (joining), the [households and hosted service design](../../superpowers/specs/2026-11-13-households-and-hosted-service-design.md) (decisions 6, 17, 18, "Limits")
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md), [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`data-portability.md`](../../architecture/data-portability.md), [`scanner.md`](../../architecture/scanner.md) and the [design system](../../design-system/README.md) (whole spec); see the [specs index](../README.md)
+**Plan:** retired in `121ea7c453325c14e0c9730035a283f32949049e`; read it with `git show 121ea7c453325c14e0c9730035a283f32949049e^:./docs/specs/174-enforce-plan-limits/plan.md`
 
 ---
 
