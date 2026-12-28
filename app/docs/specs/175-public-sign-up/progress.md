@@ -10,3 +10,7 @@ Ruling: spec MINOR v1.2.0: the plainly written address rule holds in every mode,
 Task T0: complete — commits 2bb6382b..2e6091cb — tests: 126 examples, 0 failures (implementer's run)
 Task T1: complete — commits 2e6091cb..0a4764ce — tests: 31 new and 360 related examples, 0 failures (implementer's run)
 Task T2: complete — commits 0a4764ce..4d6f96eb — tests: 97 examples, 0 failures (implementer's run)
+Task T4b: complete — commits 9d789cd8..d8cbcb1d — tests: 694 related examples, 0 failures (implementer's run)
+Task T6: complete — commits d8cbcb1d..e4f271ee — tests: 94 examples, 0 failures (implementer's run)
+Task T7: complete — commits e4f271ee..cdd70ef4 — tests: 17 examples after the fix, 0 failures (implementer's run)
+Ruling: the sweep deletes with destroy! and rescues — a false from destroy inside its transaction would commit the callbacks' earlier writes — a logged skip behaves the same

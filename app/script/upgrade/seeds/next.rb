@@ -114,6 +114,10 @@ prices.execute("INSERT INTO price_changes (catalog_entry_id, price_source_id, pr
 # upgrade proof carries the columns across.
 prices.execute("INSERT INTO price_refresh_runs (price_source_id, run_on, source_version, status, started_at, finished_at, created_at, updated_at, lines_read, database_bytes, history_level, history_rows, tracked_printings) VALUES (#{source_id}, '2026-11-12', 'upgrade-seed', 'finished', #{prices.quote(now)}, #{prices.quote(now)}, #{prices.quote(now)}, #{prices.quote(now)}, 3, 4096, 'tracked', 4, 3)")
 
+# A fifth whose address isn't confirmed, so the next release's proof carries `users.unconfirmed_since` across (spec 175).
+# Not among the users the harness signs in.
+User.create!(name: "Linus", email_address: "linus@upgrade.example", password:, unconfirmed_since: now)
+
 facts = { release: "next", password:, marker:, locations: locations.map(&:name),
   users: [ { email: ada.email_address, lots: ada.account.lots.count, names: }, { email: grace.email_address, lots: 0, names: [] } ] }
 puts "UPGRADE-SEED-COMPLETE #{facts.to_json}"
