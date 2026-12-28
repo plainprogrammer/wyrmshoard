@@ -438,6 +438,7 @@ No released instance has a household of two, since joining isn't released, so th
 - [Spec 112](../specs/112-mailer-from-smtp-env/spec.md) (issue [#444](https://github.com/plainprogrammer/wyrmshoard/issues/444)): the mailer is configured from the environment: the nine variables and their rules, the parser and where it applies, the Compose pass-through, the SMTP password as a second, optional Kamal secret, and the README's "Email" section (decisions 1 to 11, AC-1.1 to AC-4.4); it supersedes in part 103's "one secret" (decision 11).
 - [Spec 126](../specs/126-reset-password-by-email/spec.md) (issue [#395](https://github.com/plainprogrammer/wyrmshoard/issues/395)): decisions 2 and 9 as far as the `WYRMS_HOARD_URL` setting, its shape and what stops a boot, the warning, the Compose pass-through and Action Mailer's silenced log (AC-3.2 to AC-3.5); the rest is [tenancy and accounts](tenancy-and-accounts.md)'. [ADR 0037](../adr/0037-password-reset-by-signed-link.md).
 - [Spec 117](../specs/117-got-it-wish-to-copies/spec.md) (issue [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492)): what it supersedes of specs 030 and 031 (the tables a restore empties).
+- [Spec 175](../specs/175-public-sign-up/spec.md) (issue [#396](https://github.com/plainprogrammer/wyrmshoard/issues/396)): what else the outbound mail settings and `WYRMS_HOARD_URL` turn on; the rest is [tenancy and accounts](tenancy-and-accounts.md)'s.
 
 ## Distillation log
 
@@ -472,3 +473,4 @@ No released instance has a household of two, since joining isn't released, so th
 | 2026-12-24 | Spec 122 AC-4.4 (the next seed's removed member, whose alert is owed; #382) | #565 |
 | 2026-12-24 | Spec 126 (`WYRMS_HOARD_URL`: its shape, what stops a boot, the warning with mail and no address, the Compose pass-through; Action Mailer's silenced log; #395) | #566 |
 | 2026-12-24 | Spec 123 (the household collection's four migrations, the upgrade proof's new household rules and seed rows, the stored upload per member and collection; #384) | #567 |
+| 2026-12-27 | Spec 175 (public sign-up on a hosted instance needs the mail settings and `WYRMS_HOARD_URL`; #396): what the area covers, sources | spec 175's pull request |
