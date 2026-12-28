@@ -1,5 +1,9 @@
 # Operator shell command: set a user's password, or create an admin (spec 004 AC-5.7, AC-3.6).
 class User::Command
+  # Sets the password of the user with this address, ending their sessions, or makes a confirmed admin with it.
+  #
+  # @return [Array(User, Boolean)] the user and whether this call made them
+  # @raise [ActiveRecord::RecordInvalid] when the address or the password is refused
   def self.call(email:, password:)
     User.transaction do
       first_run = !User.exists?

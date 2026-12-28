@@ -5,8 +5,8 @@ module PasswordResetHelpers
   URL_OPTIONS = { protocol: "https", host: "hoard.example.org" }.freeze
 
   # A delivery method that raises, for what happens when a mail server refuses or isn't there (spec 126 decision 8).
-  # It is registered as `:failing`; the `:failing_delivery` tag puts it on PasswordResetMailer for one example, so the
-  # mail goes through Action Mailer's real delivery, with no stub of the mailer.
+  # It is registered as `:failing`; the `:failing_delivery` tag puts it on PasswordResetMailer and EmailConfirmationMailer
+  # for one example, so the mail goes through Action Mailer's real delivery, with no stub of the mailer.
   #
   # @example
   #   PasswordResetHelpers::FailingDelivery.error = Errno::ECONNREFUSED.new
@@ -55,13 +55,14 @@ RSpec.configure do |config|
 
   config.around(:each, :failing_delivery) do |example|
     failing = PasswordResetHelpers::FailingDelivery
-    previous = PasswordResetMailer.delivery_method
-    PasswordResetMailer.delivery_method = :failing
+    mailers = [ PasswordResetMailer, EmailConfirmationMailer ]
+    previous = mailers.map(&:delivery_method)
+    mailers.each { it.delivery_method = :failing }
     failing.error = Errno::ECONNREFUSED.new
     failing.attempts = 0
     example.run
   ensure
-    PasswordResetMailer.delivery_method = previous
+    mailers.zip(previous).each { |mailer, method| mailer.delivery_method = method }
     failing.error = failing.attempts = nil
   end
 end

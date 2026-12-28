@@ -1,5 +1,6 @@
-# What the mail library, which delivery uses, reads an address as, so a job can refuse to send where the mail would not
-# go to one place (spec 126 decision 9, spec 175).
+# What the mail library, which delivery uses, reads an address as, as `WyrmsHoard::MailSettings` checks the sender: a
+# stored value that reads as two mailboxes or a group would send one user's link elsewhere, so the delivery jobs send
+# nothing to it (spec 126 decision 9, spec 175).
 module Mailbox
   # Whether an address is exactly one mailbox with a local part and a domain, so that mail to it goes to one place.
   #
