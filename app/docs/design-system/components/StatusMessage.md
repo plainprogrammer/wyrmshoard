@@ -20,6 +20,12 @@ A one-line message under the header that confirms what just happened ("Added 1 �
 <p class="c-status__message c-status__message--alert">The card catalog hasn't been loaded yet. <a href="/admin/catalog">Go to the catalog page</a> to load it.</p>
 ```
 
+**The plan banner** (spec 174 decision 4). In hosted mode a household past its plan's printing limit is told so by an inline notice in its own `c-status` wrapper, under the app header and under the collection switch where it is drawn, above `#status`, on every page of a collection but the focused scanner pages. It is the one inline notice the layout draws, and it names two sentences at most, ending with what to do; its words are `EntryLimitHelper`'s:
+
+```html
+<div class="c-status"><p id="entry_limit" class="c-status__message c-status__message--alert">You have 501 different printings. The Free plan includes 500 and takes no new one past 550. Remove some, or ask whoever runs this site for a larger plan.</p></div>
+```
+
 - There is one live region per page (`#status`), always present so screen readers register it before it changes; `c-status:empty` hides it when there is no message.
 - Messages are one plain sentence that says exactly what happened, with exact numbers: "Removed 3 × Opt (XLN · 65) from your collection.", "Saved.", never "Success!". An inline notice may add one more short sentence saying what to do about the state it describes.
 - A message breaks inside a word on every page (`.c-status__message { overflow-wrap:anywhere; }`, spec 113), so a card's, a deck's or a household's name with no space stays in its box. A page adds no rule of its own for it.
