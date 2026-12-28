@@ -167,6 +167,52 @@ RSpec.describe "The words of the household collection's pages", type: :request d
     end
   end
 
+  # Spec 174 decision 14: past its plan's limit a household has the banner on every page of a collection and a refused
+  # add or import says why, none of them speaking of the reader.
+  describe "says you or my nowhere past a plan's limit either (spec 174 AC-1.3)", :hosted do
+    let(:member) { household_of_two.last }
+    let(:account) { household_collection_of(member) }
+
+    before do
+      sign_in_as(member)
+      use_household_collection(member)
+    end
+
+    # The pages with the household's data and 550 printings more, its stored count brought up to date.
+    def over_the_limit
+      records = fill(account)
+      work_in(member, records)
+      fill_printings(account, 550)
+      Household::EntryCount.recount!(account.household_id)
+      records
+    end
+
+    def judge_the_refusals(records, found)
+      post catalog_entry_quick_add_path(printing("Unheld Card")), params: drawn_for_household
+      judge_state("a refused add", "Nothing was added. The household has", found)
+      remove_loans(records)
+      file = import_upload_file(import_file(member, [ import_row(printing("Another Unheld Card")) ]))
+      fill_printings(member.account, 600)
+      post collection_import_preview_path, params: { export_file: file, **drawn_for_household }
+      judge_state("a refused import", "This file can't be applied: the household would have", found)
+    end
+
+    it "with the banner and the refusals", :aggregate_failures do
+      records = over_the_limit
+      found = {}
+
+      pages(records).each do |path|
+        get path
+        judge(path, found)
+      end
+      get collection_path
+      judge_state("the banner", "so no new printing can be added", found)
+      judge_the_refusals(records, found)
+
+      expect_only_listed(found)
+    end
+  end
+
   # Only a controller of a collection words its lines by it (decision 7): the admin's say what they say in either.
   it "leaves the admin's lines as they are in a household collection session (AC-3.3)", :aggregate_failures do
     owner, _member = household_of_two
