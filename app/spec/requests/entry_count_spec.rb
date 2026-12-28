@@ -82,8 +82,12 @@ RSpec.describe "A household's stored count", type: :request do
       expect(Rails.logger).to have_received(:warn).with(/entry count/)
     end
 
-    it "writes no count for a request that writes nothing of a collection" do
+    # A count is already stored, so the page's banner has nothing to count and store (spec 174 decision 6).
+    it "writes no count for a request that writes nothing of a collection", :aggregate_failures do
+      Household.where(id: account.household_id).update_all(entry_count: 9)
+
       expect(write_statements_to("households") { get collection_path }).to be_empty
+      expect(stored).to eq(9)
     end
   end
 
