@@ -3,8 +3,10 @@
 # is on demand (FR-2).
 # @see file:collection-and-lots.md
 class Deck::Build::Move < Deck::Build::Action
-  # (see Deck::Build::Action#initialize)
+  # A move not yet taken. Reads and writes nothing.
+  #
   # @param to [Location] the zone the row is moved to, one of the deck's
+  # @param row [Hash] the row and what the page showed of it, as {Deck::Build::Action#initialize} takes them
   def initialize(to:, **row)
     super(**row)
     @to = to
