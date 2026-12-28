@@ -709,3 +709,4 @@ Measured bars, not constants (recorded in each spec's `verification.md` where on
 | 2026-12-26 | Spec 159 (Add to deck sent twice acts once; #604): the re-read invariant, "Sending Add to deck twice", the card page's Add to deck and the borrowing paragraphs, and a source | #615 |
 | 2026-12-26 | Spec 165 (the deck page's Add proxy sent twice records once; #613): the re-read invariant, "Sending Add proxy twice", the proxy table's Add row, "Sending Add to deck twice" and a source | #618 |
 | 2026-12-26 | Spec 167 (a refused Add to deck leaves the choice to the collector; #619): the card page's Add to deck paragraph, the limits of "Sending Add to deck twice" and a source | #621 |
+| 2026-12-27 | Spec 174 (the gate every add passes through, moving not refused, a bulk removal's Undo past a plan's ceiling; #394): adding, the bulk removal and sources | spec 174's pull request |
