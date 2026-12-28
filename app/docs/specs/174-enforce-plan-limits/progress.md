@@ -24,3 +24,6 @@ Fix: M1 — the recount finds the household by account id — new example failed
 Fix: M3 — an example stores a count between the read and the store — fails with the condition removed, passes
 Fix: M2 — @raise for the plan's refusal on NumberEntry.add!, Wish::GotIt#save and Deck::Proxy::AddCopy#save — comment ratchet and specs pass
 Fix: M4 — comments rewrapped — 509 examples, 0 failures
+Ruling: No evidence.md and no coverage figure; the review is recorded in verification.md and the full suite runs once, in the pre-push hook — the project's rule and the brief name verification.md, no coverage command is declared, and a second full run would hold the shared suite slot twice — a full-suite failure then shows at push, not before the docs were written
+Phase: review — complete — 2026-12-27
+Phase: execute — complete — 2026-12-27
