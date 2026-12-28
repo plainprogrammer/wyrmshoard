@@ -16,11 +16,26 @@
 class Scanner::Selection
   # A status band's content: form (:success or :warning), the icon partial's name and the sentence.
   Band = Data.define(:form, :icon, :sentence)
+  # Why a panel offers no add (#623): a collector line can name a token or an art card, which the sitting refuses.
+  UNADDABLE = "Tokens, art cards and other extras can't be added to a collection."
+
   # One card of the row: its printing, the rank the add event records (nil for "other"), its band and the band state its
   # printing would have if the collector chose its card ("All printings"), and the sentences a possible card says beside
-  # its band (spec 163 decision 7).
+  # its band about the sitting's language (spec 163 decision 7).
   Item = Data.define(:entry, :rank, :band, :state, :notes) do
     def initialize(entry:, rank:, band:, state:, notes: []) = super
+
+    # Whether the panel offers an add: only a printing of the primary kind can be added (`Scanner::Sitting.add!`), and
+    # spec 163 still shows the others a collector line names.
+    #
+    # @return [Boolean]
+    def addable? = entry.kind == Catalog::Entry::PRIMARY_KIND
+
+    # What the panel says under its details, and the band's hidden tail after the card's name: the notes, then why there
+    # is no add.
+    #
+    # @return [Array<String>]
+    def sentences = addable? ? notes : [ *notes, UNADDABLE ]
   end
 
   BANDS = {
