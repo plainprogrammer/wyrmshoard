@@ -20,6 +20,11 @@ class User < ApplicationRecord
   generates_token_for :password_reset, expires_in: PasswordReset::LIFETIME do
     Digest::SHA256.hexdigest("#{password_salt}\n#{email_address}").first(16)
   end
+  # What a confirmation link carries (spec 175 decision 6), built as the reset token is, with a purpose of its own. A
+  # change of the password or the address ends it, and so does confirming, which empties `unconfirmed_since`.
+  generates_token_for :email_confirmation, expires_in: EmailConfirmation::LIFETIME do
+    Digest::SHA256.hexdigest("#{password_salt}\n#{email_address}\n#{unconfirmed_since&.utc&.iso8601(6)}").first(16)
+  end
   # Deleted without callbacks (Membership refuses a direct destroy; the database would cascade it anyway), before the user's row.
   has_one :membership, dependent: :delete, inverse_of: :user, autosave: true
   belongs_to :account, dependent: :destroy
@@ -60,6 +65,26 @@ class User < ApplicationRecord
   def initial = name.to_s.first.to_s.upcase
 
   def end_sessions! = sessions.delete_all
+
+  # Whether this account, made by public sign-up, still has to confirm its address (spec 175). Reads this object only.
+  #
+  # @return [Boolean]
+  def unconfirmed? = unconfirmed_since.present?
+
+  # Marks a waiting user's address as confirmed. One conditional statement that skips the model on purpose: a user who
+  # fails another validation must still be able to sign in (spec 175 decision 13). Writes nothing for a confirmed user, so
+  # calling it twice is safe, and safe inside a transaction. Leaves this object confirmed and not dirty.
+  #
+  # @return [void]
+  def confirm!
+    return unless unconfirmed?
+
+    now = Time.current
+    User.where(id:).where.not(unconfirmed_since: nil).update_all(unconfirmed_since: nil, updated_at: now)
+    self.unconfirmed_since = nil
+    self.updated_at = now
+    clear_attribute_changes(%w[unconfirmed_since updated_at])
+  end
 
   # Makes a session for this user, unless their password has changed or they have been deleted since this object read
   # them: whoever knew only the old password must not keep a session through the change that ends them all (#561). One
