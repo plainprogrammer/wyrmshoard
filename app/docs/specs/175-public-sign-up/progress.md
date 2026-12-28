@@ -22,4 +22,4 @@ Ruling: the keyed digest is a shared KeyedDigest concern, in a refactor commit o
 Task T5: complete — commits 50ebb71b..346dec4e — tests: 178 related examples with the system spec, 0 failures (implementer's run)
 Task T8: complete — commits 346dec4e..9f2062ab — tests: 190 upgrade-script examples and the logging spec, 0 failures (implementer's run)
 Task T9: complete — commits 9f2062ab..be2771a7 — tests: old-name check passes, statements read against the code
-Ruling: spec MINOR v1.3.0: an address made or changed is ASCII — from the implementation review, recommended by the coordinator and pending the maintainer — reverting one commit
+Ruling: spec MINOR v1.3.0: an address made or changed is ASCII — from the implementation review, the maintainer's ruling of 2026-12-27 — existing accounts are untouched
