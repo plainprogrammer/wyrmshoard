@@ -16,19 +16,38 @@ class Household
       end
     end
 
-    # The limit of the household +account+ is in.
+    # The limit of the household +account+ is in now. The household is found by the account's id, past the query cache,
+    # never from `account.household_id`: that was loaded with the session and can predate a join or a departure. One
+    # query, none with hosted mode off.
     #
     # @param account [Account]
-    # @return [EntryLimit, nil] nil with hosted mode off (loading nothing) and for a household with no printing limit
+    # @return [EntryLimit, nil] nil with hosted mode off (loading nothing), for a household with no printing limit and
+    #   when no household is found
     def self.for(account)
-      raise NotImplementedError
+      return unless Hosted.on?
+
+      household = ActiveRecord::Base.uncached { Household.joins(:accounts).find_by(accounts: { id: account.id }) }
+      new(household) if household&.limits&.ceiling
     end
 
-    # Refuses a new printing at the ceiling.
+    # @api private
+    def initialize(household)
+      @household = household
+    end
+
+    # Admits one add of a printing, or refuses it. Call it inside the transaction of the write it judges, which holds the
+    # write lock: a count read before it could be passed by another add. A held printing is always admitted. One query, two
+    # for a printing not held; it writes nothing.
     #
     # @param entry [Catalog::Entry]
     # @return [nil]
-    def admit!(entry) = raise(NotImplementedError)
+    # @raise [Reached] when the household does not hold +entry+ and holds at least its plan's ceiling, with that count
+    def admit!(entry)
+      return if Household::EntryCount.holds?(@household.id, entry.id)
+
+      count = Household::EntryCount.live(@household.id)
+      raise reached(count) if count >= @household.limits.ceiling
+    end
 
     # Judges an import.
     #
@@ -39,5 +58,8 @@ class Household
     #
     # @return [Reached, nil]
     def refused_undo(adding:, before:) = raise(NotImplementedError)
+
+    private
+      def reached(count) = Reached.new(count:, limits: @household.limits, plan_name: @household.plan.name)
   end
 end
