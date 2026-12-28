@@ -14,3 +14,6 @@ Task T2: complete — commits fceec681..fceec681 — tests: same run, 0 failures
 Task T3: complete — commits 73a36d18..73a36d18 — tests: targeted specs, 1900 examples, 0 failures (implementer's run)
 Task T4: complete — commits 6a633aa6..6a633aa6 — tests: same run, 0 failures
 Task T5: complete — commits a3613470..a3613470 — tests: same run, 0 failures
+Task T6: complete — commits 6e05bca3..6e05bca3 — tests: targeted specs, 783 examples, 1 failure fixed in 3759f106; 211 more, 0 failures (implementer's run)
+Task T7: complete — commits dfca22d3..3759f106 — tests: same run
+Task T8: complete — commits 696d7148..696d7148 — tests: same run; query budget 7 examples, 0 failures
