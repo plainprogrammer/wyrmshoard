@@ -486,6 +486,11 @@ Each person has their own account and collection. The first account is the admin
 
 A person who forgets their password sets a new one through **Forgot your password?** on the sign-in page, where the instance can send mail and knows its address (see [Email](#email)). On an instance without mail, an admin sets a new password under **Users and sign-up**, or you run the user command.
 
+In 3 minutes, one client can try to sign in 60 times, 10 of them for any one email address, and can send the sign-up form
+60 times; past that the page says to try again in a few minutes. A client is its address (an IPv6 one, its /64). Behind a
+reverse proxy that doesn't have a private address, name it in `WYRMS_HOARD_TRUSTED_PROXIES`, or everyone counts as one
+client.
+
 The user command sets a user's password, or creates an admin if no user has that email. It takes the password from `WYRMS_HOARD_PASSWORD`, or asks for it when run in a terminal, or generates one and prints it once. Setting a password signs that user out everywhere.
 
 ```sh

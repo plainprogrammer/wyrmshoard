@@ -1,6 +1,7 @@
 # Sign-up: creates the first admin on an empty instance, or a regular user while sign-up is open
 # (spec 004 AC-3.2, AC-3.4, AC-4.1, AC-4.2). The check and the insert share one IMMEDIATE write
-# transaction, so two submissions can't both become the first admin.
+# transaction, so two submissions can't both become the first admin. The check there reads past the
+# query cache: a request that asked {.open?} first holds that answer, which may be out of date.
 class Registration
   PERMITTED = %i[name email_address password password_confirmation].freeze
 
@@ -19,16 +20,24 @@ class Registration
 
   def closed? = @closed
 
+  # Creates the user if sign-up is open or nobody has signed up yet.
+  #
+  # @return [User, false] false when the user is invalid, or sign-up is closed, which {#closed?} then says
   def save
-    User.transaction do
-      first = !User.exists?
-      next @closed = true unless first || InstanceSetting.current.sign_up_open?
-
-      user.admin = first
-      next unless user.save
-
-      InstanceSetting.current.update!(sign_up_open: false) if first
-      user
-    end.then { |result| result.is_a?(User) ? result : false }
+    User.uncached { create_user }.then { |result| result.is_a?(User) ? result : false }
   end
+
+  private
+    def create_user
+      User.transaction do
+        first = !User.exists?
+        next @closed = true unless first || InstanceSetting.current.sign_up_open?
+
+        user.admin = first
+        next unless user.save
+
+        InstanceSetting.current.update!(sign_up_open: false) if first
+        user
+      end
+    end
 end
