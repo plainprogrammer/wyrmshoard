@@ -16,7 +16,7 @@ spec.
 | M3 | The boot warning and `compose.yaml` tied `WYRMS_HOARD_URL` to password reset alone | Both name public sign-up on a hosted instance (`09cdd67e`) |
 | M4 | Two stale comments | Corrected (`09cdd67e`) |
 | M5 | The guard on session-making missed some ways of inserting one | The pattern is wider (`09cdd67e`) |
-| M6 | An address outside ASCII passed as plainly written, and the mail library rewrites it | Decision 16 takes ASCII only for an address made or changed, and its refusal says what to type (spec 1.3.0, the maintainer's ruling of 2026-12-27; `12bf49ad`, `ba739ab6`) |
+| M6 | An address outside ASCII passed as plainly written, and not every mail server takes one | Decision 16 takes ASCII only for an address made or changed, and its refusal says what to type (spec 1.3.0, the maintainer's ruling of 2026-12-27; `12bf49ad`, `ba739ab6`) |
 
 The three examples added for I1 and M1 were run against the unfixed `registration.rb` and failed there.
 
@@ -87,6 +87,19 @@ At `ba739ab6`:
 - The user, registration, mailbox, address, admin, name and operator command files by name: 410 examples, 0 failures.
 
 The full `bin/ci` runs in the pre-push hook after `main` is merged; the pull request's body records its figures and CI's.
+
+## After the merge of plan limits and build mode
+
+`origin/174-enforce-plan-limits` (`31387381`, which holds the changes of #641, all that `main` had) was merged as `65ae45c3`; `db/schema.rb`
+takes the later version with both sides' changes, loaded into the test databases by the runs below.
+
+Where the two meet, read and held by examples: public sign-up makes a household of one and no session, so a waiting
+account makes and redeems no invitation code and counts toward no other household's members; the sweep deletes the
+household and its stored count with the account; an account with a build sitting has a deck, so the sweep keeps it;
+`households:recount` counts a waiting account's household and leaves it waiting.
+
+- `bin/ci checks`: passed.
+- `bin/ci fast`: 8,258 examples in four workers, 0 failures.
 
 ## Not verified
 
