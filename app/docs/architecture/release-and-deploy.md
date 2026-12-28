@@ -473,4 +473,4 @@ No released instance has a household of two, since joining isn't released, so th
 | 2026-12-24 | Spec 122 AC-4.4 (the next seed's removed member, whose alert is owed; #382) | #565 |
 | 2026-12-24 | Spec 126 (`WYRMS_HOARD_URL`: its shape, what stops a boot, the warning with mail and no address, the Compose pass-through; Action Mailer's silenced log; #395) | #566 |
 | 2026-12-24 | Spec 123 (the household collection's four migrations, the upgrade proof's new household rules and seed rows, the stored upload per member and collection; #384) | #567 |
-| 2026-12-27 | Spec 175 (public sign-up on a hosted instance needs the mail settings and `WYRMS_HOARD_URL`; #396): what the area covers, sources | spec 175's pull request |
+| 2026-12-27 | Spec 175 (public sign-up on a hosted instance needs the mail settings and `WYRMS_HOARD_URL`; #396): what the area covers, sources | [#643](https://github.com/plainprogrammer/wyrmshoard/pull/643) |

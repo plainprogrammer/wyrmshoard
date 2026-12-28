@@ -8,6 +8,7 @@
 **Branch:** `175-public-sign-up`
 **Issue:** [#396](https://github.com/plainprogrammer/wyrmshoard/issues/396)
 **Frozen:** the current rules are in [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) and [`release-and-deploy.md`](../../architecture/release-and-deploy.md) (whole spec); see the [specs index](../README.md)
+**Plan:** retired in `83f9bb17ffc04a27a2777d888d8fa04e0454dabd`; read it with `git show 83f9bb17ffc04a27a2777d888d8fa04e0454dabd^:./docs/specs/175-public-sign-up/plan.md`
 
 ## Rulings
 
