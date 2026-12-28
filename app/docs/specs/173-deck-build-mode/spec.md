@@ -6,6 +6,7 @@
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
 **Branch:** `173-deck-build-mode`
+**Frozen:** the current rules are in [`collection-and-lots.md`](../../architecture/collection-and-lots.md), [`data-portability.md`](../../architecture/data-portability.md) and [`tenancy-and-accounts.md`](../../architecture/tenancy-and-accounts.md) (whole spec); see the [specs index](../README.md)
 
 ---
 
