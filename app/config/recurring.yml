@@ -18,6 +18,10 @@ development:
     class: Session::SweepJob
     queue: default
     schedule: at 4:10am every day
+  sweep_unconfirmed_accounts:
+    class: EmailConfirmation::SweepJob
+    queue: default
+    schedule: at 4:40am every day
 
 production:
   clear_solid_queue_finished_jobs:
@@ -41,3 +45,7 @@ production:
     class: Session::SweepJob
     queue: default
     schedule: at 4:10am every day
+  sweep_unconfirmed_accounts:
+    class: EmailConfirmation::SweepJob
+    queue: default
+    schedule: at 4:40am every day
