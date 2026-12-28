@@ -655,10 +655,13 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
    name (AC-5.6). */
 .c-deckpage .c-item__head > div:first-child { min-width:0; }
 .c-deckpage .c-item__title { overflow-wrap:anywhere; }
-/* With "Build" the head has four actions (spec 173 AC-1.1): on a phone the gap narrows, and what still doesn't fit one
-   line wraps instead of widening the page. */
+/* With "Build" the head has four actions (spec 173 AC-1.1): on a phone the gap and the buttons' sides narrow, so that they
+   hold one line at 360px, and what still doesn't fit wraps instead of widening the page. */
 .c-deckpage .c-item__actions { flex-wrap:wrap; }
-@container page (max-width: 639px) { .c-deckpage .c-item__actions { gap:var(--space-1); } }
+@container page (max-width: 639px) {
+  .c-deckpage .c-item__actions { gap:var(--space-1); }
+  .c-deckpage .c-item__actions > a.c-btn { padding-inline:var(--space-3); }
+}
 
 /* ---------- Deck page Add a proxy (spec 068 NFR Accessibility): the touch floor ---------- */
 /* Each zone's head carries a small ghost "Add a proxy" button, 28px with a mouse and 44px on a touch screen by the design system's
@@ -1452,6 +1455,9 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
 .c-buildrow__actions { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-top:var(--space-2); }
 /* The gap is the space between "To" and the zone: a button lays its words out as flex items. */
 .c-buildrow__move { margin-left:auto; gap:var(--space-1); }
+/* Two move buttons (a Considering row's) are one group at the end of the line, and wrap inside it (spec 173 decision 1). */
+.c-buildrow__moves { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--space-2); margin-left:auto; }
+.c-buildrow__moves .c-buildrow__move { margin-left:0; }
 .c-stepper { display:inline-flex; align-items:center; gap:var(--space-1); }
 .c-stepper__count { box-sizing:border-box; min-width:2.5rem; text-align:center; font:400 14px/20px var(--font-mono); color:var(--ink); }
 .c-buildrow__actions .c-stepper { flex-basis:100%; }
@@ -1651,6 +1657,15 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
   .c-shell--build :is(.c-btn, .c-input, .c-seg button, .c-menu__item, .c-appbar__back) { box-sizing:border-box; min-width:44px; min-height:44px; }
   .c-shell--build .c-appbar__back { align-items:center; justify-content:center; }
 }
+
+/* ---------- An emptied zone's sentence in build mode (spec 173) ---------- */
+/* Script puts focus on it when the last row leaves the zone (spec 173 AC-6.2), so it takes a control's scroll margins, the
+   figures of "Build mode focus clearance". Rules of their own, which leave the weight of those rules as it was. */
+.c-shell--build .c-main .c-zone__empty { scroll-margin-top:108px; scroll-margin-bottom:154px; }
+@media (min-height: 560px) { .c-shell--build .c-main .c-zone__empty { scroll-margin-top:268px; } }
+@media (max-width: 639px) { .c-shell--build .c-main .c-zone__empty { scroll-margin-bottom:calc(278px + env(safe-area-inset-bottom)); } }
+@media (max-width: 639px) and (max-height: 359px) { .c-shell--build .c-main .c-zone__empty { scroll-margin-bottom:calc(217px + env(safe-area-inset-bottom)); } }
+.c-shell--build .c-zone__empty:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
 
 /* ---------- A form that is only a button in build mode (spec 173) ---------- */
 /* Every write is a form; `contents` leaves the button to the flex rules of the bar, row or head that holds it, as drawn. */

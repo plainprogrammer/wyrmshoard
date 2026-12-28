@@ -11,7 +11,7 @@ module DeckBuilderMarkup
     c-zonetabs c-zonetabs__count c-buildzone c-buildzone__head c-buildzone__title c-buildzone__count c-buildzone__add
     c-buildbar c-buildbar__card c-buildbar__cuts c-lastaction c-lastaction__text
     c-buildgroup c-buildrows c-buildrow c-buildrow__top c-buildrow__who c-buildrow__name c-buildrow__meta c-buildrow__set c-buildrow__free
-    c-buildrow__actions c-buildrow__move c-buildrow__long c-buildrow__short c-stepper c-stepper__count
+    c-buildrow__actions c-buildrow__moves c-buildrow__move c-buildrow__long c-buildrow__short c-stepper c-stepper__count
     c-buildfind c-buildfind__zone c-buildfind__deck c-buildgrid c-buildtile c-buildtile__media c-buildtile__name c-buildtile__meta
     c-buildtile__actions
     c-onecard c-onecard--swipe c-onecard__row c-onecard__item c-onecard__item--none c-onecard__media c-onecard__caption

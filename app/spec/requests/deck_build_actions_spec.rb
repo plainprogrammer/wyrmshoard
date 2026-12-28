@@ -64,7 +64,7 @@ RSpec.describe "Deck build actions", type: :request do
     before { sign_in_as(user) }
 
     describe "a row's buttons" do
-      def buttons(zone) = html.css("##{row_id(zone)} .c-buildrow__actions > form > button")
+      def buttons(zone) = html.css("##{row_id(zone)} .c-buildrow__actions > form > button, ##{row_id(zone)} .c-buildrow__moves > form > button")
 
       # A button's words in columns: without the narrow page's "Move to" and the card's name.
       def labels(zone)
