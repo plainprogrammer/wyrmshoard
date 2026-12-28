@@ -22,6 +22,13 @@ class Deck::Build::Action
   CHANGED = "That card changed since this page was drawn. Nothing was changed.".freeze
   # Cut and "One fewer" send copies to the place the page named, so another one since is refused (spec 173 AC-5.2).
   CUTS_CHANGED = "The cuts place changed since this page was drawn. Nothing was changed.".freeze
+  # The most lots of one row a button acts on: an action is one write, which holds the database's one write lock, so a
+  # larger row is moved in bulk mode (spec 173 AC-2.18). Undo returns only what an action recorded, so it needs no limit
+  # of its own.
+  ROW_LIMIT = 300
+  # The refusal of a larger row, by whose collection it is in (spec 127 decision 6).
+  TOO_MANY = "This row holds too many separate lots to change at once. Move them in bulk mode from your collection.".freeze
+  HOUSEHOLD_TOO_MANY = "This row holds too many separate lots to change at once. Move them in bulk mode from the household collection.".freeze
 
   # The row as read inside the write: its lots in the zone and its proxy lines, both in id order, and the three counts the
   # page showed it with. The counts are taken when it is read, since a move changes the lots it holds.
@@ -50,6 +57,7 @@ class Deck::Build::Action
   def call!
     Deck::BuildSitting.transaction do
       sitting = Deck::BuildSitting.start!(account:, user: @user, deck:)
+      refuse_too_many_lots
       row = read_row
       raise Refused, CHANGED unless as_shown?(row)
 
@@ -96,6 +104,13 @@ class Deck::Build::Action
 
     # Whether the row is still in the zone after the action: Cut and a move leave the borrowed copies (spec 173 AC-2.5).
     def remains?(row) = row.borrowed.positive?
+
+    # One count, before anything loads the row's lots.
+    def refuse_too_many_lots
+      return unless account.lots.where(location_id: zone.id, catalog_entry_id: entry.id).count > ROW_LIMIT
+
+      raise Refused, account.shared? ? HOUSEHOLD_TOO_MANY : TOO_MANY
+    end
 
     def read_row
       lots = account.lots.where(location_id: zone.id, catalog_entry_id: entry.id).includes(:location, entry: :set).order(:id).to_a

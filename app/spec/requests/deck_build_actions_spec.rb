@@ -63,6 +63,96 @@ RSpec.describe "Deck build actions", type: :request do
   context "when signed in" do
     before { sign_in_as(user) }
 
+    # The row's buttons act on at most 300 of its lots.
+    describe "a row of many lots (AC-2.18)" do
+      # Price paid is part of a lot's identity, so each of these is a lot of its own in the row.
+      def many(zone, count, from: 0)
+        location = deck.zone(zone)
+        now = Time.current
+        Lot.insert_all!(Array.new(count) do |index|
+          price = from + index
+          { account_id: account.id, catalog_entry_id: sage.id, location_id: location.id, quantity: 1, finish: "nonfoil",
+            price_paid_cents: price, lot_key: Lot.key_for("nonfoil", nil, price, location.id), created_at: now, updated_at: now }
+        end)
+      end
+
+      def card_args = [ deck, "main", sage.id ]
+      def as_drawn(owned:, proxy: 0, **more) = { shown: { owned: owned.to_s, borrowed: "0", proxy: proxy.to_s, **more }, view: "main", kind: "personal" }
+
+      def buttons_of_the_row(owned:, proxy: 0)
+        {
+          "Cut" => -> { post deck_build_card_cut_path(*card_args), params: as_drawn(owned:, proxy:, cuts: "") },
+          "a move" => -> { post deck_build_card_move_path(*card_args), params: { to: "considering", **as_drawn(owned:, proxy:) } },
+          "One more" => -> { post deck_build_card_copy_path(*card_args), params: as_drawn(owned:, proxy:) },
+          "One fewer" => -> { delete deck_build_card_copy_path(*card_args), params: as_drawn(owned:, proxy:, cuts: "") }
+        }
+      end
+
+      it "cuts a row of exactly 300 lots, and puts them all back", :aggregate_failures do
+        many("main", 300)
+
+        press("main", "cut")
+
+        expect(account.lots.where(location_id: nil).count).to eq(300)
+        expect(account.lots.where(location_id: deck.zone("main").id)).to be_empty
+
+        send_form(drawn("build-undo"))
+
+        expect(account.lots.where(location_id: deck.zone("main").id).count).to eq(300)
+        expect(account.lots.where(location_id: nil)).to be_empty
+      end
+
+      it "changes nothing for any button of a row of 301 lots, and starts no sitting", :aggregate_failures do
+        many("main", 301)
+
+        buttons_of_the_row(owned: 301).each do |name, send_button|
+          expect { send_button.call }.not_to change { holdings }, name
+          expect_refused("This row holds too many separate lots to change at once. Move them in bulk mode from your collection.")
+          expect(Deck::BuildSitting.count).to eq(0), name
+        end
+      end
+
+      it "keeps the proxies and the last action of a refused row", :aggregate_failures do
+        other = printing("Llanowar Elves")
+        own("main", other)
+        press("main", "cut", other)
+        many("main", 301)
+        proxy_in("main")
+
+        expect { buttons_of_the_row(owned: 301, proxy: 1).fetch("Cut").call }.not_to change { holdings }
+
+        expect(Deck::BuildSitting.sole.action_number).to eq(1)
+        expect(last_action).to eq("Cut Llanowar Elves to no location.")
+      end
+
+      it "undoes only what the action recorded, however many lots the row holds by then", :aggregate_failures do
+        own("main", quantity: 2, price_paid_cents: 9_999)
+        press("main", "cut")
+        undo = drawn("build-undo")
+        many("main", 301)
+
+        send_form(undo)
+
+        expect(response).to have_http_status(:see_other)
+        expect(account.lots.where(location_id: deck.zone("main").id).count).to eq(302)
+        expect(account.lots.where(location_id: nil)).to be_empty
+      end
+
+      it "leaves bulk mode able to move the row's lots out of the zone", :aggregate_failures do
+        many("main", 301)
+        zone = deck.zone("main").id.to_s
+
+        post collection_selection_path, params: { q: "Evolution Sage", location: zone, kind: "personal" }
+        patch collection_selection_path, params: { rendered_q: "Evolution Sage", rendered_location: zone, all: "1", all_rendered: "1", header_toggled: "1", go: "move", kind: "personal" }
+        expect(response).to redirect_to(new_collection_move_path)
+        post collection_move_path, params: { to: box.id.to_s, kind: "personal" }
+
+        expect(response).to have_http_status(:see_other)
+        expect(account.lots.where(location_id: box.id).count).to eq(301)
+        expect(account.lots.where(location_id: zone)).to be_empty
+      end
+    end
+
     describe "a row's buttons" do
       def buttons(zone) = html.css("##{row_id(zone)} .c-buildrow__actions > form > button, ##{row_id(zone)} .c-buildrow__moves > form > button")
 
@@ -549,6 +639,18 @@ RSpec.describe "Deck build actions", type: :request do
         expect(html.at_css("##{row_id('main')} .c-proxy").text).to eq("Proxy 1")
       end
 
+      it "refuses a row whose borrowed count is not the one shown (AC-5.1)", :aggregate_failures do
+        join_household(user, of: create(:user))
+        own("main")
+        lend_to_zone(user, deck, "main", entry: sage)
+        cut = drawn("#{row_id('main')}-cut")
+        lend_to_zone(user, deck, "main", entry: sage)
+
+        expect { send_form(cut) }.not_to change { holdings }
+
+        expect_refused(changed)
+      end
+
       it "refuses a cut after the cuts place changed, but still moves (AC-5.2)", :aggregate_failures do
         choose(box)
         own("main")
@@ -663,6 +765,14 @@ RSpec.describe "Deck build actions", type: :request do
 
       expect(shared.lots.sole.location_id).to be_nil
       expect(last_action).to eq("Cut Evolution Sage to no location in the household collection.")
+    end
+
+    it "names the household collection when it refuses a row of too many lots (AC-2.18)", :aggregate_failures do
+      stub_const("Deck::Build::Action::ROW_LIMIT", 0)
+
+      expect { press("main", "cut", of: house) }.not_to change { holdings }
+
+      expect_refused("This row holds too many separate lots to change at once. Move them in bulk mode from the household collection.")
     end
   end
 

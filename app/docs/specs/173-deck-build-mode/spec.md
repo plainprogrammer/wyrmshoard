@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
 **Branch:** `173-deck-build-mode`
@@ -98,6 +98,7 @@ A collector who cuts a deck down to size does it from the reading deck page toda
 - [ ] **AC-2.15** Given a deck of a collectible that answers nothing for build mode When build mode is drawn Then rows have Cut and move and no stepper, and the count is the first zone's with no target.
 - [ ] **AC-2.16** Given scripting is on and an action has just changed the rows When a second press by pointer or touch lands, within a short moment of the change, on a row other than the one acted on (or on "Undo") Then nothing is sent. Presses on the surviving row that was acted on act at once, so the stepper can be pressed repeatedly; a keyboard press is never held back; after the moment every press acts.
 - [ ] **AC-2.17** Given scripting is on and a key is held on a row button (or "Undo") When the keyboard repeats the press Then the repeats send nothing, so a held Enter acts once; each separate deliberate press acts at once.
+- [ ] **AC-2.18** Given a row of more than 300 lots (a named constant) When any of its buttons is pressed Then 422 and nothing changes, the sitting and its last action included, with "This row holds too many separate lots to change at once. Move them in bulk mode from your collection." ("from the household collection" there); given exactly 300 the button acts. "Undo" returns what the action recorded, however many lots the row holds by then.
 
 ### Story 3: Step a row's copies
 
@@ -311,12 +312,13 @@ Made while writing and on review; the coordinator and maintainer can change them
 | D9 | Lots move as they are, without judging their stored finish or condition again | Otherwise such a card could never leave the deck |
 | D10 | The count keeps "of T" above a minimum ("Main 64 of 60") | `BuildMode.md`: "Main 62" alone is the no-target state |
 | D11 | After a row leaves, focus goes to the next row's same button | Whittling a list by keyboard stays in the list |
+| D12 | A row button acts on at most 300 lots; bulk mode moves a larger row | A limit on one write, as spec 140 decision 9 sets for a bulk move; measured inside spec 006's bar for a write |
 
 ## Areas and supersessions
 
 - Area docs: [collection and lots](../../architecture/collection-and-lots.md) (decks: build mode and its sitting; the writers of proxies; a sitting per member, collection and deck, beside the working state that is one per member and collection) and [data portability](../../architecture/data-portability.md) where it covers what an apply ends; `docs/export-format/README.md` Coverage (a left-out table).
 - Design system: the "Build mode" section of its README, `BuildMode.md` and `BuildRow.md` stop saying no view draws them, and take what differs: "Done" in a form, "Change" as a link, a stepper on a one-copy format's basic land, the borrowed-only row's sentence, the refusal line.
-- Supersedes nothing in behaviour. The reading deck page (spec 066) gains one link. The list of a member's working state (spec 123 decision 9) gains the build sitting.
+- Supersedes spec 068 AC-7.11 in part: an apply that writes a proxy and no lot ends the build sittings, and still clears no list that points at lots. Nothing else in behaviour is superseded. The reading deck page (spec 066) gains one link. The list of a member's working state (spec 123 decision 9) gains the build sitting.
 
 ## Out of Scope (Future Considerations)
 
@@ -328,3 +330,4 @@ Made while writing and on review; the coordinator and maintainer can change them
 |---------|------|--------|
 | 1.0.0 | 2026-12-27 | Initial spec |
 | 1.1.0 | 2026-12-27 | AC-2.17, a held key acts once (Gate B) |
+| 1.2.0 | 2026-12-27 | AC-2.18 and D12, the most lots one row button acts on (ruled by the coordinator after the implementation review); the supersession of 068 AC-7.11 stated |
