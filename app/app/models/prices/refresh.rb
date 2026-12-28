@@ -11,7 +11,8 @@
 #
 # Side effects: rows of `current_prices`, `price_changes`, `price_sources`, `price_series` and `price_refresh_runs`;
 # the catalog source's download directory. It needs no `Current.account` (prices are global). Safe to run twice on one
-# file: the second run is skipped as already applied, and a rerun of a failed run changes nothing it already wrote.
+# file: the second run is skipped as already applied (`PriceRefreshRun.current_run`), and a rerun of a failed run, or a
+# file read again after another, records no price change twice.
 #
 # @see file:prices.md
 class Prices::Refresh
@@ -85,8 +86,8 @@ class Prices::Refresh
       @languages = catalog.languages
       version = catalog.current_version(languages: @languages)
       @run.record_file!(version:, languages: @languages.join(","))
-      applied = PriceRefreshRun.applied(@source, version, @run.languages).first
-      return skip("#{version} already applied", run_on: applied.run_on) if applied
+      current = PriceRefreshRun.current_run(@source, version, @run.languages)
+      return skip("#{version} already applied", run_on: current.run_on) if current
 
       catalog.progress = @run.method(:heartbeat) if catalog.respond_to?(:progress=)
       path = @measurements.time(:download_seconds) { catalog.download(version, dir: Rails.configuration.x.catalog_download_dir.join(collectible_type)) }
