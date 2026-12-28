@@ -1,0 +1,13 @@
+<%# A row's buttons (BuildRow.md). Each is a form of its own that sends what the page showed, so a repeat or a stale page changes nothing; a replace of the same path lets Turbo keep the scroll. %>
+<% key = zone.location.zone %>
+<% name = build_row_name(row.entry) %>
+<% shown = { owned: row.owned, borrowed: row.borrowed, proxy: row.proxy } %>
+<% view = @on_screen.location.zone %>
+<% form = { class: "c-buildform", data: { turbo_action: "replace" } } %>
+<div class="c-buildrow__actions">
+  <%= button_to deck_build_card_cut_path(@deck, key, row.entry.id), params: { shown: shown.merge(cuts: @sitting&.cuts_location_id.to_s), view: }, form:, id: "#{row_id}-cut", class: "c-btn c-btn--secondary", data: { build_button: "cut" } do %>Cut<span class="c-sr">: <%= name %></span><% end %>
+  <% control.targets.each do |target| %>
+    <% to = target.location.zone %>
+    <%= button_to deck_build_card_move_path(@deck, key, row.entry.id), params: { shown:, view:, to: }, form:, id: "#{row_id}-move-#{to}", class: "c-btn c-btn--secondary c-buildrow__move", data: { build_button: "move-#{to}" } do %><span class="c-buildrow__long">Move to</span><span class="c-buildrow__short">To</span> <%= target.name %><span class="c-sr">: <%= name %></span><% end %>
+  <% end %>
+</div>

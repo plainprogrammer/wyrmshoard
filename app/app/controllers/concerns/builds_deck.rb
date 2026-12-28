@@ -7,6 +7,31 @@ module BuildsDeck
   include FindsDeck
 
   private
+    # The row a card's route names, after `set_deck`: the deck's zone by its key and the printing by its catalog id. An
+    # unknown one is a 404; a known printing with no row there is a changed row (spec 173 AC-5.3), which the action says.
+    def set_card
+      @zone = @deck.zone(params[:zone])
+      raise ActiveRecord::RecordNotFound, "not a printing id" unless params[:entry_id].to_s.match?(Location::ID_TEXT)
+
+      @entry = Catalog::Entry.includes(:set).find(params[:entry_id])
+    end
+
+    # What a row's action is made of: the row, and what the page showed of it.
+    def card_action
+      { account: Current.account, user: Current.user, deck: @deck, zone: @zone, entry: @entry,
+        shown: params.expect(shown: %i[owned borrowed proxy cuts]) }
+    end
+
+    # Takes a row's action and answers it: back to the page at what was acted on, or the page with why nothing changed.
+    #
+    # @param action [Deck::Build::Action]
+    def act(action)
+      action.call!
+      redirect_to_build(anchor: action.anchor)
+    rescue Deck::Build::Action::Refused => refusal
+      render_build(alert: refusal.message, status: :unprocessable_content)
+    end
+
     # The zone key the request says is on screen, nil for none. A write carries it as `view`; on a card's route `zone` is
     # the card's own.
     def view_key = params[:view].to_s.presence

@@ -114,6 +114,11 @@ Rails.application.routes.draw do
   # Spec 173: what build mode writes under a deck. Outside the decks block, where a scope would take the wrong prefix.
   scope "decks/:deck_id/build", module: "decks/build", as: :deck_build do
     resource :cuts_place, only: %i[show update]
+    # A row's buttons: the zone by its key and the printing by its catalog id, not the card page's external key.
+    scope "zones/:zone/cards/:entry_id", as: :card do
+      resource :cut, only: :create
+      resource :move, only: :create
+    end
   end
 
   # The card scanner (spec 007; spec 009 adds the sitting and Other printings, and links it from the navigation).

@@ -42,6 +42,8 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "decks#update" => "writes no lot",
     "decks/builds#destroy" => "writes no lot",
     "decks/build/cuts_places#update" => "writes no lot",
+    "decks/build/cuts#create" => "moves the lots in the deck's zone only, never a loan's",
+    "decks/build/moves#create" => "moves the lots in the deck's zone only, never a loan's",
     "decks/selections#create" => "selects the lots in the deck's zones, never a loan's",
     "locations#create" => "writes no lot",
     "locations#update" => "places only: a loan's id is a 404",
@@ -221,6 +223,19 @@ RSpec.describe "A borrowed lot is closed", type: :request do
         end
         expect(response).to have_http_status(:unprocessable_content)
         expect(response.body).to include("2 copies are borrowed. Mark them returned before applying a file.")
+      end
+
+      it "stays borrowed when build mode's Cut or move is sent for a row of borrowed copies only", :aggregate_failures do
+        use_own_collection(member)
+        deck = create(:deck, account: member.account)
+        loan.update!(zone: deck.zone("main"))
+        shown = { owned: "0", borrowed: "2", proxy: "0", cuts: "" }
+
+        [ deck_build_card_cut_path(deck, "main", card.id), deck_build_card_move_path(deck, "main", card.id) ].each do |path|
+          expect_untouched { post path, params: { shown:, to: "considering", **drawn_for_own } }
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+        expect(loan.reload.zone).to eq(deck.zone("main"))
       end
 
       it "is returned by Mark returned" do
