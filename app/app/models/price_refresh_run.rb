@@ -49,10 +49,23 @@ class PriceRefreshRun < PricesRecord
     end
   end
 
-  # The finished runs of a source for one file and language set: what "applied" means (spec 089 decision 5).
+  # The run that says the source's prices are as applying this version and these languages left them: the latest run that
+  # could have written them, when it finished and read exactly these. Those runs are the finished ones and the failed ones
+  # that had the file's date (`run_on` is stored before anything is written, so one without it wrote nothing; a run closed
+  # as interrupted is a failed one); skipped and running runs are passed over. An earlier matching run doesn't count: a
+  # later one may have read other languages, which is what `.latest_finished` then dates prices by, or written part of
+  # another file (#632). By `id`, as `.latest_finished`. One statement on each call.
   #
-  # @return [ActiveRecord::Relation<PriceRefreshRun>]
-  def self.applied(source, version, languages) = finished.where(price_source: source, source_version: version, languages:)
+  # @param source [PriceSource]
+  # @param version [String] the catalog source's version
+  # @param languages [String] the sorted language set, comma-joined, as a run stores it
+  # @return [PriceRefreshRun, nil] nil when the file has to be applied
+  # @see file:prices.md
+  def self.current_run(source, version, languages)
+    runs = where(price_source: source)
+    last = runs.finished.or(runs.where(status: "failed").where.not(run_on: nil)).order(:id).last
+    last if last && last.status == "finished" && last.source_version == version && last.languages == languages
+  end
 
   # The latest finished run of each given source, for a page that dates its prices (spec 101 decision 6): the greatest `id`
   # among the source's finished runs, which is also its greatest `run_on` (an older file is skipped, never finished) and,
