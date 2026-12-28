@@ -203,7 +203,7 @@ the file and start it.
 | `WYRMS_HOARD_SMTP_TLS_VERIFY` | no       | `true`                | `false` (or `0`, `no`, `off`) stops the server's certificate and host name being checked                                             |
 | `WYRMS_HOARD_SMTP_DOMAIN`     | no       | `localhost.localdomain` | The name the app gives in the SMTP greeting                                                                                        |
 | `WYRMS_HOARD_MAILER_FROM_ADDRESS` | with an SMTP address | `from@example.com` | The sender of the app's email: `a@b.example` or `Name <a@b.example>`                                                     |
-| `WYRMS_HOARD_URL`             | for password reset | none        | The address people use to reach this instance, such as `https://hoard.example.org`; links in email start with it (see [Email](#email)) |
+| `WYRMS_HOARD_URL`             | for password reset and hosted sign-up | none | The address people use to reach this instance, such as `https://hoard.example.org`; links in email start with it (see [Email](#email)) |
 
 Each collector chooses their own currency from More → Currency (or Currency in the account menu); `WYRMS_HOARD_CURRENCY` is only where a new account starts, and changing it later changes no existing account. Changing a currency converts nothing: prices keep their amounts and are shown with the new symbol. An unsupported code stops the app at boot, naming the setting.
 
@@ -386,6 +386,15 @@ docker compose exec web bin/rails households:recount  # Docker Compose (or podma
 bin/kamal app exec "bin/rails households:recount"     # Kamal
 ```
 
+A hosted instance also asks a person who signs up to confirm their email address. Sign-up, while an admin has it open,
+answers the same for every address and signs nobody in: a message with a link goes to the address, the link works for
+24 hours, and the account can be used once the person has opened it and given their password. An address that already has
+an account gets a message saying so instead. This needs mail (see [Email](#email)): without it public sign-up is closed,
+whatever the sign-up setting says, and an admin can still add users. Accounts that were there before, those an admin or
+the user command made, and the first account are confirmed already. An account nobody confirms is deleted after 7 days
+if it holds nothing. One client can sign up 10 times in an hour and 20 in a day, and the instance takes 200 sign-ups an
+hour. Without hosted mode nothing is confirmed by email, and sign-up signs the person in.
+
 A hosted service also opens the catalog, since Scryfall's terms ask that its data be publicly accessible (see
 [Open catalog](#open-catalog)); the two settings are separate, and this one doesn't set the other.
 
@@ -424,7 +433,8 @@ history yet; once one does, an [open catalog](#open-catalog) would show that to 
 
 ### Email
 
-The app sends one email: a link to set a new password, for a person who forgot theirs. Password reset by email needs
+The app sends a link to set a new password, for a person who forgot theirs, and, on a [hosted](#hosted-mode) instance,
+the messages that confirm a new account's address. Both need
 two things, a mail server (SMTP) and `WYRMS_HOARD_URL`, the address people use to reach the instance. Without both there
 is no "Forgot your password?" on the sign-in page, and an admin or the [user command](#accounts) still sets a password.
 To use a mail server, give its address and the sender, and the account and password if the server asks for them. The
@@ -483,6 +493,10 @@ hour. A delivery that fails shows on the admin jobs page, `/admin/jobs`, once it
 ### Accounts
 
 Each person has their own account and collection. The first account is the admin: whoever signs up first, or whoever you create with the user command. The admin opens or closes sign-up and manages users under **Users and sign-up** in the avatar menu (or **More** on a phone).
+
+An email address is taken as written plainly, such as `name@example.com`, in ASCII characters only (write an
+international domain in its `xn--…` form), at sign-up, when an admin adds a user or changes
+a user's address, and by the user command. Accounts that exist keep working however their address is written.
 
 A person who forgets their password sets a new one through **Forgot your password?** on the sign-in page, where the instance can send mail and knows its address (see [Email](#email)). On an instance without mail, an admin sets a new password under **Users and sign-up**, or you run the user command.
 

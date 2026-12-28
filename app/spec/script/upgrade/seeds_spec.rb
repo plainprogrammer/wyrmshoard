@@ -48,6 +48,15 @@ RSpec.describe "Upgrade seeds", :upgrade do
       expect_household_invariants!
     end
 
+    it "gives the next seed one account still waiting to be confirmed, which the harness does not sign in (spec 175)", :aggregate_failures do
+      facts = summary(run_seed("next.rb"))
+      waiting = User.where.not(unconfirmed_since: nil)
+
+      expect(waiting.pluck(:email_address)).to eq([ "linus@upgrade.example" ])
+      expect(waiting.sole.sessions).to be_empty
+      expect(facts["users"].map { it["email"] }).not_to include("linus@upgrade.example")
+    end
+
     it "gives the next seed two members' working state in one household collection (spec 123 decision 9)", :aggregate_failures do
       run_seed("next.rb")
       shared = Account.shared.sole

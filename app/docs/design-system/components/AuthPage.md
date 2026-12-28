@@ -1,6 +1,6 @@
 # AuthPage
 
-The sign-in, sign-up and password reset pages: the brand-only header, a heading and one `Form`, centred in a narrow column.
+The sign-in, sign-up, password reset and address confirmation pages: the brand-only header, a heading and one `Form`, centred in a narrow column.
 
 **Markup** — the page renders the brand-only `AppHeader` (logo, no navigation, no tab bar) and puts `c-auth` on `c-main`; the consumer provides the heading, an optional explanatory paragraph and the form.
 
@@ -73,3 +73,14 @@ The set-password page has the heading "Set a new password", the paragraph "This 
 - The page asks Turbo to replace, not morph, on a refresh (`turbo-refresh-method`): a morphed 422 showed the field again, because `reset-link` doesn't connect a second time.
 - Both pages ask Turbo to keep no snapshot, and load nothing from another origin.
 - "Forgot your password?" and "Ask for a new link" are secondary buttons: a bare link showed in the browser's own blue.
+
+**Confirming an address** (spec 175), hosted mode only, is two more pages of this pattern. While it is on, a failed sign-in adds two direct children of `c-auth` under the form, the same whatever refused it:
+
+```html
+<p>If you just signed up, open the link we sent you first.</p>
+<p><a class="c-btn c-btn--secondary" href="/email_confirmation">Send the link again</a></p>
+```
+
+"Check your email" has the paragraphs "If that address can be used, we've sent a message to it. Open the link in it to finish. It works for 24 hours." and "Nothing arrived? Enter your email to send it again.", one "Email" field (`autocomplete="username"`) and "Send again". Where mail can't be sent it has one paragraph, "This instance can't send mail right now. Try again later.", and no form.
+
+"Confirm your email" has the paragraph "Enter the password you signed up with.", the link field labelled "Confirmation link" (the reset page's `reset-link` wrapper, with the same rules), "Password" (`autocomplete="current-password"`) and "Confirm email". A wrong password keeps the form and offers "Forgot your password?" where reset is offered; a dead link offers "Sign in" and "Send it again" as secondary buttons. Like the set-password page it asks Turbo to keep no snapshot and to replace, not morph, on a refresh.

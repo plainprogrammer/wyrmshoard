@@ -34,4 +34,13 @@ RSpec.describe "config/recurring.yml", type: :config do # rubocop:disable RSpec/
       expect(Fugit.parse_cronish(task["schedule"]).to_cron_s).to eq("10 4 * * *")
     end
   end
+
+  %w[development production].each do |environment|
+    it "schedules the unconfirmed account sweep daily at night in #{environment} (spec 175 decision 10)", :aggregate_failures do
+      task = YAML.load_file(Rails.root.join("config/recurring.yml"), aliases: true).dig(environment, "sweep_unconfirmed_accounts")
+
+      expect(task).to include("class" => "EmailConfirmation::SweepJob", "queue" => "default")
+      expect(Fugit.parse_cronish(task["schedule"]).to_cron_s).to eq("40 4 * * *")
+    end
+  end
 end

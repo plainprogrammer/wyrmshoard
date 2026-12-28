@@ -15,7 +15,7 @@ A path is the app's, from `app/`, unless it is one of the repository root's: `.g
 - The cleanup of untagged package versions: `.github/workflows/ghcr-cleanup.yml`, `bin/ghcr-cleanup`, `lib/wyrms_hoard/ghcr_cleanup.rb` (spec 013; [ADR 0011](../adr/0011-own-ghcr-cleanup-script.md)).
 - The two deployment paths: `compose.yaml`, `config/deploy.yml`, and the README's Self-hosting section (spec 001 FR-5, FR-6; spec 012 FR-4, FR-5).
 - The request body limit at every layer that receives a body (spec 025 decision 6).
-- The outbound mail settings and the instance's address for links in email: the environment variables, `WyrmsHoard::MailSettings` (`lib/wyrms_hoard/mail_settings.rb`), its use by the production and development environment files, and how each deployment path passes them (specs 112 and 126). Sending mail is no part of it: the one email, the password reset link, is [tenancy and accounts](tenancy-and-accounts.md)'.
+- The outbound mail settings and the instance's address for links in email: the environment variables, `WyrmsHoard::MailSettings` (`lib/wyrms_hoard/mail_settings.rb`), its use by the production and development environment files, and how each deployment path passes them (specs 112 and 126). Sending mail is no part of it: the emails, the password reset link and, in hosted mode, the two messages that confirm an address (spec 175 decision 5), are [tenancy and accounts](tenancy-and-accounts.md)'.
 - The stored import upload as an operational matter: where it lives, how long, its sweep and the gate on Active Storage's routes (spec 028 decisions 8 and 9; [ADR 0022](../adr/0022-stored-import-upload-retention.md)).
 - Backup and restore of an instance: `backup:create`, `backup:restore`, `lib/wyrms_hoard/backup/`, `bin/backup-smoke`, `docs/backup-restore.md` (spec 030; [ADR 0024](../adr/0024-backup-with-vacuum-into.md)).
 - The upgrade proof: `bin/upgrade-smoke`, `script/upgrade/` (the release resolution, the migration guard, the comparison, the seeds, the two yml files), and the workflow's Ruby setup and `Upgrade smoke test` steps (spec 031; [#42](https://github.com/plainprogrammer/Collector/issues/42)).
@@ -438,6 +438,7 @@ No released instance has a household of two, since joining isn't released, so th
 - [Spec 112](../specs/112-mailer-from-smtp-env/spec.md) (issue [#444](https://github.com/plainprogrammer/wyrmshoard/issues/444)): the mailer is configured from the environment: the nine variables and their rules, the parser and where it applies, the Compose pass-through, the SMTP password as a second, optional Kamal secret, and the README's "Email" section (decisions 1 to 11, AC-1.1 to AC-4.4); it supersedes in part 103's "one secret" (decision 11).
 - [Spec 126](../specs/126-reset-password-by-email/spec.md) (issue [#395](https://github.com/plainprogrammer/wyrmshoard/issues/395)): decisions 2 and 9 as far as the `WYRMS_HOARD_URL` setting, its shape and what stops a boot, the warning, the Compose pass-through and Action Mailer's silenced log (AC-3.2 to AC-3.5); the rest is [tenancy and accounts](tenancy-and-accounts.md)'. [ADR 0037](../adr/0037-password-reset-by-signed-link.md).
 - [Spec 117](../specs/117-got-it-wish-to-copies/spec.md) (issue [#492](https://github.com/plainprogrammer/wyrmshoard/issues/492)): what it supersedes of specs 030 and 031 (the tables a restore empties).
+- [Spec 175](../specs/175-public-sign-up/spec.md) (issue [#396](https://github.com/plainprogrammer/wyrmshoard/issues/396)): what else the outbound mail settings and `WYRMS_HOARD_URL` turn on; the rest is [tenancy and accounts](tenancy-and-accounts.md)'s.
 
 ## Distillation log
 
@@ -472,3 +473,4 @@ No released instance has a household of two, since joining isn't released, so th
 | 2026-12-24 | Spec 122 AC-4.4 (the next seed's removed member, whose alert is owed; #382) | #565 |
 | 2026-12-24 | Spec 126 (`WYRMS_HOARD_URL`: its shape, what stops a boot, the warning with mail and no address, the Compose pass-through; Action Mailer's silenced log; #395) | #566 |
 | 2026-12-24 | Spec 123 (the household collection's four migrations, the upgrade proof's new household rules and seed rows, the stored upload per member and collection; #384) | #567 |
+| 2026-12-27 | Spec 175 (public sign-up on a hosted instance needs the mail settings and `WYRMS_HOARD_URL`; #396): what the area covers, sources | spec 175's pull request |

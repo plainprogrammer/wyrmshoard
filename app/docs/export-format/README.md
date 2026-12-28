@@ -628,6 +628,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `users.removed_from_household` | Left out | The name of a household the user was removed from, kept until they are told: a fact about a group, not about the collection. |
 | `users.created_at` | Left out | A fact about the instance, not about the collection. |
 | `users.updated_at` | Left out | A fact about the instance, not about the collection. |
+| `users.unconfirmed_since` | Left out | Whether an account made by public sign-up still has to confirm its address: sign-in state on one instance, not the collector's data. |
 
 `lots.catalog_entry_id` is an internal id too. The file writes the entry it points at by its type and source id.
 

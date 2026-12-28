@@ -67,7 +67,8 @@ class PasswordReset::Change
         fresh = User.uncached { PasswordReset.user_for(token) }
         next :dead_link unless fresh
 
-        fresh.update!(password_digest: user.password_digest)
+        # A password set from the link proves the address, so it confirms a waiting account (spec 175 decision 11).
+        fresh.update!(password_digest: user.password_digest, unconfirmed_since: nil)
         fresh.end_sessions!
         :changed
       end

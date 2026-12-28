@@ -11,6 +11,12 @@ class User < ApplicationRecord
   }.freeze
   # One "@" with text on both sides and no whitespace (spec 004 AC-4.3).
   EMAIL_FORMAT = /\A[^@\s]+@[^@\s]+\z/
+  # What follows "Email" under the field for an address that isn't taken as written.
+  ADDRESS_MESSAGE = "must look like name@example.com"
+  # The same for one holding characters outside ASCII, which may well look like that, so it says what to type (the
+  # maintainer's ruling of 2026-12-27).
+  NON_ASCII_ADDRESS_MESSAGE = "can't hold accented or hidden characters. Type it again with a to z, digits and " \
+    "punctuation; write a domain that has other letters in its xn-- form"
   COLLECTION_VIEWS = %w[grid table].freeze
 
   # Rails' own reset token, 15 minutes over part of the salt, is replaced by the one below (spec 126 decision 3).
@@ -20,6 +26,11 @@ class User < ApplicationRecord
   generates_token_for :password_reset, expires_in: PasswordReset::LIFETIME do
     Digest::SHA256.hexdigest("#{password_salt}\n#{email_address}").first(16)
   end
+  # What a confirmation link carries (spec 175 decision 6), built as the reset token is, with a purpose of its own. A
+  # change of the password or the address ends it, and so does confirming, which empties `unconfirmed_since`.
+  generates_token_for :email_confirmation, expires_in: EmailConfirmation::LIFETIME do
+    Digest::SHA256.hexdigest("#{password_salt}\n#{email_address}\n#{unconfirmed_since&.utc&.iso8601(6)}").first(16)
+  end
   # Deleted without callbacks (Membership refuses a direct destroy; the database would cascade it anyway), before the user's row.
   has_one :membership, dependent: :delete, inverse_of: :user, autosave: true
   belongs_to :account, dependent: :destroy
@@ -28,7 +39,10 @@ class User < ApplicationRecord
   normalizes :email_address, with: ->(email) { email.strip.downcase }
 
   validates :email_address, presence: true, uniqueness: { message: "is already used" },
-    format: { with: EMAIL_FORMAT, message: "must look like name@example.com", allow_blank: true }
+    format: { with: EMAIL_FORMAT, message: ADDRESS_MESSAGE, allow_blank: true }
+  # Only a change is asked, so a user whose stored address was taken otherwise is still saved (spec 175 decision 16). The
+  # one check of every path that makes or changes an address: none asks for itself.
+  validate :address_is_plainly_written, if: :email_address_changed?
   validates :password, length: { minimum: PASSWORD_MINIMUM, message: "must be at least #{PASSWORD_MINIMUM} characters" },
     allow_nil: true
   validates :collection_view, inclusion: { in: COLLECTION_VIEWS }
@@ -57,14 +71,50 @@ class User < ApplicationRecord
 
   scope :admins, -> { where(admin: true) }
 
+  # What follows "Email" under the field for an address refused by the plain-address rule (spec 175 decision 16).
+  #
+  # @param address [String] the refused address
+  # @return [String] what to type, for one holding characters outside ASCII; else the form an address takes
+  def self.address_message(address) = address.to_s.ascii_only? ? ADDRESS_MESSAGE : NON_ASCII_ADDRESS_MESSAGE
+
   def initial = name.to_s.first.to_s.upcase
 
   def end_sessions! = sessions.delete_all
+
+  # Whether this account, made by public sign-up, still has to confirm its address (spec 175). Reads this object only.
+  #
+  # @return [Boolean]
+  def unconfirmed? = unconfirmed_since.present?
+
+  # Whether this account may not be signed in to: still waiting while confirmation is on (spec 175 decision 2). Reads this
+  # object only, so sign-in asks it of the user it has just authenticated at no cost.
+  #
+  # @return [Boolean]
+  def held_back? = unconfirmed? && EmailConfirmation.on?
+
+  # Marks a waiting user's address as confirmed. One conditional statement that skips the model on purpose: a user who
+  # fails another validation must still be able to sign in (spec 175 decision 13). Writes nothing for a confirmed user, so
+  # calling it twice is safe, and safe inside a transaction. Leaves this object confirmed and not dirty.
+  #
+  # @return [void]
+  def confirm!
+    return unless unconfirmed?
+
+    now = Time.current
+    User.where(id:).where.not(unconfirmed_since: nil).update_all(unconfirmed_since: nil, updated_at: now)
+    self.unconfirmed_since = nil
+    self.updated_at = now
+    clear_attribute_changes(%w[unconfirmed_since updated_at])
+  end
 
   # Makes a session for this user, unless their password has changed or they have been deleted since this object read
   # them: whoever knew only the old password must not keep a session through the change that ends them all (#561). One
   # transaction, which SQLite opens IMMEDIATE, reads the stored digest again, past the query cache, and inserts, so no
   # password change can commit between the two. A change that commits later ends this session with the others.
+  #
+  # A waiting user gets none while confirmation is on, and is confirmed by the write that makes their session while it is
+  # off, so an account that is used is never waiting (spec 175 decisions 2 and 13). The mark is read with the digest, so
+  # an object loaded before a confirmation gets its session. Every session of the app is made here.
   #
   # Call it on the object whose password was checked or set; a reloaded one would pass with a password nobody checked.
   #
@@ -72,7 +122,15 @@ class User < ApplicationRecord
   # @see file:tenancy-and-accounts.md
   def start_session
     transaction do
-      sessions.create! if User.uncached { User.where(id:).pick(:password_digest) } == password_digest
+      digest, waiting = User.uncached { User.where(id:).pick(:password_digest, :unconfirmed_since) }
+      next unless digest == password_digest
+
+      if waiting
+        next if EmailConfirmation.on?
+
+        confirm!
+      end
+      sessions.create!
     end
   end
 
@@ -189,6 +247,12 @@ class User < ApplicationRecord
       household = Household.of_one(name)
       build_account(household:)
       build_membership(household:, role: :manager)
+    end
+
+    def address_is_plainly_written
+      return if errors.include?(:email_address) || Mailbox.plain?(email_address)
+
+      errors.add(:email_address, User.address_message(email_address))
     end
 
     def account_is_personal

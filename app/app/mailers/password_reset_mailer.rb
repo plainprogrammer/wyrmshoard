@@ -1,5 +1,4 @@
-# The password reset message (spec 126 AC-1.4), the only mail the app sends. Its links come from `WYRMS_HOARD_URL`,
-# never from a request.
+# The password reset message (spec 126 AC-1.4). Its links come from `WYRMS_HOARD_URL`, never from a request.
 #
 # Sent by {PasswordReset::DeliveryJob} and nothing else, which replaces any error it raises.
 class PasswordResetMailer < ApplicationMailer

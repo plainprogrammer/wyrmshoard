@@ -1,0 +1,34 @@
+<% content_for :title, "Confirm your email · Wyrm's Hoard" %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<%# A refused submission is drawn anew, not morphed over the page: a morph would show the "Confirmation link" field again,
+    since the server never sends it hidden and `reset-link` would not connect a second time. %>
+<% content_for :turbo_refresh_method, "replace" %>
+<% content_for :appbar, render("layouts/brand_appbar") %>
+<main class="c-main c-auth">
+  <h1 class="c-pagehead__title">Confirm your email</h1>
+  <p>Enter the password you signed up with.</p>
+  <% if @dead_link %>
+    <p><%= link_to "Sign in", new_session_path, class: "c-btn c-btn--secondary" %></p>
+    <p><%= link_to "Send it again", email_confirmation_path, class: "c-btn c-btn--secondary" %></p>
+  <% end %>
+  <%= form_with url: email_confirmation_path, method: :patch, class: "c-form" do |form| %>
+    <%# Never `hidden` from the server, as the password reset page's field (spec 126 decision 4): without scripting, the
+        link from the email is pasted here. With it, `reset-link` takes the token from the fragment and hides the wrapper,
+        which has no class of its own since `.c-field`'s display would beat `hidden`. %>
+    <div data-controller="reset-link" data-reset-link-target="field" data-action="hashchange@window->reset-link#retake">
+      <div class="c-field">
+        <%= form.label :token, "Confirmation link", class: "c-field__label" %>
+        <label class="c-input"><%= form.text_field :token, value: @token, autocomplete: "off", autocapitalize: "none", spellcheck: "false", data: { reset_link_target: "input" } %></label>
+        <p class="c-field__hint">Paste the whole link from the email.</p>
+      </div>
+    </div>
+    <div class="c-field">
+      <%= form.label :password, "Password", class: "c-field__label" %>
+      <label class="c-input"><%= form.password_field :password, autocomplete: "current-password" %></label>
+    </div>
+    <div class="c-form__actions"><%= form.submit "Confirm email", class: "c-btn c-btn--primary" %></div>
+  <% end %>
+  <% if @wrong_password && PasswordReset.available? %>
+    <p><%= link_to "Forgot your password?", new_password_reset_path, class: "c-btn c-btn--secondary" %></p>
+  <% end %>
+</main>

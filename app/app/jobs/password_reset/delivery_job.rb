@@ -26,23 +26,13 @@ class PasswordReset::DeliveryJob < ApplicationJob
     return skip_late_asking(user_id) if asked_at < PasswordReset::LIFETIME.ago
 
     user = User.find_by(id: user_id)
-    deliver_link_to(user) if user && one_mailbox?(user.email_address)
+    deliver_link_to(user) if user && Mailbox.one?(user.email_address)
   end
 
   private
     # A queue that is backed up loses links without failing anything, so it says which user waited.
     def skip_late_asking(user_id)
       logger.warn "password reset mail for user #{user_id} not sent: the asking is too old" if user_id
-    end
-
-    # The mail library's parser, which delivery uses, as `WyrmsHoard::MailSettings` checks the sender: a stored value
-    # that reads as two mailboxes or a group would send one user's link elsewhere.
-    def one_mailbox?(address)
-      list = Mail::AddressList.new(address)
-      mailbox = list.addresses.first
-      list.addresses.one? && list.group_names.empty? && !mailbox.local.to_s.empty? && !mailbox.domain.to_s.empty?
-    rescue StandardError
-      false # the parser's errors quote what they were given
     end
 
     def deliver_link_to(user)

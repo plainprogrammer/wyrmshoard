@@ -455,6 +455,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_173000) do
     t.datetime "updated_at", null: false
     t.string "collection_view", default: "grid", null: false
     t.string "removed_from_household"
+    t.datetime "unconfirmed_since"
     t.index ["account_id"], name: "index_users_on_account_id", unique: true
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end

@@ -1,6 +1,8 @@
 <% content_for :title, "Users and sign-up · Wyrm's Hoard" %>
 <%# Spec 162 AC-1.1, AC-4.1: plans exist only when hosted; with the mode off the page holds nothing of them. %>
 <% hosted = Hosted.on? %>
+<%# Spec 175 decisions 12 and 15: with confirmation on, a waiting user is labelled, and open sign-up may wait for mail. %>
+<% confirmation = EmailConfirmation.on? %>
 <%= render "layouts/appbar", section: nil %>
 <main class="c-main">
   <div class="c-pagehead">
@@ -10,7 +12,14 @@
   <p><%= link_to "Add a user", new_admin_user_path, class: "c-btn c-btn--secondary c-admin__add" %></p>
 
   <section class="c-admin__signup">
-    <p><%= @setting.sign_up_open? ? "Sign-up is open: anyone who can reach this instance can create an account." : "Sign-up is closed: only you can add users." %></p>
+    <% sign_up = if !@setting.sign_up_open?
+         "Sign-up is closed: only you can add users."
+       elsif EmailConfirmation.blocked?
+         "Sign-up is open, but no one can sign up until this instance can send mail."
+       else
+         "Sign-up is open: anyone who can reach this instance can create an account."
+       end %>
+    <p><%= sign_up %></p>
     <%= button_to(@setting.sign_up_open? ? "Close sign-up" : "Open sign-up", admin_sign_up_setting_path, method: :patch,
           params: { sign_up_open: @setting.sign_up_open? ? "0" : "1" }, class: "c-btn c-btn--secondary") %>
   </section>
@@ -23,9 +32,10 @@
           <%# "Member" is a household's role (spec 113 ruling 7), so a user without the admin flag is a "User". %>
           <% role = user.admin? ? "Admin" : "User" %>
           <% alone = @household_sizes[user.membership.household_id] == 1 %>
+          <% waiting = confirmation && user.unconfirmed? %>
           <tr>
-            <td><div><%= user.name %><span class="c-table__sub"><%= user.email_address %> · <%= role %> · <%= user.membership.household.name %><%= " · only member" if alone %><%= " · #{plan_name(user.membership.household)} plan" if hosted %></span></div></td>
-            <td class="is-opt is-data"><%= user.email_address %></td>
+            <td><div><%= user.name %><span class="c-table__sub"><%= user.email_address %> · <%= role %> · <%= user.membership.household.name %><%= " · only member" if alone %><%= " · #{plan_name(user.membership.household)} plan" if hosted %><%= " · Unconfirmed" if waiting %></span></div></td>
+            <td class="is-opt is-data"><%= user.email_address %><% if waiting %> <span class="is-muted">· Unconfirmed</span><% end %></td>
             <td class="is-opt c-admin__role"><%= role %></td>
             <td class="is-opt"><%= user.membership.household.name %><% if alone %> <span class="is-muted">· only member</span><% end %></td>
             <% if hosted %>
