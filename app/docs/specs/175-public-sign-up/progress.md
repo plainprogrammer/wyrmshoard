@@ -32,3 +32,4 @@ Fix: M4 — comments — read
 Fix: M5 — a wider session guard — fast suite 7,918 examples, 0 failures
 Fix: M6 — ASCII addresses, with a message saying what to type — 410 related examples, 0 failures
 Phase: review — complete — 2026-12-27
+Handoff: review — done: implementation, review fixes, verification, screenshots, distillation — next: merge the 174 commit the coordinator names, one full bin/ci with the slot, push, draft PR closing #396, CI, ready, worker_done — open: the coordinator's slot and commit
