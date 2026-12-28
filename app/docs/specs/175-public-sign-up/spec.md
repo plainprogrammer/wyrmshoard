@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-27; rulings P1 and P2 ruled by the maintainer, 2026-12-27)
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
 **Branch:** `175-public-sign-up`
@@ -28,7 +28,8 @@ theirs. This feature makes a new account prove its address before it can be used
   to that address.
 - Sign-ups and confirmation messages are limited per client, per submitted address and for the instance.
 - No answer of the sign-up, sign-in or confirmation pages says whether an address already has an account.
-- No account that has ever been signed in to, and no self-hosted instance, is locked out or behaves differently.
+- No account that has ever been signed in to, and no self-hosted instance, is locked out or behaves differently, but
+  for the address rule of decision 16.
 
 ## Non-Goals
 
@@ -59,7 +60,8 @@ theirs. This feature makes a new account prove its address before it can be used
 ## Decisions
 
 1. **Confirmation is a feature of hosted mode, with no setting of its own.** With hosted mode off, sign-up, sign-in,
-   password reset and every page behave as before this spec, and no limit is added.
+   password reset and every page behave as before this spec, and no limit is added. Decision 16 alone holds in every
+   mode.
 2. **A waiting account can do nothing but be confirmed** (ruling P1). It has no session: sign-in with its right password is
    answered exactly as a wrong password. So it can't see or change a collection, join, name or invite to a household,
    import or scan, and no page needs to know about it. While confirmation is on, every failed sign-in says, under the
@@ -129,9 +131,11 @@ theirs. This feature makes a new account prove its address before it can be used
     nothing is backfilled, and neither the upgrade nor switching hosted mode on marks anyone.
 15. **A hosted instance that can't send mail closes public sign-up,** whatever the sign-up setting says, and the sign-up
     page shows it as closed. The first run still works. The users page says that sign-up is open but waits for mail.
-16. **With confirmation on, sign-up takes only an address written plainly:** the mail library reads it as exactly one
-    mailbox, that mailbox is the whole of what was typed, and it holds no quote or backslash. Anything else gets the usual
-    message for a malformed address. So no account is made that can't be written to.
+16. **An address is taken only when written plainly,** in every mode: at every sign-up, the first included, when an
+    admin adds a user or changes a user's address, and when the operator command makes a user. Plainly written: the mail
+    library reads it as exactly one mailbox, that mailbox is the whole of what was typed, and it holds no quote or
+    backslash. Anything else gets the usual message for a malformed address. An account that exists keeps working: it
+    signs in, resets its password and is edited, and its address is asked only when it changes.
 
 ## User Stories
 
@@ -258,6 +262,11 @@ theirs. This feature makes a new account prove its address before it can be used
 - [ ] **AC-5.3** Given a hosted instance with no user When the first account is made Then it is an admin, confirmed and
   signed in, mail or no mail
 - [ ] **AC-5.4** Given an admin's "Add a user" or the operator command creating one Then the user is confirmed
+- [ ] **AC-5.5** Given either hosted mode When a sign-up, an admin's add or change of address, or the operator command
+  making a user gives an address not written plainly (decision 16) Then it is refused with the message for a malformed
+  address, and nothing is made or changed
+- [ ] **AC-5.6** Given an account that exists, however its address is written When it signs in, sets a password from a
+  reset link or by the operator command, or an admin edits it without changing the address Then it works as before
 
 ### Story 6: Unconfirmed accounts go away
 
@@ -315,7 +324,7 @@ theirs. This feature makes a new account prove its address before it can be used
 ### FR-2: Self-hosted instances
 
 **Must:**
-- Leave sign-up, sign-in and password reset behaving exactly as they did with hosted mode off.
+- Leave sign-up, sign-in and password reset behaving exactly as they did with hosted mode off, but for decision 16.
 
 **Must not:**
 - Show any trace of confirmation there, or add a limit.
@@ -415,9 +424,12 @@ choice. Cost per account: one column, a few messages at sign-up, and a week's ro
 - Spec 126, in part: its Non-Goals "email verification" and "Public sign-up (#396)"; AC-2.3, which now also confirms; and
   that the reset message is the only email.
 
+- Spec 004, in part, in every mode: the email rule of AC-4.3, AC-5.3 and the operator command (AC-3.6) is narrower
+  (decision 16).
+
 ## Documents that change
 
-`README.md` (hosted sign-up needs mail), `docs/releasing.md` (upgrade note), the export format document's coverage
+`README.md` (hosted sign-up needs mail), `docs/releasing.md` (upgrade notes: confirmation, and the address rule), the export format document's coverage
 table, the area docs [tenancy and accounts](../../architecture/tenancy-and-accounts.md) and
 [release and deploy](../../architecture/release-and-deploy.md), the design system's `AuthPage`, `CLAUDE.md`'s pointer and
 the specs index.
@@ -437,3 +449,4 @@ None.
 |---------|------|--------|
 | 1.0.0 | 2026-12-27 | Initial draft from issue #396, with the read-only Fable review's two rounds applied; approved at Gate A with P1 and P2 ruled |
 | 1.1.0 | 2026-12-27 | From the plan review, ruled the same day: the per-address limit reads an address without its plus tag (decision 9, AC-4.4); decision 16 takes only a plainly written address |
+| 1.2.0 | 2026-12-27 | Ruled by the maintainer: decision 16 holds in every mode, for every sign-up, admin add and change of address and the operator command; existing accounts keep working (AC-5.5, AC-5.6) |

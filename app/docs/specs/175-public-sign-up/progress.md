@@ -6,3 +6,7 @@ Ruling: spec MINOR v1.1.0: the per-address limit reads an address without its pl
 Ruling: Execution mode Native — the waves are sequential and share files and one test database, with Sonnet implementers taking 2 to 4 tasks each as briefed — a slower run if wrong
 Phase: plan — complete — 2026-12-27
 Phase: execute — started — 2026-12-27
+Ruling: spec MINOR v1.2.0: the plainly written address rule holds in every mode, with admin add and change of address and the operator command — the maintainer's ruling of 2026-12-27 — a rework of T4b
+Task T0: complete — commits 2bb6382b..2e6091cb — tests: 126 examples, 0 failures (implementer's run)
+Task T1: complete — commits 2e6091cb..0a4764ce — tests: 31 new and 360 related examples, 0 failures (implementer's run)
+Task T2: complete — commits 0a4764ce..4d6f96eb — tests: 97 examples, 0 failures (implementer's run)

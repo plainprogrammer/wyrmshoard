@@ -12,9 +12,9 @@
 - Task suite: the task's own spec files with `bin/rspec <files>`, then `bin/rubocop` on changed files. Expected: `0 failures`, no offenses. No full `bin/rspec`, `bin/ci` or `bin/ci rspec` without the coordinator's slot; `bin/ci checks` and `bin/ci fast` are free.
 - "Confirmation is on" is `EmailConfirmation.on?`; "can be sent" is `EmailConfirmation.can_send?`. Nothing else asks `Hosted.on?` for this feature. No new setting, gem or third-party service.
 - Specs: `:hosted` turns hosted mode on, `:password_reset` turns mail and the address on; a hosted example that must send carries both. Never write `Rails.configuration.x.hosted` or ENV in a spec.
-- With hosted mode off, sign-up, sign-in and password reset behave as on `main`, and this branch adds no limit there.
+- With hosted mode off, sign-up, sign-in and password reset behave as on `main`, but for the address rule of T4b, and this branch adds no limit there.
 - The limits on branch 178 are that branch's work. Do not write, change or copy them.
-- Build order: T0, T1, T2, T6, T7, then T3, T4, T4b, T5, T8, T9 and the verification. T3 starts only once the limits on that branch are merged into `main` and this branch has merged `main`.
+- Build order: T0, T1, T2, T4b, T6, T7, then T3, T4, T5, T8, T9 and the verification. T3 starts only once the limits on that branch are merged into `main` and this branch has merged `main`.
 - Words, verbatim: "Check your email"; "If that address can be used, we've sent a message to it. Open the link in it to finish. It works for 24 hours."; "Nothing arrived? Enter your email to send it again."; "Email"; "Send again"; "If that address can be used, we've sent it again."; "Confirm your email"; "Enter the password you signed up with."; "Confirmation link"; "Password"; "Confirm email"; "Your email is confirmed."; "Password is incorrect."; "That link has expired or has already been used."; "Too many attempts. Try again later." (sign-up and "Send again"); "Too many attempts. Try again in a few minutes." (confirm page); "If you just signed up, open the link we sent you first."; "Unconfirmed".
 - Public repository: made-up data only (`@example.test`). No address or token in a log, a queue or a URL's path or query.
 - Public code added or changed under `app/models/`, `app/helpers/`, concerns, `lib/` and `spec/support/` carries a YARD summary (`.claude/rules/code-documentation.md`).
@@ -216,6 +216,30 @@ The job mirrors `PasswordReset::DeliveryJob`: queue `default`, `retry_on Passwor
 **Depends on:** Wave 0
 **Wave:** 2
 
+### Task T4b: A plainly written address, everywhere [NEW v1.2.0]
+
+**Files:**
+- Modify: `app/models/mailbox.rb`, `app/models/user.rb`
+- Test: `spec/models/mailbox_spec.rb`, `spec/models/user/address_spec.rb`, `spec/requests/plain_address_spec.rb`
+
+**Interfaces:**
+- Consumes: `Mailbox.one?(address)`.
+- Produces: `Mailbox.plain?(address)` → Boolean: `one?`, the mailbox read is the whole string, and the string holds no `"` or backslash. A `User` validation on `email_address`, `if: :email_address_changed?`, adding "must look like name@example.com" when the address is not plain and has no error yet.
+
+The one validation covers every sign-up, the admin's add and change of address, and the operator command making a user (decision 16); no controller or command asks for itself. `mailbox.rb` requires `mail`, since its rescue would otherwise turn a library not yet loaded into a refusal of every address.
+
+**Test cases:**
+- `reads a plainly written address` — `ann@example.test`, `ann+cards@example.test`, `ann.smith@example.test` and `ann@mail.example.test` are plain.
+- `refuses other writings` — `x<ann@example.test>`, `<ann@example.test>`, `ann(1)@example.test`, `"ann"@example.test`, `ann@example.test,` and `=?utf-8?q?ann?=@example.test` are not.
+- `refuses them at sign-up in both modes` — the first account and a later one: 422 with the message once, nothing made.
+- `refuses them on an admin's add and change of address` — 422, nothing made or changed.
+- `refuses the operator command making a user` — raises `ActiveRecord::RecordInvalid`, nothing made.
+- `an existing account keeps working` — Given a user whose stored address was written past validation as `x<ann@example.test>`: it signs in, a reset token sets a password, the operator command sets its password, and an admin's rename that sends the same address is saved.
+
+**Implements:** FR-1, FR-2 | **Satisfies:** AC-1.4, AC-5.5, AC-5.6
+**Depends on:** Wave 0
+**Wave:** 2
+
 ## Wave 3: "Check your email" and Send again
 
 ### Task T3: The waiting page, its limits and untimed answers
@@ -255,14 +279,15 @@ The including controller defines `submitted_address`, `refuse_sign_up`, `refuse_
 - Test: `spec/requests/registration_confirmation_spec.rb`, `spec/models/registration_spec.rb`
 
 **Interfaces:**
-- Consumes: `EmailConfirmation.on?`, `blocked?`, `Mailbox.one?`, `limit_sign_ups(**options)`, `untimed`, `EmailConfirmation::DeliveryJob.enqueue!`.
-- Produces: `Registration.open?` → false too when users exist and `blocked?`; `Registration#acceptable?` → Boolean (field errors on `user`, never `:taken`, plus the one-mailbox rule, added only when the address has no error yet; memoised; writes nothing); `Registration#save_unconfirmed` → `[kind, user_id]` or `:closed`.
+- Consumes: `EmailConfirmation.on?`, `blocked?`, `limit_sign_ups(**options)`, `untimed`, `EmailConfirmation::DeliveryJob.enqueue!`.
+- Produces: `Registration.open?` → false too when users exist and `blocked?`; `Registration#acceptable?` → Boolean (field errors on `user`, never `:taken`; T4b's address rule is among them; memoised; writes nothing); `Registration#save_unconfirmed` → `[kind, user_id]` or `:closed`.
 
 `save` (the old path) refuses as closed when users exist and `EmailConfirmation.on?`, so only the first run can make a confirmed user by it. `save_unconfirmed` runs in one `User.transaction` inside `User.uncached`: a user with the address → `["confirmation", id]` if waiting else `["registered", id]`, nothing written; else `:closed` unless `InstanceSetting.current.sign_up_open?`; else save with `unconfirmed_since: Time.current`, `admin: false` → `["confirmation", id]`. The controller takes the new path when `EmailConfirmation.on? && User.exists?`: a `before_action` (create only, after the signed-in redirect) builds the registration only when `Registration.open?`, and `limit_sign_ups only: :create, if:` the registration is acceptable. `create`: not open → the closed page, 422; not acceptable → 422 with the messages; `:closed` → closed, 422; else `enqueue!` after the transaction and 303 to `email_confirmation_path`. `refuse_sign_up` renders `new` 429 with the alert and the typed name and address. `answer_as_sent` is the same 303. `untimed only: :create, if: -> { EmailConfirmation.on? }`. The limits on that branch stay first and are not duplicated.
 
 **Test cases:**
 - `makes a waiting account and signs nobody in` — 303 to `/email_confirmation`, waiting user, own household, no session or cookie, one job `["confirmation", id]`.
 - `a taken and a new address are answered alike` — confirmed user's address (upper case, spaces) and waiting account's address: same status, location and page as new; no row changed or made; `"registered"` / `"confirmation"` queued; the waiting account keeps name and password.
+- `answers a refused writing as a malformed address` — T4b's refused writings at confirmation-on sign-up: 422, nothing made, queued or counted.
 - `field errors never say an address is used` — blank name, two mailboxes, short password, mismatch: 422 with messages for a taken and a new address alike, no "already used", nothing made, queued or counted (11 such then a valid one is accepted).
 - `is closed without mail` — hosted, sign-up open, no `:password_reset`: `GET` and `POST` show the closed words, no user made.
 - `is closed when sign-up is closed, also for a taken address`.
@@ -278,25 +303,6 @@ The including controller defines `submitted_address`, `refuse_sign_up`, `refuse_
 
 **Implements:** FR-1, FR-2 | **Satisfies:** AC-1.1, AC-1.2, AC-1.3, AC-1.4, AC-4.1, AC-4.2, AC-4.3, AC-5.1, AC-5.3, AC-7.1
 **Depends on:** Waves 0, 2, 3
-**Wave:** 4
-
-### Task T4b: A plainly written address
-
-**Files:**
-- Modify: `app/models/mailbox.rb`, `app/models/registration.rb`
-- Test: `spec/models/mailbox_spec.rb`, `spec/requests/registration_confirmation_spec.rb`
-
-**Interfaces:**
-- Consumes: `Mailbox.one?(address)`, `Registration#acceptable?`.
-- Produces: `Mailbox.plain?(address)` → Boolean: `one?`, the mailbox read is the whole string, and the string holds no `"` or backslash. `Registration#acceptable?` asks `plain?` where T4 asked `one?`.
-
-**Test cases:**
-- `reads a plainly written address` — `ann@example.test`, `ann+cards@example.test`, `ann.smith@example.test` and `ann@mail.example.test` are plain.
-- `refuses other writings` — `x<ann@example.test>`, `<ann@example.test>`, `ann(1)@example.test`, `"ann"@example.test`, `ann@example.test,` and `=?utf-8?q?ann?=@example.test` are not.
-- `answers a refused writing as a malformed address` — each of those at confirmation-on sign-up: 422 with "Email must look like name@example.com" once, nothing made, queued or counted.
-
-**Implements:** FR-1 | **Satisfies:** AC-1.4
-**Depends on:** Wave 4
 **Wave:** 4
 
 ## Wave 5: Confirming
@@ -415,7 +421,7 @@ As `spec/requests/password_reset_logging_spec.rb`: at debug, sign up, run the jo
 - Consumes: the finished behaviour.
 - Produces: nothing.
 
-`README.md`: a hosted instance needs SMTP and `WYRMS_HOARD_URL` for public sign-up. `releasing.md`: the upgrade note (one column; existing accounts are confirmed; a hosted instance without mail closes public sign-up). Area docs: the rules with their AC sources, the sweep under cross-account reads, the constants. `AuthPage.md`: the two new pages and the sign-in lines. `CLAUDE.md`: one sentence pointing to the area doc. The specs index row: plan "present", areas, supersessions both directions.
+`README.md`: a hosted instance needs SMTP and `WYRMS_HOARD_URL` for public sign-up. `releasing.md`: the upgrade notes (one column; existing accounts are confirmed; a hosted instance without mail closes public sign-up; sign-up, adding or changing a user and the operator command take a plainly written address, such as name@example.com, and existing accounts keep working). Area docs: the rules with their AC sources, the sweep under cross-account reads, the constants. `AuthPage.md`: the two new pages and the sign-in lines. `CLAUDE.md`: one sentence pointing to the area doc. The specs index row: plan "present", areas, supersessions both directions.
 
 **Test cases:**
 - `documents read true` — each statement checked against the code; `ruby script/old_name/check.rb` passes.
