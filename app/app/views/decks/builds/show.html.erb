@@ -6,7 +6,7 @@
 <% sub = "Building · #{@deck.format_name}" %>
 <% change_path = deck_build_cuts_place_path(@deck, view: @on_screen.location.zone) %>
 <%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(@deck), build: { title: @deck.name, sub:, done: deck_build_path(@deck) } %>
-<main class="c-main c-page">
+<main class="c-main c-page" data-controller="build-rows" data-build-rows-guard-value="<%= DeckBuildsHelper::GUARD_MILLISECONDS %>">
   <div class="<%= class_names("c-build", "c-build--bare": !@shape) %>">
     <div class="c-build__head">
       <h1 class="c-build__title"><%= @deck.name %></h1>

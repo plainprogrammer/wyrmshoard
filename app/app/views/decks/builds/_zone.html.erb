@@ -6,7 +6,7 @@
     <span class="c-buildzone__count"><%= target&.target ? build_of_target(target.total, target.target) : pluralize(number_with_delimiter(zone.total), "card") %></span>
   </div>
   <% if zone.empty? %>
-    <p class="c-zone__empty">No cards in <%= zone.name %> yet.</p>
+    <p class="c-zone__empty" tabindex="-1">No cards in <%= zone.name %> yet.</p>
   <% else %>
     <% zone.groups.each do |group| %>
       <% if group.name %><h3 class="c-buildgroup"><%= group.name %> <span><%= number_with_delimiter(group.total) %></span></h3><% end %>
