@@ -32,6 +32,10 @@ class Wishes::AcquisitionsController < ApplicationController
     when :changed then write.form ? refuse(write) : redirect_to(chooser_path, status: :see_other, alert: Wish::GotIt::CHANGED)
     when :invalid then refuse(write)
     end
+  rescue Household::EntryLimit::Reached => error
+    # The write rolled back, the wish and an earlier Got it's record with it; its form and what it saw are still here.
+    write.form.errors.add(:quantity, helpers.entry_limit_refusal(error))
+    refuse(write)
   end
 
   private

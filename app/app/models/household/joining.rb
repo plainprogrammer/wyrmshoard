@@ -3,7 +3,7 @@ class Household
   # their account there. The membership is replaced by `Household#admit!`, which a departure (`Household::Leaving`) uses
   # too. Both of a join's steps ask here, `check` before the confirmation and `join!` on its button, so they refuse alike
   # and in one order: whether the person is alone, and whether their household collection would be thrown away, which say
-  # nothing about the code, then the code, then whose it is.
+  # nothing about the code, then the code, then whose it is, then whether that household has room (spec 174 decision 11).
   #
   # @see file:tenancy-and-accounts.md
   class Joining
@@ -36,7 +36,7 @@ class Household
 
     # What joining would answer now. Writes nothing.
     #
-    # @return [Symbol] `:ready`, or `:not_alone`, `:not_empty`, `:invalid` or `:own_household`
+    # @return [Symbol] `:ready`, or `:not_alone`, `:not_empty`, `:invalid`, `:own_household` or `:full`
     def check
       found = look_up
       return found if found.is_a?(Symbol)
@@ -46,9 +46,9 @@ class Household
     end
 
     # Joins, in one transaction (IMMEDIATE on SQLite, so writes are serialized) that reads its own preconditions: of two
-    # joins with one code one succeeds, and a household can't gain a member, or its collection a card, between the check
-    # and the move. The reads pass the query cache, which a request has on and which would answer a repeated read from
-    # before another process's commit.
+    # joins with one code one succeeds, a household can't gain a member past its plan's limit, and it can't gain a member,
+    # or its collection a card, between the check and the move. The reads pass the query cache, which a request has on and
+    # which would answer a repeated read from before another process's commit.
     #
     # The joiner's account changes its `household_id` and `updated_at` only; the `users` row and their own collection are
     # not written (spec 120 decision 9). Beside that, the inviting household gets a household collection when it has none,
@@ -56,7 +56,8 @@ class Household
     # collection they had chosen (spec 123 decisions 1, 2 and 11). The user's `membership` association is reset, and so is
     # what the current request had read of the joiner's working collection.
     #
-    # @return [Symbol] `:joined`, or `:not_alone`, `:not_empty`, `:invalid` or `:own_household` with nothing written
+    # @return [Symbol] `:joined`, or `:not_alone`, `:not_empty`, `:invalid`, `:own_household` or `:full` with nothing
+    #   written; a refused code still works (spec 174 decision 11)
     # @raise [ActiveRecord::ActiveRecordError] when a step fails, with everything rolled back
     def join!
       @household = nil
@@ -87,7 +88,9 @@ class Household
         invitation = Household::Invitation.find_live(@code)
         return :invalid unless invitation
 
-        Membership.exists?(user_id: @user.id, household_id: invitation.household_id) ? :own_household : invitation
+        return :own_household if Membership.exists?(user_id: @user.id, household_id: invitation.household_id)
+
+        invitation.household.full? ? :full : invitation
       end
 
       # A household collection that holds something is never thrown away (spec 123 decision 11), so this comes before the

@@ -14,6 +14,8 @@ class Collections::BulkRemovals::UndosController < ApplicationController
     refuse(BulkRemoval::NO_LONGER_UNDOABLE)
   rescue Lot::CapExceeded => error
     refuse(helpers.over_cap_message("Nothing restored.", error.lot))
+  rescue Household::EntryLimit::Reached => error
+    refuse(helpers.entry_limit_undo_refusal(error))
   end
 
   private

@@ -207,8 +207,8 @@ class User < ApplicationRecord
   # @return [Boolean]
   def only_member_of_household? = membership.household.memberships.one?
 
-  # Ends what this user holds in +account+: removes their number-entry list, scanner sitting and stored upload, through
-  # their models, so the upload's file goes too, and ends what their sessions hold of it, the bulk selections and the chance
+  # Ends what this user holds in +account+: removes their number-entry list, scanner sitting, stored upload and build
+  # sittings, through their models, so the upload's file goes too, and ends what their sessions hold of it, the bulk selections and the chance
   # to undo a bulk removal or a Got it. A departure from a household does it to the household collection (spec 123
   # decisions 9 and 15), and so does a join to the collection joined, so that nothing left from before, or written by a
   # request that was running when they departed, comes back. Safe to call twice and inside a transaction; the file is
@@ -225,7 +225,7 @@ class User < ApplicationRecord
     # Every account this user has working state in unless +scope+ narrows it: a cross-account read by the member's own id,
     # which is the one owner of the rows.
     def discard_working_state(**scope)
-      [ NumberEntry, Scanner::Sitting, ImportUpload ].each { |model| model.where(user_id: id, **scope).find_each(&:destroy!) }
+      [ NumberEntry, Scanner::Sitting, ImportUpload, Deck::BuildSitting ].each { |model| model.where(user_id: id, **scope).find_each(&:destroy!) }
     end
 
     # A session's records in one collection. A deleted user's go with their sessions, by the database.
@@ -295,7 +295,11 @@ class User < ApplicationRecord
     # nothing (spec 123 decision 11). `Household` refuses to go while it holds an account, so a collection with something
     # in it keeps both.
     def remove_an_empty_household
-      return if @leaving_household.nil? || @leaving_household.memberships.exists?
+      return if @leaving_household.nil?
+
+      # The deleted user's account went with them, so a household that stays counts again (spec 174 decision 6).
+      Household::EntryCount.forget!(@leaving_household.id)
+      return if @leaving_household.memberships.exists?
 
       shared = @leaving_household.shared_account
       shared.destroy! if shared && !shared.holds_something?

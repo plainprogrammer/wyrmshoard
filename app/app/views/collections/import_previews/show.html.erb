@@ -9,7 +9,9 @@
   </div>
   <div class="c-import">
     <% held = collection_words %>
-    <% if @import.applicable? %>
+    <% if @over_limit %>
+      <p class="c-status__message c-status__message--alert"><%= entry_limit_import_refusal(@over_limit) %></p>
+    <% elsif @import.applicable? %>
       <p class="c-status__message">This file can be applied. Previewing changed nothing in <%= held %>.</p>
     <% else %>
       <p class="c-status__message c-status__message--alert">This file can't be applied: <% problem_total = @import.problem_rows.size + @import.proxy_problem_rows.size + @import.wish_problem_rows.size %><%= pluralize(number_with_delimiter(problem_total), "row") %> <%= problem_total == 1 ? "has" : "have" %> problems. Previewing changed nothing in <%= held %>.</p>

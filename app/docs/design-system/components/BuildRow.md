@@ -1,6 +1,14 @@
 # BuildRow
 
-One card of build mode's List view: its name, set and tags, a visible "Cut" and move button, and a count stepper where the format allows several copies. Rows stand in groups under a heading. Drawn by spec 164; no view renders it yet (#260 is the first). The shell around it is `BuildMode`'s.
+One card of build mode's List view: its name, set and tags, a visible "Cut" and move button, and a count stepper where the format allows several copies. Rows stand in groups under a heading. Drawn by spec 164; built by spec 173 (#260). The shell around it is `BuildMode`'s.
+
+**As built (spec 173), where it differs from the drawing below.**
+
+- Each button is the button of a form of its own (`c-buildform`), not `type="button"`.
+- A row has a stepper where its card may have more than one copy in the deck's format, or the row already holds more than one. So a one-copy format's basic land has one, and so has an illegal second copy, which needs a way out (decision 5).
+- A disabled "One more" says why in a `c-buildrow__free` line, which describes the button: "No free copy of this printing to add.", "At the limit of 4 copies." ("of 1 copy"), "At the limit: restricted to 1.", or Add to deck's sentence for a copy that can't be moved into a deck.
+- A row of borrowed copies only has no buttons and says "Borrowed copies leave by a return." (decision 4).
+- A Considering row's two move buttons are one group, `div.c-buildrow__moves`, at the end of the line, which wraps inside itself.
 
 **Markup.** A group is an `h3.c-buildgroup` with its count, then a `ul.c-buildrows`. A button's name ends with the card, its set and its number, in a `c-sr` span after the visible words.
 
@@ -53,8 +61,8 @@ Leave no space between the `c-buildrow__long` and `c-buildrow__short` spans.
 
 **From the collectible.** The cost, the type groups and their headings, and the legality marker. Without them a row is its name, set, tags and buttons, and a zone is one list with no heading.
 
-**Script.** None.
+**Script.** None of the row's own; focus and repeated presses are `BuildMode`'s controller's.
 
-**Left to the building feature.** What "Cut", the move button and the stepper do; the move button where a format has more than one other zone beside Considering, and whether "Cut" and the move button are offered on a row holding only borrowed copies (#260).
+**What the buttons do** (spec 173). "Cut" takes the row's owned copies to the cuts place and removes its proxies. A move button takes both to that zone: from Considering one for each other zone ("To Main", "To Sideboard"), elsewhere "To Considering" (decision 1). "One fewer" takes a proxy first, else one owned copy to the cuts place; "One more" takes one free copy of that printing. Borrowed copies are never changed.
 
 **Preview:** `previews/BuildMode.html` and `previews/BuildModePhone.html`.

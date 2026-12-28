@@ -9,6 +9,7 @@
 - ✓ Pass the account (or a record owning it) into every job and restore `Current.account` before the job body runs.
 - ✓ Add a request spec per tenant-scoped resource proving another account's record returns 404.
 - ✓ `households`, `memberships` and `household_invitations` are instance-level, not tenant-owned: read them through the user or the account, never through `Current.account`'s collections, and name none in a request. A household action on a member (a removal, spec 122, or a promotion, spec 130) names them by a user id looked up among the members of the signed-in user's own household, so anyone else's id is a 404. The household collection is a tenant like any account, reached only through the user's membership (`User#household_collection`, spec 123).
+- ✓ A household's count of its different printings, and whether it holds one, is read across its accounts (`Household::EntryCount`, spec 174): a count and a yes or no, nothing of a lot, shown only to the household's own members. Don't widen it to what, or whose.
 - ✓ Shared catalog data (e.g. Scryfall cards) is global; user-owned data (copies, conditions, prices paid, notes) is always tenant-scoped.
 - ✗ Never use `unscoped` or cross-tenant queries without an explanatory comment.
 - ✗ Don't cache tenant data under keys that omit the account.

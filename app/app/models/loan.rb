@@ -85,11 +85,12 @@ class Loan < ApplicationRecord
 
   # The account's lot of +like+'s identity in +location+ with +count+ more copies, built and not saved: the lot already
   # there, or a new one. It is how the household's lots gain copies when a loan is made, returned or joined, since no lot's
-  # row moves (spec 142 decision 4). Its key is set here, so a caller may save it without validating (a return or a
-  # re-point must not judge a finish or condition the catalog no longer offers, decision 5); the cap is then the caller's to
-  # judge. Reads one row, so call it inside the write's transaction.
+  # row moves (spec 142 decision 4), and how {Lot::Transfer} merges or splits in any collection (spec 173). Its key is set
+  # here, so a caller may save it without validating (a return, a re-point or a transfer must not judge a finish or
+  # condition the catalog no longer offers, decision 5); the cap is then the caller's to judge. Reads one row, so call it
+  # inside the write's transaction.
   #
-  # @param account [Account] the household collection
+  # @param account [Account] the collection the copies are in; a loan's is the household's
   # @param like [Lot] the lot whose printing, finish, condition and price paid the copies have, its `entry` loaded or loadable
   # @param location [Location, nil] where the copies go, nil for no location
   # @param count [Integer] the copies gained

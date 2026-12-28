@@ -38,6 +38,11 @@ class CollectionImport::Plan
   # Whether the apply writes a lot; only then does it clear the working state that points at lots (spec 029 AC-9.17).
   def writes_lots? = added_rows.any? || changed_rows.any? || removed_lots.any?
 
+  # Whether the apply writes or removes a proxy; with no lot written, it still ends the build sittings (spec 173 FR-4).
+  #
+  # @return [Boolean]
+  def writes_proxies? = !proxies.nothing_to_change?
+
   # Whether the apply writes or removes a wish; only then does it end the lists that point at wishes (spec 116 decision 9).
   def writes_wishes? = !wishes.nothing_to_change?
 

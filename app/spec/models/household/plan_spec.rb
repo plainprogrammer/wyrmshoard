@@ -14,7 +14,13 @@ RSpec.describe Household::Plan, type: :model do
       [ "family_plus", "Family Plus", 6, nil, nil ]
     ])
     expect(described_class::ALL).to be_frozen
-    expect(described_class::UNLIMITED.to_h).to eq(members: nil, entries: nil, ai_quota: nil)
+    expect(described_class::UNLIMITED.to_h).to eq(members: nil, entries: nil, margin: nil, ai_quota: nil)
+  end
+
+  it "gives Free a margin of 50 and a ceiling of 550, and no ceiling to a plan without a limit", :aggregate_failures do
+    expect(described_class.find("free").limits).to have_attributes(margin: 50, ceiling: 550)
+    expect(described_class.find("family").limits).to have_attributes(margin: nil, ceiling: nil)
+    expect(described_class::UNLIMITED.ceiling).to be_nil
   end
 
   it "finds a plan by its exact key", :aggregate_failures do

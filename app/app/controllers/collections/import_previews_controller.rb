@@ -13,7 +13,9 @@ class Collections::ImportPreviewsController < ApplicationController
 
     @unloaded_catalogs = @import.unloaded_catalog_titles
     @catalogs_named = Catalog.sources.many?
-    @upload = keep(file) if @import.applicable? && !@import.plan.nothing_to_change?
+    # A file over the plan's ceiling is previewed and not kept, so it can't be applied (spec 174 AC-2.9).
+    @over_limit = @import.entry_limit_refusal if @import.applicable?
+    @upload = keep(file) if @import.applicable? && !@over_limit && !@import.plan.nothing_to_change?
     render :show
   end
 

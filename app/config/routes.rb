@@ -90,6 +90,7 @@ Rails.application.routes.draw do
     resource :format, only: %i[edit update], module: :decks # spec 064: change a deck's format
     resource :selection, only: :create, module: :decks # spec 067: the refusal page's shortcut into bulk mode
     resource :check, only: :show, module: :decks # spec 079: Check deck, the deck page with its checks
+    resource :build, only: %i[show destroy], module: :decks # spec 173: build mode, and Done
     # Spec 141: a whole deck moved between the member's own collection and the household's; `direction` names the kind.
     resource :crossing, only: %i[new create], module: :decks
     # Spec 068: a proxy is named by its own id under its deck (the deck's location id is :deck_id).
@@ -110,6 +111,18 @@ Rails.application.routes.draw do
   # Spec 142: return the copies borrowed for one printing in a zone.
   get "decks/:deck_id/zones/:zone/returns/new", to: "decks/returns#new", as: :new_deck_zone_return
   post "decks/:deck_id/zones/:zone/returns", to: "decks/returns#create", as: :deck_zone_returns
+
+  # Spec 173: what build mode writes under a deck. Outside the decks block, where a scope would take the wrong prefix.
+  scope "decks/:deck_id/build", module: "decks/build", as: :deck_build do
+    resource :cuts_place, only: %i[show update]
+    resource :undo, only: :create
+    # A row's buttons: the zone by its key and the printing by its catalog id, not the card page's external key.
+    scope "zones/:zone/cards/:entry_id", as: :card do
+      resource :cut, only: :create
+      resource :move, only: :create
+      resource :copy, only: %i[create destroy] # one more and one fewer
+    end
+  end
 
   # The card scanner (spec 007; spec 009 adds the sitting and Other printings, and links it from the navigation).
   resource :scanner, only: :show

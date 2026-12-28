@@ -23,7 +23,14 @@ class Collections::ImportsController < ApplicationController
       when :nothing_to_change then preview(result, "This file has nothing to change", :unprocessable_content, upload: nil)
       when :stale then preview(result, "The collection or the file changed since you looked. This is what applying would do now.", :conflict)
       when :unconfirmed then preview(result, "Confirm the removal to apply this file", :unprocessable_content)
+      when :over_limit then over_limit(result)
       end
+    end
+
+    # The preview again with the plan's refusal as its own verdict, so no alert is added above it (spec 174 AC-2.10).
+    def over_limit(result)
+      @over_limit = result.over_limit
+      render_preview(result.import, nil, :unprocessable_content)
     end
 
     def notice_for(plan)

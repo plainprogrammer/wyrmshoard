@@ -546,6 +546,7 @@ Every table in Wyrm's Hoard's database that belongs to an account or to a user i
 | `bulk_removals` | Left out | A short-lived way to undo a bulk removal. The lots it would restore aren't in the collection. |
 | `bulk_selection_marks` | Left out | Working state that lasts for one bulk edit. |
 | `bulk_selections` | Left out | Working state that lasts for one bulk edit. |
+| `deck_build_sittings` | Left out | Working state of one sitting in build mode. |
 | `import_uploads` | Left out | Transient working state: the previewed file, kept for an hour so it can be applied. The file is the collector's own export, already restored into the lots by applying it. |
 | `memberships` | Left out | A household's membership of a user: a fact about a group, not about the collection. A household of one is made with every user, so a person who imports their file is given one by the same rule (spec 090 decision 4). |
 | `number_entries` | Left out | Working state of one run of adding cards by number. What it adds is already in the lots or on the wish list. |

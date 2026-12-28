@@ -123,4 +123,7 @@
 - [An inline element has no scroll width](inline-elements-have-no-scroll-width.md) — a "not cut" assertion on an inline span always passes (spec 157)
 - [sdd has no spec lint](sdd-has-no-spec-lint.md) — `sdd lint` on a spec prints usage and exits 2, which is not a pass (spec 167)
 - [Plan stubs need summaries](plan-stubs-need-summaries.md) — tags alone fail the comment ratchet, so a plan stub without summary lines breaks `bin/ci checks` at execution (spec 163)
+- [Guards of a new write route or account table](write-route-and-account-table-guards.md) — name them in the plan's Files; household_result_lines is the one easy to miss (spec 173)
+- [Subagent briefs name the folders to search](subagent-briefs-name-search-folders.md) — a recursive search walks past the files a read rule names
+- [A commit between two statements](a-commit-between-two-statements.md) — spec a concurrency guard by changing the row from a sql.active_record subscriber, then run it with the guard removed (spec 174)
 - [A stubbed class query calls through](stubbed-class-query-calls-through.md) — `find_by` calls `where` when it first caches a statement, so a bare stub of `User.where` fails in some orders only (spec 175)

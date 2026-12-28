@@ -276,7 +276,10 @@ RSpec.describe "Setting a household's plan", type: :request do
       delete session_path
     end
 
+    # The owner's household is on a plan with room, since a full one takes no one (spec 174 FR-4), and on one no write
+    # here sends.
     def join_and_rename_with_a_plan(owner, joiner)
+      household_of(owner).update!(plan_key: "family_plus")
       code = invitation_code_for(owner)
       as(joiner) { post household_membership_path, params: with_plan(invitation_code: code) }
       expect(household_of(joiner)).to eq(household_of(owner))
@@ -312,7 +315,8 @@ RSpec.describe "Setting a household's plan", type: :request do
       join_and_rename_with_a_plan(owner, joiner)
       add_and_edit_with_a_plan(joiner)
 
-      expect(every_key).to eq(%w[free])
+      expect(key_of(owner)).to eq("family_plus")
+      expect(every_key).to contain_exactly("free", "family_plus")
     end
 
     in_both_hosted_modes do

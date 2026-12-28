@@ -14,6 +14,7 @@ The page is reached from the account menu and from More as "Household", never fr
 | Leave, "Remove from household", their confirmations, the refusal to the only manager, the removed member's alert | #382 (live, spec 122) |
 | "Make manager", "Stop being a manager", their confirmations, the refusal to the only manager who would stop | #383 (live, spec 130) |
 | Rename | [#555](https://github.com/plainprogrammer/wyrmshoard/issues/555) (live, spec 143; spec 120 ruling P5 left it to that issue) |
+| A full household: its sentence, and the code error | [#394](https://github.com/plainprogrammer/wyrmshoard/issues/394) (live, spec 174) |
 
 **Named or not** (spec 123 decision 10, AC-6.1). The page is named, with the household's name, the stats line and Members, when the household has two or more members or households show (`CollectionSwitch`, When households show); else it is state 1. The stats line counts the household collection's copies, "0 copies" included; a household with no collection, which only a household that has never had a second member can be, shows the count of members alone.
 
@@ -118,6 +119,15 @@ With a code, the Invitation code section holds the code, its expiry and "Withdra
 
 **Who sees "Rename"** (spec 143 decision 1): a manager, on a page that shows the household's name (states 2 and 3). A plain member sees the name and no link, and state 1 shows neither.
 
+**A full household** (spec 174 decisions 11 and 12). In hosted mode, a household with as many members as its plan allows takes no one. Its manager's "Invite someone" or "Invitation code" section says "The Free plan allows 1 member, so nobody can join. Ask whoever runs this site for a larger plan." ("6 members" for a plan of six), in place of "Create an invitation code" and of "Create a code and pass it on yourself."; a live code, its expiry and "Withdraw code" still show under the sentence. Sending the create button answers with the sentence as the alert. Nothing is offered for sale, and nobody is removed from a household over its limit.
+
+```html
+<section class="c-section">
+  <h2 class="c-section__title">Invite someone</h2>
+  <p>The Free plan allows 1 member, so nobody can join. Ask whoever runs this site for a larger plan.</p>
+</section>
+```
+
 **Only a person who is alone can join** (spec 120 decision 8). A page of a household with other members has no code field. A code sent anyway, by someone who gained a member meanwhile, brings them back to the page with the alert "Nothing was changed. You're already in a household with other members.", and the code is not used up.
 
 ## Member rows and roles
@@ -153,12 +163,13 @@ Live since spec 143: a one-field `Form` in the lot form's shape at `/household/e
 
 A code is shown as `XXXX-XXXX` (state 1). `c-code` is large, spaced and in the mono face, and holds up to 32 characters, breaking inside the word. What is entered is read forgivingly: case, spaces, hyphens and dashes don't matter, `O` reads as `0`, and `I` and `L` as `1`. The field's parameter is `invitation_code`, and its form is a full-page submit (spec 120 decisions 1, 5, 7).
 
-The two errors go under the code field, as any `Form` error does:
+The errors go under the code field, as any `Form` error does:
 
 | Error | When |
 |---|---|
 | "That code isn't valid. Ask for a new one." | The code is blank, not eight symbols, unknown, expired, withdrawn or already used; all read the same |
 | "That code is for your own household." | The code is the reader's own household's; it still works |
+| "That household is full. Ask its manager." | The household the code is for has as many members as its plan allows (spec 174); it still works |
 
 Trying many codes is refused: past the limit the page shows the alert "Too many attempts. Try again in a few minutes." (spec 120 decision 10).
 

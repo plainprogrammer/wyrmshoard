@@ -32,8 +32,8 @@ InstanceSetting.current.update!(sign_up_open: true)
 # A live invitation code on Grace's household, so the next release's upgrade proof carries `household_invitations` across (spec 120 AC-4.5).
 Household::Invitation.create_or_keep!(grace.membership.household)
 # Grace's household on a plan other than the default, so the next release's upgrade proof carries `households.plan_key`
-# across (spec 162).
-grace.membership.household.update!(plan_key: "family")
+# across (spec 162). A stored count beside it carries `households.entry_count` across (spec 174); Grace owns nothing, so 0.
+grace.membership.household.update!(plan_key: "family", entry_count: 0)
 # A third user joins Ada's household by a code, as a person would, so that proof also carries a household of two (spec 120 AC-4.5).
 mary = User.create!(name: "Mary", email_address: "mary@upgrade.example", password:)
 Household::Joining.new(user: mary, code: Household::Invitation.create_or_keep!(ada.membership.household).invitation_code).join!
@@ -69,7 +69,8 @@ Scanner::Sitting.add!(account: ada.account, printing: entries.first, finish: "no
 session = ada.sessions.first
 selection = BulkSelection.for(session)
 ada.account.lots.limit(3).pluck(:id).each { |lot_id| selection.marks.create!(lot_id:, account: ada.account) }
-BulkRemoval.create!(session:, account: ada.account, copies: 2,
+# `entries_before` is filled so the next release's proof carries the column across (spec 174).
+BulkRemoval.create!(session:, account: ada.account, copies: 2, entries_before: 1,
   lots_data: [ { "catalog_entry_id" => entries.first.id, "finish" => "foil", "condition" => "damaged", "price_paid_cents" => nil, "quantity" => 2 } ])
 
 Catalog::RefreshRun.create!(collectible_type: "mtg", trigger: "manual", status: "applied", source_version: "upgrade-seed", languages: "en",
@@ -92,6 +93,9 @@ Wish.add!(account: ada.account, identity: entries.second.identity, quantity: 1)
 # A Got it record, so the next release's upgrade proof carries `wish_acquisitions` across (spec 117 AC-5.3).
 got_wish = ada.account.wishes.first
 Wish::Acquisition.create!(session:, account: ada.account, lot: ada.account.lots.first, wish: got_wish, quantity: 1, wish_data: Wish::Acquisition.snapshot(got_wish))
+# A build sitting with a cuts place and an action, so the next release's upgrade proof carries `deck_build_sittings` across
+# (spec 173, spec 031's coverage rule).
+Deck::BuildSitting.choose!(account: ada.account, user: ada, deck:, location: locations.first).record!({ "kind" => "undone", "sentence" => "Upgrade seed" })
 plan = Object.new
 def plan.fingerprint(checksum) = "upgrade-seed-#{checksum}"
 upload = ImportUpload.store!(account: grace.account, bytes: "{}", plan:)

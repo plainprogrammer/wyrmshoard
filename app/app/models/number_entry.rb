@@ -43,6 +43,8 @@ class NumberEntry < ApplicationRecord
   # @return [NumberEntry::Added] `replayed` when the key was already listed, and then nothing is written
   # @raise [ArgumentError] on a malformed line key
   # @raise [ActiveRecord::RecordInvalid] on a sum over 9,999, or with no member to hold the list
+  # @raise [Household::EntryLimit::Reached] when a collection line brings a new printing past the plan's ceiling; nothing is
+  #   written, the line and its list included
   def self.add!(account:, entry:, quantity:, finish:, line_key:, user: account.user, location: nil, destination: "collection")
     raise ArgumentError, "malformed line key" unless KEY_FORMAT.match?(line_key.to_s)
 

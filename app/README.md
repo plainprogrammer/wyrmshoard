@@ -368,12 +368,23 @@ not a collector's or an admin's: no page changes it, and no account or household
 
 Without it, which is how you self-host, the instance has no plans, no limits and no billing: every household is
 unlimited, no billing page exists, and nothing a self-hosted instance does is held back. Leave it off unless you run a
-hosted service, because later releases apply the plans' limits to an instance that has it on.
+hosted service, because an instance that has it on applies its plans' limits.
 
 With it on, every household is on a plan, Free until an admin sets another. The "Users and sign-up" page shows the plan
 of each user's household, and "Change plan…" in a user's row sets it for the whole household; the page it opens says
-what each plan allows. Nothing is limited or billed yet, and only an admin sees a plan. Turning the setting off and on
-again changes no household's stored plan.
+what each plan allows. Turning the setting off and on again changes no household's stored plan.
+
+The plans' limits are enforced. Free allows one member and 500 different printings across a household's collections, with
+a margin of 50; the other plans have no printing limit. A household past its limit is told so on its pages, no way of
+adding takes it past 550, and a full household takes no one by invitation code. Nothing else is restricted: reading,
+editing, moving, removing, deck building and export work at any size. Nothing is billed, and a refusal asks the person to
+remove some or to ask you for a larger plan. The count shown is stored; after a change made outside the app, or after
+running with the setting off, recount it:
+
+```
+docker compose exec web bin/rails households:recount  # Docker Compose (or podman compose)
+bin/kamal app exec "bin/rails households:recount"     # Kamal
+```
 
 A hosted instance also asks a person who signs up to confirm their email address. Sign-up, while an admin has it open,
 answers the same for every address and signs nobody in: a message with a link goes to the address, the link works for

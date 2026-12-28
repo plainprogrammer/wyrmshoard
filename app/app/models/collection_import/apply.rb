@@ -3,7 +3,10 @@
 # its lots, locations, decks, proxies, wishes and currency (spec 038, spec 062, spec 068, spec 116), and, in a collection
 # of one's own, +user+'s saved view (spec 123 decision 13). Collectible-agnostic.
 class CollectionImport::Apply
-  Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint)
+  # +over_limit+ is the {Household::EntryLimit::Reached} of an `:over_limit` outcome, nil for every other (spec 174).
+  Result = Data.define(:outcome, :import, :plan, :upload, :fingerprint, :over_limit) do
+    def initialize(over_limit: nil, **) = super(over_limit:, **)
+  end
 
   # @param account [Account] the collection to replace, which may have no user (the household collection)
   # @param user [User] who applies it, as `CollectionImport.new` takes; the account's own user unless given
@@ -46,6 +49,11 @@ class CollectionImport::Apply
         next refuse(current, import) if import.refused?
         next remove(current, result(:nothing_to_change, import:, plan:)) if plan.nothing_to_change?
 
+        # Judged again here, under the write lock: the preview's fingerprint can't see another account's adds, which change
+        # the household's count and not this collection's plan (spec 174 AC-2.10).
+        over_limit = import.entry_limit_refusal(plan)
+        next remove(current, result(:over_limit, import:, plan:, over_limit:)) if over_limit
+
         now = plan.fingerprint(checksum)
         next stale(current, import, plan, now) unless @fingerprint == now && current.fingerprint == now
         next result(:unconfirmed, import:, plan:, upload: current, fingerprint: now) if plan.removes? && !@confirmed
@@ -72,7 +80,9 @@ class CollectionImport::Apply
       result(:refused, import:, upload:)
     end
 
-    def result(outcome, import: nil, plan: nil, upload: nil, fingerprint: nil) = Result.new(outcome:, import:, plan:, upload:, fingerprint:)
+    def result(outcome, import: nil, plan: nil, upload: nil, fingerprint: nil, over_limit: nil)
+      Result.new(outcome:, import:, plan:, upload:, fingerprint:, over_limit:)
+    end
 
     # Every attribute hash of the upsert, by row number, built before the lock (time parsing, price, lot key).
     def rows_to_write(import)
@@ -134,8 +144,8 @@ class CollectionImport::Apply
     # and a renamed location's lots stay where they are; the rows were validated by the reader, so the bulk statements skip
     # Lot's callbacks and validations on purpose (spec 028 FR-3, ruled 2026-10-20; AC-2.4 checks the rows against Lot). Then
     # the view (spec 032 research R3). The currency goes first, so any later statement's failure rolls it back with the lots
-    # (spec 038 decision 7, AC-6.9). A proxy-only change clears no working state: only a lot makes those lists wrong (spec 068
-    # AC-7.11). The wishes follow the proxies (see `write_wishes!`), so a change of wishes alone ends only the lists that
+    # (spec 038 decision 7, AC-6.9). A proxy-only change clears no list that points at lots: only a lot makes those wrong (spec
+    # 068 AC-7.11); it ends the build sittings, which count proxies too (spec 173 FR-4). The wishes follow the proxies (see `write_wishes!`), so a change of wishes alone ends only the lists that
     # point at wishes (spec 116 AC-3.8).
     def write!(plan, rows, proxies, wishes)
       @account.update!(currency: plan.currency_change.to) if plan.currency_change
@@ -153,7 +163,11 @@ class CollectionImport::Apply
       end
       write_wishes!(plan.wishes, wishes) if plan.writes_wishes?
       # Only a written lot makes the lists that point at lots wrong (spec 029 decision 11, AC-9.17).
-      CollectionImport::WorkingState.clear!(@account) if plan.writes_lots?
+      if plan.writes_lots?
+        CollectionImport::WorkingState.clear!(@account)
+      elsif plan.writes_proxies?
+        CollectionImport::WorkingState.clear_build_sittings!(@account)
+      end
       @user.update!(collection_view: plan.view_change) if plan.view_change && @account.personal?
     end
 

@@ -20,6 +20,8 @@ class Scanner::Sittings::EntriesController < ApplicationController
     refuse NOT_ADDED
   rescue ActiveRecord::RecordInvalid
     refuse helpers.full_lot_message
+  rescue Household::EntryLimit::Reached => error
+    refuse helpers.entry_limit_refusal(error)
   end
 
   private

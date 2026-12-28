@@ -1,0 +1,27 @@
+<%# A row's buttons (BuildRow.md). Each is a form of its own that sends what the page showed, so a repeat or a stale page changes nothing; a replace of the same path lets Turbo keep the scroll. %>
+<% key = zone.location.zone %>
+<% name = build_row_name(row.entry) %>
+<% shown = { owned: row.owned, borrowed: row.borrowed, proxy: row.proxy } %>
+<% view = @on_screen.location.zone %>
+<% form = { class: "c-buildform", data: { turbo_action: "replace" } } %>
+<% cuts = shown.merge(cuts: @sitting&.cuts_location_id.to_s) %>
+<div class="c-buildrow__actions">
+  <% if control.steps %>
+    <% copy_path = deck_build_card_copy_path(@deck, key, row.entry.id) %>
+    <div class="c-stepper" role="group" aria-label="Copies of <%= name %>">
+      <%= button_to copy_path, method: :delete, params: { shown: cuts, view: }, form:, id: "#{row_id}-fewer", class: "c-btn c-btn--secondary c-btn--icon", data: { build_button: "fewer" } do %><span aria-hidden="true">−</span><span class="c-sr">One fewer: <%= name %></span><% end %>
+      <span class="c-stepper__count"><%= number_with_delimiter(row.total) %></span>
+      <%# Disabled, and still in its form: the reason is the row's line, which describes the button. %>
+      <%= button_to copy_path, params: { shown:, view: }, form:, id: "#{row_id}-more", class: "c-btn c-btn--secondary c-btn--icon", disabled: !control.more, aria: { describedby: ("#{row_id}-reason" unless control.more) }, data: { build_button: "more" } do %><span aria-hidden="true">+</span><span class="c-sr">One more: <%= name %></span><% end %>
+    </div>
+  <% end %>
+  <%= button_to deck_build_card_cut_path(@deck, key, row.entry.id), params: { shown: cuts, view: }, form:, id: "#{row_id}-cut", class: "c-btn c-btn--secondary", data: { build_button: "cut" } do %>Cut<span class="c-sr">: <%= name %></span><% end %>
+  <%# Two move buttons wrap as one group, so they don't spread across the row or leave one on its own at its start. %>
+  <% moves = capture do %>
+    <% control.targets.each do |target| %>
+      <% to = target.location.zone %>
+      <%= button_to deck_build_card_move_path(@deck, key, row.entry.id), params: { shown:, view:, to: }, form:, id: "#{row_id}-move-#{to}", class: "c-btn c-btn--secondary c-buildrow__move", data: { build_button: "move-#{to}" } do %><span class="c-buildrow__long">Move to</span><span class="c-buildrow__short">To</span> <%= target.name %><span class="c-sr">: <%= name %></span><% end %>
+    <% end %>
+  <% end %>
+  <%= control.targets.many? ? tag.div(moves, class: "c-buildrow__moves") : moves %>
+</div>
