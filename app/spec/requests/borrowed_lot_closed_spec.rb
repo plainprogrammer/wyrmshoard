@@ -46,6 +46,7 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "decks/build/moves#create" => "moves the lots in the deck's zone only, never a loan's",
     "decks/build/copies#create" => "takes free lots only",
     "decks/build/copies#destroy" => "takes out of the lots in the deck's zone only, never a loan's",
+    "decks/build/undos#create" => "moves back what an action moved between the deck's zones and places, never a loan's",
     "decks/selections#create" => "selects the lots in the deck's zones, never a loan's",
     "locations#create" => "writes no lot",
     "locations#update" => "places only: a loan's id is a 404",

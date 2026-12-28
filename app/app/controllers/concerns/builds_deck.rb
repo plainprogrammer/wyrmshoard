@@ -22,9 +22,9 @@ module BuildsDeck
         shown: params.expect(shown: %i[owned borrowed proxy cuts]) }
     end
 
-    # Takes a row's action and answers it: back to the page at what was acted on, or the page with why nothing changed.
+    # Takes a row's action or an Undo and answers it: back to the page at what was acted on, or the page with why nothing changed.
     #
-    # @param action [Deck::Build::Action]
+    # @param action [Deck::Build::Action, Deck::Build::Undo]
     def act(action)
       action.call!
       redirect_to_build(anchor: action.anchor)

@@ -54,6 +54,12 @@ class Deck::BuildSitting < ApplicationRecord
   # @return [Hash, nil] nil before the first action
   def action = last_action
 
+  # Whether the last action has something for Undo to put back: copies or proxies it moved or removed. An undone action
+  # has none, so there is one Undo (spec 173 decision 8).
+  #
+  # @return [Boolean] false before the first action
+  def undoable? = action.present? && (action["lots"].present? || action["proxies"].present?)
+
   # Keeps an action as the last one and counts it, so that an older page's Undo can be told apart. One write; call it
   # inside the transaction of the action it records.
   #

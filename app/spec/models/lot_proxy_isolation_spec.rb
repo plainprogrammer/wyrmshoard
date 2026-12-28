@@ -5,7 +5,7 @@ require "rails_helper"
 # The two replacement pages of spec 070 (Use my copy, Add a new copy) are the paths that do move or add a copy and lower the
 # proxy, in the same write; every path this spec exercises, `Lot::MoveIntoZone` among them, still never does. Build mode
 # (spec 173) is the other: its Cut, move, "One fewer" and Undo remove, move or lower a proxy by hand, and write it
-# themselves (`spec/requests/deck_build_actions_spec.rb`).
+# themselves (`spec/requests/deck_build_actions_spec.rb`, `spec/requests/deck_build_undo_spec.rb`).
 RSpec.describe "Proxies and the ways copies reach a zone", type: :model do
   let(:account) { create(:user).account }
   let(:deck) { create(:deck, account:) }
