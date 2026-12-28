@@ -12,6 +12,7 @@
 module PasswordResetLimits
   extend ActiveSupport::Concern
   include ClientKey
+  include KeyedDigest
 
   # Askings one client gets in 3 minutes, as sign-in gives attempts.
   CLIENT_BURST = 10
@@ -48,16 +49,12 @@ module PasswordResetLimits
     # What an address's limits are counted under: a keyed digest of the address as the app would store it, so the cache
     # holds no address. Nothing is looked up, so it is the same work whether or not the address has an account.
     def reset_address_key
-      reset_digest("password reset address limit", User.normalize_value_for(:email_address, submitted_address))
+      keyed_digest("password reset address limit", User.normalize_value_for(:email_address, submitted_address))
     end
 
     # What a submitted token is counted under: a keyed digest of it as tidied, so a pasted link counts as its token and
     # the cache holds no token.
-    def reset_token_key = reset_digest("password reset change limit", PasswordReset.token_in(params[:token]))
-
-    def reset_digest(purpose, value)
-      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.key_generator.generate_key(purpose, 32), value)
-    end
+    def reset_token_key = keyed_digest("password reset change limit", PasswordReset.token_in(params[:token]))
 
     # The address the request sent. A parameter that isn't a string is blank (spec 126 FR-1): handed to the lookup, a
     # list of addresses would find a user.
