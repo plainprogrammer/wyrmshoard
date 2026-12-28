@@ -114,14 +114,62 @@ RSpec.describe PriceRefreshRun, type: :model do
     end
   end
 
-  describe ".applied and .latest_run_on" do
-    it "finds a finished run of the same version and languages only", :aggregate_failures do
-      finished = run!(status: "finished", source_version: "v1", languages: "en", run_on: Date.new(2026, 11, 13))
-      run!(status: "failed", job_id: "a", source_version: "v1", languages: "en")
-      run!(status: "finished", job_id: "b", source_version: "v1", languages: "en,ja")
+  describe ".current_run and .latest_run_on" do
+    def file_run(status, version: "v1", languages: "en", run_on: Date.new(2026, 11, 13), **attributes)
+      run!(status:, source_version: version, languages:, run_on:, **attributes)
+    end
 
-      expect(described_class.applied(source, "v1", "en")).to eq([ finished ])
-      expect(described_class.applied(source, "v2", "en")).to be_empty
+    def current(version: "v1", languages: "en") = described_class.current_run(source, version, languages)
+
+    it "gives the finished run of this version and languages, in one statement", :aggregate_failures do
+      finished = file_run("finished")
+      found = nil
+
+      statements = count_queries { found = current }
+
+      expect(statements).to eq(1)
+      expect(found).to eq(finished)
+      expect([ current(version: "v2"), current(languages: "en,ja") ]).to eq([ nil, nil ])
+    end
+
+    it "gives nothing once a later run read another version or language set, though an earlier one matches (#632)", :aggregate_failures do
+      file_run("finished")
+      later = file_run("finished", languages: "en,ja")
+
+      expect(current).to be_nil
+      expect(current(languages: "en,ja")).to eq(later)
+
+      newer = file_run("finished", version: "v2", languages: "en,ja")
+
+      expect([ current(languages: "en,ja"), current(version: "v2", languages: "en,ja") ]).to eq([ nil, newer ])
+    end
+
+    it "gives nothing once a later run failed with a file date, interrupted or not (#632)", :aggregate_failures do
+      file_run("finished")
+      failed = file_run("failed", version: "v2", error: "Zlib::Error: cut short")
+
+      expect(current).to be_nil
+
+      failed.update!(error: "interrupted")
+
+      expect(current).to be_nil
+      expect(current(version: "v2")).to be_nil # a failed run never says a file was applied
+    end
+
+    it "passes over a later failed run with no file date, and skipped and running runs", :aggregate_failures do
+      finished = file_run("finished")
+      file_run("failed", version: "v2", run_on: nil)
+      file_run("failed", version: "v2", run_on: nil, error: "interrupted")
+      file_run("skipped", version: "v3")
+      file_run("running", version: "v4")
+
+      expect(current).to eq(finished)
+    end
+
+    it "asks about the given source's runs only" do
+      file_run("finished")
+
+      expect(described_class.current_run(PriceSource.sync!(OtherFakePriceSource), "v1", "en")).to be_nil
     end
 
     it "takes the latest run_on of finished and failed runs, never of skipped or running ones" do

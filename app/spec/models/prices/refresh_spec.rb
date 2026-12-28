@@ -4,6 +4,118 @@ RSpec.describe Prices::Refresh, price_history: :full, type: :model do
   def refresh(job_id: "job-1") = described_class.new("fake_source", job_id:)
   def last_run = PriceRefreshRun.order(:id).last
 
+  describe "after a language is removed and added back (#632)" do
+    let(:japanese) { widget_entry("w-ja", language: "ja") }
+
+    def read_file(version, languages)
+      quotes = { "en" => widget_quote("w-en", 100), "ja" => widget_quote("w-ja", 200) }.values_at(*languages)
+      use_widget_sources(version:, languages:, records: quotes)
+      refresh.call
+    end
+
+    def japanese_price = Prices::Reader.read([ [ japanese, "plain" ] ], currency: "USD").reading(japanese, "plain")&.cents
+
+    before do
+      widget_entry("w-en", language: "en")
+      japanese
+      read_file("all-1", %w[en ja])
+      read_file("default-1", %w[en])
+    end
+
+    it "applies the earlier file again, so a printing with no twin shows its price, recorded once", :aggregate_failures do
+      expect(japanese_price).to be_nil
+
+      run = read_file("all-1", %w[en ja])
+
+      expect(run).to have_attributes(status: "finished", added: 0, unchanged: 2, removed: 0, run_on: Date.new(2026, 11, 13))
+      expect(japanese_price).to eq(200)
+      expect(PriceChange.where(catalog_entry_id: japanese.id).count).to eq(1)
+    end
+  end
+
+  describe "after a run that failed (#632)" do
+    let(:japanese) { widget_entry("w-ja", language: "ja") }
+    let(:english) { widget_entry("w-en", language: "en") }
+
+    # An English file of one price, over a Japanese price an earlier `en,ja` run left.
+    before do
+      seed_price(japanese, 200)
+      read_file("v1", [ widget_quote("w-en", english && 100) ])
+    end
+
+    def read_file(version, records, reported_on: Date.new(2026, 11, 13))
+      use_widget_sources(version:, records:, reported_on:)
+      refresh.call
+    end
+
+    def fail_file(version, records, **options)
+      expect { read_file(version, records, **options) }.to raise_error(StandardError)
+    end
+
+    def history_rows(entry) = PriceChange.where(catalog_entry_id: entry.id, recorded_on: Date.new(2026, 11, 13)).count
+
+    it "applies the file again after a later run failed with a file date, changing no price", :aggregate_failures do
+      fail_file("v2", [ -> { raise Zlib::Error, "cut short" } ])
+
+      run = read_file("v1", [ widget_quote("w-en", 100) ])
+
+      expect(run).to have_attributes(status: "finished", unchanged: 1, added: 0, repriced: 0, removed: 0)
+      expect(history_rows(english)).to eq(1)
+      expect(CurrentPrice.where(catalog_entry_id: japanese.id).pluck(:cents)).to eq([ 200 ])
+    end
+
+    it "puts right what the failed run wrote, in the one history row of the day", :aggregate_failures do
+      stub_const("Prices::Refresh::BATCH_SIZE", 1)
+      widget_entry("w-2", language: "en")
+      fail_file("v2", [ widget_quote("w-en", 150), widget_quote("w-2", 1), -> { raise Zlib::Error, "cut short" } ])
+
+      run = read_file("v1", [ widget_quote("w-en", 100) ])
+
+      expect(run).to have_attributes(status: "finished", repriced: 1, removed: 0)
+      expect(PriceChange.where(catalog_entry_id: english.id).pluck(:cents)).to eq([ 100 ])
+      expect(CurrentPrice.where(catalog_entry_id: japanese.id).pluck(:cents)).to eq([ 200 ])
+    end
+
+    it "passes over a later run that failed before it had a file date, and skips with no download", :aggregate_failures do
+      fail_file("v2", [], reported_on: Prices::Sources::IntegrityError.new("no date"))
+
+      run = read_file("v1", [])
+
+      expect(run).to have_attributes(status: "skipped", error: "v1 already applied", run_on: Date.new(2026, 11, 13), download_seconds: nil)
+    end
+
+    it "passes over a later skipped run", :aggregate_failures do
+      expect(read_file("v0", [], reported_on: Date.new(2026, 11, 12)).status).to eq("skipped")
+
+      expect(read_file("v1", [])).to have_attributes(status: "skipped", error: "v1 already applied")
+    end
+
+    it "treats a run closed as interrupted like any failed one", :aggregate_failures do
+      left = PriceRefreshRun.create!(price_source: price_source_row, status: "running", job_id: "job-1", source_version: "v2",
+        languages: "en", run_on: Date.new(2026, 11, 13), started_at: 1.hour.ago)
+
+      run = read_file("v1", [ widget_quote("w-en", 100) ])
+
+      expect(left.reload).to have_attributes(status: "failed", error: "interrupted")
+      expect(run).to have_attributes(status: "finished", unchanged: 1)
+    end
+
+    it "passes over a run interrupted before it had a file date" do
+      PriceRefreshRun.create!(price_source: price_source_row, status: "running", job_id: "job-1", started_at: 1.hour.ago)
+
+      expect(read_file("v1", [])).to have_attributes(status: "skipped", error: "v1 already applied")
+    end
+
+    it "skips an older file by its date, after a newer one failed", :aggregate_failures do
+      fail_file("v2", [ -> { raise Zlib::Error, "cut short" } ], reported_on: Date.new(2026, 11, 14))
+
+      run = read_file("v1", [ widget_quote("w-en", 100) ])
+
+      expect(run).to have_attributes(status: "skipped", run_on: Date.new(2026, 11, 13))
+      expect(run.error).to start_with("a later file (2026-11-14) was already read")
+    end
+  end
+
   describe "before it applies anything" do
     it "skips with a reason and no date when the catalog has no printing of the type, asking the catalog's source nothing (AC-1.5)", :aggregate_failures do
       use_widget_sources(records: [ widget_quote("w-1", 100) ])
