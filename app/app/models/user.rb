@@ -13,6 +13,10 @@ class User < ApplicationRecord
   EMAIL_FORMAT = /\A[^@\s]+@[^@\s]+\z/
   # What follows "Email" under the field for an address that isn't taken as written.
   ADDRESS_MESSAGE = "must look like name@example.com"
+  # The same for one holding characters outside ASCII, which may well look like that, so it says what to type (the
+  # maintainer's ruling of 2026-12-27).
+  NON_ASCII_ADDRESS_MESSAGE = "can't hold accented or hidden characters. Type it again with a to z, digits and " \
+    "punctuation; write a domain that has other letters in its xn-- form"
   COLLECTION_VIEWS = %w[grid table].freeze
 
   # Rails' own reset token, 15 minutes over part of the salt, is replaced by the one below (spec 126 decision 3).
@@ -66,6 +70,12 @@ class User < ApplicationRecord
   validate :keeps_an_admin, on: :update, if: -> { admin_changed?(from: true, to: false) }
 
   scope :admins, -> { where(admin: true) }
+
+  # What follows "Email" under the field for an address refused by the plain-address rule (spec 175 decision 16).
+  #
+  # @param address [String] the refused address
+  # @return [String] what to type, for one holding characters outside ASCII; else the form an address takes
+  def self.address_message(address) = address.to_s.ascii_only? ? ADDRESS_MESSAGE : NON_ASCII_ADDRESS_MESSAGE
 
   def initial = name.to_s.first.to_s.upcase
 
@@ -242,7 +252,7 @@ class User < ApplicationRecord
     def address_is_plainly_written
       return if errors.include?(:email_address) || Mailbox.plain?(email_address)
 
-      errors.add(:email_address, ADDRESS_MESSAGE)
+      errors.add(:email_address, User.address_message(email_address))
     end
 
     def account_is_personal

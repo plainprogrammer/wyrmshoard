@@ -21,7 +21,18 @@ RSpec.describe "A plainly written address", type: :request do
       params: { user: { name: "Ann", email_address: address, password:, password_confirmation: password } }
   end
 
+  # The sentence under the email field, as a person reads it.
+  def email_error = Nokogiri::HTML5(response.body).at_css("#email_address-error")&.text&.squish
+
   in_both_hosted_modes do
+    it "tells a person with an address outside ASCII what to type", :aggregate_failures, :password_reset do
+      create(:admin)
+      InstanceSetting.current.update!(sign_up_open: true)
+
+      expect { sign_up("ren\u00e9@example.test") }.not_to change { records }
+      expect(email_error).to start_with("Email can't hold accented or hidden characters. Type it again")
+    end
+
     it "refuses them at the first account's sign-up", :aggregate_failures do
       others.each do |address|
         expect { sign_up(address) }.not_to change { records }
@@ -38,6 +49,16 @@ RSpec.describe "A plainly written address", type: :request do
         expect_refused(address)
       end
     end
+  end
+
+  it "says the same of a used one where the address must be confirmed, as of an unused one", :aggregate_failures, :hosted, :password_reset do
+    create(:admin)
+    InstanceSetting.current.update!(sign_up_open: true)
+    create(:user).update_column(:email_address, "jos\u00e9@example.test")
+
+    seen = [ "jos\u00e9@example.test", "ren\u00e9@example.test" ].map { |address| sign_up(address) && email_error }
+
+    expect(seen.uniq).to contain_exactly(start_with("Email can't hold accented or hidden characters. Type it again"))
   end
 
   it "refuses them on an admin's add", :aggregate_failures do

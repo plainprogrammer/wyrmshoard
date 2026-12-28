@@ -91,7 +91,7 @@ class Registration
       user.errors.delete(:email_address, :taken)
       return if user.errors.include?(:email_address) || Mailbox.plain?(user.email_address)
 
-      user.errors.add(:email_address, User::ADDRESS_MESSAGE)
+      user.errors.add(:email_address, User.address_message(user.email_address))
     end
 
     def closed

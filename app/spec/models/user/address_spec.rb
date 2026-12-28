@@ -3,6 +3,10 @@ require "rails_helper"
 # Spec 175 decision 16: an address is taken only when written plainly, asked where it is made or changed.
 RSpec.describe User, "address", type: :model do # rubocop:disable RSpec/DescribeMethod -- it describes a rule, not a method
   let(:message) { "must look like name@example.com" }
+  let(:outside_ascii) do
+    "can't hold accented or hidden characters. Type it again with a to z, digits and punctuation; write a domain that " \
+      "has other letters in its xn-- form"
+  end
 
   def errors_for(address) = build(:user, email_address: address).tap(&:validate).errors[:email_address]
 
@@ -30,7 +34,13 @@ RSpec.describe User, "address", type: :model do # rubocop:disable RSpec/Describe
     expect(user).to be_valid
 
     user.email_address = "ren\u00e9@example.test"
-    expect(user.tap(&:validate).errors[:email_address]).to eq([ message ])
+    expect(user.tap(&:validate).errors[:email_address]).to eq([ outside_ascii ])
+  end
+
+  it "says what to type for an address outside ASCII, which may look right", :aggregate_failures do
+    [ "jos\u00e9@example.test", "ann@ex\u00e4mple.test", "an\u200bn@example.test" ].each do |address|
+      expect(errors_for(address)).to eq([ outside_ascii ]), address
+    end
   end
 
   it "asks only when the address changes", :aggregate_failures do
