@@ -24,13 +24,13 @@ class Household
 
     # The lots of every account of a household.
     #
-    # @param household_id [Integer]
+    # @param household_id [Integer, ActiveRecord::Relation] the id, or a relation that selects it, read in the same statement
     # @return [ActiveRecord::Relation<Lot>]
     def self.lots_of(household_id) = Lot.where(account_id: Account.where(household_id:).select(:id))
 
     # The count now, past the query cache. One query.
     #
-    # @param household_id [Integer]
+    # @param household_id [Integer, ActiveRecord::Relation] as {.lots_of} takes it
     # @return [Integer]
     def self.live(household_id) = ActiveRecord::Base.uncached { lots_of(household_id).distinct.count(:catalog_entry_id) }
 

@@ -69,10 +69,21 @@ class Household
       reached(after) if after > @household.limits.ceiling
     end
 
-    # Judges the Undo of a bulk removal.
+    # Judges the Undo of a bulk removal, which is not an addition (spec 174 decision 9): refused only when what it restores
+    # would leave the household with more printings than both twice the ceiling and what it held just before that removal,
+    # so a household within its limit always gets its cards back. Call it inside the write it judges, as {#admit!}. One
+    # query, none without +before+; it writes nothing.
     #
-    # @return [Reached, nil]
-    def refused_undo(adding:, before:) = raise(NotImplementedError)
+    # @param adding [Array<Integer>] the catalog entry ids of the lots the Undo would put back, repeats allowed
+    # @param before [Integer, nil] the household's count just before the removal; nil was not recorded and guards nothing
+    # @return [Reached, nil] with the count the household would hold; nil when the Undo may restore
+    def refused_undo(adding:, before:)
+      return unless before
+
+      held = ActiveRecord::Base.uncached { Household::EntryCount.lots_of(@household.id).distinct.pluck(:catalog_entry_id) }
+      after = held.to_set.merge(adding).size
+      reached(after) if after > [ @household.limits.ceiling * 2, before ].max
+    end
 
     private
       def reached(count) = Reached.new(count:, limits: @household.limits, plan_name: @household.plan.name)
