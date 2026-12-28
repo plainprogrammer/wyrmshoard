@@ -11,6 +11,8 @@ class User < ApplicationRecord
   }.freeze
   # One "@" with text on both sides and no whitespace (spec 004 AC-4.3).
   EMAIL_FORMAT = /\A[^@\s]+@[^@\s]+\z/
+  # What follows "Email" under the field for an address that isn't taken as written.
+  ADDRESS_MESSAGE = "must look like name@example.com"
   COLLECTION_VIEWS = %w[grid table].freeze
 
   # Rails' own reset token, 15 minutes over part of the salt, is replaced by the one below (spec 126 decision 3).
@@ -33,7 +35,7 @@ class User < ApplicationRecord
   normalizes :email_address, with: ->(email) { email.strip.downcase }
 
   validates :email_address, presence: true, uniqueness: { message: "is already used" },
-    format: { with: EMAIL_FORMAT, message: "must look like name@example.com", allow_blank: true }
+    format: { with: EMAIL_FORMAT, message: ADDRESS_MESSAGE, allow_blank: true }
   # Only a change is asked, so a user whose stored address was taken otherwise is still saved (spec 175 decision 16). The
   # one check of every path that makes or changes an address: none asks for itself.
   validate :address_is_plainly_written, if: :email_address_changed?
@@ -240,7 +242,7 @@ class User < ApplicationRecord
     def address_is_plainly_written
       return if errors.include?(:email_address) || Mailbox.plain?(email_address)
 
-      errors.add(:email_address, "must look like name@example.com")
+      errors.add(:email_address, ADDRESS_MESSAGE)
     end
 
     def account_is_personal

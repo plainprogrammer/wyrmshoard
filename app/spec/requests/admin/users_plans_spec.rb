@@ -303,7 +303,7 @@ RSpec.describe "Setting a household's plan", type: :request do
       Household::Leaving.new(user: ada).remove!(noor.id)
     end
 
-    it "takes a plan key from no other write", :aggregate_failures, :hosted do
+    it "takes a plan key from no other write", :aggregate_failures, :hosted, :password_reset do
       InstanceSetting.current.update!(sign_up_open: true)
       owner = create(:user)
       joiner = create(:user)
@@ -316,7 +316,7 @@ RSpec.describe "Setting a household's plan", type: :request do
     end
 
     in_both_hosted_modes do
-      it "gives every new household Free", :aggregate_failures do
+      it "gives every new household Free", :aggregate_failures, :password_reset do
         InstanceSetting.current.update!(sign_up_open: true)
         sam
         noor
