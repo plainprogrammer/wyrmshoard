@@ -23,3 +23,4 @@ Finding: M6 a move reads the whole deck page to judge a zone pair — deferred
 Finding: M8 a phone has no Check deck in build mode, as drawn — deferred
 Finding: M9 the last-action line is cut with an ellipsis at 360px, as drawn, so a long sentence's end is read aloud and not seen — deferred
 Finding: M10 Check deck stands about 2px taller than Done, the shared link and button styles — deferred
+Handoff: review — done: built, reviewed, fixed and distilled — next: full bin/ci on the suite slot, push, draft pull request closing #260, CI, ready and assignee, worker_done; never merge — open: none
