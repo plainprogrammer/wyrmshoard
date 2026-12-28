@@ -77,3 +77,12 @@ Statements each request ran in hosted mode beyond the same request with hosted m
 Against the spec's Performance table: every figure is within the sum of the rows that apply to the request (the row for
 the action, the row for "after a non-`GET` request" and, where the answer draws a page, the row for a page).
 With hosted mode off, no statement of an add or a page names `households`, and no count is stored (AC-6.3).
+
+## Distillation
+
+2026-12-27, before the merge. The area docs tenancy and accounts, collection and lots, data portability and scanner state
+the rules this spec established, each with a Sources line and a Distillation log row; the design system's `StatusMessage`,
+`HouseholdPage` and `ImportPreview` documents do. The index marks the spec Frozen with its plan's retirement owed, with
+its supersessions in both directions, and the spec has its frozen line. `CLAUDE.md`'s Project Status phrase was updated.
+No decision needed an ADR.
+
