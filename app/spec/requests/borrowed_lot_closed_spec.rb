@@ -40,6 +40,8 @@ RSpec.describe "A borrowed lot is closed", type: :request do
     "decks/proxies#destroy" => "writes a proxy, no lot",
     "decks#create" => "writes no lot",
     "decks#update" => "writes no lot",
+    "decks/builds#destroy" => "writes no lot",
+    "decks/build/cuts_places#update" => "writes no lot",
     "decks/selections#create" => "selects the lots in the deck's zones, never a loan's",
     "locations#create" => "writes no lot",
     "locations#update" => "places only: a loan's id is a 404",

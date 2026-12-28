@@ -655,6 +655,10 @@ body:has(.c-locations) .c-appbar__back { min-height:var(--touch-floor); min-widt
    name (AC-5.6). */
 .c-deckpage .c-item__head > div:first-child { min-width:0; }
 .c-deckpage .c-item__title { overflow-wrap:anywhere; }
+/* With "Build" the head has four actions (spec 173 AC-1.1): on a phone the gap narrows, and what still doesn't fit one
+   line wraps instead of widening the page. */
+.c-deckpage .c-item__actions { flex-wrap:wrap; }
+@container page (max-width: 639px) { .c-deckpage .c-item__actions { gap:var(--space-1); } }
 
 /* ---------- Deck page Add a proxy (spec 068 NFR Accessibility): the touch floor ---------- */
 /* Each zone's head carries a small ghost "Add a proxy" button, 28px with a mouse and 44px on a touch screen by the design system's
@@ -1647,6 +1651,10 @@ body:has(.c-wishes) .c-status__message { overflow-wrap:anywhere; }
   .c-shell--build :is(.c-btn, .c-input, .c-seg button, .c-menu__item, .c-appbar__back) { box-sizing:border-box; min-width:44px; min-height:44px; }
   .c-shell--build .c-appbar__back { align-items:center; justify-content:center; }
 }
+
+/* ---------- A form that is only a button in build mode (spec 173) ---------- */
+/* Every write is a form; `contents` leaves the button to the flex rules of the bar, row or head that holds it, as drawn. */
+.c-buildform { display:contents; }
 
 /* ---------- Reduced motion, app-wide (spec 080 decision 14) ---------- */
 /* The README's Motion rule: under `prefers-reduced-motion: reduce` nothing eases or slides, in any component. A universal

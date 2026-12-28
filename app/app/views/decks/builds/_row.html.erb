@@ -1,0 +1,14 @@
+<%# One printing in one zone (BuildRow.md). %>
+<% entry = row.entry %>
+<% control = @build.control(zone, row) %>
+<% marker = row.answer.legality %>
+<li class="c-buildrow" id="build-row-<%= zone.id %>-<%= entry.id %>">
+  <div class="c-buildrow__top">
+    <div class="c-buildrow__who">
+      <%= link_to entry.display_name, catalog_entry_path(entry, from: "collection", anchor: "copies"), class: "c-buildrow__name" %>
+      <p class="c-buildrow__meta"><span class="c-buildrow__set"><%= deck_set_line(entry) %></span><% if row.borrowed.positive? %> <%= borrowed_tag(row.borrowed) %><% end %><% if row.proxy.positive? %> <%= proxy_tag(row.proxy) %><% end %><% if marker %> <%= render "decks/legality_marker", word: marker %><% end %></p>
+      <% if (free = build_free_line(control)) %><p class="c-buildrow__free"><%= free %></p><% end %>
+    </div>
+    <% if row.answer.costed %><%= render_catalog_extension(entry, :deck_cost) %><% end %>
+  </div>
+</li>

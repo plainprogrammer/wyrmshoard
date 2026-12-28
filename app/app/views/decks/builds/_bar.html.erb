@@ -1,0 +1,8 @@
+<%# The bar at the foot (BuildMode.md): the last action, which stays rendered while empty so that what is written into it is announced, and the cuts line, shown under 640px. %>
+<div class="c-buildbar">
+  <div class="c-lastaction" role="status"><% if (sentence = @sitting&.action&.dig("sentence")) %><p class="c-lastaction__text"><%= build_sentence(sentence) %></p><% end %></div>
+  <div class="c-buildbar__cuts">
+    <p class="c-cuts">Cuts go to <b><%= cuts_place_words(@sitting&.cuts_location) %></b></p>
+    <%= link_to change_path, class: "c-btn c-btn--ghost c-btn--sm" do %>Change<span class="c-sr">: where cuts go</span><% end %>
+  </div>
+</div>

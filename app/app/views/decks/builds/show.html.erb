@@ -1,0 +1,40 @@
+<% content_for :title, "Build #{@deck.name} · Wyrm's Hoard" %>
+<%# The layout's shell class, which the bar at the foot and the focus clearance hang from. %>
+<% content_for :build, "build" %>
+<%# Not kept for Back: a page shown again must show the deck as it is, not its rows before a change. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
+<% sub = "Building · #{@deck.format_name}" %>
+<% change_path = deck_build_cuts_place_path(@deck, view: @on_screen.location.zone) %>
+<%= render "layouts/appbar", section: :decks, detail: true, back_path: deck_path(@deck), build: { title: @deck.name, sub:, done: deck_build_path(@deck) } %>
+<main class="c-main c-page">
+  <div class="<%= class_names("c-build", "c-build--bare": !@shape) %>">
+    <div class="c-build__head">
+      <h1 class="c-build__title"><%= @deck.name %></h1>
+      <p class="c-build__sub"><%= sub %><span class="c-cuts c-build__headcuts"> · cuts go to <b><%= cuts_place_words(@sitting&.cuts_location) %></b> <%= link_to change_path, class: "c-btn c-btn--ghost c-btn--sm" do %>Change<span class="c-sr">: where cuts go</span><% end %></span></p>
+    </div>
+    <div class="c-build__actions">
+      <%# No hover prefetch: it would run a check nobody asked for (spec 079 decision 7). %>
+      <%= link_to "Check deck", deck_check_path(@deck), class: "c-btn c-btn--secondary", data: { turbo_prefetch: false } %>
+      <%= button_to "Done", deck_build_path(@deck), method: :delete, class: "c-btn c-btn--primary", form: { class: "c-buildform" } %>
+    </div>
+    <div class="c-build__side">
+      <%= render "decks/builds/summary" %>
+      <% if @shape %>
+        <aside class="c-build__shape">
+          <section class="c-shape c-shape--bare" aria-label="Deck shape"><%= render partial: @shape.partial, locals: { figures: @shape.figures } %></section>
+        </aside>
+      <% end %>
+    </div>
+    <%# Links, so they work with scripting off; a replace keeps Back from walking the tabs (spec 173 AC-1.4). %>
+    <nav class="c-zonetabs" aria-label="Zones">
+      <% @build.zones.each do |zone| %>
+        <%= link_to deck_build_path(@deck, zone: zone.location.zone), "aria-current": ("true" if zone == @on_screen), data: { turbo_action: "replace" } do %><span><%= zone.name %></span> <span class="c-zonetabs__count"><%= number_with_delimiter(zone.total) %></span><% end %>
+      <% end %>
+    </nav>
+    <div class="c-build__zones">
+      <%= render partial: "decks/builds/zone", collection: @build.zones, as: :zone %>
+    </div>
+  </div>
+</main>
+<%= render "decks/builds/bar", change_path: %>
+<%= render "layouts/tabbar", section: :decks %>

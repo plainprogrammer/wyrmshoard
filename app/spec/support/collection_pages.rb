@@ -189,6 +189,7 @@ module CollectionPagesHelpers
       new_catalog_identity_wish_addition_path(card.identity),
       edit_lot_path(records[:lot]), new_lot_removal_path(records[:lot]), new_lot_move_path(records[:lot]),
       decks_path, new_deck_path, deck_path(deck), deck_check_path(deck), edit_deck_path(deck), edit_deck_format_path(deck),
+      deck_build_path(deck), deck_build_cuts_place_path(deck),
       new_deck_removal_path(deck), new_deck_removal_path(records[:empty_deck]),
       new_deck_zone_proxy_path(deck, "main"), new_deck_zone_proxy_path(deck, "main", entry: card.external_key),
       edit_deck_proxy_path(deck, proxy), new_deck_proxy_removal_path(deck, proxy), new_deck_proxy_replacement_path(deck, proxy),

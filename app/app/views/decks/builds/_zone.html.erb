@@ -1,0 +1,16 @@
+<%# One zone of the build page. Under 992px only the one the tabs name is shown. A zone with a target says its figure of it, counting the deck's own collectible; any other says its cards. %>
+<% target = zone == @build.counted_zone ? @build.count : @build.others.find { it.name == zone.name } %>
+<section class="<%= class_names("c-buildzone", "is-current": zone == @on_screen) %>" id="build-zone-<%= zone.id %>" aria-labelledby="build-zone-<%= zone.id %>-title">
+  <div class="c-buildzone__head">
+    <h2 class="c-buildzone__title" id="build-zone-<%= zone.id %>-title"><%= zone.name %></h2>
+    <span class="c-buildzone__count"><%= target&.target ? build_of_target(target.total, target.target) : pluralize(number_with_delimiter(zone.total), "card") %></span>
+  </div>
+  <% if zone.empty? %>
+    <p class="c-zone__empty">No cards in <%= zone.name %> yet.</p>
+  <% else %>
+    <% zone.groups.each do |group| %>
+      <% if group.name %><h3 class="c-buildgroup"><%= group.name %> <span><%= number_with_delimiter(group.total) %></span></h3><% end %>
+      <ul class="c-buildrows"><%= render partial: "decks/builds/row", collection: group.rows, as: :row, locals: { zone: } %></ul>
+    <% end %>
+  <% end %>
+</section>
