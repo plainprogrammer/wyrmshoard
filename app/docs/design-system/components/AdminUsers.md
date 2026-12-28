@@ -49,7 +49,7 @@ The admin's users list: the sign-up setting, an "Add a user" action, a table of 
 </section>
 ```
 
-- The setting row says in one sentence what the current state means ("Sign-up is open: anyone who can reach this instance can create an account.") and offers the one button that changes it.
+- The setting row says in one sentence what the current state means ("Sign-up is open: anyone who can reach this instance can create an account.") and offers the one button that changes it. In hosted mode, open sign-up on an instance that can't send mail reads "Sign-up is open, but no one can sign up until this instance can send mail." (spec 175), and a user still waiting to confirm their address ends their line, and their Email cell, with "· Unconfirmed".
 - Below 640px the page head's actions are hidden by the export, so `c-admin__add` shows the same action under the head; it is hidden on wide screens, so the action appears once per width.
 - Email, role and household are `is-opt` columns, and members is one in the Households table; on phones they drop and reappear in the `c-table__sub` line under the name. The users table (`c-admin__users`) keeps that layout up to 899px of container, where its five columns would break a word in the middle.
 - A cell of these tables wraps, so a 100-character name with no space doesn't widen the page; a count, the role and the "…" cell don't.

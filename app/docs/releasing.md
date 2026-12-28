@@ -67,6 +67,16 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 
 ### Unreleased (after 0.4.0)
 
+- **An email address is written plainly (spec 175, #396).** Sign-up, adding a user, changing a user's address and the
+  user command take a plainly written address, such as `name@example.com`. Existing accounts keep working: they sign in,
+  reset their password and are edited as before.
+- **A hosted instance confirms a new account's address (spec 175, #396).** One migration,
+  `AddUnconfirmedSinceToUsers`, runs on boot; it adds a nullable column, `unconfirmed_since`, to `users` and changes no
+  existing value, so every user there is confirmed. A self-hosted instance has nothing to do. A hosted instance
+  (`WYRMS_HOARD_HOSTED`) needs mail for public sign-up: without SMTP and `WYRMS_HOARD_URL` the sign-up page is closed,
+  whatever the sign-up setting says. An account nobody confirms is deleted after 7 days if it holds nothing. An older
+  image knows nothing of waiting accounts, so one can sign in under it.
+
 - **A language for a scanner sitting (spec 163, #58).** One migration, `AddLanguageToScannerSittings`, runs on boot; it
   adds a nullable column, `language`, to `scanner_sittings` and changes no existing value. Nothing is required of the
   operator. The scanner offers the choice where the catalog holds two or more languages (`WYRMS_HOARD_MTG_LANGUAGES`).
