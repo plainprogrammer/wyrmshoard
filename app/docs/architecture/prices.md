@@ -272,4 +272,4 @@ A daily failure shows in these places and has one standing cause worth knowing (
 | 2026-12-25 | 134, a direct fix with no spec (the removal walk reads the catalog by its primary key, beside the catch-up walk and the twin lookup; #551) | #574 |
 | 2026-12-25 | Spec 132 (decisions 1 to 8: the admin's price refresh log, what a run shows, the missed days, the failure sentences' home, the page's bounds and constant, and why nothing is discarded now that there is a log; #367) | #578 |
 | 2026-12-25 | Spec 137 (a wished card's printings are read by the card, so spec 125's linear read is gone; #570) | #580 |
-| 2026-12-27 | A direct fix with no spec (a price file is skipped only when the last run that could have written prices applied it, and what a file's runs are once it can be applied again; #632) | #632's pull request |
+| 2026-12-27 | A direct fix with no spec (a price file is skipped only when the last run that could have written prices applied it, and what a file's runs are once it can be applied again; #632) | [#639](https://github.com/plainprogrammer/wyrmshoard/pull/639) |
