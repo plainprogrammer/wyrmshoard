@@ -28,6 +28,10 @@ class Decks::Proxies::CopiesController < ApplicationController
       @shown_quantity = @proxy.quantity
       render :new, status: :unprocessable_content
     end
+  rescue Household::EntryLimit::Reached => error
+    @form.errors.add(:quantity, helpers.entry_limit_refusal(error))
+    @shown_quantity = @proxy.reload.quantity
+    render :new, status: :unprocessable_content
   end
 
   private

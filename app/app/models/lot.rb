@@ -80,11 +80,19 @@ class Lot < ApplicationRecord
   # Adds copies, merging into the lot with the same identity (spec 004 AC-7.4, AC-9.3). SQLite
   # IMMEDIATE transactions serialise writers; the unique index backs that up, and a lost race
   # retries once so it merges instead of failing (AC-12.5).
+  #
+  # Every add goes through here, so this is where a plan's printing limit is asked (spec 174 decision 7), inside the write
+  # and only for a new lot: a lot that exists holds its printing already. Merging, moving and Undo are not additions.
+  #
+  # @raise [ActiveRecord::RecordInvalid] when a value is refused or the lot would pass 9,999
+  # @raise [Household::EntryLimit::Reached] when the printing is new to a household at its plan's ceiling; nothing is
+  #   written, and a caller's transaction must not rescue it inside itself
   def self.add!(account:, entry:, quantity: 1, finish: nil, condition: nil, price_paid_cents: nil, location: nil)
     retried = false
     begin
       transaction do
         lot = find_or_initialize_by(account:, entry:, lot_key: key_for(finish.presence, condition.presence, price_paid_cents, location&.id))
+        Household::EntryLimit.for(account)&.admit!(entry) if lot.new_record?
         lot.assign_attributes(finish:, condition:, price_paid_cents:, location:, quantity: lot.quantity.to_i + quantity.to_i)
         lot.save!
         lot

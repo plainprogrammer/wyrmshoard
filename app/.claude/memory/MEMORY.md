@@ -125,3 +125,4 @@
 - [Plan stubs need summaries](plan-stubs-need-summaries.md) — tags alone fail the comment ratchet, so a plan stub without summary lines breaks `bin/ci checks` at execution (spec 163)
 - [Guards of a new write route or account table](write-route-and-account-table-guards.md) — name them in the plan's Files; household_result_lines is the one easy to miss (spec 173)
 - [Subagent briefs name the folders to search](subagent-briefs-name-search-folders.md) — a recursive search walks past the files a read rule names
+- [A commit between two statements](a-commit-between-two-statements.md) — spec a concurrency guard by changing the row from a sql.active_record subscriber, then run it with the guard removed (spec 174)

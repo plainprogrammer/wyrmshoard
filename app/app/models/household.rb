@@ -111,6 +111,17 @@ class Household < ApplicationRecord
   #   refuses a household anything (spec 162 decision 7)
   def limits = plan&.limits || Household::Plan::UNLIMITED
 
+  # Whether the household has as many members as its plan allows, or more, so that it takes no one (spec 174 FR-4). No
+  # query where there is no member limit (hosted mode off, an unknown key), nor when the count of members is given; else
+  # one count. A join asks it inside its write, past the query cache.
+  #
+  # @param members [Integer, nil] the household's members, when the caller has already read them
+  # @return [Boolean]
+  def full?(members = nil)
+    limit = limits.members
+    !limit.nil? && (members || memberships.count) >= limit
+  end
+
   # The household collection: its account of kind shared (spec 123 decision 1). Read from the database at each call.
   #
   # @return [Account, nil] nil while the household has none
@@ -138,8 +149,9 @@ class Household < ApplicationRecord
 
   # Puts a user and their account into this household, replacing the membership they have: the one place a membership is
   # replaced, for a join (`Household::Joining`) and a departure (`Household::Leaving`) alike. Writes the membership and the
-  # account's household, and nothing else; the caller holds the transaction and has decided that the move is allowed. The
-  # household left is not destroyed, and the user's `membership` association holds the new row.
+  # account's household, and in hosted mode forgets both households' stored counts (spec 174 decision 6); the caller holds
+  # the transaction and has decided that the move is allowed. The household left is not destroyed, and the user's
+  # `membership` association holds the new row.
   #
   # @param user [User] a user with a membership and an account
   # @param role [Symbol] `:manager` or `:member`
@@ -151,6 +163,7 @@ class Household < ApplicationRecord
     membership.delete # without callbacks: a membership refuses to be destroyed on its own
     Membership.create!(household: self, user:, role:)
     user.account.reload.update!(household: self)
+    EntryCount.forget!(left.id, id) # an account moved from one to the other
     left
   end
 

@@ -9,7 +9,8 @@ module JoinAnswers
   # What goes under the code field, by `Household::Joining`'s outcome.
   CODE_ERRORS = {
     invalid: "That code isn't valid. Ask for a new one.",
-    own_household: "That code is for your own household."
+    own_household: "That code is for your own household.",
+    full: "That household is full. Ask its manager."
   }.freeze
 
   private

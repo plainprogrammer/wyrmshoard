@@ -11,12 +11,15 @@ class BulkRemoval < ApplicationRecord
 
   scope :undoable, -> { where.not(lots_data: nil) }
 
-  # Removes the selected lots as they are now, keeping them for one undo; the selection empties (AC-7.3, AC-7.8).
+  # Removes the selected lots as they are now, keeping them for one undo; the selection empties (AC-7.3, AC-7.8). In hosted
+  # mode it records what the household held just before, on any plan, so that a plan set before the Undo leaves its guard
+  # in place (spec 174 decision 9).
   def self.remove!(selection)
     transaction do
       lots = selection.lots.to_a
       supersede!(selection.session)
       removal = create!(session: selection.session, account: selection.account, copies: lots.sum(&:quantity),
+        entries_before: entries_held_around(selection.account),
         lots_data: lots.map { |lot| lot.slice(:catalog_entry_id, :finish, :condition, :price_paid_cents, :quantity, :location_id) })
       selection.account.lots.where(id: lots.map(&:id)).destroy_all
       selection.restart!(query: selection.query, sort: selection.sort, location: selection.location_filter)
@@ -26,6 +29,12 @@ class BulkRemoval < ApplicationRecord
 
   # Ends the chance to undo the session's earlier removal (AC-7.6).
   def self.supersede!(session) = session.bulk_removals.undoable.each { |removal| removal.update!(lots_data: nil) }
+
+  # The count of the household +account+ is in now, found by the account's id in the same statement; nil with hosted mode off.
+  def self.entries_held_around(account)
+    Household::EntryCount.live(Account.where(id: account.id).select(:household_id)) if Hosted.on?
+  end
+  private_class_method :entries_held_around
 
   def undoable? = !lots_data.nil?
 
@@ -37,15 +46,24 @@ class BulkRemoval < ApplicationRecord
   # nothing (spec 006 AC-7.4, AC-7.5; spec 032 P5, AC-7.8). The record is read again inside the write, so two requests that
   # both read it restore once (spec 139 AC-6.4).
   #
+  # Undo is not an addition (spec 174 decision 9): it asks `Household::EntryLimit#refused_undo`, not the gate. It inserts new
+  # lots in bulk and calls `Lot.add!` only to merge into a lot that already exists, so the plan's gate never fires here. A
+  # change that made it add a new printing through `Lot.add!` could make a restored printing refusable.
+  #
   # @param sort [CollectionTable::Sort] the table's sort, which picks the lot the cap error names
   # @return [Undone] how many saved lots came back unplaced
   # @raise [NotUndoable] when it has been used or superseded, by another request too
   # @raise [Lot::CapExceeded] when a restore would pass 9,999; nothing is restored
+  # @raise [Household::EntryLimit::Reached] when what it restores would take the household past both twice its plan's
+  #   ceiling and what it held before the removal; nothing is restored and the record is kept
   # @raise [ActiveRecord::RecordNotFound] when the record itself is gone
   def undo!(sort:)
     transaction do
       lock!
       raise NotUndoable unless undoable?
+
+      refused = Household::EntryLimit.for(account)&.refused_undo(adding: lots_data.pluck("catalog_entry_id"), before: entries_before)
+      raise refused if refused
 
       entries = Catalog::Entry.where(id: lots_data.pluck("catalog_entry_id")).index_by(&:id)
       Catalog::Entry.preload_extensions(entries.values)

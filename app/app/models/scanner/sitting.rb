@@ -28,7 +28,8 @@ class Scanner::Sitting < ApplicationRecord
 
   # Adds one copy of a printing for a reading, into the sitting's condition and place (spec 040 AC-1.3, spec 042 AC-1.3),
   # at most once per reading key in the member's open sitting (AC-1.2, AC-1.5, AC-3.1). The copy merges into its lot as the
-  # catalog's Add does; Lot.add! raises RecordInvalid at the 9,999 cap (AC-1.6), and nothing is recorded then. +user+ is
+  # catalog's Add does; Lot.add! raises RecordInvalid at the 9,999 cap (AC-1.6), and nothing is recorded then, as when a new
+  # printing is past the plan's ceiling and it raises Household::EntryLimit::Reached (spec 174 AC-2.3). +user+ is
   # whose sitting it is, the account's own user unless given.
   def self.add!(account:, printing:, finish:, reading_key:, user: account.user)
     finish = finish.presence

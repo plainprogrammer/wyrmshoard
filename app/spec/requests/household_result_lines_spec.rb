@@ -545,5 +545,64 @@ RSpec.describe "The household collection's result lines", type: :request do
       expect(shared.lots.sole.quantity).to eq(2)
     end
   end
+
+  # Spec 174 decision 14: what a plan refuses in the household collection speaks of the household.
+  describe "raises a plan's refusals in the household's words (spec 174 AC-2.1 to AC-2.10, AC-3.8)", :hosted do
+    before { work_in_the_household_collection }
+
+    def html = Nokogiri::HTML5(response.body)
+    def text(selector) = html.css(selector).map { it.text.squish }
+    def stream = { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+    def streamed(target) = html.at_css("turbo-stream[target=#{target}] template").text.squish
+
+    def refused
+      "Nothing was added. The household has 550 different printings, and the Free plan takes no new one past 550. " \
+        "Remove some, or ask whoever runs this site for a larger plan."
+    end
+
+    it "for an add from the card search, the scanner, the add form and number entry", :aggregate_failures do
+      fill_printings(shared, 550)
+
+      post catalog_entry_quick_add_path(card), params: drawn_for_household, headers: stream
+      expect(streamed("status")).to eq(refused)
+      post scanner_sitting_entries_path, params: { entry: scanned, **drawn_for_household }, headers: stream
+      expect(streamed("status")).to eq(refused)
+      post catalog_entry_lots_path(card), params: { lot: { quantity: "1" }, **drawn_for_household }
+      expect(text("#lot_quantity-error")).to eq([ refused ])
+      number_line({ account: shared, set: card.set }, number: card.number)
+      expect(text("#status .c-status__message--alert")).to eq([ refused ])
+    end
+
+    it "for a Got it and a proxy's new copy", :aggregate_failures do
+      fill_printings(shared, 550)
+
+      got_it(wish)
+      expect(text("#lot_quantity-error")).to eq([ refused ])
+      post deck_proxy_copy_path(deck, proxy), params: { shown_quantity: "1", lot: { quantity: "1", finish: "nonfoil" }, **drawn_for_household }
+      expect(text("#lot_quantity-error")).to eq([ refused ])
+    end
+
+    it "for an import" do
+      fill_printings(member.account, 550) # the file replaces the household's collection, and the member's own stays
+      file = import_upload_file(import_file(member, [ import_row(card) ]))
+
+      post collection_import_preview_path, params: { export_file: file, **drawn_for_household }
+
+      expect(text(".c-status__message--alert")).to include("This file can't be applied: the household would have 551 " \
+        "different printings, and the Free plan takes no new one past 550. Remove some, or ask whoever runs this site for a larger plan.")
+    end
+
+    it "for the Undo of a bulk removal" do
+      select_owned
+      post collection_bulk_removals_path, params: drawn_for_household
+      undo = flash[:undo]
+      fill_printings(shared, 1100)
+
+      post collection_bulk_removal_undo_path(undo), params: { return_to: collection_path, **drawn_for_household }
+
+      expect(text("#status .c-status__message--alert")).to eq(
+        [ "Nothing restored. The household would have 1,101 different printings, and the Free plan takes no new one past 550." ])
+    end
+  end
 end
 # rubocop:enable RSpec/MultipleMemoizedHelpers

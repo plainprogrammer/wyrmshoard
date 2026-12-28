@@ -48,6 +48,38 @@ RSpec.describe "A household's plan and limits", type: :model do
     expect(count_queries { [ loaded.plan, loaded.limits ] }).to eq(0) # WebMock fails the example on any request
   end
 
+  describe "#full? (spec 174 Story 4)" do
+    def add_member = create(:user).membership.update_columns(household_id: household.id, role: "member")
+
+    it "is full with as many members as the plan allows, or more", :aggregate_failures, :hosted do
+      expect(household.full?).to be(false)
+      add_member
+      expect(household.full?).to be(true)
+      add_member
+      expect(household.full?).to be(true)
+
+      household.update!(plan_key: "family")
+      expect(household.full?).to be(false)
+    end
+
+    it "takes a count of members it is given, and then asks no query", :aggregate_failures, :hosted do
+      loaded = Household.find(household.id)
+
+      expect(count_queries { expect([ loaded.full?(0), loaded.full?(1), loaded.full?(2) ]).to eq([ false, true, true ]) }).to eq(0)
+    end
+
+    it "is never full where there is no member limit, and asks nothing to say so", :aggregate_failures do
+      add_member
+      { false => "free", true => "gold" }.each do |hosted, key|
+        allow(Hosted).to receive(:on?).and_return(hosted)
+        store(key)
+        loaded = Household.find(household.id)
+
+        expect(count_queries { expect(loaded.full?).to be(false) }).to eq(0)
+      end
+    end
+  end
+
   it "keeps the stored key across a switch of the mode", :aggregate_failures do
     household.update!(plan_key: "family")
     family = Household::Plan.find("family").limits

@@ -1,13 +1,15 @@
-<%# locals: (invitation:, alone:) %>
+<%# locals: (invitation:, alone:, full_plan:) %>
 <%# A manager's only (spec 120 decision 6). `invitation` is the live code, or nil; `alone` is the page of a household that
-    isn't named yet (HouseholdPage.md, state 1). %>
+    isn't named yet (HouseholdPage.md, state 1); `full_plan` is the plan of a household that takes no one, else nil
+    (spec 174 decision 12). %>
 <section class="c-section">
   <h2 class="c-section__title"><%= alone ? "Invite someone" : "Invitation code" %></h2>
+  <% if full_plan %><p><%= full_household_sentence(full_plan) %></p><% end %>
   <% if invitation %>
     <p class="c-code"><%= invitation.formatted_code %></p>
     <p class="c-list__meta"><%= invitation_expiry_sentence(invitation) %></p>
     <%= button_to "Withdraw code", household_invitation_path, method: :delete, class: "c-btn c-btn--secondary" %>
-  <% else %>
+  <% elsif !full_plan %>
     <% if alone %><p>Create a code and pass it on yourself.</p><% end %>
     <%= button_to "Create an invitation code", household_invitation_path, class: "c-btn c-btn--secondary" %>
   <% end %>

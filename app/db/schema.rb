@@ -57,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_173000) do
     t.json "lots_data"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "entries_before"
     t.index ["account_id"], name: "index_bulk_removals_on_account_id"
     t.index ["session_id"], name: "index_bulk_removals_on_session_id"
     t.index ["session_id"], name: "index_bulk_removals_undoable_per_session", unique: true, where: "lots_data IS NOT NULL"
@@ -221,6 +222,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_173000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "plan_key", default: "free", null: false
+    t.integer "entry_count"
     t.check_constraint "length(name) BETWEEN 1 AND 100", name: "households_name_length"
   end
 

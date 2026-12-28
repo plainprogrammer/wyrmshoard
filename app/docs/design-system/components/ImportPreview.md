@@ -59,6 +59,7 @@ A file that can be applied and has something to change also shows the apply form
 ```
 
 - The checkbox appears only when lots are removed. With nothing to remove, the note says only that applying can't be undone.
+- A file that would take the household past its plan's printing limit and margin (hosted mode, spec 174) is previewed as any other, with an alert notice in place of "This file can be applied…": "This file can't be applied: you would have 560 different printings, and the Free plan takes no new one past 550. Remove some, or ask whoever runs this site for a larger plan." ("the household would have" while households show). It shows no apply form, and a refused apply (422) is the same page with that notice and no other. It offers nothing for sale and names no price.
 - A file with nothing to change says so in the notice and shows no form. A file that couldn't be stored shows an alert notice ("This file couldn't be kept, so it can't be applied. Choose it again.") and no form.
 - The stale-plan page (409) and a refused apply (422) are this same page with an alert notice above it (`c-status` shows the message); a stale page carries the new fingerprint in its form.
 

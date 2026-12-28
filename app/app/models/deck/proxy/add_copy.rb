@@ -32,6 +32,8 @@ class Deck::Proxy::AddCopy
   # @return [Boolean] false, with the sentence on the form's `quantity` or the field the lot's refusal belongs to, when nothing
   #   was written
   # @raise [ActiveRecord::RecordNotFound] when the proxy was removed meanwhile (a 404)
+  # @raise [Household::EntryLimit::Reached] when the printing is new to a household at its plan's ceiling; the whole
+  #   transaction rolls back
   def save
     Lot.transaction do
       proxy.reload # its count now, under the write lock
