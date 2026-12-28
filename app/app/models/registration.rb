@@ -25,7 +25,8 @@ class Registration
   #
   # @param params [#to_h] the submission; only {PERMITTED} is read
   def initialize(params)
-    attributes = params.to_h.symbolize_keys.slice(*PERMITTED)
+    # A sign-up field that isn't text counts as blank (spec 175 FR-1).
+    attributes = params.to_h.symbolize_keys.slice(*PERMITTED).transform_values { it.is_a?(String) ? it : "" }
     # has_secure_password compares a confirmation only when one is sent, and AC-4.1 asks for a matching one: a sign-up
     # that omits the field is checked as the empty confirmation it is, so it gets a mismatch's error (AC-4.3; #230).
     attributes[:password_confirmation] = attributes[:password_confirmation].to_s
@@ -64,16 +65,17 @@ class Registration
   # Call it only when {#acceptable?}.
   #
   # @return [Array(String, Integer), Symbol] the kind of message to send and whose it is ("confirmation" for a new or a
-  #   waiting account, "registered" for a confirmed one), or :closed when the address is new and sign-up is closed,
+  #   waiting account, "registered" for a confirmed one), or :closed when sign-up is closed, whatever the address,
   #   which {#closed?} then says
   # @raise [ActiveRecord::RecordInvalid] when a new user is invalid, having made nothing
   def save_unconfirmed
     User.uncached do
       User.transaction do
+        # Asked before the address is looked up, so sign-up closed since the caller asked {.open?} is answered alike.
+        next closed unless InstanceSetting.current.sign_up_open?
+
         existing = User.find_by(email_address: user.email_address)
         next [ existing.unconfirmed? ? "confirmation" : "registered", existing.id ] if existing
-        # A used address is answered before this, so call it closed for a new one only; the caller asked {.open?} first.
-        next closed unless InstanceSetting.current.sign_up_open?
 
         user.admin = false
         user.unconfirmed_since = Time.current

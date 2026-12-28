@@ -109,10 +109,14 @@ RSpec.describe Registration, type: :model do
     it "is closed when sign-up is closed, whether or not the address is used", :aggregate_failures do
       InstanceSetting.current.update!(sign_up_open: false)
 
-      registration = described_class.new(params)
+      create(:user, email_address: "used@example.test")
 
-      expect { expect(registration.save_unconfirmed).to eq(:closed) }.not_to change { rows }
-      expect(registration).to be_closed
+      [ params, params.merge(email_address: "used@example.test") ].each do |submitted|
+        registration = described_class.new(submitted)
+
+        expect { expect(registration.save_unconfirmed).to eq(:closed) }.not_to change { rows }
+        expect(registration).to be_closed
+      end
     end
   end
 

@@ -153,14 +153,42 @@ RSpec.describe "Sign-up with confirmation", type: :request do
     end
 
     # The check inside the write decides, past the one the request made first.
+    # A form's own encoding sends everything as text, so a number and a boolean are sent as JSON, and a file as one.
+    def sign_up_with_password(value)
+      user = { name: "Ann", email_address: "new@example.test", password: value, password_confirmation: value }
+      return post registration_path, params: { user: } if value.respond_to?(:original_filename)
+
+      post registration_path, params: { user: }.to_json,
+        headers: { "CONTENT_TYPE" => "application/json", "ACCEPT" => "text/html" }
+    end
+
+    it "counts a field that isn't text as blank", :aggregate_failures do
+      keys = counted_keys
+      before = rows
+      file = Rack::Test::UploadedFile.new(StringIO.new("x" * 20), "text/plain", original_filename: "p.txt")
+
+      [ 123_456_789_012, true, file ].each do |value|
+        sign_up_with_password(value)
+
+        expect(response).to have_http_status(:unprocessable_content), value.class.name
+        expect(response.body).to include("Password can&#39;t be blank"), value.class.name
+        expect(run_time).to eq("0"), value.class.name
+      end
+      expect([ rows, queued, confirmation_keys(keys) ]).to eq([ before, [], [] ])
+    end
+
     it "is closed to a send overtaken by sign-up being closed", :aggregate_failures do
       allow(Registration).to receive(:new).and_wrap_original do |build, *args|
         build.call(*args).tap { User.uncached(dirties: false) { InstanceSetting.current.update!(sign_up_open: false) } }
       end
 
-      expect { sign_up }.not_to change(User, :count)
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Sign-up is closed on this instance.")
+      [ "new@example.test", "admin@example.test" ].each do |email|
+        InstanceSetting.current.update!(sign_up_open: true)
+
+        expect { sign_up(email) }.not_to change(User, :count)
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.body).to include("Sign-up is closed on this instance.")
+      end
       expect(queued).to be_empty
     end
 
