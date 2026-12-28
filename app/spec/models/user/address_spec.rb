@@ -22,6 +22,17 @@ RSpec.describe User, "address", type: :model do # rubocop:disable RSpec/Describe
     expect(errors_for("x<ann@example.test>")).to eq([ "is already used" ])
   end
 
+  it "asks only when the address changes, of one outside ASCII too", :aggregate_failures do
+    user = create(:user)
+    user.update_column(:email_address, "jos\u00e9@example.test")
+
+    user.reload.name = "Jos\u00e9"
+    expect(user).to be_valid
+
+    user.email_address = "ren\u00e9@example.test"
+    expect(user.tap(&:validate).errors[:email_address]).to eq([ message ])
+  end
+
   it "asks only when the address changes", :aggregate_failures do
     user = create(:user)
     user.update_column(:email_address, "x<ann@example.test>")

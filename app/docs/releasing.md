@@ -68,7 +68,8 @@ Notes an operator needs when upgrading, newest first. `bin/docker-entrypoint` ru
 ### Unreleased (after 0.4.0)
 
 - **An email address is written plainly (spec 175, #396).** Sign-up, adding a user, changing a user's address and the
-  user command take a plainly written address, such as `name@example.com`. Existing accounts keep working: they sign in,
+  user command take a plainly written address, such as `name@example.com`, in ASCII characters only (an international
+  domain in its `xn--…` form). Existing accounts keep working: they sign in,
   reset their password and are edited as before.
 - **A hosted instance confirms a new account's address (spec 175, #396).** One migration,
   `AddUnconfirmedSinceToUsers`, runs on boot; it adds a nullable column, `unconfirmed_since`, to `users` and changes no

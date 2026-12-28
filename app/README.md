@@ -483,7 +483,8 @@ hour. A delivery that fails shows on the admin jobs page, `/admin/jobs`, once it
 
 Each person has their own account and collection. The first account is the admin: whoever signs up first, or whoever you create with the user command. The admin opens or closes sign-up and manages users under **Users and sign-up** in the avatar menu (or **More** on a phone).
 
-An email address is taken as written plainly, such as `name@example.com`, at sign-up, when an admin adds a user or changes
+An email address is taken as written plainly, such as `name@example.com`, in ASCII characters only (write an
+international domain in its `xn--…` form), at sign-up, when an admin adds a user or changes
 a user's address, and by the user command. Accounts that exist keep working however their address is written.
 
 A person who forgets their password sets a new one through **Forgot your password?** on the sign-in page, where the instance can send mail and knows its address (see [Email](#email)). On an instance without mail, an admin sets a new password under **Users and sign-up**, or you run the user command.

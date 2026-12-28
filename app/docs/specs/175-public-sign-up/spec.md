@@ -2,7 +2,7 @@
 
 **Type:** architectural
 **Status:** Approved (Gate A, by the coordinator under the maintainer's delegation, 2026-12-27; rulings P1 and P2 ruled by the maintainer, 2026-12-27)
-**Version:** 1.2.1
+**Version:** 1.3.0
 **Created:** 2026-12-27
 **Last Updated:** 2026-12-27
 **Branch:** `175-public-sign-up`
@@ -137,7 +137,8 @@ theirs. This feature makes a new account prove its address before it can be used
 16. **An address is taken only when written plainly,** in every mode: at every sign-up, the first included, when an
     admin adds a user or changes a user's address, and when the operator command makes a user. Plainly written: the mail
     library reads it as exactly one mailbox, that mailbox is the whole of what was typed, and it holds no quote or
-    backslash. Anything else gets the usual message for a malformed address. An account that exists keeps working: it
+    backslash. It holds ASCII characters only, an international domain written in its `xn--` form (**pending the
+    maintainer's ruling**). Anything else gets the usual message for a malformed address. An account that exists keeps working: it
     signs in, resets its password and is edited, and its address is asked only when it changes.
 
 ## User Stories
@@ -454,3 +455,4 @@ None.
 | 1.1.0 | 2026-12-27 | From the plan review, ruled the same day: the per-address limit reads an address without its plus tag (decision 9, AC-4.4); decision 16 takes only a plainly written address |
 | 1.2.0 | 2026-12-27 | Ruled by the maintainer: decision 16 holds in every mode, for every sign-up, admin add and change of address and the operator command; existing accounts keep working (AC-5.5, AC-5.6) |
 | 1.2.1 | 2026-12-27 | Wording: the cap per client on the sign-up form, which is apart from this spec, holds in both modes (decisions 1 and 8, AC-5.1) |
+| 1.3.0 | 2026-12-27 | From the implementation review: an address taken anew or changed is ASCII (decision 16), pending the maintainer's ruling |

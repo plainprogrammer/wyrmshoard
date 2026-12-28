@@ -17,13 +17,16 @@ module Mailbox
   end
 
   # Whether an address is written plainly, so that what is stored is the mailbox mail goes to: one mailbox, which is the
-  # whole of the string, with no quote or backslash (spec 175 decision 16). Asked when an address is made or changed,
-  # never of a stored one, so an account that exists keeps working.
+  # whole of the string, with no quote or backslash, in ASCII characters only (spec 175 decision 16). The mail library
+  # rewrites the others inside the address, so a message would go elsewhere or nowhere; an international domain is
+  # written in its `xn--` form. Asked when an address is made or changed, never of a stored one, so an account that
+  # exists keeps working.
   #
   # @param address [Object]
   # @return [Boolean]
   def self.plain?(address)
     string = address.to_s
-    one?(string) && !string.match?(/["\\]/) && Mail::AddressList.new(string).addresses.first.address == string
+    string.ascii_only? && one?(string) && !string.match?(/["\\]/) &&
+      Mail::AddressList.new(string).addresses.first.address == string
   end
 end
