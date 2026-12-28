@@ -27,3 +27,4 @@ Fix: M4 — comments rewrapped — 509 examples, 0 failures
 Ruling: No evidence.md and no coverage figure; the review is recorded in verification.md and the full suite runs once, in the pre-push hook — the project's rule and the brief name verification.md, no coverage command is declared, and a second full run would hold the shared suite slot twice — a full-suite failure then shows at push, not before the docs were written
 Phase: review — complete — 2026-12-27
 Phase: execute — complete — 2026-12-27
+Handoff: none — done: built, reviewed, distillation next — next: push with the suite slot and open the draft pull request for #394, then retire the plan after it merges — open: none

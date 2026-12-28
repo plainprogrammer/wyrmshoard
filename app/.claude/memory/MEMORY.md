@@ -123,3 +123,4 @@
 - [An inline element has no scroll width](inline-elements-have-no-scroll-width.md) — a "not cut" assertion on an inline span always passes (spec 157)
 - [sdd has no spec lint](sdd-has-no-spec-lint.md) — `sdd lint` on a spec prints usage and exits 2, which is not a pass (spec 167)
 - [Plan stubs need summaries](plan-stubs-need-summaries.md) — tags alone fail the comment ratchet, so a plan stub without summary lines breaks `bin/ci checks` at execution (spec 163)
+- [A commit between two statements](a-commit-between-two-statements.md) — spec a concurrency guard by changing the row from a sql.active_record subscriber, then run it with the guard removed (spec 174)
