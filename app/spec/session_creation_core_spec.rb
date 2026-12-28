@@ -4,7 +4,8 @@ require "rails_helper"
 # one belongs in User#start_session, which reads the mark in the write that inserts.
 RSpec.describe "The code that makes sessions", type: :config do # rubocop:disable RSpec/DescribeClass -- it reads files, not a class
   it "only User#start_session inserts a session" do
-    inserts = /\bsessions\.(create|new|build|insert)|\bSession\.(create|new|insert)/
+    ways = "create|new|build|insert|upsert|find_or_create|find_or_initialize|first_or_create|push|concat"
+    inserts = /\bsessions\.(#{ways})|\bSession\.(#{ways})|\bsessions\s*<</
 
     found = Rails.root.glob("{app,lib}/**/*.{rb,erb,rake}").select { it.read.match?(inserts) }
 

@@ -5,6 +5,6 @@ require_relative "../../lib/wyrms_hoard/mail_settings"
 Rails.application.config.after_initialize do
   next unless PasswordReset.url_missing?
 
-  Rails.logger.warn("Password reset by email is off: set #{WyrmsHoard::MailSettings::NAMES[:url]} to the address " \
-    "people use to reach this instance.")
+  Rails.logger.warn("Password reset by email is off, and on a hosted instance public sign-up is closed: set " \
+    "#{WyrmsHoard::MailSettings::NAMES[:url]} to the address people use to reach this instance.")
 end

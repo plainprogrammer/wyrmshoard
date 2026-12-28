@@ -20,7 +20,7 @@ class EmailConfirmation::DeliveryJob < ApplicationJob
   # Queues one message, and raises rather than let a caller answer as if it were on its way.
   #
   # @param kind [String] "confirmation" or "registered"
-  # @param user_id [Integer] whose message to send
+  # @param user_id [Integer, nil] whose message to send; nil for an address nobody has, which sends nothing
   # @return [void]
   # @raise [ActiveJob::EnqueueError] or the adapter's own enqueue error, when the job was not queued
   def self.enqueue!(kind, user_id)

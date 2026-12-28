@@ -87,6 +87,13 @@ RSpec.describe "Sign-in and waiting accounts", type: :request do
     end
   end
 
+  it "signs a waiting account in when not hosted, and confirms it", :aggregate_failures do
+    expect { sign_in }.to change(Session, :count).by(1)
+
+    expect(response).to redirect_to(collection_path)
+    expect(stored).not_to be_unconfirmed
+  end
+
   it "shows nothing of it when not hosted", :aggregate_failures do
     sign_in(password: "wrong password!")
 
