@@ -181,6 +181,37 @@ RSpec.describe "The household collection's result lines", type: :request do
     }
   }
 
+  # Build mode's writes say their line on the page itself, where the last action stays, not in the flash (spec 173 AC-5.5).
+  def self.build_writes = {
+    "decks/build/cuts#create" => -> {
+      zoned
+      post deck_build_card_cut_path(deck, "main", card.id), params: row_as_drawn(cuts: "")
+      last_action_line
+    },
+    "decks/build/moves#create" => -> {
+      zoned
+      post deck_build_card_move_path(deck, "main", card.id), params: { to: "considering", **row_as_drawn }
+      last_action_line
+    },
+    "decks/build/copies#create" => -> {
+      zoned
+      owned
+      post deck_build_card_copy_path(deck, "main", card.id), params: row_as_drawn
+      last_action_line
+    },
+    "decks/build/copies#destroy" => -> {
+      zoned
+      delete deck_build_card_copy_path(deck, "main", card.id), params: row_as_drawn(cuts: "")
+      last_action_line
+    },
+    "decks/build/undos#create" => -> {
+      zoned
+      post deck_build_card_cut_path(deck, "main", card.id), params: row_as_drawn(cuts: "")
+      post deck_build_undo_path(deck), params: { mark: Deck::BuildSitting.sole.undo_mark, view: "main", **drawn_for_household }
+      last_action_line
+    }
+  }
+
   # The write routes of a collection that answer with no result line that names the household collection, each with why.
   def self.not_a_result = {
     "collections/crossings#create" => "a move made in the household collection goes to the reader's own, so its line names that one; pinned below",
@@ -194,7 +225,9 @@ RSpec.describe "The household collection's result lines", type: :request do
     "scanner/sittings#update" => "a running line of the scanner, which stays (spec 127 decision 5)",
     "scanner/sittings/entries#create" => "a running line of the scanner, which stays (spec 127 decision 5)",
     "decks/proxies/borrowings#create" => "a borrow from the member's own collection: 404 in the household collection (spec 142)",
-    "decks/returns#create" => "a return from the member's own deck: 404 in the household collection (spec 142)"
+    "decks/returns#create" => "a return from the member's own deck: 404 in the household collection (spec 142)",
+    "decks/builds#destroy" => "Done ends the sitting and opens the deck page, with no line",
+    "decks/build/cuts_places#update" => "the build page's cuts line shows the place chosen, with no line of its own"
   }
 
   # The line each of `writes` answers with.
@@ -236,7 +269,12 @@ RSpec.describe "The household collection's result lines", type: :request do
     "wishes/acquisitions#create" => -> { "Added 1 × #{shown} to the household collection, and the household still wants 1." },
     "wishes/acquisitions/undos#create" => -> { "Undid 1 × #{shown} in the household collection, and the household now wants 2." },
     "scanner/sittings/entries/undos#create" => -> { "Removed 1 × #{shown_in("Nonfoil")} from the household collection." },
-    "scanner/sittings/endings#create" => -> { "Added 1 card to the household collection in this sitting." }
+    "scanner/sittings/endings#create" => -> { "Added 1 card to the household collection in this sitting." },
+    "decks/build/cuts#create" => -> { "Cut 2 House Card to no location in the household collection." },
+    "decks/build/moves#create" => -> { "Moved 2 House Card to Considering in the household collection." },
+    "decks/build/copies#create" => -> { "Added 1 House Card from no location in the household collection." },
+    "decks/build/copies#destroy" => -> { "Took 1 House Card out to no location in the household collection." },
+    "decks/build/undos#create" => -> { "Undone: House Card is back as it was in the household collection." }
   }
 
   let(:member) { household_of_two.last }
@@ -268,6 +306,16 @@ RSpec.describe "The household collection's result lines", type: :request do
     select_everything(member, shared)
   end
 
+  # Two copies of the card in the deck's Main, and what a build row of them sends.
+  def zoned = create(:lot, account: shared, entry: card, location: deck.zone("main"), quantity: 2, finish: "nonfoil")
+
+  def row_as_drawn(**more) = { shown: { owned: "2", borrowed: "0", proxy: "0", **more }, view: "main", **drawn_for_household }
+
+  def last_action_line
+    follow_redirect!
+    Nokogiri::HTML5(response.body).at_css(".c-lastaction__text").text.squish
+  end
+
   def scanned = { printing: card.external_key, finish: "nonfoil", reading_key: SecureRandom.hex(16) }
 
   def got_it(wish)
@@ -275,7 +323,7 @@ RSpec.describe "The household collection's result lines", type: :request do
   end
 
   describe "names the household collection on every result line (AC-2.3)" do
-    writes.each do |route, write|
+    writes.merge(build_writes).each do |route, write|
       it "of #{route}", :aggregate_failures do
         work_in_the_household_collection
 
@@ -289,7 +337,7 @@ RSpec.describe "The household collection's result lines", type: :request do
   end
 
   it "has every write route of a collection in the table or the list", :aggregate_failures do
-    table = self.class.writes.keys
+    table = self.class.writes.keys + self.class.build_writes.keys
 
     missing = write_routes - table - self.class.not_a_result.keys
     expect(missing).to be_empty, "no result line or reason for #{missing.join(", ")}"

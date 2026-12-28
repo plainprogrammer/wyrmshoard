@@ -2,8 +2,8 @@
 # It is never a lot: it is in no count of owned copies, and it changes only by hand (the add, change and remove pages, the
 # two replacement pages of spec 070, which move or add a copy and lower the proxy in the same write, a format change, a deck's
 # removal, a deck's move between the member's two collections (spec 141), which makes them again under new ids, an import that
-# carries proxies). One row per zone, printing and finish (the unique index, which also holds when the
-# finish is NULL).
+# carries proxies, and build mode's Cut, move, "One fewer" and Undo, spec 173). One row per zone, printing and finish (the
+# unique index, which also holds when the finish is NULL).
 #
 # The finish and entry rules are creation-time rules (decisions 2, 19): a stored proxy is never revalidated against the
 # catalog, so a refresh that changes a printing's finishes leaves its proxies editable and exportable.

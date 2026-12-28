@@ -46,6 +46,61 @@ module Catalog::DeckChecks
   # @api private
   Counted = Data.define(:zone, :position, :row)
 
+  # The copy rule of one deck asked card by card, over the rows of a deck page: what build mode asks a row and Check deck
+  # lists its findings from, so the two can't disagree (spec 173 FR-1). Reads loaded records only, never a query. Without
+  # a copy rule no zone is counted, no card has a limit and none is held.
+  class CopyLimits
+    # The counted rows of each card, by catalog identity, in page order.
+    #
+    # @api private
+    attr_reader :cards
+
+    # @param deck_type [String] the deck's collectible type
+    # @param rule [CopyRule, nil]
+    # @param counted [Array<Counted>] every row of the deck's collectible; those outside the rule's zones are left out here
+    # @api private
+    def initialize(deck_type, rule, counted)
+      @deck_type, @rule = deck_type, rule
+      @cards = counted.select { counts?(it.zone.location.zone) }.group_by { it.row.entry.catalog_identity_id }
+    end
+
+    # Whether the copy rule counts the cards of a zone. Considering is never counted (spec 079 decision 3).
+    #
+    # @param zone_key [String]
+    # @return [Boolean]
+    def counts?(zone_key) = !@rule.nil? && Catalog::DeckChecks.names?(@rule, zone_key)
+
+    # The most copies the deck may hold of this printing's card: the lowest limit its counted printings answer, or, for a
+    # card with no counted printing, the answer of the given one.
+    #
+    # @param entry [Catalog::Entry] a printing, its `extension` loaded or nil
+    # @return [Limit, nil] nil for a card that is never limited, one of another collectible than the deck's, and with no
+    #   copy rule
+    def limit(entry)
+      return if @rule.nil? || entry.collectible_type != @deck_type
+
+      held = @cards[entry.catalog_identity_id]
+      printings = held ? held.map { it.row.entry }.uniq : [ entry ]
+      printings.filter_map { @rule.limit_for.call(it) }.min_by(&:count) # `min_by` keeps the first in page order on a tie
+    end
+
+    # The copies of this printing's card in the counted zones, of any printing: owned, borrowed and proxy.
+    #
+    # @param entry [Catalog::Entry]
+    # @return [Integer]
+    def held(entry) = @cards.fetch(entry.catalog_identity_id, []).sum { it.row.total }
+  end
+
+  # The copy limits of a deck, by the collectible's own rules.
+  #
+  # @param deck_type [String] the deck's collectible type
+  # @param format_key [String] the deck's stored format key, registered or not
+  # @param zones [Array<Deck::Page::Zone>] `Deck::Page#zones`; read from memory, no statement runs
+  # @return [CopyLimits] never nil, and never raises for an unregistered type or format
+  def self.copy_limits(deck_type, format_key, zones)
+    CopyLimits.new(deck_type, rules_for(deck_type, format_key)&.copies, counted_rows(deck_type, zones))
+  end
+
   # The report for a deck.
   #
   # @param deck_type [String] the deck's collectible type
@@ -77,33 +132,35 @@ module Catalog::DeckChecks
   end
   private_class_method :counted_rows
 
-  # The rows a size or copy rule counts: those in a zone the rule names, never Considering (decision 3), so a vocabulary that
+  # Whether a size or copy rule counts a zone: one the rule names, never Considering (decision 3), so a vocabulary that
   # lists Considering among a rule's zones still has none of its cards counted.
   # @api private
-  def self.in_zones(rule, counted)
-    counted.select { rule.zone_keys.include?(it.zone.location.zone) && it.zone.location.zone != Catalog::Formats::CONSIDERING }
-  end
+  def self.names?(rule, zone_key) = rule.zone_keys.include?(zone_key) && zone_key != Catalog::Formats::CONSIDERING
+
+  # The rows a size rule counts.
+  # @api private
+  def self.in_zones(rule, counted) = counted.select { names?(rule, it.zone.location.zone) }
   private_class_method :in_zones
 
   # @api private
   def self.rule_lines(rules, deck_type, format_key, zones, counted)
     sizes = rules.sizes.map { size_line(it, deck_type, format_key, zones, counted) }
-    sizes + (rules.copies ? copy_lines(rules.copies, counted) : [])
+    sizes + (rules.copies ? copy_lines(CopyLimits.new(deck_type, rules.copies, counted)) : [])
   end
   private_class_method :rule_lines
 
   # The copy check (decisions 1, 3, 4): cards by catalog identity over the rule's zones, owned, borrowed and proxy; one finding per
-  # card over its limit, ordered by the first zone that holds it, then its name, then its identity; or one pass line. A card
-  # is held to the lowest number its printings answer; `min_by` keeps the first printing in page order on a tie.
+  # card over its limit, ordered by the first zone that holds it, then its name, then its identity; or one pass line. Each
+  # card is judged as {CopyLimits} answers for it.
   # @api private
-  def self.copy_lines(rule, counted)
-    in_rule = in_zones(rule, counted)
-    findings = in_rule.group_by { it.row.entry.catalog_identity_id }.filter_map do |identity_id, cards|
-      copies = cards.sum { it.row.total }
-      limit = cards.map { it.row.entry }.uniq.filter_map { rule.limit_for.call(it) }.min_by(&:count)
+  def self.copy_lines(limits)
+    findings = limits.cards.filter_map do |identity_id, cards|
+      entry = cards.first.row.entry
+      copies = limits.held(entry)
+      limit = limits.limit(entry)
       next if limit.nil? || copies <= limit.count
 
-      [ cards.map(&:position).min, cards.first.row.entry.name, identity_id, copies, limit ]
+      [ cards.map(&:position).min, entry.name, identity_id, copies, limit ]
     end
     return [ Line.new(status: "Pass", sentence: "No card is over its limit.", fault: false) ] if findings.empty?
 

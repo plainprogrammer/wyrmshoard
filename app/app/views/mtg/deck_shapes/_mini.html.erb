@@ -1,0 +1,17 @@
+<%# The small curve of build mode's count block for Magic (spec 173, BuildMode.md "The small curve"): DeckShape's columns with a count over each and a caption naming the fills, read aloud by the panel's own label. %>
+<div class="c-curve c-curve--mini">
+  <div role="img" aria-label="<%= figures.curve_label %>">
+    <div class="c-curve__cols" aria-hidden="true">
+      <% figures.curve.each do |column| %>
+        <div class="c-curve__col"><span class="c-curve__count"><%= figures.short_count(column.total) %></span>
+          <div class="c-curve__bar">
+            <% if column.proxy.positive? %><div class="c-curve__proxy" style="--proxy:<%= column.proxy %>;--max:<%= figures.curve_max %>"></div><% end %>
+            <% if column.borrowed.positive? %><div class="c-curve__borrowed" style="--borrowed:<%= column.borrowed %>;--max:<%= figures.curve_max %>"></div><% end %>
+            <% if column.owned.positive? %><div class="c-curve__owned" style="--owned:<%= column.owned %>;--max:<%= figures.curve_max %>"></div><% end %>
+          </div></div>
+      <% end %>
+    </div>
+    <div class="c-curve__labels" aria-hidden="true"><% %w[0 1 2 3 4 5 6+].each do |label| %><span><%= label %></span><% end %></div>
+  </div>
+  <p class="c-curve__avg">solid owned, <% if figures.curve_borrowed.positive? %>outlined borrowed, <% end %>hatched not yet</p>
+</div>

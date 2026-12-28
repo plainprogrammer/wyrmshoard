@@ -1,0 +1,17 @@
+<%# The count block (BuildMode.md "The count block"): the counted zone against its target, whichever zone is on screen. %>
+<% count = @build.count %>
+<% split = build_split_line(count) %>
+<% facts = build_count_facts(count, @shape&.average) %>
+<div class="c-buildsum">
+  <p class="c-buildsum__count"><b><%= count.name %></b> <%= number_with_delimiter(count.total) %><% if count.target %> <b>of</b> <%= number_with_delimiter(count.target) %><% end %></p>
+  <div class="c-buildsum__more">
+    <div class="c-buildsum__text">
+      <% if split.present? %><p class="c-buildsum__split"><%= split %></p><% end %>
+      <% if facts.present? %><p class="c-buildsum__facts"><%= facts %></p><% end %>
+      <% @build.others.each do |other| %>
+        <p class="c-buildsum__other"><%= other.name %> <%= build_of_target(other.total, other.target) %></p>
+      <% end %>
+    </div>
+    <% if @shape&.mini %><%= render partial: @shape.mini, locals: { figures: @shape.figures } %><% end %>
+  </div>
+</div>

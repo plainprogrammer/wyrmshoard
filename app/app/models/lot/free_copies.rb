@@ -34,6 +34,28 @@ class Lot::FreeCopies
     end
   end
 
+  # The free lots of each of many printings, each printing's in the order {#lots} takes them within it (spec 173): what
+  # build mode reads for a whole page, so that "One more" takes the copy Add to deck would. One statement and the one that
+  # preloads the places, however many printings and lots there are; none for no id.
+  #
+  # @param account [Account] whose lots are read
+  # @param entry_ids [Array<Integer>] the printings
+  # @return [Hash{Integer => Array<Lot>}] by printing id, `location` loaded; a printing with no free lot is absent
+  def self.by_printing(account:, entry_ids:)
+    return {} if entry_ids.empty?
+
+    account.lots.free.where(catalog_entry_id: entry_ids).preload(:location).to_a
+      .group_by(&:catalog_entry_id).transform_values { |lots| lots.sort_by { within_printing(it) } }
+  end
+
+  # Where a lot stands among the free lots of one printing.
+  #
+  # @api private
+  def self.within_printing(lot)
+    place = lot.location
+    [ lot.finish.to_s, lot.condition.to_s, lot.price_paid_cents || -1, place ? 1 : 0, place&.name_key.to_s, place&.name.to_s, lot.id ]
+  end
+
   # The copies that are free, summed over {#lots}.
   #
   # @return [Integer]
@@ -65,8 +87,6 @@ class Lot::FreeCopies
 
   private
     def order_key(lot, rank)
-      place = lot.location
-      [ lot.catalog_entry_id == @entry.id ? 0 : 1, rank.fetch(lot.catalog_entry_id), lot.finish.to_s, lot.condition.to_s,
-        lot.price_paid_cents || -1, place ? 1 : 0, place&.name_key.to_s, place&.name.to_s, lot.id ]
+      [ lot.catalog_entry_id == @entry.id ? 0 : 1, rank.fetch(lot.catalog_entry_id), *self.class.within_printing(lot) ]
     end
 end

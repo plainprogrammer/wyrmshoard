@@ -93,6 +93,9 @@ Wish.add!(account: ada.account, identity: entries.second.identity, quantity: 1)
 # A Got it record, so the next release's upgrade proof carries `wish_acquisitions` across (spec 117 AC-5.3).
 got_wish = ada.account.wishes.first
 Wish::Acquisition.create!(session:, account: ada.account, lot: ada.account.lots.first, wish: got_wish, quantity: 1, wish_data: Wish::Acquisition.snapshot(got_wish))
+# A build sitting with a cuts place and an action, so the next release's upgrade proof carries `deck_build_sittings` across
+# (spec 173, spec 031's coverage rule).
+Deck::BuildSitting.choose!(account: ada.account, user: ada, deck:, location: locations.first).record!({ "kind" => "undone", "sentence" => "Upgrade seed" })
 plan = Object.new
 def plan.fingerprint(checksum) = "upgrade-seed-#{checksum}"
 upload = ImportUpload.store!(account: grace.account, bytes: "{}", plan:)

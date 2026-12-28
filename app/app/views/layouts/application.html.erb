@@ -28,7 +28,7 @@
       since its sheets carry the small print in their foot, which is how it meets spec 084's footer on every page (spec 080
       decision 8, spec 082 decisions 6 and 16). %>
   <% focused = content_for?(:focused) %>
-  <body class="<%= class_names("c-shell", "c-shell--footed": !focused, "c-shell--untabbed": !content_for?(:tabbar), "c-shell--focused": focused) %>">
+  <body class="<%= class_names("c-shell", "c-shell--footed": !focused, "c-shell--untabbed": !content_for?(:tabbar), "c-shell--focused": focused, "c-shell--build": content_for?(:build)) %>">
     <%= yield :appbar %>
     <% if collection_switch? %><%= render "layouts/collection_switch" %><% end %>
     <%# Spec 174 decision 4: a lasting state of the household, so an inline notice outside the live region (StatusMessage.md). %>

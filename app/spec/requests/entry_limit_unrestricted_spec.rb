@@ -36,6 +36,43 @@ RSpec.describe "Nothing but adding is restricted past the margin", :hosted, type
     patch collection_selection_path, params: { go:, q: "", rendered_q: "", all_rendered: "0", shown_ids: lots.map(&:id), ticked_ids: lots.map(&:id), **kind }
   end
 
+  # Build mode's buttons (spec 173) write lots through `Lot::Transfer`, never `Lot.add!`: copies change place, so the gate is
+  # never asked and the count can't move.
+  it "cuts, steps and moves a row in build mode, and undoes, keeping the stored count right", :aggregate_failures do # AC-3.1
+    deck = create(:deck, account:)
+    create_lot_in_zone(deck, "main", entry: entry(0), quantity: 3, finish: "nonfoil")
+    row = [ deck, "main", held.first ]
+    sent = ->(owned, **more) { { shown: { owned: owned.to_s, borrowed: "0", proxy: "0" }, view: "main", **more, **drawn_for_own } }
+    in_zone = ->(key) { account.lots.where(location_id: deck.zone(key).id).sum(:quantity) }
+    check = lambda do |what, main, considering = 0|
+      expect_done(what)
+      expect([ in_zone.("main"), in_zone.("considering") ]).to eq([ main, considering ]), what
+      expect(Household.where(id: account.household_id).pick(:entry_count)).to eq(600), what
+      Household.where(id: account.household_id).update_all(entry_count: 7) # a stale figure the next write puts right
+    end
+    undo = lambda do
+      get deck_build_path(deck)
+      form = Nokogiri::HTML5(response.body).at_css("button#build-undo").ancestors("form").first
+      post form["action"], params: form.css("input[type=hidden]").to_h { [ it["name"], it["value"] ] }.except("authenticity_token")
+    end
+
+    get deck_build_path(deck)
+    expect(response.body).to include('id="entry_limit"')
+
+    post deck_build_card_cut_path(*row), params: sent.(3, cuts: "")
+    check.("Cut", 0)
+    undo.()
+    check.("Undo of the Cut", 3)
+    delete deck_build_card_copy_path(*row), params: sent.(3, cuts: "")
+    check.("One fewer", 2)
+    post deck_build_card_copy_path(*row), params: sent.(2)
+    check.("One more", 3)
+    post deck_build_card_move_path(*row), params: sent.(3, to: "considering")
+    check.("the move", 0, 3)
+    undo.()
+    check.("Undo of the move", 3)
+  end
+
   it "edits a lot's quantity, finish, condition, price and location, and moves its copies", :aggregate_failures do # AC-3.1
     lot = lot_of(0)
     shelf = create(:location, account:, name: "Shelf")

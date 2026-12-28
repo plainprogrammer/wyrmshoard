@@ -1,0 +1,24 @@
+<% content_for :title, "Where cuts go · Wyrm's Hoard" %>
+<% back = deck_build_path(@deck, zone: @view) %>
+<%= render "layouts/appbar", section: :decks, detail: true, back_path: back %>
+<main class="c-main c-page c-decks">
+  <div class="c-pagehead">
+    <div>
+      <h1 class="c-pagehead__title">Where cuts go</h1>
+      <p class="c-pagehead__stats"><%= @deck.name %></p>
+    </div>
+  </div>
+  <%= form_with url: deck_build_cuts_place_path(@deck), method: :patch, class: "c-form", data: { turbo_action: "replace" } do |form| %>
+    <%= hidden_field_tag :view, @view, id: nil if @view %>
+    <div class="c-field">
+      <%= label_tag :location_id, "Cuts go to", class: "c-field__label" %>
+      <%= select_tag :location_id, options_for_select([ [ "No location", "" ] ] + @places.map { [ it.name, it.id ] }, @chosen) %>
+      <p class="c-field__hint">Cut cards are moved there.</p>
+    </div>
+    <div class="c-form__actions">
+      <%= form.submit "Save", class: "c-btn c-btn--primary" %>
+      <%= link_to "Cancel", back, class: "c-btn c-btn--secondary" %>
+    </div>
+  <% end %>
+</main>
+<%= render "layouts/tabbar", section: :decks %>

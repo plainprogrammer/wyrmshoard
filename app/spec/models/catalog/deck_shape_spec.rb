@@ -11,6 +11,14 @@ RSpec.describe Catalog::DeckShape, type: :model do
 
   after { %w[answering silent].each { Catalog.collecting.delete(it) } }
 
+  describe "an answer" do
+    it "has no mini partial and no average unless the vocabulary gives them (spec 173)" do
+      answer = described_class::Answer.new(partial: "p", figures: :f, scope: "s", facts: "t")
+
+      expect([ answer.mini, answer.average ]).to eq([ nil, nil ])
+    end
+  end
+
   describe ".answer" do
     it "gives the vocabulary's answer, handing it the deck's zones untouched", :aggregate_failures do
       given = nil

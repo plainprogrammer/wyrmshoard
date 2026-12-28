@@ -1,6 +1,14 @@
 # BuildMode
 
-The mode of the deck page in which a deck is changed, entered with "Build" and left with "Done": the app bar or page head, the count against the target, one zone at a time or zones in columns, and the bar at the foot with the last action and the cuts line. Drawn by spec 164; no view renders it yet (#260 is the first). The rows are `BuildRow`'s, the tiles `DeckCardTile`'s.
+The mode of the deck page in which a deck is changed, entered with "Build" and left with "Done": the app bar or page head, the count against the target, one zone at a time or zones in columns, and the bar at the foot with the last action and the cuts line. Drawn by spec 164; spec 173 (#260) builds it for the List view, at `/decks/:id/build` (the rules are in [collection and lots](../../architecture/collection-and-lots.md), "Build mode"). The rows are `BuildRow`'s, the tiles `DeckCardTile`'s.
+
+**As built (spec 173), where it differs from the drawing below.**
+
+- "Done" is a form (`button_to`, DELETE), in the app bar on a phone and in the page head from 640px: no fetch of a link changes state (FR-1). "Change" is a link to the cuts place page (a select of the places and "No location", Save and Cancel), so both work without script.
+- Every button that writes is a form of its own, in `c-buildform` (`display:contents`), so the bar, row and head lay the button out as drawn. "Undo" is one, in the last-action line.
+- A refused write answers the build page with its sentence in the page's alert region (`StatusMessage`), above `main`; the last-action line still shows the last action that was made, with its "Undo".
+- The move group of a Considering row is `c-buildrow__moves` (`BuildRow`).
+- Not built: the find row and view switch (`c-build__tools`), "Add cards" and its zone fields, "Still needed" and `c-build__pull`, planned cards, and the Cards and One card views (`c-build--one`, `c-build--adding`, `c-buildbar__card`, `c-buildsum--compact`).
 
 **Markup.** The building feature puts `c-shell--build` on `<body>`, as `c-shell--focused` is put there. The bar at the foot is a child of the body between `<main>` and the footer. Indentation is nesting; the app bar, the count block, a tab, a zone and the bar are shown below.
 
@@ -120,8 +128,8 @@ Under 640px every foot margin adds `env(safe-area-inset-bottom)`, as the bar's o
 
 **From the collectible.** The shape panel, the small curve, the average and the type groups of a zone's rows. A collectible with none of them leaves them out (`c-build--bare`, no `c-curve`) and the layout holds. The count, its split, the zones, the cuts line and the bar name no collectible.
 
-**Script.** None for the tabs: they are links. How the count block and the status line stay current, and the cuts place picker, are #260's.
+**Script.** None for the tabs: they are links, which replace history where script runs (spec 173 AC-1.4). Each write redirects back and Turbo morphs the page, keeping the scroll position, so the count, rows and status line are current. The `build-rows` controller puts focus back on the pressed button, or the next row's (AC-6.2), holds back a pointer or touch press on another row just after the rows moved (AC-2.16), lets a held Enter or Space act once (AC-2.17), and brings a refusal into view. Without script every button, tab, "Change", "Undo" and "Done" still works (AC-6.1).
 
-**Left to the building feature.** How build mode, the zone, the view and the cuts place are kept (URL, preference, session), and where "Change" opens the picker (#260).
+**What spec 173 keeps.** The zone on screen is in the address (`?zone=`, by its key). The cuts place and the last action are kept per member, collection and deck until "Done". "Change" opens a page of its own.
 
 **Preview:** `previews/BuildMode.html` (a format that allows several copies, two zones, the panel) and `previews/BuildModePhone.html` (one copy of each card, with the other states captioned).

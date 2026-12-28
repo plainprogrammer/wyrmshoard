@@ -9,6 +9,7 @@
       <p class="c-item__type"><%= deck_page_line(@page) %></p>
     </div>
     <div class="c-item__actions">
+      <%= link_to "Build", deck_build_path(@deck), class: "c-btn c-btn--secondary" %>
       <%= link_to "Edit deck", edit_deck_path(@deck), class: "c-btn c-btn--secondary" %>
       <%# No hover prefetch: it would run a check nobody asked for, wasted work that could show results from before an edit (spec 079 decision 7). %>
       <%= link_to "Check deck", deck_check_path(@deck), class: "c-btn c-btn--secondary", data: { turbo_prefetch: false } %>

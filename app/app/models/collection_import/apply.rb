@@ -144,8 +144,8 @@ class CollectionImport::Apply
     # and a renamed location's lots stay where they are; the rows were validated by the reader, so the bulk statements skip
     # Lot's callbacks and validations on purpose (spec 028 FR-3, ruled 2026-10-20; AC-2.4 checks the rows against Lot). Then
     # the view (spec 032 research R3). The currency goes first, so any later statement's failure rolls it back with the lots
-    # (spec 038 decision 7, AC-6.9). A proxy-only change clears no working state: only a lot makes those lists wrong (spec 068
-    # AC-7.11). The wishes follow the proxies (see `write_wishes!`), so a change of wishes alone ends only the lists that
+    # (spec 038 decision 7, AC-6.9). A proxy-only change clears no list that points at lots: only a lot makes those wrong (spec
+    # 068 AC-7.11); it ends the build sittings, which count proxies too (spec 173 FR-4). The wishes follow the proxies (see `write_wishes!`), so a change of wishes alone ends only the lists that
     # point at wishes (spec 116 AC-3.8).
     def write!(plan, rows, proxies, wishes)
       @account.update!(currency: plan.currency_change.to) if plan.currency_change
@@ -163,7 +163,11 @@ class CollectionImport::Apply
       end
       write_wishes!(plan.wishes, wishes) if plan.writes_wishes?
       # Only a written lot makes the lists that point at lots wrong (spec 029 decision 11, AC-9.17).
-      CollectionImport::WorkingState.clear!(@account) if plan.writes_lots?
+      if plan.writes_lots?
+        CollectionImport::WorkingState.clear!(@account)
+      elsif plan.writes_proxies?
+        CollectionImport::WorkingState.clear_build_sittings!(@account)
+      end
       @user.update!(collection_view: plan.view_change) if plan.view_change && @account.personal?
     end
 

@@ -1,13 +1,16 @@
 <% detail = local_assigns.fetch(:detail, false) %>
+<%# A build page's header (spec 173, BuildMode.md): `build:` gives the deck's name, the line under it and Done's path, shown under 640px. The name is for the eye, the page's heading says it. %>
+<% build = local_assigns[:build] %>
 <% content_for :appbar do %>
   <% if collector? %>
-    <header class="c-appbar<%= " c-appbar--detail" if detail %>" id="appbar">
+    <header class="c-appbar<%= " c-appbar--detail" if detail %><%= " c-appbar--build" if build %>" id="appbar">
       <% if detail && local_assigns[:back_path] %>
-        <%= link_to local_assigns[:back_path], class: "c-btn c-btn--ghost c-btn--icon c-appbar__back", "aria-label": "Back" do %><%= render "icons/back" %><% end %>
+        <%= link_to local_assigns[:back_path], class: "c-btn c-btn--ghost c-btn--icon c-appbar__back", "aria-label": build ? "Back to #{build[:title]}" : "Back" do %><%= render "icons/back" %><% end %>
       <% end %>
       <%= link_to root_path, class: "c-appbar__brand", "aria-label": "Wyrm's Hoard home" do %>
         <%= render "layouts/appbar_logos" %>
       <% end %>
+      <% if build %><div class="c-appbar__title" aria-hidden="true"><span class="c-appbar__heading"><%= build[:title] %></span><span class="c-appbar__sub"><%= build[:sub] %></span></div><% end %>
       <nav class="c-appbar__nav" aria-label="Main">
         <%= link_to "Collection", collection_path, "aria-current": ("page" if section == :collection) %>
         <%= link_to "Decks", decks_path, "aria-current": ("page" if section == :decks) %>
@@ -35,6 +38,7 @@
             <%= button_to "Sign out", session_path, method: :delete, class: "c-menu__item", form: { class: "c-menu__form" } %>
           </div>
         </details>
+        <% if build %><%= button_to "Done", build[:done], method: :delete, class: "c-btn c-btn--ghost c-appbar__done", form: { class: "c-buildform" } %><% end %>
       </div>
     </header>
   <% else %>
